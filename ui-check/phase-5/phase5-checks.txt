@@ -1,0 +1,24 @@
+Inter loaded: True
+   test record: inquiry #81 (Andrea Lim waiting for Kodak Gold 200)
+PASS Sales: Date, OR number, Customer, Items, Payment, Total, Status
+PASS Sales: 'This month' is the default period
+PASS Sales: Items reads 'first item + N more' for receipts with several lines
+PASS blank receipt placeholder 'S-2026-0008 if left blank'
+PASS payment starts on Cash
+PASS the date is today and can't be later
+PASS total updates as lines change: ₱2,400.00 · 2 lines
+PASS waitlist note: 'Andrea is on the waitlist for the Kodak Gold 200 (135). Saving marks that entry Sold.'
+PASS quantity error under the lines: 'Only 1 on hand. Lower the quantity or count the stock again.'
+PASS saving is refused while a line is over the stock
+PASS saved: 'Sale saved. OR S-2026-0008 · ₱2,400.00' with Record another
+PASS blank receipt got the next S-number (S-2026-0008 = placeholder S-2026-0008)
+   test record: sale S-2026-0008
+PASS one receipt with both lines (product and service)
+PASS stock went down for the product only: 30 -> 28
+PASS the service shows no stock
+PASS the waitlist entry closed as Sold
+PASS Sales shows the receipt once, 'Kodak Gold 200 (135) + 1 more'
+PASS a row opens the sale panel with its lines and who recorded it
+PASS void without a reason: error under the field
+PASS after the void the panel shows Voided with the reason
+PASS voiding returned the stock: 28 -> 30

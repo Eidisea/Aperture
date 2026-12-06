@@ -1,0 +1,11 @@
+BI PDF: 343,323 bytes, 23 pages, encrypted=True
+PASS Graph 1: title, what it shows, how to read it, insight and 3 suggestion(s) in the PDF
+PASS Graph 2: title, what it shows, how to read it, insight and 2 suggestion(s) in the PDF
+PASS Graph 3: title, what it shows, how to read it, insight and 2 suggestion(s) in the PDF
+PASS Graph 4: title, what it shows, how to read it, insight and 3 suggestion(s) in the PDF
+PASS Graph 5: title, what it shows, how to read it, insight and 2 suggestion(s) in the PDF
+PASS Graph 6: title, what it shows, how to read it, insight and 3 suggestion(s) in the PDF
+  graphs by page: Graph 1 p.3, Graph 2 p.3, Graph 3 p.4, Graph 4 p.4, Graph 5 p.5, Graph 6 p.5
+PASS six chart images on the graph pages [3, 4, 5]: p.3: [('I0.png', (1520, 600)), ('I1.png', (1520, 600))]; p.4: [('I0.png', (1520, 600)), ('I1.png', (1520, 600))]; p.5: [('I0.png', (1520, 600)), ('I1.png', (1520, 600))]
+PASS each graph title carries its chart type: Stacked area, Doughnut, Horizontal bar, Heatmap, Line, Scatter
+8/8 passed

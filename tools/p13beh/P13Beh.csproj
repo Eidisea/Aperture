@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Aperture CRM"><HintPath>..\client\Aperture CRM.exe</HintPath></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>..\client\Newtonsoft.Json.dll</HintPath></Reference>
+    <Reference Include="ScottPlot"><HintPath>..\client\ScottPlot.dll</HintPath></Reference>
+    <Reference Include="ScottPlot.WinForms"><HintPath>..\client\ScottPlot.WinForms.dll</HintPath></Reference>
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+</Project>

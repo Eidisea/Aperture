@@ -1,0 +1,16 @@
+Inter loaded: True
+login DeviceDpi=144 client={Width=1290, Height=780} screen={X=0,Y=0,Width=1920,Height=1080}
+01-login: 144 dpi, window 1294x827
+01b-login-focus: 144 dpi, window 1294x827
+shell DeviceDpi=144 client={Width=1920, Height=1046} state=Maximized
+02-home: 144 dpi, window 1920x1080
+03-customers: 144 dpi, window 1920x1080
+03b-customers-search: 144 dpi, window 1920x1080
+04-interactions: 144 dpi, window 1920x1080
+05-transactions: 144 dpi, window 1920x1080
+06-availability: 144 dpi, window 1920x1080
+07-dialog-customer: 144 dpi, window 784x887
+08-reports: 144 dpi, window 1920x1080
+09-users: 144 dpi, window 1920x1080
+10-store-settings: 144 dpi, window 1920x1080
+11-dialog-listitem: 144 dpi, window 784x677

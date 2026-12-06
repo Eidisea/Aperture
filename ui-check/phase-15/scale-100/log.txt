@@ -1,0 +1,25 @@
+manager2 · Lens & Light · STANDARD · mode 100
+b-mgr-s7-dashboard: 1121x712
+b-mgr-s8-retention-at-risk: 1121x712
+based-on chips: Active customers | Repeat customer rate | Inquiry conversion | Complaint resolution | Average rating | At-risk customers | Retention success | Interest to sales | Inquiry topics | Complaint types | Satisfaction trend | Resolution speed | Customer segments
+log action labels: WHY THEY'RE AT RISK | No purchase in 76 days (usually every 40) | Action | Based on | Why this action | One sentence a manager would accept, e.g. 'High-value Sony shooter, 2× past his usual cycle; voucher for a sensor clean.' | Write why this action fits this customer. | Assigned to | Due | [Enter] saves · [Esc] closes | Bianca Reyes | Bianca Reyes | At risk | Lifetime value ₱33,580.00 · last sale Sep 9
+b-mgr-s8-log-action-error: 1121x712
+actions columns: colDate:64/60/60/NotSet, colCustomerName:139/130/110/NotSet, colAction:118/110/60/NotSet, colBasedOn:113/105/60/NotSet, colAssignedTo:101/95/60/NotSet, colDue:128/120/60/NotSet, colStatus:104/80/104/NotSet
+b-mgr-s9-retention-actions: 1121x712
+b-mgr-follow-ups: 1121x712
+b-mgr-follow-ups-retention: 1121x712
+customers columns: NAME, MOBILE NUMBER, STATUS, SEGMENT, LAST SALE, LIFETIME VALUE
+b-mgr-customers-segment: 1121x712
+why: Why: No purchase in 76 days (usually every 40) · missing: Missing: Camera system
+b-mgr-customer-panel-why-missing: 1121x712
+reports preview: 7 KPIs · 6 graphs · 11 at risk · 3 lost · 1 action
+b-mgr-reports-bi: 1121x712
+lenslight.admin · Lens & Light · STANDARD · mode 100
+   (b-admin-settings-thresholds: the window was Minimized; restored)
+b-admin-settings-thresholds: 1121x712
+b-admin-settings-thresholds-at-risk-rules: 1121x712
+b-admin-settings-retention-actions: 1121x712
+manager · Shutter Corner · BASIC · mode 100
+a-mgr-sidebar-home: 1121x712
+customers columns: NAME, MOBILE NUMBER, STATUS, LAST SALE, LIFETIME VALUE
+a-mgr-customers-no-segment: 1121x712

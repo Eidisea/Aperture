@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+publish/
+tools/client/
+tools/clientbuild/
+
+# Visual Studio
+.vs/
+*.user
+
+# These hold passwords and keys. Copy Aperture.api/appsettings.example.json and fill it in.
+Aperture.api/appsettings.json
+Aperture.api/appsettings.Development.json
+# Its sign-in requests have passwords typed in. Track it again once they read from SeedUsers.
+Aperture.api/Aperture.api.http

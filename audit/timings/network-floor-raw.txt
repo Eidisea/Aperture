@@ -1,0 +1,14 @@
+﻿
+Run OneBatchMs TwentyOneBatchesMs PerRoundTripMs
+--- ---------- ------------------ --------------
+  1       3375               8560          259.3
+  2       2793               8344          277.6
+  3       3291               8450            258
+  4       2850               8392          277.1
+  5       2832               8946          305.7
+
+
+
+database: TenantB_Aperture | runs: 5 | 2026-12-06 01:16
+one batch (connect + login + 1 round trip): min 2793 | median 2850 | max 3375
+one round trip on an open connection:       min 258 | median 277.1 | max 305.7

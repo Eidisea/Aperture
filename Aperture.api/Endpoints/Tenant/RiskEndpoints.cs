@@ -1,0 +1,56 @@
+﻿using System.Security.Claims;
+using Aperture.api.Auth;
+using Aperture.domain.entities;
+using Aperture.infrastructure.services;
+using Microsoft.EntityFrameworkCore;
+using static Aperture.api.Endpoints.Tenant.TenantApi;
+
+namespace Aperture.api.Endpoints.Tenant
+{
+    public sealed record RiskRow(int CustomerId, string CustomerName, string? ContactNumber, string Segment, decimal LifetimeValue,
+        DateTime FirstSaleAt, DateTime LastSaleAt, int Receipts, int DaysSinceLast, decimal ExpectedCycleDays, string CycleSource,
+        bool Overdue, bool OpenComplaintPastLimit, decimal? RecentAvgRating, string? Reasons,
+        int? PendingActionId = null, string? PendingAction = null);   // the customer's Pending retention action, if any
+
+    /// <summary>
+    /// Lab 2, Phase 11 (UC-07 input): who we may be losing, from dbo.vw_CustomerRisk, sorted by lifetime value.
+    /// Standard and up only (403 on Basic); Manager and Admin Client (the Retention screen and the Thresholds live line).
+    /// </summary>
+    public static class RiskEndpoints
+    {
+        public static void MapRiskEndpoints(this RouteGroupBuilder tenant)
+        {
+            // segment: At risk, Lost, New, Active, or Both (At risk and Lost); empty = everyone in the view.
+            // counts: the segment totals for the whole store, whatever the filter ("With these rules: 9 at risk, 3 lost").
+            tenant.MapGet("/risk", async (string? segment, string? q, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                if (!u.IsStandardOrUp()) return Forbidden("At-risk customers come with the Standard and Premium plans.");
+                await using var db = await f.OpenAsync(u);
+                var rows = from r in db.CustomerRisk.AsNoTracking()
+                           join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
+                           select new { r, c.CustomerName, c.ContactNumber };
+                var seg = Clean(segment);
+                if (seg == "Both") rows = rows.Where(x => x.r.Segment == RiskSegments.AtRisk || x.r.Segment == RiskSegments.Lost);
+                else if (seg != null) rows = rows.Where(x => x.r.Segment == seg);
+                if (Clean(q) is string term)
+                    rows = rows.Where(x => x.CustomerName.Contains(term) || (x.ContactNumber != null && x.ContactNumber.Contains(term)));
+
+                var page1 = await rows.OrderByDescending(x => x.r.LifetimeValue).ThenBy(x => x.CustomerName)
+                    .Select(x => new RiskRow(x.r.CustomerId, x.CustomerName, x.ContactNumber, x.r.Segment, x.r.LifetimeValue,
+                        x.r.FirstSaleAt, x.r.LastSaleAt, x.r.Receipts, x.r.DaysSinceLast, x.r.ExpectedCycleDays, x.r.CycleSource,
+                        x.r.Overdue, x.r.OpenComplaintPastLimit, x.r.RecentAvgRating, x.r.Reasons,
+                        db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => (int?)a.ActionId).FirstOrDefault(),
+                        db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => a.ActionType!.Name).FirstOrDefault()))
+                    .ToPagedAsync(page, size);
+                var counts = await db.CustomerRisk.AsNoTracking().GroupBy(r => r.Segment)
+                    .Select(g => new { Segment = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Segment, x => x.Count);
+                int n(string s) => counts.TryGetValue(s, out var v) ? v : 0;
+                return Results.Ok(new
+                {
+                    items = page1.Items, total = page1.Total,
+                    counts = new { atRisk = n(RiskSegments.AtRisk), lost = n(RiskSegments.Lost), @new = n(RiskSegments.New), active = n(RiskSegments.Active) }
+                });
+            }).RequireAuthorization(Policies.ManagerOrAdmin);
+        }
+    }
+}

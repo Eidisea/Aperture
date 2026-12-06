@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Aperture.api/Aperture.api.csproj" />
+  <Project Path="Aperture.domain/Aperture.domain.csproj" />
+  <Project Path="Aperture.infrastructure/Aperture.infrastructure.csproj" />
+  <Project Path="Aperture/Aperture.csproj" Id="e21ed42c-143a-40f5-8639-4b810eb670f9" />
+</Solution>

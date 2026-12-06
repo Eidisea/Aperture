@@ -1,0 +1,111 @@
+﻿using System.Security.Claims;
+using Aperture.api.Auth;
+using Aperture.infrastructure.identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using static Aperture.api.Endpoints.Tenant.TenantApi;
+
+namespace Aperture.api.Endpoints.Tenant
+{
+    /// <summary>Add user (plan 5.11): full name, username (suggested), role. The temporary password is made here.</summary>
+    public sealed record UserCreate(string? Username, string? FullName, string? Role);
+
+    /// <summary>The new user and their temporary password: returned once, never stored in plain text.</summary>
+    public sealed record UserCreated(UserView User, string TemporaryPassword);
+
+    public sealed record UserView(string UserId, string Username, string FullName, string Role, bool IsActive, int BranchId,
+        DateTime? LastSignInAt = null);
+
+    /// <summary>UC-01: the Admin Client manages the users of THEIR OWN company only.</summary>
+    public static class UserEndpoints
+    {
+        public static void MapUserEndpoints(this RouteGroupBuilder tenant)
+        {
+            var users = tenant.MapGroup("/users").RequireAuthorization(Policies.AdminClient);
+
+            // q: name or username. role: Staff, Manager or AdminClient. A store has few users, so the
+            // page is cut in memory after the roles are read.
+            users.MapGet("", async (string? q, string? role, int? page, int? size, UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
+            {
+                var companyId = u.RequireCompanyId();
+                var query = um.Users.AsNoTracking().Where(x => x.CompanyId == companyId);
+                if (Clean(q) is string term) query = query.Where(x => x.FullName.Contains(term) || x.UserName!.Contains(term));
+                var list = await query.OrderBy(x => x.FullName).ToListAsync();
+                var views = new List<UserView>();
+                foreach (var x in list)
+                    views.Add(new UserView(x.Id, x.ShortName, x.FullName,
+                        (await um.GetRolesAsync(x)).FirstOrDefault() ?? "", x.IsActive, x.BranchId, x.LastSignInAt));
+                if (Clean(role) is string r) views = views.Where(v => v.Role == r).ToList();
+                return Results.Ok(views.ToPaged(page, size));
+            });
+
+            users.MapPost("", async (UserCreate body, UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
+            {
+                if (string.IsNullOrWhiteSpace(body.FullName)) return Field("Enter the full name.", "fullName");
+                if (body.FullName.Trim().Length > 100) return Field("Keep the name under 100 characters.", "fullName");
+                if (string.IsNullOrWhiteSpace(body.Username)) return Field("Enter a username.", "username");
+                if (body.Username.Trim().Length > 40 || !body.Username.Trim().All(ch => char.IsLetterOrDigit(ch) || ch is '.' or '-' or '_'))
+                    return Field("Use letters, numbers, dots, dashes or underscores, 40 at most.", "username");
+                if (body.Role is not (AppRoles.Staff or AppRoles.Manager)) return Field("Pick Staff or Manager.", "role");
+
+                var userName = ApplicationUser.ToUserName(body.Username);
+                if (await um.FindByNameAsync(userName) != null)   // unique across ALL stores
+                {
+                    var free = await UsernameRules.FirstFreeAsync(um, userName);
+                    return Results.Problem($"{userName} is taken. Use {free}.", statusCode: 409,
+                        extensions: new Dictionary<string, object?> { ["field"] = "username", ["suggestion"] = free });
+                }
+                var password = TemporaryPassword();
+
+                var user = new ApplicationUser
+                {
+                    UserName = userName,
+                    FullName = body.FullName.Trim(),
+                    CompanyId = u.RequireCompanyId(),
+                    BranchId = u.GetBranchId(),
+                    EmailConfirmed = true,
+                    LockoutEnabled = true,
+                    MustChangePassword = true
+                };
+                var result = await um.CreateAsync(user, password);
+                if (!result.Succeeded)
+                    return BadRequest(string.Join(" ", result.Errors.Select(e => e.Description)));
+                await um.AddToRoleAsync(user, body.Role);
+                return Results.Created($"/tenant/users/{user.Id}", new UserCreated(
+                    new UserView(user.Id, user.ShortName, user.FullName, body.Role, true, user.BranchId), password));
+            });
+
+            // The suggested username for a new user: from the full name, with a number added if any store has it.
+            users.MapGet("/suggest-username", async (string fullName, UserManager<ApplicationUser> um) =>
+                Results.Ok(new { username = await UsernameRules.FirstFreeAsync(um, UsernameRules.FromFullName(fullName)) }));
+
+            users.MapPost("/{id}/disable", (string id, UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
+                SetActiveAsync(id, false, um, u));
+
+            users.MapPost("/{id}/enable", (string id, UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
+                SetActiveAsync(id, true, um, u));
+        }
+
+        private static IResult Field(string message, string field) =>
+            Results.Problem(message, statusCode: 400, extensions: new Dictionary<string, object?> { ["field"] = field });
+
+        /// <summary>Easy to read out and type: "Lens-4827-Kite" (no 0/O or 1/l look-alikes in the words).</summary>
+        private static string TemporaryPassword()
+        {
+            string[] words = { "Lens", "Kite", "Film", "Iris", "Zoom", "Flash", "Prism", "Frame", "Glow", "Tripod", "Shutter", "Focus" };
+            int rng(int a, int b = -1) => b < 0 ? System.Security.Cryptography.RandomNumberGenerator.GetInt32(a) : System.Security.Cryptography.RandomNumberGenerator.GetInt32(a, b);
+            return $"{words[rng(words.Length)]}-{rng(1000, 10000)}-{words[rng(words.Length)]}";
+        }
+
+        private static async Task<IResult> SetActiveAsync(string id, bool active, UserManager<ApplicationUser> um, ClaimsPrincipal u)
+        {
+            var user = await um.FindByIdAsync(id);
+            if (user == null || user.CompanyId != u.RequireCompanyId()) return NotFound("The user");   // other companies are invisible
+            if (!active && user.Id == u.GetUserId()) return Conflict("You cannot disable your own account.");
+            user.IsActive = active;
+            await um.UpdateAsync(user);
+            if (!active) await um.UpdateSecurityStampAsync(user);
+            return Results.NoContent();
+        }
+    }
+}

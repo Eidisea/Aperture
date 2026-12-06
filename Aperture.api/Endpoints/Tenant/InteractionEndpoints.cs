@@ -1,0 +1,364 @@
+using System.Linq.Expressions;
+using System.Security.Claims;
+using Aperture.api.Auth;
+using Aperture.domain.entities;
+using Aperture.infrastructure.data;
+using Aperture.infrastructure.identity;
+using Aperture.infrastructure.services;
+using Microsoft.EntityFrameworkCore;
+using static Aperture.api.Endpoints.Tenant.TenantApi;
+
+namespace Aperture.api.Endpoints.Tenant
+{
+    public sealed record InquirySave(int CustomerId, int? CategoryId, int? ProductId, string Subject, string Channel, string? Status);
+    public sealed record StatusChange(string Status, string? ResolutionNotes);
+    /// <summary>ReceiptNo is optional: the sale the complaint is about (it must be one of this customer's receipts).</summary>
+    public sealed record ComplaintSave(int CustomerId, int ComplaintTypeId, string Priority, string Details, string? ReceiptNo = null);
+    public sealed record FeedbackSave(int CustomerId, byte Rating, string? Comment);
+
+    public sealed record InquiryView(int InquiryId, int CustomerId, string CustomerName, int? CategoryId, string? CategoryName,
+        int? ProductId, string? ProductName, string Subject, string Channel, string Status, DateTime CreatedAt, string CreatedByName, string? WaitlistStatus);
+
+    public sealed record ComplaintView(int ComplaintId, int CustomerId, string CustomerName, int ComplaintTypeId, string ComplaintTypeName,
+        string Priority, string Details, string Status, string? ResolutionNotes, DateTime CreatedAt, string CreatedByName,
+        DateTime? ResolvedAt, string? ResolvedByName, string? ReceiptNo);
+
+    /// <summary>One row of the combined interaction history (UI Guide P2).</summary>
+    public sealed record InteractionRow(string Kind, int Id, int CustomerId, string CustomerName, string Details,
+        string Topic, string Status, string Priority, DateTime CreatedAt, string CreatedByName, byte Rating);
+
+    public sealed record StatusChangeView(string? FromStatus, string ToStatus, string? Notes, DateTime ChangedAt, string ChangedByName);
+
+    public sealed record FeedbackView(int FeedbackId, int CustomerId, string CustomerName, byte Rating, string? Comment,
+        DateTime CreatedAt, string CreatedByName);
+
+    /// <summary>UC-02 interaction log: inquiries, complaints and feedback from one form.</summary>
+    public static class InteractionEndpoints
+    {
+        /// <summary>The save behind POST /inquiries, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
+        public static async Task<IResult> SaveInquiryAsync(InquirySave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
+        {
+            var status = Clean(body.Status) ?? InquiryStatus.Open;
+            if (string.IsNullOrWhiteSpace(body.Subject) || body.Subject.Trim().Length > 150)
+                return BadRequest("Enter what the customer asked about (150 characters or fewer).");
+            if (!InquiryChannels.All.Contains(body.Channel)) return BadRequest("Choose a channel: Walk-in, Phone, Chat or Email.");
+            if (!InquiryStatus.All.Contains(status)) return BadRequest("Unknown inquiry status.");
+            if (status == InquiryStatus.WaitingForStock && body.ProductId == null)
+                return BadRequest("Choose the product the customer is waiting for.");
+            if (status == InquiryStatus.Converted)
+                return BadRequest("An inquiry becomes Converted automatically when the customer buys the item.");
+
+            await using var db = await f.OpenAsync(u);
+            if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
+            if (body.CategoryId != null && !await db.ProductCategories.AnyAsync(c => c.CategoryId == body.CategoryId && c.IsActive))
+                return BadRequest("That category is not in use.");
+            if (body.ProductId != null && !await db.Products.AnyAsync(p => p.ProductId == body.ProductId && p.IsActive))
+                return BadRequest("That product is not in use.");
+
+            var a = u.Actor();
+            var row = new Inquiry
+            {
+                BranchId = a.BranchId, CustomerId = body.CustomerId, CategoryId = body.CategoryId, ProductId = body.ProductId,
+                Subject = body.Subject.Trim(), Channel = body.Channel, Status = status,
+                CreatedAt = sync?.CreatedAt ?? DateTime.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
+            };
+            if (status == InquiryStatus.WaitingForStock)   // goes on the item's waitlist
+            {
+                row.WaitlistStatus = WaitlistStatus.Waiting;
+                row.WaitlistUpdatedAt = row.CreatedAt;
+            }
+            db.Inquiries.Add(row);
+            await db.SaveChangesAsync();
+            await RecordChangeAsync(db, StatusChangeKinds.Inquiry, row.InquiryId, null, status, null, a, sync);
+            return Results.Created($"/tenant/inquiries/{row.InquiryId}",
+                await db.Inquiries.AsNoTracking().Where(x => x.InquiryId == row.InquiryId).Select(InquiryDto).FirstAsync());
+        }
+
+        /// <summary>The save behind POST /complaints, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
+        public static async Task<IResult> SaveComplaintAsync(ComplaintSave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
+        {
+            if (!ComplaintPriority.All.Contains(body.Priority)) return BadRequest("Choose a priority: Low, Medium or High.");
+            if (string.IsNullOrWhiteSpace(body.Details) || body.Details.Trim().Length > 500)
+                return BadRequest("Describe the complaint (500 characters or fewer).");
+            await using var db = await f.OpenAsync(u);
+            if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
+            if (!await db.ComplaintTypes.AnyAsync(t => t.ComplaintTypeId == body.ComplaintTypeId && t.IsActive))
+                return BadRequest("That complaint type is not in use.");
+            var receiptNo = Clean(body.ReceiptNo);
+            if (receiptNo != null && !await db.Purchases.AnyAsync(p => p.ReceiptNo == receiptNo && p.CustomerId == body.CustomerId))
+                return Results.Problem($"OR {receiptNo} is not one of this customer's sales.", statusCode: 400,
+                    extensions: new Dictionary<string, object?> { ["field"] = "receiptNo" });
+
+            var a = u.Actor();
+            var row = new Complaint
+            {
+                BranchId = a.BranchId, CustomerId = body.CustomerId, ComplaintTypeId = body.ComplaintTypeId,
+                Priority = body.Priority, Details = body.Details.Trim(), Status = ComplaintStatus.Open, ReceiptNo = receiptNo,
+                CreatedAt = sync?.CreatedAt ?? DateTime.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
+            };
+            db.Complaints.Add(row);
+            await db.SaveChangesAsync();
+            await RecordChangeAsync(db, StatusChangeKinds.Complaint, row.ComplaintId, null, ComplaintStatus.Open, null, a, sync);
+            return Results.Created($"/tenant/complaints/{row.ComplaintId}",
+                await db.Complaints.AsNoTracking().Where(x => x.ComplaintId == row.ComplaintId).Select(ComplaintDto).FirstAsync());
+        }
+
+        /// <summary>The save behind POST /feedback, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
+        public static async Task<IResult> SaveFeedbackAsync(FeedbackSave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
+        {
+            if (body.Rating < 1 || body.Rating > 5) return BadRequest("The rating must be from 1 to 5.");
+            if (body.Comment is { Length: > 500 }) return BadRequest("Comment: 500 characters or fewer.");
+            await using var db = await f.OpenAsync(u);
+            if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
+            var a = u.Actor();
+            var row = new Feedback
+            {
+                BranchId = a.BranchId, CustomerId = body.CustomerId, Rating = body.Rating, Comment = Clean(body.Comment),
+                CreatedAt = sync?.CreatedAt ?? DateTime.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
+            };
+            db.Feedback.Add(row);
+            await db.SaveChangesAsync();
+            return Results.Created($"/tenant/feedback/{row.FeedbackId}",
+                await db.Feedback.AsNoTracking().Where(x => x.FeedbackId == row.FeedbackId).Select(FeedbackDto).FirstAsync());
+        }
+
+        /// <summary>
+        /// Adds one step to a record's status history (saved at once). A record that arrived through sync (Revisions R1) gets
+        /// its first step at the time it was made offline, marked as synced.
+        /// </summary>
+        public static async Task RecordChangeAsync(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
+            SyncStamp? sync = null)
+        {
+            db.StatusChanges.Add(new Aperture.domain.entities.StatusChange
+            {
+                RecordKind = kind, RecordId = id, FromStatus = from, ToStatus = to, Notes = notes,
+                ChangedAt = sync?.CreatedAt ?? DateTime.Now, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt
+            });
+            await db.SaveChangesAsync();
+        }
+
+        public static readonly Expression<Func<Inquiry, InquiryView>> InquiryDto = x => new InquiryView(
+            x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.CategoryId, x.Category != null ? x.Category.Name : null,
+            x.ProductId, x.Product != null ? x.Product.ProductName : null, x.Subject, x.Channel, x.Status, x.CreatedAt, x.CreatedByName, x.WaitlistStatus);
+
+        public static readonly Expression<Func<Complaint, ComplaintView>> ComplaintDto = x => new ComplaintView(
+            x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.ComplaintTypeId, x.ComplaintType!.Name,
+            x.Priority, x.Details, x.Status, x.ResolutionNotes, x.CreatedAt, x.CreatedByName, x.ResolvedAt, x.ResolvedByName, x.ReceiptNo);
+
+        public static readonly Expression<Func<Feedback, FeedbackView>> FeedbackDto = x => new FeedbackView(
+            x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, x.Rating, x.Comment, x.CreatedAt, x.CreatedByName);
+
+        public static void MapInteractionEndpoints(this RouteGroupBuilder tenant)
+        {
+            // ================= Inquiries (L1-R2, L1-R8) =================
+            tenant.MapGet("/inquiries", async (string? q, int? customerId, string? status, int? page, int? size,
+                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var query = db.Inquiries.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
+                if (Clean(status) is string s) query = query.Where(x => x.Status == s);
+                if (Clean(q) is string term) query = query.Where(x => x.Subject.Contains(term) || x.Customer!.CustomerName.Contains(term));
+                return Results.Ok(await query.OrderByDescending(x => x.CreatedAt).Select(InquiryDto).ToPagedAsync(page, size));
+            });
+
+            // Interaction log history: inquiries, complaints and feedback in one list (UI Guide P2).
+            // overdueOnly: complaints not resolved within the store's time limit (Store settings, default 7 days).
+            tenant.MapGet("/interactions", async (string? q, string? type, string? status, int? customerId, DateTime? from, DateTime? to,
+                bool? overdueOnly, int? categoryId, string? complaintType, int? page, int? size,
+                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var overdueBefore = DateTime.Now.AddDays(-(await SettingsEndpoints.GetAsync(db)).ComplaintTimeLimitDays);
+                // Same anonymous shape in all three, so EF can UNION them in SQL.
+                var inquiries = db.Inquiries.AsNoTracking().Select(x => new
+                {
+                    Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
+                    Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
+                    x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                });
+                var complaints = db.Complaints.AsNoTracking().Select(x => new
+                {
+                    Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
+                    Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                });
+                var feedback = db.Feedback.AsNoTracking().Select(x => new
+                {
+                    Kind = "Feedback", Id = x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, Details = x.Comment ?? "",
+                    Topic = "", Status = "Recorded", Priority = "", x.CreatedAt, x.CreatedByName, x.Rating
+                });
+
+                if (overdueOnly == true)
+                {
+                    complaints = db.Complaints.AsNoTracking().Where(x => x.Status != ComplaintStatus.Resolved && x.CreatedAt < overdueBefore).Select(x => new
+                    {
+                        Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
+                        Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                    });
+                    type = "Complaint";
+                }
+                // the dashboard's click-through (Lab 2, Phase 13): Graph 2 by inquiry category, Graph 3 by complaint type
+                if (categoryId != null)
+                {
+                    inquiries = db.Inquiries.AsNoTracking().Where(x => x.CategoryId == categoryId).Select(x => new
+                    {
+                        Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
+                        Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
+                        x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                    });
+                    type = "Inquiry";
+                }
+                if (Clean(complaintType) is string ct)
+                {
+                    complaints = complaints.Where(x => x.Topic == ct);
+                    type = "Complaint";
+                }
+                var rows = Clean(type) switch
+                {
+                    "Inquiry" => inquiries,
+                    "Complaint" => complaints,
+                    "Feedback" => feedback,
+                    _ => inquiries.Concat(complaints).Concat(feedback)
+                };
+                if (customerId != null) rows = rows.Where(r => r.CustomerId == customerId);
+                if (from != null) rows = rows.Where(r => r.CreatedAt >= from.Value.Date);
+                if (to != null) { var end = to.Value.Date.AddDays(1); rows = rows.Where(r => r.CreatedAt < end); }
+                if (Clean(status) is string st) rows = rows.Where(r => r.Status == st);
+                if (Clean(q) is string term)
+                    rows = rows.Where(r => r.CustomerName.Contains(term) || r.Details.Contains(term) || r.Topic.Contains(term));
+                return Results.Ok(await rows.OrderByDescending(r => r.CreatedAt)
+                    .Select(r => new InteractionRow(r.Kind, r.Id, r.CustomerId, r.CustomerName, r.Details, r.Topic,
+                        r.Status, r.Priority, r.CreatedAt, r.CreatedByName, r.Rating))
+                    .ToPagedAsync(page, size));
+            });
+
+            tenant.MapPost("/inquiries", (InquirySave body, ITenantDbContextFactory f, ClaimsPrincipal u) => SaveInquiryAsync(body, f, u, null));
+
+            tenant.MapPut("/inquiries/{id:int}/status", async (int id, StatusChange body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                if (!InquiryStatus.All.Contains(body.Status)) return BadRequest("Unknown inquiry status.");
+                await using var db = await f.OpenAsync(u);
+                var row = await db.Inquiries.FindAsync(id);
+                if (row == null) return NotFound("The inquiry");
+                // Converted and Closed are final; "Mark converted" (plan 5.3) records that the customer bought.
+                if (row.Status == InquiryStatus.Converted || row.Status == InquiryStatus.Closed)
+                    return Conflict($"This inquiry is already {row.Status}.");
+                if (body.Status == row.Status) return Conflict($"This inquiry is already {row.Status}.");
+                var previous = row.Status;
+                if (body.Status == InquiryStatus.WaitingForStock && row.ProductId == null)
+                    return BadRequest("Only an inquiry about a listed product can wait for stock.");
+                row.Status = body.Status;
+                // Keep the waitlist entry in step: waiting again puts it back on the list; closing it ends the wait.
+                if (body.Status == InquiryStatus.WaitingForStock && row.WaitlistStatus is null or WaitlistStatus.NotInterested)
+                {
+                    row.WaitlistStatus = WaitlistStatus.Waiting;
+                    row.WaitlistUpdatedAt = DateTime.Now;
+                }
+                else if (body.Status != InquiryStatus.WaitingForStock && row.WaitlistStatus is WaitlistStatus.Waiting or WaitlistStatus.Contacted)
+                {
+                    row.WaitlistStatus = body.Status == InquiryStatus.Converted ? WaitlistStatus.Sold : WaitlistStatus.NotInterested;
+                    row.WaitlistUpdatedAt = DateTime.Now;
+                }
+                await db.SaveChangesAsync();
+                await RecordChangeAsync(db, StatusChangeKinds.Inquiry, id, previous, body.Status, Clean(body.ResolutionNotes), u.Actor());
+                return Results.Ok(await db.Inquiries.AsNoTracking().Where(x => x.InquiryId == id).Select(InquiryDto).FirstAsync());
+            });
+
+            // ================= Complaints (L1-R3) =================
+            tenant.MapGet("/complaints", async (string? q, int? customerId, bool? openOnly, int? page, int? size,
+                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var query = db.Complaints.AsNoTracking()
+                    .Where(x => customerId == null || x.CustomerId == customerId)
+                    .Where(x => openOnly != true || x.Status != ComplaintStatus.Resolved);
+                if (Clean(q) is string term) query = query.Where(x => x.Details.Contains(term) || x.Customer!.CustomerName.Contains(term));
+                return Results.Ok(await query.OrderByDescending(x => x.CreatedAt).Select(ComplaintDto).ToPagedAsync(page, size));
+            });
+
+            tenant.MapGet("/complaints/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var row = await db.Complaints.AsNoTracking().Where(x => x.ComplaintId == id).Select(ComplaintDto).FirstOrDefaultAsync();
+                return row == null ? NotFound("The complaint") : Results.Ok(row);
+            });
+
+            tenant.MapGet("/inquiries/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var row = await db.Inquiries.AsNoTracking().Where(x => x.InquiryId == id).Select(InquiryDto).FirstOrDefaultAsync();
+                return row == null ? NotFound("The inquiry") : Results.Ok(row);
+            });
+
+            tenant.MapPost("/complaints", (ComplaintSave body, ITenantDbContextFactory f, ClaimsPrincipal u) => SaveComplaintAsync(body, f, u, null));
+
+            // Staff resolve Low and Medium (first-contact resolution); only a Manager resolves High.
+            // Staff escalate a High complaint by setting it to In Progress.
+            tenant.MapPut("/complaints/{id:int}/status", async (int id, StatusChange body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                if (!ComplaintStatus.All.Contains(body.Status)) return BadRequest("Status must be Open, In Progress or Resolved.");
+                await using var db = await f.OpenAsync(u);
+                var row = await db.Complaints.FindAsync(id);
+                if (row == null) return NotFound("The complaint");
+                if (row.Status == ComplaintStatus.Resolved) return Conflict("This complaint is already resolved.");
+                if (body.Status == row.Status) return Conflict($"This complaint is already {row.Status}.");
+                var before = row.Status;
+
+                if (body.Status == ComplaintStatus.Resolved)
+                {
+                    if (row.Priority == ComplaintPriority.High && !u.IsInRole(AppRoles.Manager))
+                        return Forbidden("A High priority complaint must be resolved by a Manager. Set it to In Progress to escalate it.");
+                    if (!u.IsInRole(AppRoles.Manager) && !u.IsInRole(AppRoles.Staff))
+                        return Forbidden("Only Staff and Managers resolve complaints.");
+                    if (string.IsNullOrWhiteSpace(body.ResolutionNotes))
+                        return BadRequest("Enter resolution notes before resolving.");
+                    var a = u.Actor();
+                    row.ResolvedAt = DateTime.Now;
+                    row.ResolvedBy = a.UserId;
+                    row.ResolvedByName = a.Name;
+                }
+                if (Clean(body.ResolutionNotes) is string notes)
+                {
+                    if (notes.Length > 500) return BadRequest("Resolution notes: 500 characters or fewer.");
+                    row.ResolutionNotes = notes;
+                }
+                row.Status = body.Status;
+                await db.SaveChangesAsync();
+                await RecordChangeAsync(db, StatusChangeKinds.Complaint, id, before, body.Status, Clean(body.ResolutionNotes), u.Actor());
+                return Results.Ok(await db.Complaints.AsNoTracking().Where(x => x.ComplaintId == id).Select(ComplaintDto).FirstAsync());
+            });
+
+            // ================= Feedback (L1-R4) =================
+            tenant.MapGet("/feedback", async (string? q, int? customerId, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var query = db.Feedback.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
+                if (Clean(q) is string term) query = query.Where(x => (x.Comment != null && x.Comment.Contains(term)) || x.Customer!.CustomerName.Contains(term));
+                return Results.Ok(await query.OrderByDescending(x => x.CreatedAt).Select(FeedbackDto).ToPagedAsync(page, size));
+            });
+
+            tenant.MapGet("/feedback/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var row = await db.Feedback.AsNoTracking().Where(x => x.FeedbackId == id).Select(FeedbackDto).FirstOrDefaultAsync();
+                return row == null ? NotFound("The feedback") : Results.Ok(row);
+            });
+
+            // An inquiry's or a complaint's status history, oldest first (the interaction panel, plan 5.8).
+            tenant.MapGet("/interactions/{kind}/{id:int}/changes", async (string kind, int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            {
+                var k = string.Equals(kind, "complaint", StringComparison.OrdinalIgnoreCase) ? StatusChangeKinds.Complaint
+                    : string.Equals(kind, "inquiry", StringComparison.OrdinalIgnoreCase) ? StatusChangeKinds.Inquiry : null;
+                if (k == null) return BadRequest("kind must be inquiry or complaint.");
+                await using var db = await f.OpenAsync(u);
+                return Results.Ok(await db.StatusChanges.AsNoTracking().Where(c => c.RecordKind == k && c.RecordId == id)
+                    .OrderBy(c => c.ChangedAt).ThenBy(c => c.StatusChangeId)
+                    .Select(c => new StatusChangeView(c.FromStatus, c.ToStatus, c.Notes, c.ChangedAt, c.ChangedByName)).ToListAsync());
+            });
+
+            tenant.MapPost("/feedback", (FeedbackSave body, ITenantDbContextFactory f, ClaimsPrincipal u) => SaveFeedbackAsync(body, f, u, null));
+        }
+    }
+}

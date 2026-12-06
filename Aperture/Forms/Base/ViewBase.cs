@@ -1,0 +1,254 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Aperture_CRM.Core;
+using Aperture_CRM.Core.Api;
+using Aperture_CRM.Models;
+
+namespace Aperture_CRM.Forms.Base
+{
+    /// <summary>
+    /// Every screen inherits this. It gives the top bar (title, helper subtitle, actions), the paging
+    /// state (Query, Filters, Page, PageSize, Total) and ONE hook, LoadPageAsync(query, page, size),
+    /// that the search box, the filters, the filter chips and the pager all call. Typing or filtering
+    /// resets to page 1; a newer request cancels an older one; the current rows stay visible (dimmed)
+    /// until the new page arrives. The shell reuses the view, so its state survives switching away.
+    /// </summary>
+    public partial class ViewBase : UserControl, IListHost
+    {
+        private CancellationTokenSource _cts;
+        private bool _shownOnce;
+        private readonly Dictionary<string, KeyValuePair<string, object>> _filters = new Dictionary<string, KeyValuePair<string, object>>();
+
+        public ViewBase()
+        {
+            InitializeComponent();
+        }
+
+        // ---------------- paging state ----------------
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string Query { get; private set; } = "";
+
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int Page { get; private set; } = 1;
+
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int PageSize { get; private set; } = Tokens.PageSizeDefault;
+
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int Total { get; private set; }
+
+        /// <summary>Word used in the count label: "45 customers".</summary>
+        protected virtual string CountNoun => "rows";
+
+        /// <summary>The count word for one: "1 person", "1 category", "1 sale" (Revisions R4: the list said "1 people").</summary>
+        public static string One(string noun)
+        {
+            if (string.IsNullOrEmpty(noun)) return noun;
+            if (noun.EndsWith("people")) return noun.Substring(0, noun.Length - 6) + "person";
+            if (noun.EndsWith("ies")) return noun.Substring(0, noun.Length - 3) + "y";
+            return noun.EndsWith("s") ? noun.Substring(0, noun.Length - 1) : noun;
+        }
+
+        /// <summary>The screen's one data call: fill the grid with this page and return the total count.</summary>
+        protected virtual Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct) => Task.FromResult(0);
+
+        /// <summary>Runs the first time the view is shown (load lookups here, then the first page).</summary>
+        protected virtual Task OnFirstShownAsync() => RefreshAsync();
+
+        protected bool IsRuntime => !DesignMode && LicenseManager.UsageMode != LicenseUsageMode.Designtime;
+
+        protected override async void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            if (!IsRuntime || _shownOnce) return;
+            _shownOnce = true;
+            pnlTop.SendToBack();   // dock the top bar first, above the screen's own tool rows
+            UiKit.Apply(this);
+            try { await OnFirstShownAsync(); }
+            catch (ApiException ex) { ShowError(ex.Message); }
+        }
+
+        // ---------------- controls found by role ----------------
+        protected DataGridView MainGrid => Find<DataGridView>(this, c => true);
+        private FlowLayoutPanel Pager => Find<FlowLayoutPanel>(this, c => UiKit.RoleOf(c) == "pager");
+        private FlowLayoutPanel FilterChips => Find<FlowLayoutPanel>(this, c => UiKit.RoleOf(c) == "filter-chips");
+        private Label CountLabel => Find<Label>(this, c => c.Name == "lblCount");
+        private TextBox SearchBox => Find<TextBox>(this, c => UiKit.RoleOf(c) == "search");
+
+        private const string SearchChip = "__search";
+
+        /// <summary>Active filters as chips; the search text is shown first, like any other filter.</summary>
+        private IEnumerable<KeyValuePair<string, string>> Chips()
+        {
+            if (!string.IsNullOrEmpty(Query)) yield return new KeyValuePair<string, string>(SearchChip, $"Search: “{Query}”");
+            foreach (var f in _filters) yield return new KeyValuePair<string, string>(f.Key, f.Value.Key);
+        }
+
+        private static T Find<T>(Control root, Func<T, bool> match) where T : Control
+        {
+            foreach (Control c in root.Controls)
+            {
+                if (c is T t && match(t)) return t;
+                if (c is ViewBase) continue;   // nested editors keep their own lists
+                var found = Find(c, match);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        // ---------------- load ----------------
+        /// <summary>Loads the current page. Cancels a request still running.</summary>
+        public async Task RefreshAsync()
+        {
+            _cts?.Cancel();
+            var cts = _cts = new CancellationTokenSource();
+            var grid = MainGrid;
+            UiKit.SetLoading(grid, true);
+            UiKit.UpdatePager(Pager, Page, PageSize, Total, loading: true);
+            if (CountLabel != null) CountLabel.Text = string.IsNullOrEmpty(Query) ? "Loading…" : "Searching…";
+            UseWaitCursor = true;
+            try
+            {
+                var total = await LoadPageAsync(Query, Page, PageSize, cts.Token);
+                if (cts.IsCancellationRequested) return;
+                Total = total;
+                // A page past the end (e.g. after a filter) falls back to the last page.
+                var pages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+                if (Page > pages) { Page = pages; await RefreshAsync(); return; }
+                if (grid != null) grid.AccessibleDescription = EmptyText();
+            }
+            catch (OperationCanceledException) { return; }
+            catch (ApiException ex)
+            {
+                if (cts.IsCancellationRequested) return;
+                if (grid != null) { grid.AccessibleDescription = ex.Message; grid.DataSource = null; }
+                Total = 0;
+            }
+            finally
+            {
+                if (ReferenceEquals(_cts, cts))
+                {
+                    UseWaitCursor = false;
+                    UiKit.SetLoading(grid, false);
+                    UiKit.UpdatePager(Pager, Page, PageSize, Total, loading: false);
+                    UiKit.ShowFilters(FilterChips, Chips());
+                    if (CountLabel != null) CountLabel.Text = $"{Total:N0} {(Total == 1 ? One(CountNoun) : CountNoun)}";
+                }
+            }
+        }
+
+        /// <summary>What an empty list says (plan 7: why it's empty and what to do).</summary>
+        protected virtual string EmptyText() =>
+            !string.IsNullOrEmpty(Query) || _filters.Count > 0
+                ? $"No {CountNoun} match. Press Esc to clear the search or remove a filter."
+                : $"No {CountNoun} yet.";
+
+        // ---------------- filters ----------------
+        /// <summary>Sets a filter (shown as a removable chip) and reloads from page 1.</summary>
+        protected void SetFilter(string key, string chipText, object value)
+        {
+            if (value == null || (value is string s && s.Length == 0)) _filters.Remove(key);
+            else _filters[key] = new KeyValuePair<string, object>(chipText, value);
+            Page = 1;
+            _ = RefreshAsync();
+        }
+
+        /// <summary>Sets a filter without reloading (a default filter set before the first load).</summary>
+        protected void SetFilterSilently(string key, string chipText, object value)
+        {
+            if (value == null) _filters.Remove(key);
+            else _filters[key] = new KeyValuePair<string, object>(chipText, value);
+        }
+
+        protected object FilterValue(string key) => _filters.TryGetValue(key, out var v) ? v.Value : null;
+
+        /// <summary>Called when a chip is removed, so the screen can reset its dropdown.</summary>
+        protected virtual void OnFilterRemoved(string key) { }
+
+        // ---------------- IListHost ----------------
+        void IListHost.OnSearch(string query)
+        {
+            Query = query ?? "";
+            Page = 1;
+            _ = RefreshAsync();
+        }
+
+        void IListHost.OnPage(int page)
+        {
+            Page = Math.Max(1, page);
+            _ = RefreshAsync();
+        }
+
+        void IListHost.OnPageSize(int size)
+        {
+            PageSize = size;
+            Page = 1;
+            _ = RefreshAsync();
+        }
+
+        void IListHost.OnRemoveFilter(string key)
+        {
+            if (key == SearchChip) { UiKit.ClearSearch(SearchBox); Query = ""; }
+            _filters.Remove(key);
+            OnFilterRemoved(key);
+            Page = 1;
+            _ = RefreshAsync();
+        }
+
+        void IListHost.OnClearFilters()
+        {
+            foreach (var key in _filters.Keys.ToList()) OnFilterRemoved(key);
+            _filters.Clear();
+            UiKit.ClearSearch(SearchBox);
+            Query = "";
+            Page = 1;
+            _ = RefreshAsync();
+        }
+
+        // ---------------- actions ----------------
+        /// <summary>Runs an action with a wait cursor; API errors (403, 409...) appear as a message.</summary>
+        protected async Task<bool> RunApiAsync(Func<Task> action, string title = "Aperture CRM")
+        {
+            UseWaitCursor = true;
+            try
+            {
+                await action();
+                return true;
+            }
+            catch (ApiException ex)
+            {
+                ShowError(ex.Message, title, ex.IsConflict || ex.IsForbidden);
+                return false;
+            }
+            finally { UseWaitCursor = false; }
+        }
+
+        /// <summary>Diagnostics only (test harness): errors go here instead of a message box.</summary>
+        public static Action<string> ErrorSink { get; set; }
+
+        protected void ShowError(string message, string title = "Aperture CRM", bool warning = false)
+        {
+            if (ErrorSink != null) { ErrorSink($"{GetType().Name}: {message}"); return; }
+            MessageBox.Show(FindForm(), message, title, MessageBoxButtons.OK, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
+        }
+
+        protected bool Require(bool condition, string message, Control focus = null)
+        {
+            if (condition) return true;
+            ShowError(message, lblTitle.Text, warning: true);
+            focus?.Focus();
+            return false;
+        }
+
+        /// <summary>Opens a dialog over the shell and returns true when it was saved.</summary>
+        protected bool ShowDialog(Form dialog)
+        {
+            using (dialog) return dialog.ShowDialog(FindForm()) == DialogResult.OK;
+        }
+    }
+}

@@ -1,0 +1,29 @@
+Inter loaded: True
+PASS Stock: Item, Category, On hand, Status, Waiting
+PASS pills in sentence case: In stock, Low stock, Out of stock
+PASS no services in the Stock list
+PASS Manager sees Add item and Count stock
+stock-list: 1121x712
+PASS Add item asks: Name, Category, Starting count (no price, no reorder level)
+PASS Save with no name: 'Enter the item name.' under the field
+PASS a service hides the starting count
+add-item-panel: 1121x712
+PASS item added: 'Item added. Sigma 56mm f/1.4 (P7 test b1709) · 0 on hand'
+PASS the new item is Out of stock with 0 on hand
+   test records: item #42, inquiries #114, #115
+PASS out of stock: the two are not in Ready to call yet
+PASS the list shows 2 waiting for it
+PASS panel callout: '2 people are waiting for this item. When a count puts it back in stock, they move to Follow-ups under Ready to call.'
+PASS panel subtitle: 'Lenses · counted today by Marco'
+item-panel-out-of-stock: 1121x712
+count-dialog: 1121x712
+count-message: 1121x712
+PASS count message: '2 people are waiting for this item. They're in Follow-ups.'
+PASS DONE WHEN: after the count both waiting customers are in Follow-ups under Ready to call
+PASS first waitlist row offers 'Mark contacted'
+PASS after Mark contacted the rows offer: Sold, Not interested, Mark contacted
+PASS stock history has the count and the starting count
+item-panel-waitlist: 1121x712
+PASS Follow-ups > Ready to call lists both, with the item
+follow-ups-ready-to-call: 1121x712
+   cleanup: both waitlist entries closed as Not interested; the test item counted back to 0

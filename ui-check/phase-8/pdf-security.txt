@@ -1,0 +1,17 @@
+Security properties of the exported PDF (read from the file itself with pypdf)
+File: ui-check\phase-8\scale-150\exported-report.pdf (a copy of the file saved to Documents\Aperture Reports)
+
+Security method: Password security (standard handler, revision 4, 128-bit)
+Document open password: No (anyone can open and read it)
+Permissions password (owner): Yes
+
+Printing: Allowed (high resolution)
+Changing the document: Not allowed
+Document assembly: Not allowed
+Content copying: Allowed
+Content copying for accessibility: Allowed
+Commenting: Not allowed
+Filling of form fields: Not allowed
+
+Raw permission flags (P): -1324
+Pages: 2

@@ -1,0 +1,24 @@
+﻿Rows to delete:
+Kind Id What CreatedAt
+---- -- ---- ---------
+Customer 68 R1 Offline Test 224045 2026-12-01 22:40:51
+Customer 69 R1 Offline Test 224355 2026-12-01 22:44:01
+CustomerFieldValue 68 1 = Canon NULL
+CustomerFieldValue 69 1 = Canon NULL
+Inquiry 161 R1 offline test: does the 50mm come with a hood? 2026-12-01 22:41:01
+Inquiry 162 R1 offline test: does the 50mm come with a hood? 2026-12-01 22:44:11
+StatusChange 1 Inquiry 161 -> Open 2026-12-01 22:41:01
+StatusChange 2 Inquiry 162 -> Open 2026-12-01 22:44:11
+Purchase 515 S-2026-0001 · General camera service 2026-12-01 22:41:48
+Purchase 516 S-2026-0002 · General camera service 2026-12-01 22:44:16
+Step TableName Expected Deleted Result
+---- --------- -------- ------- ------
+1 Purchases 2 2 ok
+2 StatusChanges 2 2 ok
+3 Inquiries 2 2 ok
+4 CustomerFieldValues 2 2 ok
+5 Customers 2 2 ok
+CustomersLeft InquiriesLeft NonVoidedPurchases RowsArrivedBySync
+------------- ------------- ------------------ -----------------
+65 160 506 0
+R1 test records removed.

@@ -1,0 +1,50 @@
+﻿namespace Aperture.domain.entities
+{
+    /// <summary>
+    /// The store's own thresholds (plan 5.12, Store settings). Exactly one row (SettingsId = 1) per tenant.
+    /// </summary>
+    public class TenantSetting
+    {
+        public const int SingleRowId = 1;
+
+        public int SettingsId { get; set; } = SingleRowId;
+
+        /// <summary>An inquiry still Open after this many days joins Follow-ups (default 3, Lab 1).</summary>
+        public int InquiryFollowUpDays { get; set; } = 3;
+
+        /// <summary>At or below this quantity an item shows Low stock (default 2).</summary>
+        public int LowStockThreshold { get; set; } = 2;
+
+        /// <summary>A complaint still open after this many days is Overdue (default 7; editable from Lab 2).</summary>
+        public int ComplaintTimeLimitDays { get; set; } = 7;
+
+        // ---------- At-risk rules (Lab 2, Phase 11): every limit the risk view uses is one of these ----------
+
+        /// <summary>With this many receipts or more, the customer's own average gap is their cycle.</summary>
+        public int MinPurchasesForPersonalCycle { get; set; } = 3;
+
+        /// <summary>The cycle when there is neither a personal nor a category gap.</summary>
+        public int DefaultCycleDays { get; set; } = 365;
+
+        /// <summary>The expected cycle is never shorter than this.</summary>
+        public int MinCycleDays { get; set; } = 30;
+
+        /// <summary>Overdue after this many cycles without a purchase.</summary>
+        public decimal RecencyMultiplier { get; set; } = 1.5m;
+
+        /// <summary>Lost after this many cycles without a purchase.</summary>
+        public decimal LostMultiplier { get; set; } = 3.0m;
+
+        /// <summary>Any interaction (or retention action) in this many days keeps a customer off the Overdue rule.</summary>
+        public int EngagementWindowDays { get; set; } = 60;
+
+        /// <summary>How many of the latest ratings are averaged.</summary>
+        public int RatingWindow { get; set; } = 3;
+
+        /// <summary>At risk when that average is below this.</summary>
+        public decimal LowRatingThreshold { get; set; } = 2.5m;
+
+        /// <summary>A first sale within this many days makes the customer New.</summary>
+        public int NewCustomerDays { get; set; } = 30;
+    }
+}

@@ -1,0 +1,200 @@
+﻿using System.Globalization;
+using Aperture.api.Auth;
+using Aperture.domain.entities;
+using Aperture.infrastructure.services;
+using Microsoft.EntityFrameworkCore;
+using static Aperture.api.Endpoints.Tenant.TenantApi;
+
+namespace Aperture.api.Endpoints.Tenant
+{
+    public sealed record CategorySave(string Name, string Kind, short SortOrder, bool IsActive);
+    public sealed record ComplaintTypeSave(string Name, short SortOrder, bool IsActive);
+    public sealed record CustomFieldSave(string Label, string FieldType, string? Choices, short SortOrder, bool IsActive, bool IsRequired = false);
+
+    /// <summary>
+    /// UC-11 store-defined lists: product categories, complaint types and custom fields.
+    /// Every user reads them (forms fill their combo boxes from here); only the Admin
+    /// Client adds, renames or deactivates. Nothing is ever deleted.
+    /// </summary>
+    public static class StoreListEndpoints
+    {
+        public static void MapStoreListEndpoints(this RouteGroupBuilder tenant)
+        {
+            // ---------- Product categories ----------
+            tenant.MapGet("/categories", async (string? q, bool? includeInactive, int? page, int? size, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var query = db.ProductCategories.AsNoTracking().Where(x => includeInactive == true || x.IsActive);
+                if (Clean(q) is string term) query = query.Where(x => x.Name.Contains(term) || x.Kind.Contains(term));
+                return Results.Ok(await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ToPagedAsync(page, size));
+            });
+
+            tenant.MapPost("/categories", async (CategorySave body, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                var error = ValidateCategory(body);
+                if (error != null) return BadRequest(error);
+                await using var db = await f.OpenAsync(u);
+                var name = body.Name.Trim();
+                if (await db.ProductCategories.AnyAsync(x => x.Name == name))
+                    return Conflict($"A category named '{name}' already exists.");
+                var row = new ProductCategory { Name = name, Kind = body.Kind, SortOrder = body.SortOrder, IsActive = body.IsActive };
+                db.ProductCategories.Add(row);
+                await db.SaveChangesAsync();
+                return Results.Created($"/tenant/categories/{row.CategoryId}", row);
+            }).RequireAuthorization(Policies.AdminClient);
+
+            tenant.MapPut("/categories/{id:int}", async (int id, CategorySave body, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                var error = ValidateCategory(body);
+                if (error != null) return BadRequest(error);
+                await using var db = await f.OpenAsync(u);
+                var row = await db.ProductCategories.FindAsync(id);
+                if (row == null) return NotFound("The category");
+                var name = body.Name.Trim();
+                if (await db.ProductCategories.AnyAsync(x => x.Name == name && x.CategoryId != id))
+                    return Conflict($"A category named '{name}' already exists.");
+                row.Name = name; row.Kind = body.Kind; row.SortOrder = body.SortOrder; row.IsActive = body.IsActive;
+                await db.SaveChangesAsync();
+                return Results.Ok(row);
+            }).RequireAuthorization(Policies.AdminClient);
+
+            // ---------- Complaint types ----------
+            tenant.MapGet("/complaint-types", async (string? q, bool? includeInactive, int? page, int? size, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var query = db.ComplaintTypes.AsNoTracking().Where(x => includeInactive == true || x.IsActive);
+                if (Clean(q) is string term) query = query.Where(x => x.Name.Contains(term));
+                return Results.Ok(await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ToPagedAsync(page, size));
+            });
+
+            tenant.MapPost("/complaint-types", async (ComplaintTypeSave body, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                if (string.IsNullOrWhiteSpace(body.Name) || body.Name.Trim().Length > 60)
+                    return BadRequest("Enter a complaint type name (60 characters or fewer).");
+                await using var db = await f.OpenAsync(u);
+                var name = body.Name.Trim();
+                if (await db.ComplaintTypes.AnyAsync(x => x.Name == name))
+                    return Conflict($"A complaint type named '{name}' already exists.");
+                var row = new ComplaintType { Name = name, SortOrder = body.SortOrder, IsActive = body.IsActive };
+                db.ComplaintTypes.Add(row);
+                await db.SaveChangesAsync();
+                return Results.Created($"/tenant/complaint-types/{row.ComplaintTypeId}", row);
+            }).RequireAuthorization(Policies.AdminClient);
+
+            tenant.MapPut("/complaint-types/{id:int}", async (int id, ComplaintTypeSave body, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                if (string.IsNullOrWhiteSpace(body.Name) || body.Name.Trim().Length > 60)
+                    return BadRequest("Enter a complaint type name (60 characters or fewer).");
+                await using var db = await f.OpenAsync(u);
+                var row = await db.ComplaintTypes.FindAsync(id);
+                if (row == null) return NotFound("The complaint type");
+                var name = body.Name.Trim();
+                if (await db.ComplaintTypes.AnyAsync(x => x.Name == name && x.ComplaintTypeId != id))
+                    return Conflict($"A complaint type named '{name}' already exists.");
+                row.Name = name; row.SortOrder = body.SortOrder; row.IsActive = body.IsActive;
+                await db.SaveChangesAsync();
+                return Results.Ok(row);
+            }).RequireAuthorization(Policies.AdminClient);
+
+            // ---------- Custom customer fields ----------
+            tenant.MapGet("/custom-fields", async (string? q, bool? includeInactive, int? page, int? size, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var query = db.CustomFields.AsNoTracking().Where(x => includeInactive == true || x.IsActive);
+                if (Clean(q) is string term) query = query.Where(x => x.Label.Contains(term) || x.FieldType.Contains(term));
+                return Results.Ok(await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Label).ToPagedAsync(page, size));
+            });
+
+            tenant.MapPost("/custom-fields", async (CustomFieldSave body, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                var error = ValidateField(body);
+                if (error != null) return BadRequest(error);
+                await using var db = await f.OpenAsync(u);
+                var label = body.Label.Trim();
+                if (await db.CustomFields.AnyAsync(x => x.Label == label))
+                    return Conflict($"A custom field named '{label}' already exists.");
+                if (body.IsActive && await db.CustomFields.CountAsync(x => x.IsActive) >= MaxCustomFields)
+                    return Conflict($"A store can have up to {MaxCustomFields} custom fields. Deactivate one first.");
+                var row = new CustomField
+                {
+                    Label = label, FieldType = body.FieldType, Choices = NormalizeChoices(body),
+                    SortOrder = body.SortOrder, IsActive = body.IsActive, IsRequired = body.IsRequired
+                };
+                db.CustomFields.Add(row);
+                await db.SaveChangesAsync();
+                return Results.Created($"/tenant/custom-fields/{row.FieldId}", row);
+            }).RequireAuthorization(Policies.AdminClient);
+
+            tenant.MapPut("/custom-fields/{id:int}", async (int id, CustomFieldSave body, ITenantDbContextFactory f, System.Security.Claims.ClaimsPrincipal u) =>
+            {
+                var error = ValidateField(body);
+                if (error != null) return BadRequest(error);
+                await using var db = await f.OpenAsync(u);
+                var row = await db.CustomFields.FindAsync(id);
+                if (row == null) return NotFound("The custom field");
+                var label = body.Label.Trim();
+                if (await db.CustomFields.AnyAsync(x => x.Label == label && x.FieldId != id))
+                    return Conflict($"A custom field named '{label}' already exists.");
+                if (row.FieldType != body.FieldType && await db.CustomerFieldValues.AnyAsync(v => v.FieldId == id))
+                    return Conflict("Customers already have values for this field, so its type cannot change. Deactivate it and add a new field instead.");
+                if (body.IsActive && !row.IsActive && await db.CustomFields.CountAsync(x => x.IsActive) >= MaxCustomFields)
+                    return Conflict($"A store can have up to {MaxCustomFields} custom fields. Deactivate one first.");
+                row.Label = label; row.FieldType = body.FieldType; row.Choices = NormalizeChoices(body);
+                row.SortOrder = body.SortOrder; row.IsActive = body.IsActive; row.IsRequired = body.IsRequired;
+                await db.SaveChangesAsync();
+                return Results.Ok(row);
+            }).RequireAuthorization(Policies.AdminClient);
+        }
+
+        public const int MaxCustomFields = 10;   // plan 5.12: up to 10
+
+        private static string? ValidateCategory(CategorySave b)
+        {
+            if (string.IsNullOrWhiteSpace(b.Name) || b.Name.Trim().Length > 60)
+                return "Enter a category name (60 characters or fewer).";
+            if (!CategoryKinds.All.Contains(b.Kind))
+                return "Kind must be Product or Service.";
+            return null;
+        }
+
+        private static string? ValidateField(CustomFieldSave b)
+        {
+            if (string.IsNullOrWhiteSpace(b.Label) || b.Label.Trim().Length > 60)
+                return "Enter a field label (60 characters or fewer).";
+            if (!CustomFieldTypes.All.Contains(b.FieldType))
+                return "Field type must be Text, Number, Date or Choice.";
+            if (b.FieldType == CustomFieldTypes.Choice && NormalizeChoices(b) == null)
+                return "Add the choices, one per line.";
+            return null;
+        }
+
+        private static string? NormalizeChoices(CustomFieldSave b)
+        {
+            if (b.FieldType != CustomFieldTypes.Choice) return null;
+            var options = (b.Choices ?? "").Split('|', '\n').Select(o => o.Trim()).Where(o => o.Length > 0).Distinct().ToArray();   // one per line, or a|b
+            return options.Length == 0 ? null : string.Join("|", options);
+        }
+
+        /// <summary>Checks a value typed for a custom field; returns the value to store, or an error.</summary>
+        public static (string? Value, string? Error) ValidateFieldValue(CustomField field, string? raw)
+        {
+            var value = Clean(raw);
+            if (value == null) return (null, null);
+            if (value.Length > 200) return (null, $"{field.Label}: 200 characters or fewer.");
+            switch (field.FieldType)
+            {
+                case CustomFieldTypes.Number:
+                    return decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _)
+                        ? (value, null) : (null, $"{field.Label} must be a number.");
+                case CustomFieldTypes.Date:
+                    return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                        ? (d.ToString("yyyy-MM-dd"), null) : (null, $"{field.Label} must be a date (yyyy-MM-dd).");
+                case CustomFieldTypes.Choice:
+                    var options = (field.Choices ?? "").Split('|');
+                    return options.Contains(value) ? (value, null) : (null, $"{field.Label} must be one of: {string.Join(", ", options)}.");
+                default:
+                    return (value, null);
+            }
+        }
+    }
+}

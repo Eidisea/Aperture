@@ -1,0 +1,55 @@
+Inter loaded: True
+PASS sign-in has no company code field
+PASS wrong password: 'Wrong username or password.' (plan 5.1)
+PASS Manager: tiles Home, Follow-ups, Customers, Sales, Interactions, Stock
+PASS Manager: Insights pills [Reports]
+PASS Manager: Shortcuts shown
+PASS Manager: nothing greyed out
+PASS Manager: sidebar is 232 px
+PASS Manager: top bar is 44 px
+PASS Manager: plan card 'Basic plan · Renews Nov 19, 2027'
+PASS Manager: Home opens under 'Home'
+PASS Manager: Follow-ups opens under 'Work / Follow-ups'
+PASS Manager: Customers opens under 'Work / Customers'
+PASS Manager: Sales opens under 'Work / Sales'
+PASS Manager: Interactions opens under 'Work / Interactions'
+PASS Manager: Stock opens under 'Work / Stock'
+PASS Manager: Reports opens under 'Insights / Reports'
+   Manager: follow-up counts loaded (badge and shortcuts read GET /tenant/follow-ups)
+PASS Manager: Ctrl K focuses the search box
+PASS Manager: collapse narrows the sidebar to 64 px
+PASS Manager: expand brings it back to 232 px
+PASS Manager: user menu has Change password and Sign out
+PASS AdminClient: tiles Home, Users, Store settings
+PASS AdminClient: Insights pills [Reports]
+PASS AdminClient: Shortcuts hidden
+PASS AdminClient: nothing greyed out
+PASS AdminClient: sidebar is 232 px
+PASS AdminClient: top bar is 44 px
+PASS AdminClient: plan card 'Basic plan · Renews Nov 19, 2027'
+PASS AdminClient: Home opens under 'Home'
+PASS AdminClient: Users opens under 'Store / Users'
+PASS AdminClient: Store settings opens under 'Store / Store settings'
+PASS AdminClient: Reports opens under 'Insights / Reports'
+PASS AdminClient: Ctrl K focuses the search box
+PASS AdminClient: collapse narrows the sidebar to 64 px
+PASS AdminClient: expand brings it back to 232 px
+PASS AdminClient: user menu has Change password and Sign out
+PASS Staff: tiles Home, Follow-ups, Customers, Sales, Interactions, Stock
+PASS Staff: Insights pills []
+PASS Staff: Shortcuts shown
+PASS Staff: nothing greyed out
+PASS Staff: sidebar is 232 px
+PASS Staff: top bar is 44 px
+PASS Staff: plan card 'Basic plan · Renews Nov 19, 2027'
+PASS Staff: Home opens under 'Home'
+PASS Staff: Follow-ups opens under 'Work / Follow-ups'
+PASS Staff: Customers opens under 'Work / Customers'
+PASS Staff: Sales opens under 'Work / Sales'
+PASS Staff: Interactions opens under 'Work / Interactions'
+PASS Staff: Stock opens under 'Work / Stock'
+   Staff: follow-up counts loaded (badge and shortcuts read GET /tenant/follow-ups)
+PASS Staff: Ctrl K focuses the search box
+PASS Staff: collapse narrows the sidebar to 64 px
+PASS Staff: expand brings it back to 232 px
+PASS Staff: user menu has Change password and Sign out

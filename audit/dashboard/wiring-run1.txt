@@ -1,0 +1,72 @@
+      294 | phase  UiKit.LoadFonts: 133 ms
+      445 | wiring run · manager2 · 2026-12-06 07:12:05
+     5494 | phase  sign in (POST auth/login): 5047 ms · Lens & Light · STANDARD · Manager
+     5585 | phase  new MainShellForm (InitializeComponent): 89 ms
+     6266 | phase  shell.Show() (OnLoad: nav, UiKit.Apply, Open(Home), offline start): 682 ms
+    28434 | kpi 1 tile pnlKpi1: Click none, MouseClick none, cursor [Cursor: Default] | children: lblKpi1Caption: Click none, MouseClick none; lblKpi1Value: Click none, MouseClick none; lblKpi1Change: Click none, MouseClick none
+    28434 | kpi 2 tile pnlKpi2: Click none, MouseClick none, cursor [Cursor: Default] | children: lblKpi2Caption: Click none, MouseClick none; lblKpi2Value: Click none, MouseClick none; lblKpi2Change: Click none, MouseClick none
+    28434 | kpi 3 tile pnlKpi3: Click none, MouseClick none, cursor [Cursor: Default] | children: lblKpi3Caption: Click none, MouseClick none; lblKpi3Value: Click none, MouseClick none; lblKpi3Change: Click none, MouseClick none
+    28434 | kpi 4 tile pnlKpi4: Click none, MouseClick none, cursor [Cursor: Default] | children: lblKpi4Caption: Click none, MouseClick none; lblKpi4Value: Click none, MouseClick none; lblKpi4Change: Click none, MouseClick none
+    28434 | kpi 5 tile pnlKpi5: Click none, MouseClick none, cursor [Cursor: Default] | children: lblKpi5Caption: Click none, MouseClick none; lblKpi5Value: Click none, MouseClick none; lblKpi5Change: Click none, MouseClick none
+    28434 | kpi 6 tile pnlKpi6: Click none, MouseClick none, cursor [Cursor: Default] | children: lblKpi6Caption: Click none, MouseClick none; lblKpi6Value: Click none, MouseClick none; lblKpi6Change: Click none, MouseClick none
+    28435 | kpi 7 tile pnlKpi7: Click none, MouseClick none, cursor [Cursor: Default] | children: lblKpi7Caption: Click none, MouseClick none; lblKpi7Value: Click none, MouseClick none; lblKpi7Change: Click none, MouseClick none
+    28437 | plot 1: the FormsPlot holds SkiaSharp.Views.Desktop.SKControl (Dock Fill, 770x693 of 770x693)
+    28439 |    MouseClick listeners on FormsPlot: DashboardView.plot_MouseClick  |  on SKControl: none
+    28439 |    Click      listeners on FormsPlot: none  |  on SKControl: none
+    28439 |    MouseDown  listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseDown
+    28439 |    MouseUp    listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseUp
+    28439 |    MouseMove  listeners on FormsPlot: DashboardView.plot_MouseMove  |  on SKControl: FormsPlotBase.SKElement_MouseMove
+    28439 |    MouseEnter listeners on FormsPlot: none  |  on SKControl: none
+    28439 |    MouseLeave listeners on FormsPlot: DashboardView.plot_MouseLeave  |  on SKControl: none
+    29689 |    MouseClick raised on SKControl (where a real click lands) at 'December 2025 · returning customers' (56,424): nothing happened
+    31523 |    MouseClick raised on FormsPlot (what the view listens to) at 'December 2025 · returning customers' (56,424): OPENED GraphDetailPanel: Are we keeping the customers we win?
+    31533 | plot 2: the FormsPlot holds SkiaSharp.Views.Desktop.SKControl (Dock Fill, 380x200 of 380x200)
+    31533 |    MouseClick listeners on FormsPlot: DashboardView.plot_MouseClick  |  on SKControl: none
+    31533 |    Click      listeners on FormsPlot: none  |  on SKControl: none
+    31533 |    MouseDown  listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseDown
+    31533 |    MouseUp    listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseUp
+    31533 |    MouseMove  listeners on FormsPlot: DashboardView.plot_MouseMove  |  on SKControl: FormsPlotBase.SKElement_MouseMove
+    31533 |    MouseEnter listeners on FormsPlot: none  |  on SKControl: none
+    31533 |    MouseLeave listeners on FormsPlot: DashboardView.plot_MouseLeave  |  on SKControl: none
+    32771 |    MouseClick raised on SKControl (where a real click lands) at 'Lenses' (64,84): nothing happened
+    34503 |    MouseClick raised on FormsPlot (what the view listens to) at 'Lenses' (64,84): OPENED GraphDetailPanel: What are customers asking about?
+    34504 | plot 3: the FormsPlot holds SkiaSharp.Views.Desktop.SKControl (Dock Fill, 380x220 of 380x220)
+    34504 |    MouseClick listeners on FormsPlot: DashboardView.plot_MouseClick  |  on SKControl: none
+    34504 |    Click      listeners on FormsPlot: none  |  on SKControl: none
+    34504 |    MouseDown  listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseDown
+    34504 |    MouseUp    listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseUp
+    34504 |    MouseMove  listeners on FormsPlot: DashboardView.plot_MouseMove  |  on SKControl: FormsPlotBase.SKElement_MouseMove
+    34504 |    MouseEnter listeners on FormsPlot: none  |  on SKControl: none
+    34504 |    MouseLeave listeners on FormsPlot: DashboardView.plot_MouseLeave  |  on SKControl: none
+    35722 |    MouseClick raised on SKControl (where a real click lands) at 'Delay' (188,24): nothing happened
+    37453 |    MouseClick raised on FormsPlot (what the view listens to) at 'Delay' (188,24): OPENED GraphDetailPanel: Where do we let customers down?
+    37456 | plot 4: the FormsPlot holds SkiaSharp.Views.Desktop.SKControl (Dock Fill, 355x313 of 355x313)
+    37457 |    MouseClick listeners on FormsPlot: DashboardView.plot_MouseClick  |  on SKControl: none
+    37457 |    Click      listeners on FormsPlot: none  |  on SKControl: none
+    37457 |    MouseDown  listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseDown
+    37457 |    MouseUp    listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseUp
+    37457 |    MouseMove  listeners on FormsPlot: DashboardView.plot_MouseMove  |  on SKControl: FormsPlotBase.SKElement_MouseMove
+    37457 |    MouseEnter listeners on FormsPlot: none  |  on SKControl: none
+    37457 |    MouseLeave listeners on FormsPlot: DashboardView.plot_MouseLeave  |  on SKControl: none
+    38670 |    MouseClick raised on SKControl (where a real click lands) at 'Maintenance voucher · Retained' (171,48): nothing happened
+    40369 |    MouseClick raised on FormsPlot (what the view listens to) at 'Maintenance voucher · Retained' (171,48): OPENED GraphDetailPanel: Which retention actions work?
+    40370 | plot 5: the FormsPlot holds SkiaSharp.Views.Desktop.SKControl (Dock Fill, 355x333 of 355x333)
+    40370 |    MouseClick listeners on FormsPlot: DashboardView.plot_MouseClick  |  on SKControl: none
+    40370 |    Click      listeners on FormsPlot: none  |  on SKControl: none
+    40370 |    MouseDown  listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseDown
+    40370 |    MouseUp    listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseUp
+    40370 |    MouseMove  listeners on FormsPlot: DashboardView.plot_MouseMove  |  on SKControl: FormsPlotBase.SKElement_MouseMove
+    40370 |    MouseEnter listeners on FormsPlot: none  |  on SKControl: none
+    40370 |    MouseLeave listeners on FormsPlot: DashboardView.plot_MouseLeave  |  on SKControl: none
+    41600 |    MouseClick raised on SKControl (where a real click lands) at 'December 2025' (55,171): nothing happened
+    43326 |    MouseClick raised on FormsPlot (what the view listens to) at 'December 2025' (55,171): OPENED GraphDetailPanel: Are complaints handled fast enough?
+    43327 | plot 6: the FormsPlot holds SkiaSharp.Views.Desktop.SKControl (Dock Fill, 380x293 of 380x293)
+    43327 |    MouseClick listeners on FormsPlot: DashboardView.plot_MouseClick  |  on SKControl: none
+    43327 |    Click      listeners on FormsPlot: none  |  on SKControl: none
+    43327 |    MouseDown  listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseDown
+    43327 |    MouseUp    listeners on FormsPlot: none  |  on SKControl: FormsPlotBase.SKElement_MouseUp
+    43327 |    MouseMove  listeners on FormsPlot: DashboardView.plot_MouseMove  |  on SKControl: FormsPlotBase.SKElement_MouseMove
+    43327 |    MouseEnter listeners on FormsPlot: none  |  on SKControl: none
+    43327 |    MouseLeave listeners on FormsPlot: DashboardView.plot_MouseLeave  |  on SKControl: none
+    44570 |    MouseClick raised on SKControl (where a real click lands) at '₱150k and up' (352,66): nothing happened
+    46268 |    MouseClick raised on FormsPlot (what the view listens to) at '₱150k and up' (352,66): OPENED GraphDetailPanel: How much customer value is at risk?

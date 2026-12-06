@@ -1,0 +1,92 @@
+Phase 9 checks (2026-11-23), text only
+
+== Cleanup run
+== Tenant A
+Step TableName Expected Deleted Result What
+---- --------- -------- ------- ------ ----
+1 StatusChanges 73 73 ok history of inquiries #75-#115 and complaints #28-#32
+2 Complaints 5 5 ok #28-#32
+3 Inquiries 41 41 ok #75-#115
+4 Purchases 15 15 ok lines of receipts S-2026-0001 to S-2026-0011
+5 CustomerFieldValues 1 1 ok values of the test contacts and test fields
+6 StockCountLogs 25 25 ok counts of items #31-#42
+7 Inventories 9 9 ok stock rows of items #31-#42
+8 Products 12 12 ok items #31-#42 (P1/P7 test products and services)
+9 CustomFields 6 6 ok inactive test fields #3-#8
+10 Customers 21 21 ok test contacts #47-#68
+NonVoidedPurchasesLeft CustomersLeft
+---------------------- -------------
+215 45
+Tenant A cleanup committed.
+exit 0
+== Master
+Msg 1934, Level 16, State 1, Server S8, Line 25
+DELETE failed because the following SET options have incorrect settings: 'QUOTED_IDENTIFIER'. Verify that SET options are correct for use with indexed views and/or indexes on computed columns and/or filtered indexes and/or query notifications and/or XML data type methods and/or spatial index operations.
+exit 1
+== Master (rerun with QUOTED_IDENTIFIER ON)
+Step TableName Expected Deleted Result
+---- --------- -------- ------- ------
+1 AspNetUserClaims 0 0 ok
+2 AspNetUserLogins 0 0 ok
+3 AspNetUserTokens 0 0 ok
+4 AspNetUserRoles 6 6 ok
+5 AspNetUsers 6 6 ok
+Master test users removed.
+exit 0
+
+== API checks (p9_test.py)
+PASS admin adds a Required field 'Camera system'
+PASS the short '+ Add contact' form (no Additional details) still saves
+PASS GET /customers/{id} returns missingRequired with the label
+missingRequired JSON: {"customerId": 71, "customerName": "P9 Short Form Test 095818", "missingRequired": ["Camera system (P9 test 095818)"]}
+PASS Details missing filter: 46 customers, the new contact among them
+PASS after Complete details (Camera system = Sony) nothing is missing
+PASS and the contact leaves the Details missing list
+   test records: custom field #12 (now inactive), contact #71 (now inactive)
+PASS 2026-11-01 to 2026-11-23: preview 5 sales (1 voided) = PDF heading 5 receipts = PDF rows 5 = GET /sales total 5
+PASS 2026-01-01 to 2026-11-23: preview 85 sales (2 voided) = PDF heading 85 receipts = PDF rows 85 = GET /sales total 85
+PASS 2024-01-01 to 2026-11-23: preview 221 sales (6 voided) = PDF heading 221 receipts = PDF rows 221 = GET /sales total 221
+PASS GET /test-tenant/1 -> 404
+PASS GET /tenant/1/products -> 404
+PASS GET /tenant/1/customers -> 404
+PASS GET /tenant/1/suppliers -> 404
+PASS POST /devices -> 404
+PASS POST /companies as Admin Client -> 403 (Super Admin only)
+PASS POST /company-databases as Manager -> 403 (Super Admin only)
+16/16 passed
+
+== Master migration
+      Applying migration '20261123014054_RemoveDevices'.
+      DROP TABLE [Devices];
+Applying migration '20261123014054_RemoveDevices'.
+
+== Regression (behtest, 19 checks)
+PASS  customers load
+PASS  debounce: nothing sent before 250 ms
+PASS  live search resets to page 1
+PASS  search shown as a chip
+PASS  removing the search chip clears the box
+PASS  status filter adds a chip
+PASS  search and filter combine
+PASS  Clear all resets search, filter and dropdown
+PASS  no match: empty state and hidden pager
+PASS  Esc clears the search and reloads
+PASS  page 1: Previous disabled
+PASS  middle page shows gaps both sides
+PASS  last page: Next disabled
+PASS  page size 100 goes back to page 1
+PASS  date filter (This month)
+PASS  state kept when switching views
+PASS  status filter
+PASS  customer picker: name · phone, then + Add contact
+PASS  the add-new row is never a picked customer
+ALL PASSED
+Step TableName Expected Deleted Result
+---- --------- -------- ------- ------
+1 CustomerFieldValues 3 3 ok
+2 Customers 3 3 ok
+3 CustomFields 4 4 ok
+CustomersLeft CustomFieldsLeft NonVoidedPurchases
+------------- ---------------- ------------------
+45 1 215
+Phase 9 test records removed.
