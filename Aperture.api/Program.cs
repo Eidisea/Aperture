@@ -40,6 +40,17 @@ builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
 builder.Services.AddScoped<Aperture.api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
 
+// ---------- Retention emails (phase 8, D7): options, the server key, Gmail ----------
+var emailOptions = Aperture.api.Services.Email.EmailOptions.From(builder.Configuration);
+if (emailOptions.UseFakeGmail && !builder.Environment.IsDevelopment())
+    throw new InvalidOperationException("Email:UseFakeGmail is for the check scripts on the laptop only.");
+builder.Services.AddSingleton(emailOptions);
+builder.Services.AddSingleton<Aperture.api.Services.Email.ServerKey>();
+if (emailOptions.UseFakeGmail)
+    builder.Services.AddSingleton<Aperture.api.Services.Email.IGmailClient, Aperture.api.Services.Email.FakeGmailClient>();
+else
+    builder.Services.AddHttpClient<Aperture.api.Services.Email.IGmailClient, Aperture.api.Services.Email.GmailClient>(h => h.Timeout = TimeSpan.FromSeconds(30));
+
 // ---------- Identity (users, roles, PBKDF2 password hashes in the master database) ----------
 builder.Services
     .AddIdentityCore<ApplicationUser>(o =>
@@ -122,6 +133,7 @@ app.MapGet("/ping", () => Results.Ok(new { ok = true })).AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapFoundationEndpoints();
 app.MapTenantEndpoints();
+Aperture.api.Endpoints.Tenant.EmailEndpoints.MapUnsubscribe(app);   // phase 8: the public unsubscribe page
 
 // PERF-18: listen first, then check the seed (one statement when there is nothing to do). The check also opens the first master
 // connection before anyone signs in. A failure still stops the API, as before.
