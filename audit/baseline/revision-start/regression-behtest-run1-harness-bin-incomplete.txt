@@ -1,0 +1,47 @@
+Inter loaded: True; signed in as staff
+  sync context after shell created: WindowsFormsSynchronizationContext
+  sync context in checks: WindowsFormsSynchronizationContext
+FAIL  customers load  -- total=0; info='Loading.' pills=[] prev=True next=True
+PASS  debounce: nothing sent before 250 ms  -- query after 120 ms=''
+FAIL  live search resets to page 1  -- query='be' total=0
+PASS  search shown as a chip  -- Search: "be"  x | Clear all
+  sync context before probe: WindowsFormsSynchronizationContext thread 1
+  probe refresh: System.Exception: You need to call SQLitePCL.raw.SetProvider().  If you are using a bundle package, this is done by calling SQLitePCL.Batteries.Init().
+   at SQLitePCL.raw.get_Provider()
+   at SQLitePCL.raw.sqlite3_open_v2(utf8z filename, sqlite3& db, Int32 flags, utf8z vfs)
+   at SQLitePCL.raw.sqlite3_open_v2(String filename, sqlite3& db, Int32 flags, String vfs)
+   at Microsoft.Data.Sqlite.SqliteConnectionInternal..ctor(SqliteConnectionStringBuilder connectionOptions, SqliteConnectionPool pool)
+   at Microsoft.Data.Sqlite.SqliteConnectionPool.GetConnection()
+   at Microsoft.Data.Sqlite.SqliteConnectionFactory.GetConnection(SqliteConnection outerConnection)
+   at Microsoft.Data.Sqlite.SqliteConnection.Open()
+   at Aperture_CRM.Core.Offline.OfflineStore.Open() in C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Core\Offline\OfflineStore.cs:line 79
+   at Aperture_CRM.Core.Offline.OfflineStore.Rows(String table, String[] statuses) in C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Core\Offline\OfflineStore.cs:line 141
+   at Aperture_CRM.Core.Offline.Offline.Unsynced(String table) in C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Core\Offline\Offline.cs:line 328
+   at Aperture_CRM.Forms.Views.CustomersView.<LoadPageAsync>d__8.MoveNext() in C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Forms\Views\CustomersView.cs:line 80
+--- End of stack trace from previous location where exception was thrown ---
+   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()
+   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)
+   at System.Runtime.CompilerServices.TaskAwaiter`1.GetResult()
+   at Aperture_CRM.Forms.Base.ViewBase.<RefreshAsync>d__41.MoveNext() in C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Forms\Base\ViewBase.cs:line 117
+--- End of stack trace from previous location where exception was thrown ---
+   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()
+   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)
+   at System.Runtime.CompilerServices.TaskAwaiter.GetResult()
+   at Program.<RunChecks>d__3.MoveNext() in C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\tools\behtest\Program.cs:line 75
+PASS  removing the search chip clears the box  -- box='' total=0 chips=(none)
+FAIL  status filter adds a chip  -- total=4 chips=Status: Contact  x | Clear all
+PASS  search and filter combine  -- total=4 chips=Search: "a"  x | Status: Contact  x | Clear all
+FAIL  Clear all resets search, filter and dropdown  -- total=4 status=All
+FAIL  no match: empty state and hidden pager  -- empty='No one matches "a". Check the spelling or add them as a contact.'
+FAIL  Esc clears the search and reloads  -- total=4
+FAIL  page 1: Previous disabled  -- info='Loading.' pills=[] prev=True next=True
+PASS  middle page shows gaps both sides  -- info='Showing 101-125 of 221' pills=[1 . 4 5 6 . 9] prev=True next=True
+PASS  last page: Next disabled  -- info='Showing 201-221 of 221' pills=[1 . 7 8 9] prev=True next=False
+PASS  page size 100 goes back to page 1  -- info='Showing 1-100 of 221' pills=[1 2 3] prev=False next=True
+PASS  date filter (This month)  -- total=221 chips=Period: This month  x | Clear all
+PASS  state kept when switching views  -- Period: This month  x | Clear all
+PASS  status filter  -- total=2 chips=Status: Waiting for stock  x | Clear all
+PASS  customer picker: name ú phone, then + Add contact  -- Bea Villanueva ú 09728724908 || Add contact ú   choose ú Enter select
+PASS  the add-new row is never a picked customer  -- Picked() = null
+7 FAILED
+exit 0 in 50s
