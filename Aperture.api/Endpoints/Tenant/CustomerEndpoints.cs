@@ -11,7 +11,7 @@ namespace Aperture.api.Endpoints.Tenant
 {
     public sealed record CustomerSave(
         string CustomerName, string? ContactNumber, string? EmailAddress, string? Address,
-        Dictionary<int, string?>? FieldValues);
+        Dictionary<int, string?>? FieldValues, bool? EmailOptIn = null);   // EmailOptIn null: not sent (older client, or "+ Add contact"), keep as is
 
     public sealed record CustomerSummary(
         int CustomerId, string CustomerCode, string CustomerName, string? ContactNumber, string? EmailAddress,
@@ -209,6 +209,7 @@ namespace Aperture.api.Endpoints.Tenant
                 customer.ContactNumber = Clean(body.ContactNumber);
                 customer.EmailAddress = Clean(body.EmailAddress);
                 customer.Address = Clean(body.Address);
+                ApplyConsent(customer, body.EmailOptIn, u.Actor().Name, ConsentSources.Edit, StoreClock.Now);
 
                 await using var tx = await db.Database.BeginTransactionAsync();
                 await db.SaveChangesAsync();
@@ -265,6 +266,7 @@ namespace Aperture.api.Endpoints.Tenant
                 CreatedAt = sync?.CreatedAt ?? StoreClock.Now,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
             };
+            ApplyConsent(customer, body.EmailOptIn, u.Actor().Name, ConsentSources.Counter, customer.CreatedAt);
 
             // An empty map is "not given": the short "+ Add contact" box queued {} before FLD-01 was fixed, and those items still sync
             var values = body.FieldValues is { Count: 0 } ? null : body.FieldValues;
@@ -288,6 +290,25 @@ namespace Aperture.api.Endpoints.Tenant
             }
 
             return Results.Created($"/tenant/customers/{customer.CustomerId}", sync != null ? null : await BuildDetailAsync(db, customer, u));   // sync reads only the status
+        }
+
+        /// <summary>
+        /// FLD-02: ticking gives consent (date, source, who, and the unsubscribe token the first time) and clears an old opt-out;
+        /// unticking records the opt-out date. Null changes nothing. Removing the email withdraws consent, since there is
+        /// nowhere left to send to.
+        /// </summary>
+        public static void ApplyConsent(Customer c, bool? optIn, string by, string source, DateTime now)
+        {
+            if (c.EmailAddress == null && c.EmailOptIn) optIn = false;
+            if (optIn == true && !c.EmailOptIn)
+            {
+                c.EmailOptIn = true; c.EmailOptInAt = now; c.EmailOptInSource = source; c.EmailOptInBy = by; c.EmailOptOutAt = null;
+                c.UnsubscribeToken ??= Guid.NewGuid();
+            }
+            else if (optIn == false && c.EmailOptIn)
+            {
+                c.EmailOptIn = false; c.EmailOptOutAt = now;
+            }
         }
 
         /// <summary>The last 10 digits of a mobile number (63 country code dropped), or null if it has under 7 digits.</summary>
@@ -316,6 +337,8 @@ namespace Aperture.api.Endpoints.Tenant
                 return FieldProblem("contactNumber", "Enter the 11-digit mobile number, like 0917 555 0142.");
             if (b.EmailAddress is { Length: > 0 } email && !System.Text.RegularExpressions.Regex.IsMatch(email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
                 return FieldProblem("emailAddress", "Check the email address, like name@example.com.");
+            if (b.EmailOptIn == true && string.IsNullOrWhiteSpace(b.EmailAddress))
+                return FieldProblem("emailAddress", "Add the email address before ticking OK to send promos by email.");
             return null;
         }
 
@@ -564,6 +587,7 @@ namespace Aperture.api.Endpoints.Tenant
             {
                 c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.Address,
                 c.IsActive, c.CreatedAt, c.BranchId,
+                c.EmailOptIn, c.EmailOptInAt, c.EmailOptInSource, c.EmailOptInBy, c.EmailOptOutAt,
                 PurchaseCount = live.Count,
                 SalesCount = live.Select(p => p.ReceiptNo).Distinct().Count(),
                 FirstSaleDate = live.Count == 0 ? (DateTime?)null : live.Min(p => p.PurchaseDate),

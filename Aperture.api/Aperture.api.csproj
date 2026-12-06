@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- phase 8: Secrets:MasterKey, Google:ClientId/ClientSecret and Email:TestRecipients live in dotnet user-secrets (docs/GMAIL-SETUP.md) -->
+    <UserSecretsId>aperture-api-62b1ffc1-6d21-4091-92a5-b4845c01308b</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
