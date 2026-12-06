@@ -14,6 +14,9 @@ namespace Aperture_CRM.Models
         public static string ShortDate(DateTime? date) =>
             date == null ? "—" : date.Value.Date == DateTime.Today ? "Today" : date.Value.ToString(date.Value.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
 
+        /// <summary>The branch a user works at (Lab 3, BranchId): "Main Branch", "Branch 2".</summary>
+        public static string BranchName(int branchId) => branchId == 1 ? "Main Branch" : $"Branch {branchId}";
+
         /// <summary>A last sign-in (stored in UTC): "Today, 9:14 AM", "Yesterday", "Nov 9", or "Never".</summary>
         public static string SignedIn(DateTime? utc)
         {
