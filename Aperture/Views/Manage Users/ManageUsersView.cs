@@ -39,7 +39,7 @@ namespace Aperture_CRM.Views.Manage_Users
 
         private async void OnChanged(string what)
         {
-            if (what == AppEvents.Users && !IsDisposed) await RefreshAsync();
+            if (AppEvents.Is(what, AppEvents.Users) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)

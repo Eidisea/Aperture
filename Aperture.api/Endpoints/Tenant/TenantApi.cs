@@ -45,6 +45,14 @@ namespace Aperture.api.Endpoints.Tenant
             return new Paged<T>(items, total);
         }
 
+        /// <summary>Only the rows of one page (no COUNT), for callers that get the total another way (PERF-05).</summary>
+        public static Task<List<T>> ToPageItemsAsync<T>(this IQueryable<T> query, int? page, int? size, CancellationToken ct = default)
+        {
+            var s = Math.Clamp(size ?? DefaultPageSize, 1, MaxPageSize);
+            var p = Math.Max(page ?? 1, 1);
+            return Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(query.Skip((p - 1) * s).Take(s), ct);
+        }
+
         /// <summary>Same contract for rows already in memory (small lists, e.g. users).</summary>
         public static Paged<T> ToPaged<T>(this IEnumerable<T> rows, int? page, int? size)
         {
@@ -65,6 +73,7 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapSalesEndpoints();
             tenant.MapStockEndpoints();
             tenant.MapFollowUpEndpoints();
+            Services.HomeService.MapHomeEndpoints(tenant);   // Home in one request (revision task 4.4)
             tenant.MapRiskEndpoints();
             tenant.MapRetentionEndpoints();
             tenant.MapBiEndpoints();

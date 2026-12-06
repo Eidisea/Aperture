@@ -60,7 +60,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private async void OnChanged(string what)
         {
-            if (what == AppEvents.Retention && !IsDisposed && Visible) await RefreshAsync();
+            if (AppEvents.Is(what, AppEvents.Retention) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)

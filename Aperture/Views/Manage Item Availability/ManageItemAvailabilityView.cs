@@ -40,7 +40,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private async void OnChanged(string what)
         {
-            if ((what == AppEvents.Stock || what == AppEvents.Sales || what == AppEvents.Interactions) && !IsDisposed) await RefreshAsync();
+            if ((AppEvents.Is(what, AppEvents.Stock) || AppEvents.Is(what, AppEvents.Sales) || AppEvents.Is(what, AppEvents.Interactions)) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)

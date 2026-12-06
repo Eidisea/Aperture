@@ -20,6 +20,12 @@ namespace Aperture.api.Endpoints.Tenant
         int LineCount, string PaymentMethod, decimal Total, string Status, string RecordedBy);
 
     /// <summary>One receipt as GET /sales, the Reports preview and the operational PDF all read it.</summary>
+    /// <summary>An item on a sale being saved: its name, category and the category's kind (Service lines skip stock).</summary>
+    public sealed record SaleItem(int ProductId, string ProductName, int? CategoryId, string? Kind);
+
+    /// <summary>A list's sale count and recorded amount.</summary>
+    public sealed record SaleTotals(int Count, decimal Amount);
+
     public sealed class SaleRow
     {
         public string ReceiptNo { get; set; } = "";
@@ -73,15 +79,13 @@ namespace Aperture.api.Endpoints.Tenant
             // ----- One row per receipt -----
             // q: customer, receipt number or any item on it. Filters: customerId, from/to, payment, status (Recorded, Voided).
             tenant.MapGet("/sales", async (string? q, int? customerId, DateTime? from, DateTime? to, string? payment, string? status,
-                int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 await using var db = await f.OpenAsync(u);
                 var rows = SaleRows(db, from, to, customerId, payment, q, status);
-                var totalAmount = await rows.SumAsync(r => (decimal?)r.RecordedTotal) ?? 0m;
-                var paged = await rows.OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId).ToPagedAsync(page, size);
-                var items = paged.Items.Select(r => new SaleSummary(r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName,
-                    r.Items, r.LineCount, r.PaymentMethod, r.Total, r.Status, r.CreatedByName)).ToList();
-                return Results.Ok(new { items, total = paged.Total, totalAmount });
+                var totals = await TotalsAsync(rows, ct);   // the count and the amount in one statement (PERF-13)
+                var items = await PageAsync(rows, page, size, ct);
+                return Results.Ok(new { items, total = totals.Count, totalAmount = totals.Amount });
             });
 
             // ----- The receipt number a blank one would get now (the Record sale placeholder: "S-2026-0043 if left blank") -----
@@ -168,6 +172,34 @@ namespace Aperture.api.Endpoints.Tenant
             return rows;
         }
 
+        /// <summary>How many sales and their recorded amount (voided lines left out), in one statement.</summary>
+        public static async Task<SaleTotals> TotalsAsync(IQueryable<SaleRow> rows, CancellationToken ct = default) =>
+            await rows.GroupBy(r => 1).Select(g => new SaleTotals(g.Count(), g.Sum(r => r.RecordedTotal))).FirstOrDefaultAsync(ct)
+            ?? new SaleTotals(0, 0.00m);   // 0.00 like SQL's SUM, so the answer reads as before
+
+        /// <summary>One page of the sales list, newest first (no COUNT: <see cref="TotalsAsync"/> gives the total).</summary>
+        public static async Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, CancellationToken ct = default) =>
+            (await rows.OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId).ToPageItemsAsync(page, size, ct))
+            .Select(r => new SaleSummary(r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName,
+                r.Items, r.LineCount, r.PaymentMethod, r.Total, r.Status, r.CreatedByName)).ToList();
+
+        /// <summary>
+        /// Home's "Sales this month" and last month's amount (recorded sales only), in one statement: the sales from the first
+        /// of last month on, split at the first of this month.
+        /// </summary>
+        public static async Task<(decimal ThisMonth, decimal LastMonth)> MonthSalesAsync(TenantCrmDbContext db, DateTime monthStart, CancellationToken ct = default)
+        {
+            var lastStart = monthStart.AddMonths(-1);
+            var lastEnd = monthStart.AddDays(-1);
+            var t = await SaleRows(db, lastStart, null, status: SaleStatus.Recorded).GroupBy(r => 1)
+                .Select(g => new
+                {
+                    Now = g.Sum(r => r.PurchaseDate >= monthStart ? r.RecordedTotal : 0m),
+                    Before = g.Sum(r => r.PurchaseDate <= lastEnd ? r.RecordedTotal : 0m)
+                }).FirstOrDefaultAsync(ct);
+            return t == null ? (0.00m, 0.00m) : (t.Now, t.Before);
+        }
+
         public static IQueryable<Purchase> FirstLines(TenantCrmDbContext db) =>
             db.Purchases.AsNoTracking().Where(p => p.ReceiptNo != null
                 && !db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo && o.PurchaseId < p.PurchaseId));
@@ -219,11 +251,21 @@ namespace Aperture.api.Endpoints.Tenant
             if (wanted is { Length: > 30 }) return BadRequest("Receipt number: 30 characters or fewer.");
 
             await using var db = await f.OpenAsync(u);
-            if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
             var ids = body.Lines.Select(l => l.ProductId).Distinct().ToList();
-            var items = await db.Products.AsNoTracking().Where(p => ids.Contains(p.ProductId) && p.IsActive)
-                .Select(p => new { p.ProductId, p.ProductName, p.CategoryId, Kind = p.Category != null ? p.Category.Kind : null })
-                .ToDictionaryAsync(p => p.ProductId);
+            // one statement (PERF-12): the customer is active, the items in use, and the customer's open waitlist entries for
+            // these items (the ones the sale closes get a "Sold" step)
+            var head = await db.Customers.AsNoTracking().Where(c => c.CustomerId == body.CustomerId && c.IsActive)
+                .Select(c => new
+                {
+                    Items = db.Products.Where(p => ids.Contains(p.ProductId) && p.IsActive)
+                        .Select(p => new SaleItem(p.ProductId, p.ProductName, p.CategoryId, p.Category != null ? p.Category.Kind : null)).ToList(),
+                    Waiting = db.Inquiries
+                        .Where(q => q.CustomerId == c.CustomerId && q.ProductId != null && ids.Contains(q.ProductId.Value)
+                                    && (q.WaitlistStatus == WaitlistStatus.Waiting || q.WaitlistStatus == WaitlistStatus.Contacted))
+                        .Select(q => q.InquiryId).ToList()
+                }).FirstOrDefaultAsync();
+            if (head == null) return NotFound("The customer");
+            var items = head.Items.ToDictionary(p => p.ProductId);
             for (var i = 0; i < body.Lines.Count; i++)
             {
                 if (!items.TryGetValue(body.Lines[i].ProductId, out var item)) return LineProblem(i, 404, "That item is not in use.");
@@ -231,11 +273,7 @@ namespace Aperture.api.Endpoints.Tenant
             }
 
             var a = u.Actor();
-            // the customer's open waitlist entries for these items: the ones the sale closes get a "Sold" step
-            var waitingIds = await db.Inquiries.AsNoTracking()
-                .Where(q => q.CustomerId == body.CustomerId && q.ProductId != null && ids.Contains(q.ProductId.Value)
-                            && (q.WaitlistStatus == WaitlistStatus.Waiting || q.WaitlistStatus == WaitlistStatus.Contacted))
-                .Select(q => q.InquiryId).ToListAsync();
+            var waitingIds = head.Waiting.Distinct().ToList();
             // Serializable: the receipt check and the next S-number hold their range until commit.
             await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             string receiptNo;
@@ -252,6 +290,7 @@ namespace Aperture.api.Endpoints.Tenant
             else receiptNo = await NextReceiptNoAsync(db, date.Year);
 
             var waitlistClosed = 0;
+            var unsaved = false;   // service lines added since the last save (PERF-12: saved together)
             for (var i = 0; i < body.Lines.Count; i++)
             {
                 var line = body.Lines[i];
@@ -267,9 +306,11 @@ namespace Aperture.api.Endpoints.Tenant
                         PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = DateTime.Now,
                         CreatedBy = a.UserId, CreatedByName = a.Name
                     });
-                    await db.SaveChangesAsync();
+                    unsaved = true;
                     continue;
                 }
+                // the service lines before this product line are saved first, so the lines keep the sale's order (SyncLineId)
+                if (unsaved) { await db.SaveChangesAsync(); unsaved = false; }
                 try
                 {
                     var r = await StockProcedures.RecordPurchaseAsync(db, a, body.CustomerId, receiptNo, line.ProductId,
@@ -286,6 +327,7 @@ namespace Aperture.api.Endpoints.Tenant
                         new() { ["onHand"] = (int)onHand });
                 }
             }
+            if (unsaved) await db.SaveChangesAsync();
             if (sync != null)   // arrived through sync (Revisions R1): stamp every line inside the same transaction
             {
                 var lines = await db.Purchases.Where(p => p.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId).ToListAsync();
@@ -305,7 +347,8 @@ namespace Aperture.api.Endpoints.Tenant
                     .Where(q => waitingIds.Contains(q.InquiryId) && q.WaitlistStatus == WaitlistStatus.Sold)
                     .Select(q => q.InquiryId).ToListAsync();
                 foreach (var inquiryId in soldIds)
-                    await InteractionEndpoints.RecordChangeAsync(db, StatusChangeKinds.Inquiry, inquiryId, null, WaitlistStatus.Sold, $"Sold on {receiptNo}", a);
+                    InteractionEndpoints.AddChange(db, StatusChangeKinds.Inquiry, inquiryId, null, WaitlistStatus.Sold, $"Sold on {receiptNo}", a);
+                if (soldIds.Count > 0) await db.SaveChangesAsync();   // every "Sold" step in one save
             }
 
             var total = body.Lines.Sum(l => l.Amount);

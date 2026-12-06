@@ -6,7 +6,7 @@
   - If -ApiLog points at the API's console log, it reads each request's statement count from the API's request line
     ("GET /tenant/... 200 1234 ms 5 stmts", RequestTimingMiddleware, revision task 4.1; master and tenant statements both count)
     and adds up the durations EF Core logs for those statements ("Executed DbCommand (Nms)").
-  - Then runs Home's ten requests together, as the client does, $Runs times (wall time only).
+  - Then runs Home's ten former requests together, as the client did before revision task 4.4, $Runs times (wall time only).
   - Saves GET /tenant/bi/summary for the last 12 months as bi-summary-baseline.json (the last run's answer).
   Usage: powershell -ExecutionPolicy Bypass -File audit\timings\Measure-Api.ps1 [-Api https://localhost:7199/] [-User manager2] [-Runs 5] [-ApiLog <path>]
 #>
@@ -31,6 +31,9 @@ $biFrom = $today.AddMonths(-12).AddDays(1)
 function D($d) { $d.ToString('yyyy-MM-dd') }
 
 $requests = @(
+    # since revision task 4.4 the client sends these two instead of Home's ten and the shell's counts (first: run 1 is Home's cold load)
+    @{ Name = 'Home: one request (tenant/home)';       Path = "tenant/home" },
+    @{ Name = 'Shell: counts only (follow-ups)';       Path = "tenant/follow-ups?countsOnly=true" },
     @{ Name = 'Home: sales this month (total)';        Path = "tenant/sales?page=1&size=1&from=$(D $monthStart)&status=Recorded" },
     @{ Name = 'Home: sales last month (total)';        Path = "tenant/sales?page=1&size=1&from=$(D $lastStart)&to=$(D $lastEnd)&status=Recorded" },
     @{ Name = 'Home: new customers this month';        Path = "tenant/customers?page=1&size=1&addedFrom=$(D $monthStart)&includeInactive=true" },
@@ -53,7 +56,7 @@ $requests = @(
     @{ Name = 'Sales list page 1 (25), default This month'; Path = "tenant/sales?page=1&size=25&from=$(D $monthStart)&to=$(D $today)" },
     @{ Name = 'Sales list page 1 (25), no period';     Path = "tenant/sales?page=1&size=25" }
 )
-$homeBurst = $requests[0..9]
+$homeBurst = $requests[2..11]   # the ten calls Home made before task 4.4, still answered by the API
 
 # the statements each request ran (the API's request line) and the durations EF logged for each statement
 function LogValues([string]$pattern, [int]$group) { if ($ApiLog -and (Test-Path $ApiLog)) { return @(Select-String -Path $ApiLog -Pattern $pattern | ForEach-Object { [int]$_.Matches[0].Groups[$group].Value }) } return @() }

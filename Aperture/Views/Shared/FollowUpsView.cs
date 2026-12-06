@@ -42,7 +42,7 @@ namespace Aperture_CRM.Views.Shared
 
         private async void OnChanged(string what)
         {
-            if (!IsDisposed && (what == AppEvents.Interactions || what == AppEvents.Sales || what == AppEvents.Stock || what == AppEvents.Retention)) await RefreshAsync();
+            if (!IsDisposed && (AppEvents.Is(what, AppEvents.Interactions) || AppEvents.Is(what, AppEvents.Sales) || AppEvents.Is(what, AppEvents.Stock) || AppEvents.Is(what, AppEvents.Retention))) await RefreshWhenShownAsync();
         }
 
         protected override Task OnFirstShownAsync()

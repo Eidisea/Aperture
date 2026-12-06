@@ -1,0 +1,89 @@
+using System.Security.Claims;
+using Aperture.api.Auth;
+using Aperture.api.Endpoints.Tenant;
+using Aperture.infrastructure.data;
+using Aperture.infrastructure.identity;
+using Aperture.infrastructure.services;
+using static Aperture.api.Endpoints.Tenant.TenantApi;
+
+namespace Aperture.api.Services
+{
+    /// <summary>
+    /// Home in one request (plan task 4.4, PERF-02): the numbers (Manager, Admin Client), Needs you today (8 rows, Staff and
+    /// Manager), today's sales (8 rows, Staff and Manager) and the follow-up counts for the shell's badge. The same definitions
+    /// as the ten calls it replaces: sales are recorded sales only; new customers count inactive ones too; open complaints and
+    /// waiting-for-stock are store-wide; the follow-ups are the caller's default scope (Staff: mine, everyone else: everyone).
+    /// Up to three contexts run at the same time; Admin Client's setup reminders stay their own call.
+    /// </summary>
+    public static class HomeService
+    {
+        public const int Rows = 8;
+
+        public static async Task<object> BuildAsync(ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct)
+        {
+            var admin = u.IsInRole(AppRoles.AdminClient);
+            var numbers = !u.IsInRole(AppRoles.Staff);   // Manager and Admin Client
+            var lists = !admin;                          // Needs you today and today's sales
+            var scope = FollowUpAsk.DefaultScope(u);
+            var now = DateTime.Now;
+            var today = now.Date;
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+
+            await using var db1 = await f.OpenAsync(u);
+            await using var db2 = await f.OpenAsync(u);
+            await using var db3 = lists ? await f.OpenAsync(u) : null;
+            var settings = await SettingsEndpoints.GetAsync(db1);
+            var ask = new FollowUpAsk(u.Actor(), scope == FollowUpService.Mine, null, settings, u.IsStandardOrUp(), now);
+
+            // db1: the counts (with Home's plain counts) in one statement, then the complaint and ready rows
+            async Task<(FollowUpCounts, HomeCounts?, List<FollowUpService.ComplaintRow>, List<FollowUpService.ReadyRow>)> First()
+            {
+                var (counts, home) = await FollowUpService.CountsAsync(db1, ask, numbers, monthStart, ct);
+                if (!lists) return (counts, home, new(), new());
+                return (counts, home, await FollowUpService.ComplaintPageAsync(db1, ask, 1, Rows, ct), await FollowUpService.ReadyPageAsync(db1, ask, 1, Rows, ct));
+            }
+            // db2: the inquiry and retention rows, then this month's and last month's sales
+            async Task<(List<FollowUpService.InquiryRow>, List<RetentionActionView>, (decimal, decimal))> Second()
+            {
+                var inquiries = lists ? await FollowUpService.InquiryPageAsync(db2, ask, 1, Rows, ct) : new();
+                var due = lists ? await FollowUpService.DuePageAsync(db2, ask, 1, Rows, ct) : new();
+                var sales = numbers ? await SalesEndpoints.MonthSalesAsync(db2, monthStart, ct) : (0m, 0m);
+                return (inquiries, due, sales);
+            }
+            // db3: today's recorded sales, the count and amount in one statement, then the first rows
+            async Task<(SaleTotals, List<SaleSummary>)> Third()
+            {
+                if (db3 == null) return (new SaleTotals(0, 0.00m), new());
+                var rows = SalesEndpoints.SaleRows(db3, today, today, status: SaleStatus.Recorded);
+                return (await SalesEndpoints.TotalsAsync(rows, ct), await SalesEndpoints.PageAsync(rows, 1, Rows, ct));
+            }
+
+            var first = First();
+            var second = Second();
+            var third = Third();
+            await Task.WhenAll(first, second, third);
+            var (c, h, complaints, ready) = await first;
+            var (inquiries, due, (salesNow, salesBefore)) = await second;
+            var (todayTotals, todayRows) = await third;
+            var empty = new List<FollowUpService.ComplaintRow>();
+
+            return new
+            {
+                numbers = numbers && h != null
+                    ? new
+                    {
+                        salesThisMonth = salesNow, salesLastMonth = salesBefore,
+                        newThisMonth = h.NewThisMonth, newLastMonth = h.NewLastMonth,
+                        openComplaints = h.OpenComplaints, waitingForStock = h.WaitingForStock
+                    }
+                    : null,
+                needs = lists ? FollowUpService.Answer(scope, ask, c, complaints, ready, inquiries, due) : null,
+                todaySales = lists ? new { items = todayRows, total = todayTotals.Count, totalAmount = todayTotals.Amount } : null,
+                counts = FollowUpService.Answer(scope, ask, c, empty, new(), new(), new())
+            };
+        }
+
+        public static void MapHomeEndpoints(this RouteGroupBuilder tenant) =>
+            tenant.MapGet("/home", (ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) => BuildAsync(f, u, ct));
+    }
+}

@@ -101,6 +101,34 @@ namespace Aperture_CRM.Views.Shared.Base
             return null;
         }
 
+        // ---------------- a change elsewhere ----------------
+        private Func<Task> _whenShown;
+
+        /// <summary>
+        /// A save on another screen (AppEvents): reload now if this screen is on show, otherwise once it is next shown, so
+        /// hidden screens send no requests (PERF-20). <paramref name="refresh"/> defaults to <see cref="RefreshAsync"/>.
+        /// </summary>
+        protected async Task RefreshWhenShownAsync(Func<Task> refresh = null)
+        {
+            if (IsDisposed || !_shownOnce) return;   // not loaded yet: its first load reads the latest
+            var run = refresh ?? RefreshAsync;
+            if (Visible) { _whenShown = null; await run(); }
+            else _whenShown = run;
+        }
+
+        /// <summary>Reload when next shown (now, if on show): the shell's screens loaded while offline.</summary>
+        public void MarkStale() => _ = RefreshWhenShownAsync();
+
+        protected override async void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible || IsDisposed || _whenShown == null) return;
+            var run = _whenShown;
+            _whenShown = null;
+            try { await run(); }
+            catch (ApiException ex) { ShowError(ex.Message); }
+        }
+
         // ---------------- load ----------------
         /// <summary>Loads the current page. Cancels a request still running.</summary>
         public async Task RefreshAsync()

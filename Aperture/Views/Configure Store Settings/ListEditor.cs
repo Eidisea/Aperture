@@ -77,7 +77,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private async void OnChanged(string what)
         {
-            if (what == AppEvents.StoreLists && !IsDisposed && Visible) await RefreshAsync();
+            if (AppEvents.Is(what, AppEvents.StoreLists) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)

@@ -35,39 +35,34 @@ namespace Aperture_CRM.Controllers
         /// <summary>Staff see their list without the number row.</summary>
         public bool HidesNumberRow => Session.IsInRole(Roles.Staff);
 
-        public async Task<BigNum[]> NumbersAsync(CancellationToken ct)
+        /// <summary>
+        /// Home's one request (revision task 4.4, PERF-02): the numbers, Needs you today, today's sales and the follow-up
+        /// counts, in place of the ten calls Home made before. The Admin Client's setup reminders stay their own call.
+        /// </summary>
+        public Task<HomeSummary> HomeAsync(CancellationToken ct) => ApiClient.GetAsync<HomeSummary>("tenant/home", ct);
+
+        /// <summary>The four numbers (the overdue and ready counts are the whole store's: Home's counts for a Manager or Admin Client).</summary>
+        public BigNum[] Numbers(HomeSummary home)
         {
-            var today = DateTime.Today;
-            var monthStart = new DateTime(today.Year, today.Month, 1);
-            var lastStart = monthStart.AddMonths(-1);
-            var lastEnd = monthStart.AddDays(-1);
-            var lastName = lastStart.ToString("MMMM", CultureInfo.InvariantCulture);
-
-            var salesNow = ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, 1, ("from", monthStart), ("status", "Recorded")), ct);
-            var salesBefore = ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, 1, ("from", lastStart), ("to", lastEnd), ("status", "Recorded")), ct);
-            var newNow = Lookups.PageAsync<CustomerSummary>("tenant/customers", null, 1, 1, ct, ("addedFrom", monthStart), ("includeInactive", true));
-            var newBefore = Lookups.PageAsync<CustomerSummary>("tenant/customers", null, 1, 1, ct, ("addedFrom", lastStart), ("addedTo", lastEnd), ("includeInactive", true));
-            var open = Lookups.PageAsync<ComplaintView>("tenant/complaints", null, 1, 1, ct, ("openOnly", true));
-            var waiting = Lookups.PageAsync<InquiryView>("tenant/inquiries", null, 1, 1, ct, ("status", "Waiting for Stock"));
-            var follow = ApiClient.GetAsync<FollowUpSummary>("tenant/follow-ups?scope=everyone&size=1", ct);
-            await Task.WhenAll(salesNow, salesBefore, newNow, newBefore, open, waiting, follow);
-
-            var s1 = salesNow.Result.TotalAmount;
-            var s0 = salesBefore.Result.TotalAmount;
+            var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var lastName = monthStart.AddMonths(-1).ToString("MMMM", CultureInfo.InvariantCulture);
+            var n = home.Numbers;
+            var s1 = n.SalesThisMonth;
+            var s0 = n.SalesLastMonth;
             var salesChange = s0 == 0 ? (s1 == 0 ? $"No sales in {lastName}" : $"▲ new since {lastName}")
                 : $"{(s1 >= s0 ? "▲" : "▼")} {Math.Abs((s1 - s0) / s0 * 100):0}% vs {lastName}";
-            var n1 = newNow.Result.Total;
-            var n0 = newBefore.Result.Total;
-            var overdue = follow.Result.Complaints.Overdue;
-            var ready = follow.Result.ReadyToCall.Total;
+            var n1 = n.NewThisMonth;
+            var n0 = n.NewLastMonth;
+            var overdue = home.Counts.Complaints.Overdue;
+            var ready = home.Counts.ReadyToCall.Total;
             return new[]
             {
                 new BigNum(Compact(s1), "Sales this month", salesChange, s1 >= s0 ? Trend.Up : Trend.Down),
                 new BigNum(n1.ToString("N0"), "New customers", n1 == n0 ? $"Same as {lastName}" : $"{(n1 > n0 ? "▲" : "▼")} {Math.Abs(n1 - n0)} vs {lastName}",
                     n1 > n0 ? Trend.Up : n1 < n0 ? Trend.Down : Trend.Flat),
-                new BigNum(open.Result.Total.ToString("N0"), "Open complaints", overdue == 0 ? "None past the time limit" : $"{overdue} past the time limit",
+                new BigNum(n.OpenComplaints.ToString("N0"), "Open complaints", overdue == 0 ? "None past the time limit" : $"{overdue} past the time limit",
                     overdue == 0 ? Trend.Flat : Trend.Down),
-                new BigNum(waiting.Result.Total.ToString("N0"), "Waiting for stock", ready == 0 ? "Nothing back in stock yet" : $"{ready} ready to call", Trend.Flat),
+                new BigNum(n.WaitingForStock.ToString("N0"), "Waiting for stock", ready == 0 ? "Nothing back in stock yet" : $"{ready} ready to call", Trend.Flat),
             };
         }
 
@@ -76,10 +71,9 @@ namespace Aperture_CRM.Controllers
             amount >= 1_000_000 ? $"₱{amount / 1_000_000:0.#}M" : amount >= 1_000 ? $"₱{amount / 1_000:0}k" : $"₱{amount:0}";
 
         // ---------------- Home: Needs you today (Staff and Manager) ----------------
-        public async Task<HomeNeeds> NeedsAsync(CancellationToken ct)
+        public HomeNeeds Needs(FollowUpPage f)
         {
-            // Staff get their own items ("mine"); a Manager gets the whole store.
-            var f = await ApiClient.GetAsync<FollowUpPage>($"tenant/follow-ups?scope={(IsManager ? "everyone" : "mine")}&size={MaxRows}", ct);
+            // Staff get their own items ("mine"); a Manager gets the whole store (GET /tenant/home sends the caller's default scope).
             var complaints = f.Complaints.Items.Select(c => new HomeNeedRow
             {
                 CustomerName = c.CustomerName, CustomerId = c.CustomerId, RecordId = c.ComplaintId, Type = "complaint", Kind = "complaint",
@@ -136,10 +130,8 @@ namespace Aperture_CRM.Controllers
         }
 
         // ---------------- Home: today's sales (Staff and Manager) ----------------
-        public async Task<(List<HomeSaleRow> Rows, int Total, decimal Amount)> TodaysSalesAsync(CancellationToken ct)
+        public (List<HomeSaleRow> Rows, int Total, decimal Amount) TodaysSales(SalePage page)
         {
-            var today = DateTime.Today;
-            var page = await ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, MaxRows, ("from", today), ("to", today), ("status", "Recorded")), ct);
             return (page.Items.Select(s => new HomeSaleRow { ReceiptNo = s.ReceiptNo, CustomerId = s.CustomerId, CustomerName = s.CustomerName, Total = s.Total }).ToList(),
                 page.Total, page.TotalAmount);
         }
@@ -186,9 +178,9 @@ namespace Aperture_CRM.Controllers
             return new FollowUpGroups { Page = f, ComplaintRows = complaints, ReadyRows = ready, InquiryRows = inquiries, RetentionRows = due };
         }
 
-        /// <summary>The Follow-ups badge, the Shortcuts counts and the bell's dot (GET /tenant/follow-ups, one row).</summary>
+        /// <summary>The Follow-ups badge, the Shortcuts counts and the bell's dot (GET /tenant/follow-ups, counts only: one statement).</summary>
         public Task<FollowUpSummary> FollowUpCountsAsync(string scope) =>
-            ApiClient.GetAsync<FollowUpSummary>("tenant/follow-ups?size=1" + (scope != null ? "&scope=" + scope : ""));
+            ApiClient.GetAsync<FollowUpSummary>("tenant/follow-ups?countsOnly=true" + (scope != null ? "&scope=" + scope : ""));
 
         private static string Short(string text) => string.IsNullOrEmpty(text) ? "" : text.Length <= 28 ? text : text.Substring(0, 27).TrimEnd() + "…";
         private static string Days(int days) => days == 1 ? "1 day" : $"{days} days";

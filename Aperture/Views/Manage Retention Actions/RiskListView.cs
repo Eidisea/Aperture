@@ -53,7 +53,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private async void OnChanged(string what)
         {
-            if ((what == AppEvents.Retention || what == AppEvents.Sales || what == AppEvents.Interactions) && !IsDisposed && Visible) await RefreshAsync();
+            if ((AppEvents.Is(what, AppEvents.Retention) || AppEvents.Is(what, AppEvents.Sales) || AppEvents.Is(what, AppEvents.Interactions)) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
         /// <summary>Filters the list the way the dashboard's Graph 6 click asks for.</summary>
