@@ -80,6 +80,7 @@ namespace Aperture.api.Endpoints.Tenant
                 var row = await db.RetentionActionTypes.FindAsync(id);
                 if (row == null) return NotFound("The action type");
                 if (await db.RetentionActionTypes.AnyAsync(x => x.Name == name && x.ActionTypeId != id)) return Conflict($"An action named '{name}' already exists.");
+                if (row.Code != null && !body.IsActive) return BadRequest($"'{row.Name}' is used by the program and can't be turned off. You can rename it.");
                 row.Name = name; row.SortOrder = body.SortOrder; row.IsActive = body.IsActive;
                 await db.SaveChangesAsync();
                 return Results.Ok(row);
@@ -148,6 +149,8 @@ namespace Aperture.api.Endpoints.Tenant
                 if (customer == null) return NotFound("The customer");
                 var type = await db.RetentionActionTypes.FirstOrDefaultAsync(t => t.ActionTypeId == body.ActionTypeId && t.IsActive);
                 if (type == null) return Field("Pick an action.", "actionTypeId");
+                if (type.Code == ActionTypeCodes.EmailOffer)   // phase 8: an email offer is logged by sending it (At risk › Email offer)
+                    return Field("Send an email offer from At risk › Email offer, so the email goes with it.", "actionTypeId");
                 var assignee = Clean(body.AssignedToUserId) is string aid ? await um.FindByIdAsync(aid) : null;
                 if (assignee == null || assignee.CompanyId != u.RequireCompanyId() || !assignee.IsActive) return Field("Pick who will do it.", "assignedToUserId");
                 var role = (await um.GetRolesAsync(assignee)).FirstOrDefault();

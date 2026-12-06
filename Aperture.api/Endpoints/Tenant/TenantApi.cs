@@ -91,6 +91,7 @@ namespace Aperture.api.Endpoints.Tenant
             Services.HomeService.MapHomeEndpoints(tenant);   // Home in one request (revision task 4.4)
             tenant.MapRiskEndpoints();
             tenant.MapRetentionEndpoints();
+            tenant.MapEmailEndpoints();   // phase 8: retention offers by email
             tenant.MapBiEndpoints();
             tenant.MapSettingsEndpoints();
             tenant.MapUserEndpoints();
