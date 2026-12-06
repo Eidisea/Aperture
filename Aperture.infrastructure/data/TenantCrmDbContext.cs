@@ -1,5 +1,6 @@
 ﻿using Aperture.domain.entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Aperture.infrastructure.data
 {
@@ -10,6 +11,15 @@ namespace Aperture.infrastructure.data
             : base(options)
         {
         }
+
+        /// <summary>The company whose database this context opened (set by TenantDbContextFactory; 0 when made another way).</summary>
+        public int CompanyId { get; internal set; }
+
+        /// <summary>
+        /// The app's cache, for values read from this tenant database (PERF-04). Keys always include <see cref="CompanyId"/>, so a value
+        /// cached from one store's database is never served to another. Null when the context was not made by TenantDbContextFactory.
+        /// </summary>
+        public IMemoryCache? Cache { get; internal set; }
 
         public DbSet<Product> Products => Set<Product>();
 

@@ -32,6 +32,7 @@ builder.Services.AddDbContext<TenantCrmDbContext>((sp, options) =>
         builder.Configuration.GetConnectionString("TenantCrm"))
     .AddInterceptors(sp.GetRequiredService<SqlCommandCounter>()));
 
+builder.Services.AddMemoryCache();   // PERF-04: tenant database locations and settings, keyed by company
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
 

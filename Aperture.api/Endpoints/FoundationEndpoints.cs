@@ -1,6 +1,8 @@
 using Aperture.api.Auth;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
+using Aperture.infrastructure.services;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Aperture.api.Endpoints
 {
@@ -25,10 +27,11 @@ namespace Aperture.api.Endpoints
             });
 
             // UC-09: register the database that holds a company's data.
-            masterApi.MapPost("/company-databases", async (CompanyDatabase companyDatabase, MasterCrmDbContext db) =>
+            masterApi.MapPost("/company-databases", async (CompanyDatabase companyDatabase, MasterCrmDbContext db, IMemoryCache cache) =>
             {
                 db.CompanyDatabases.Add(companyDatabase);
                 await db.SaveChangesAsync();
+                cache.Remove(TenantDatabaseResolver.CacheKey(companyDatabase.CompanyId));   // the next request reads master again
                 return Results.Created($"/company-databases/{companyDatabase.CompanyDatabaseId}", companyDatabase);
             });
         }

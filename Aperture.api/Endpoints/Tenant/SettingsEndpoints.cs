@@ -4,6 +4,7 @@ using Aperture.domain.entities;
 using Aperture.infrastructure.data;
 using Aperture.infrastructure.services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using static Aperture.api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.api.Endpoints.Tenant
@@ -21,8 +22,26 @@ namespace Aperture.api.Endpoints.Tenant
     /// <summary>Store settings: thresholds (plan 5.12). Everyone reads them; the Admin Client changes them.</summary>
     public static class SettingsEndpoints
     {
-        /// <summary>The store's one settings row, or the defaults if it is missing.</summary>
-        public static async Task<TenantSetting> GetAsync(TenantCrmDbContext db) =>
+        /// <summary>How long the settings row is kept before the tenant database is asked again (PERF-04); PUT /settings clears it.</summary>
+        public static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(10);
+
+        public static string CacheKey(int companyId) => $"settings:{companyId}";
+
+        /// <summary>
+        /// The store's one settings row, or the defaults if it is missing. Cached per company for 10 minutes (PERF-04) under the
+        /// company of the context it would be read from; a context with no company (not made by the factory) always reads.
+        /// Callers only read the row: it is shared by the requests of that store.
+        /// </summary>
+        public static async Task<TenantSetting> GetAsync(TenantCrmDbContext db)
+        {
+            if (db.Cache == null || db.CompanyId <= 0) return await ReadAsync(db);
+            if (db.Cache.TryGetValue(CacheKey(db.CompanyId), out TenantSetting? cached) && cached != null) return cached;
+            var row = await ReadAsync(db);
+            db.Cache.Set(CacheKey(db.CompanyId), row, CacheFor);
+            return row;
+        }
+
+        private static async Task<TenantSetting> ReadAsync(TenantCrmDbContext db) =>
             await db.TenantSettings.AsNoTracking().FirstOrDefaultAsync(s => s.SettingsId == TenantSetting.SingleRowId)
             ?? new TenantSetting();
 
@@ -82,6 +101,7 @@ namespace Aperture.api.Endpoints.Tenant
                 row.LowStockThreshold = body.LowStockThreshold ?? row.LowStockThreshold;
                 row.ComplaintTimeLimitDays = body.ComplaintTimeLimitDays ?? row.ComplaintTimeLimitDays;
                 await db.SaveChangesAsync();
+                db.Cache?.Remove(CacheKey(db.CompanyId));   // the next read takes the saved row
                 return Results.Ok(View(row));
             }).RequireAuthorization(Policies.AdminClient);
         }
