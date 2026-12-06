@@ -1,0 +1,26 @@
+Inter loaded: True; signed in as staff
+  sync context after shell created: WindowsFormsSynchronizationContext
+  sync context in checks: WindowsFormsSynchronizationContext
+PASS  customers load  -- total=45; info='Showing 1-25 of 45' pills=[1 2] prev=False next=True
+PASS  debounce: nothing sent before 250 ms  -- query after 120 ms=''
+PASS  live search resets to page 1  -- query='be' total=2
+PASS  search shown as a chip  -- Search: "be"  x | Clear all
+  sync context before probe: WindowsFormsSynchronizationContext thread 1
+  probe refresh: no exception
+PASS  removing the search chip clears the box  -- box='' total=45 chips=(none)
+PASS  status filter adds a chip  -- total=4 chips=Status: Contact  x | Clear all
+PASS  search and filter combine  -- total=4 chips=Search: "a"  x | Status: Contact  x | Clear all
+PASS  Clear all resets search, filter and dropdown  -- total=45 status=All
+PASS  no match: empty state and hidden pager  -- empty='No one matches "zzzzzz". Check the spelling or add them as a contact.'
+PASS  Esc clears the search and reloads  -- total=45
+PASS  page 1: Previous disabled  -- info='Showing 1-25 of 221' pills=[1 2 3 . 9] prev=False next=True
+PASS  middle page shows gaps both sides  -- info='Showing 101-125 of 221' pills=[1 . 4 5 6 . 9] prev=True next=True
+PASS  last page: Next disabled  -- info='Showing 201-221 of 221' pills=[1 . 7 8 9] prev=True next=False
+PASS  page size 100 goes back to page 1  -- info='Showing 1-100 of 221' pills=[1 2 3] prev=False next=True
+FAIL  date filter (This month)  -- total=0 chips=Period: This month  x | Clear all
+PASS  state kept when switching views  -- Period: This month  x | Clear all
+PASS  status filter  -- total=2 chips=Status: Waiting for stock  x | Clear all
+PASS  customer picker: name ú phone, then + Add contact  -- Bea Villanueva ú 09728724908 || Add contact ú   choose ú Enter select
+PASS  the add-new row is never a picked customer  -- Picked() = null
+1 FAILED
+exit 0 in 39s

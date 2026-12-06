@@ -140,11 +140,15 @@ namespace Aperture_CRM.Views.Shared
         /// Revisions R1: "✓ Updated just now" becomes an amber "Offline · 3 waiting to sync" pill while offline; after an upload
         /// it reads "Synced 3 records."; a red "2 sync issues" link opens Sync issues while anything was refused.
         /// </summary>
-        private void ShowSyncState()
+        private int _syncStateCall;   // the latest ShowSyncState; an older one that finishes later shows nothing
+
+        private async void ShowSyncState()
         {
             if (IsDisposed) return;
-            var waiting = _sync.WaitingCount;
-            var issues = _sync.IssueCount;
+            var call = ++_syncStateCall;
+            // the offline file's counts are read off the UI thread, in one statement (PERF-17)
+            var (waiting, issues) = await Task.Run(() => _sync.Counts());
+            if (IsDisposed || call != _syncStateCall) return;
             var offline = _sync.IsOffline;
             // the connection is back: the screen on show reloads, and every other screen reloads when it is next opened,
             // so nothing still says "You're offline" (Revisions R4)
@@ -304,8 +308,7 @@ namespace Aperture_CRM.Views.Shared
                 view = item.Create();
                 view.Dock = DockStyle.Fill;
                 _views[feature] = view;
-                pnlContent.Controls.Add(view);
-                UiTheme.Apply(view);
+                pnlContent.Controls.Add(view);   // the view styles itself once, in ViewBase.OnLoad (PERF-17)
                 _stale.Remove(feature);
             }
             else if (_stale.Remove(feature)) view.MarkStale();   // it was loaded while offline: reloads as it is shown

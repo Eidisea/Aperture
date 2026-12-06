@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace Aperture_CRM.Services.Offline
@@ -167,6 +168,27 @@ namespace Aperture_CRM.Services.Offline
             foreach (var t in ActionTables) all.AddRange(Rows(t, statuses));
             all.Sort((a, b) => a.CreatedAt.CompareTo(b.CreatedAt));
             return all;
+        }
+
+        /// <summary>
+        /// The records waiting to sync and those with a sync issue, in one statement on one connection (PERF-17: the shell asks
+        /// every 30 seconds, off the UI thread).
+        /// </summary>
+        public static (int Waiting, int Issues) Counts()
+        {
+            using (var c = Open())
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "SELECT COALESCE(SUM(Status = 'Waiting'), 0), COALESCE(SUM(Status = 'Issue'), 0) FROM ("
+                    + string.Join(" UNION ALL ", ActionTables.Select(t => $"SELECT Status FROM {t} WHERE CompanyId = @co AND UserId = @u"))
+                    + ")";
+                Bind(cmd, new[] { ("@co", (object)Company), ("@u", (object)User) });
+                using (var r = cmd.ExecuteReader())
+                {
+                    r.Read();
+                    return (Convert.ToInt32(r.GetValue(0)), Convert.ToInt32(r.GetValue(1)));
+                }
+            }
         }
 
         public static int Count(string status)

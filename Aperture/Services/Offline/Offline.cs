@@ -52,6 +52,13 @@ namespace Aperture_CRM.Services.Offline
         public static int WaitingCount => SafeCount("Waiting");
         public static int IssueCount => SafeCount("Issue");
 
+        /// <summary>Waiting and issue counts together, one statement (PERF-17); safe to call off the UI thread.</summary>
+        public static (int Waiting, int Issues) Counts()
+        {
+            try { return IsStarted ? OfflineStore.Counts() : (0, 0); }
+            catch (Exception) { return (0, 0); }
+        }
+
         private static int SafeCount(string status)
         {
             try { return IsStarted ? OfflineStore.Count(status) : 0; }
