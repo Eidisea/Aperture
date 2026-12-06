@@ -4,11 +4,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
@@ -19,20 +21,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class ActionsListView : ViewBase
     {
-        private static readonly string[] Statuses = { "All", "Pending", "Retained", "No response", "Lost" };
-        private bool _loadingWhose;
+        private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
 
-        private sealed class Row
-        {
-            public int ActionId { get; set; }
-            public string Date { get; set; }
-            public string CustomerName { get; set; }
-            public string Action { get; set; }
-            public string BasedOn { get; set; }
-            public string AssignedTo { get; set; }
-            public string Due { get; set; }
-            public string Status { get; set; }
-        }
+        private bool _loadingWhose;
 
         public ActionsListView()
         {
@@ -45,10 +36,10 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override Task OnFirstShownAsync()
         {
-            cboStatus.BindStrings(Statuses, "All");
+            cboStatus.BindStrings(ManageRetentionActionsController.Statuses, "All");
             _loadingWhose = true;
-            rbEveryone.Checked = !Session.IsInRole(Roles.Staff);
-            rbMine.Checked = Session.IsInRole(Roles.Staff);
+            rbEveryone.Checked = !_controller.StartsOnMine;
+            rbMine.Checked = _controller.StartsOnMine;
             _loadingWhose = false;
             lblHint.Text = "Newest first · click an action to record its outcome";
             return RefreshAsync();
@@ -61,24 +52,16 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var r = await ApiClient.GetAsync<Paged<RetentionActionView>>(Lookups.Url("tenant/retention/actions", query, page, size,
-                ("status", FilterValue("status")), ("assigned", rbMine.Checked ? "mine" : "everyone")), ct);
-            var en = CultureInfo.InvariantCulture;
-            dgvMain.ShowRows(r.Items.Select(a => new Row
-                {
-                    ActionId = a.ActionId, Date = Formats.ShortDate(a.CreatedAt), CustomerName = a.CustomerName, Action = a.ActionType,
-                    BasedOn = InsightSources.ChipFor(a.InsightSource), AssignedTo = a.AssignedToName,
-                    Due = a.DueDate.ToString(a.DueDate.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", en) + (a.Overdue ? " · overdue" : ""),
-                    Status = a.Status
-                }).ToList(),
-                new Col(nameof(Row.Date), "Date", weight: 60),
-                new Col(nameof(Row.CustomerName), "Customer", weight: 130),
-                new Col(nameof(Row.Action), "Action", weight: 110),
-                new Col(nameof(Row.BasedOn), "Based on", weight: 105),
-                new Col(nameof(Row.AssignedTo), "Assigned to", weight: 95),
-                new Col(nameof(Row.Due), "Due", weight: 120),
-                new Col(nameof(Row.Status), "Status", weight: 80));
-            return r.Total;
+            var (rows, total) = await _controller.ActionsPageAsync(query, page, size, ct, FilterValue("status"), rbMine.Checked);
+            dgvMain.ShowRows(rows,
+                new Col(nameof(ActionListRow.Date), "Date", weight: 60),
+                new Col(nameof(ActionListRow.CustomerName), "Customer", weight: 130),
+                new Col(nameof(ActionListRow.Action), "Action", weight: 110),
+                new Col(nameof(ActionListRow.BasedOn), "Based on", weight: 105),
+                new Col(nameof(ActionListRow.AssignedTo), "Assigned to", weight: 95),
+                new Col(nameof(ActionListRow.Due), "Due", weight: 120),
+                new Col(nameof(ActionListRow.Status), "Status", weight: 80));
+            return total;
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query) ? $"No actions match \"{Query}\"."
@@ -101,7 +84,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         /// </summary>
         public void ShowFiltered(string status, string actionType)
         {
-            if (cboStatus.Items.Count == 0) cboStatus.BindStrings(Statuses, "All");
+            if (cboStatus.Items.Count == 0) cboStatus.BindStrings(ManageRetentionActionsController.Statuses, "All");
             cboStatus.SelectedItem = status;
             SetFilterSilently("status", "Status: " + status, status);
             txtSearch.Text = actionType;   // the search box runs the search, as when typed
@@ -115,7 +98,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private void dgvMain_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0 && dgvMain.Rows[e.RowIndex].DataBoundItem is Row row)
+            if (e.RowIndex >= 0 && dgvMain.Rows[e.RowIndex].DataBoundItem is ActionListRow row)
                 MainShellForm.Current?.OpenPanel(new ActionPanel(row.ActionId));
         }
     }

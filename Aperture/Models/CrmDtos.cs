@@ -137,6 +137,13 @@ namespace Aperture_CRM.Models
         public List<ComplaintView> Complaints { get; set; } = new List<ComplaintView>();
         public List<FeedbackView> Feedback { get; set; } = new List<FeedbackView>();
         public List<PurchaseView> Purchases { get; set; } = new List<PurchaseView>();
+
+        /// <summary>The customer as Log action shows them (segment, value, last sale, why at risk), like a row from GET /risk.</summary>
+        public RiskRow ToRisk() => new RiskRow
+        {
+            CustomerId = CustomerId, CustomerName = CustomerName, Segment = Segment, LifetimeValue = LifetimeValue,
+            LastSaleAt = LastPurchaseDate ?? DateTime.Today, Reasons = RiskReasons
+        };
     }
 
     public sealed class CustomerSave

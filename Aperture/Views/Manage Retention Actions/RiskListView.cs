@@ -3,11 +3,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
@@ -18,20 +20,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class RiskListView : ViewBase
     {
-        private static readonly string[] Shows = { "Both", "At risk", "Lost" };
-
-        private sealed class Row
-        {
-            public int CustomerId { get; set; }
-            public string CustomerName { get; set; }
-            public string Segment { get; set; }
-            public decimal LifetimeValue { get; set; }
-            public string LastSale { get; set; }
-            public string Why { get; set; }
-            public string PendingStatus { get; set; }
-            public string LogAction { get; set; }
-            public RiskRow Risk { get; set; }
-        }
+        private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
 
         public RiskListView()
         {
@@ -44,7 +33,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override Task OnFirstShownAsync()
         {
-            cboSegment.BindStrings(Shows, "Both");
+            cboSegment.BindStrings(ManageRetentionActionsController.Shows, "Both");
             lblHint.Text = "Sorted by lifetime value · click a name to open the customer";
             return RefreshAsync();
         }
@@ -57,28 +46,21 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         /// <summary>Filters the list the way the dashboard's Graph 6 click asks for.</summary>
         public void ShowSegment(string segment)
         {
-            cboSegment.SelectedItem = Shows.Contains(segment) ? segment : "Both";
+            cboSegment.SelectedItem = ManageRetentionActionsController.Shows.Contains(segment) ? segment : "Both";
             cboSegment_SelectionChangeCommitted(cboSegment, EventArgs.Empty);
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var show = FilterValue("show") as string ?? "Both";
-            var r = await ApiClient.GetAsync<RiskPage>(Lookups.Url("tenant/risk", query, page, size, ("segment", show)), ct);
-            dgvMain.ShowRows(r.Items.Select(x => new Row
-                {
-                    CustomerId = x.CustomerId, CustomerName = x.CustomerName, Segment = x.Segment, LifetimeValue = x.LifetimeValue,
-                    LastSale = Formats.ShortDate(x.LastSaleAt), Why = x.Reasons,
-                    PendingStatus = x.PendingActionId != null ? "Pending" : null,
-                    LogAction = x.PendingActionId != null ? "Open action" : "Log action", Risk = x
-                }).ToList(),
-                new Col(nameof(Row.CustomerName), "Customer", weight: 130),
-                new Col(nameof(Row.Segment), "Segment", weight: 70),
-                new Col(nameof(Row.LifetimeValue), "Lifetime value", UiBinding.Money, 95),
-                new Col(nameof(Row.LastSale), "Last sale", weight: 75),
-                new Col(nameof(Row.Why), "Why", weight: 260));   // the row's button (Log action, or Open action when one is Pending) ends the row
+            var (rows, total) = await _controller.RiskPageAsync(query, page, size, ct, FilterValue("show") as string);
+            dgvMain.ShowRows(rows,
+                new Col(nameof(RiskListRow.CustomerName), "Customer", weight: 130),
+                new Col(nameof(RiskListRow.Segment), "Segment", weight: 70),
+                new Col(nameof(RiskListRow.LifetimeValue), "Lifetime value", UiBinding.Money, 95),
+                new Col(nameof(RiskListRow.LastSale), "Last sale", weight: 75),
+                new Col(nameof(RiskListRow.Why), "Why", weight: 260));   // the row's button (Log action, or Open action when one is Pending) ends the row
             EnsureActionColumn();
-            return r.Total;
+            return total;
         }
 
         /// <summary>The row's button: Log action, or Open action when one is Pending.</summary>
@@ -87,7 +69,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             if (dgvMain.Columns["colLogAction"] != null) return;
             dgvMain.Columns.Add(new DataGridViewButtonColumn
             {
-                DataPropertyName = nameof(Row.LogAction), HeaderText = "ACTION", Name = "colLogAction", FillWeight = 80, MinimumWidth = 110
+                DataPropertyName = nameof(RiskListRow.LogAction), HeaderText = "ACTION", Name = "colLogAction", FillWeight = 80, MinimumWidth = 110
             });
         }
 
@@ -106,7 +88,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private void dgvMain_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || !(dgvMain.Rows[e.RowIndex].DataBoundItem is Row row)) return;
+            if (e.RowIndex < 0 || !(dgvMain.Rows[e.RowIndex].DataBoundItem is RiskListRow row)) return;
             var shell = MainShellForm.Current;
             if (dgvMain.Columns[e.ColumnIndex].Name == "colLogAction")
             {

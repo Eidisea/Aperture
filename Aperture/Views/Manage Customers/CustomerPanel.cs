@@ -191,11 +191,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         private void btnLogAction_Click(object sender, EventArgs e)
         {
             if (_pendingActionId is int id) { SwitchTo(new ActionPanel(id)); return; }
-            SwitchTo(new LogActionPanel(new RiskRow
-            {
-                CustomerId = _c.CustomerId, CustomerName = _c.CustomerName, Segment = _c.Segment, LifetimeValue = _c.LifetimeValue,
-                LastSaleAt = _c.LastPurchaseDate ?? DateTime.Today, Reasons = _c.RiskReasons
-            }, null));
+            SwitchTo(new LogActionPanel(_c.ToRisk(), null));
         }
 
         private void btnCompleteDetails_Click(object sender, EventArgs e) => SwitchTo(new ContactPanel(_customerId));
