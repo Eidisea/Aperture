@@ -3,8 +3,9 @@
   Read-only: GET requests plus sign-in (sign-in itself updates AspNetUsers.LastSignInAt, as every sign-in does).
   - Signs in as a demo user (password read from Aperture.api\appsettings.Development.json, never printed).
   - Runs every request $Runs times, one at a time. Run 1 is cold when the API was restarted just before.
-  - If -ApiLog points at the API's console log (EF Core logs each command at Information level in Development),
-    it counts the SQL statements each request ran and adds up their logged durations.
+  - If -ApiLog points at the API's console log, it reads each request's statement count from the API's request line
+    ("GET /tenant/... 200 1234 ms 5 stmts", RequestTimingMiddleware, revision task 4.1; master and tenant statements both count)
+    and adds up the durations EF Core logs for those statements ("Executed DbCommand (Nms)").
   - Then runs Home's ten requests together, as the client does, $Runs times (wall time only).
   - Saves GET /tenant/bi/summary for the last 12 months as bi-summary-baseline.json (the last run's answer).
   Usage: powershell -ExecutionPolicy Bypass -File audit\timings\Measure-Api.ps1 [-Api https://localhost:7199/] [-User manager2] [-Runs 5] [-ApiLog <path>]
@@ -54,16 +55,27 @@ $requests = @(
 )
 $homeBurst = $requests[0..9]
 
-function LogLines { if ($ApiLog -and (Test-Path $ApiLog)) { return @(Select-String -Path $ApiLog -Pattern 'Executed DbCommand \((\d+)ms\)' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value }) } return @() }
-$seen = (LogLines).Count
+# the statements each request ran (the API's request line) and the durations EF logged for each statement
+function LogValues([string]$pattern, [int]$group) { if ($ApiLog -and (Test-Path $ApiLog)) { return @(Select-String -Path $ApiLog -Pattern $pattern | ForEach-Object { [int]$_.Matches[0].Groups[$group].Value }) } return @() }
+$requestLine = '^\s*(GET|POST|PUT|PATCH|DELETE) \S+ \d+ \d+ ms (\d+) stmts'
+$commandLine = 'Executed DbCommand \((\d+)ms\)'
+$seenRequests = (LogValues $requestLine 2).Count
+$seenCommands = (LogValues $commandLine 1).Count
+
+function NewSince([string]$pattern, [int]$group, [string]$seenName) {
+    $all = LogValues $pattern $group
+    $seenNow = Get-Variable -Name $seenName -Scope Script -ValueOnly
+    $new = if ($all.Count -gt $seenNow) { $all[$seenNow..($all.Count - 1)] } else { @() }
+    Set-Variable -Name $seenName -Scope Script -Value $all.Count
+    return ,$new
+}
 
 function SqlSince {
     if (-not $ApiLog) { return @{ N = ''; Ms = '' } }
     Start-Sleep -Milliseconds 400   # the console logger writes on a background thread
-    $all = LogLines
-    $new = if ($all.Count -gt $script:seen) { $all[$script:seen..($all.Count - 1)] } else { @() }
-    $script:seen = $all.Count
-    return @{ N = $new.Count; Ms = ($new | Measure-Object -Sum).Sum }
+    $statements = NewSince $requestLine 2 'seenRequests'
+    $durations = NewSince $commandLine 1 'seenCommands'
+    return @{ N = ($statements | Measure-Object -Sum).Sum; Ms = ($durations | Measure-Object -Sum).Sum }
 }
 
 function Send([string]$method, [string]$path, $body, [string]$token) {
@@ -122,6 +134,6 @@ foreach ($g in ($rows | Group-Object Name)) {
     $lines += ('{0,-46} {1,7} {2,7} {3,7} {4,7} {5,9} {6,9} {7,9}' -f $g.Name, $ms[0], $s[0], $med, $s[-1], $wmed, $sqlN, $sqlMs)
 }
 $lines += ''
-$lines += 'cold = run 1; min/median/max over all runs; warm med = median of runs 2..N; SQL stmts and SQL ms = statements EF logged for that request in the last run and the sum of their logged durations.'
+$lines += 'cold = run 1; min/median/max over all runs; warm med = median of runs 2..N; SQL stmts = statements the API counted for that request in the last run (master and tenant); SQL ms = the sum of their logged durations.'
 $lines | Set-Content -Path (Join-Path $Out 'api-timings-summary.txt') -Encoding UTF8
 $lines

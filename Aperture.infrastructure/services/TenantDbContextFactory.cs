@@ -1,6 +1,8 @@
 using Aperture.infrastructure.data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace Aperture.infrastructure.services
 {
@@ -8,13 +10,21 @@ namespace Aperture.infrastructure.services
     {
         private readonly ITenantDatabaseResolver _resolver;
         private readonly IConfiguration _configuration;
+        private readonly ILoggerFactory _loggerFactory;
+        private readonly IInterceptor[] _interceptors;
 
+        /// <param name="interceptors">The app's singletons (the API's SQL statement counter, PERF-16); the same instances every time,
+        /// so EF reuses one internal service provider for every tenant context.</param>
         public TenantDbContextFactory(
             ITenantDatabaseResolver resolver,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            ILoggerFactory loggerFactory,
+            IEnumerable<IInterceptor> interceptors)
         {
             _resolver = resolver;
             _configuration = configuration;
+            _loggerFactory = loggerFactory;
+            _interceptors = interceptors.ToArray();
         }
 
         public async Task<TenantCrmDbContext> CreateAsync(int companyId)
@@ -43,8 +53,11 @@ namespace Aperture.infrastructure.services
                 $"TrustServerCertificate=True;" +
                 $"MultipleActiveResultSets=True;";
 
+            // the app's logger and interceptors, so tenant statements are logged and counted like the master's (PERF-16)
             var options = new DbContextOptionsBuilder<TenantCrmDbContext>()
                 .UseSqlServer(connectionString)
+                .UseLoggerFactory(_loggerFactory)
+                .AddInterceptors(_interceptors)
                 .Options;
 
             return new TenantCrmDbContext(options);

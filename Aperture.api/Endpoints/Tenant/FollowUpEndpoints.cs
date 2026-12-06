@@ -30,7 +30,8 @@ namespace Aperture.api.Endpoints.Tenant
 
         public static void MapFollowUpEndpoints(this RouteGroupBuilder tenant)
         {
-            tenant.MapGet("/follow-ups", async (string? scope, string? q, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/follow-ups", async (string? scope, string? q, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u,
+                CancellationToken ct) =>
             {
                 var sc = (Clean(scope) ?? (u.IsInRole(AppRoles.Staff) ? Mine : Everyone)).ToLowerInvariant();
                 if (sc is not (Mine or Everyone)) return BadRequest("scope must be mine or everyone.");
@@ -55,7 +56,7 @@ namespace Aperture.api.Endpoints.Tenant
                     {
                         c.ComplaintId, c.CustomerId, c.Customer!.CustomerName, c.Customer.ContactNumber, Type = c.ComplaintType!.Name,
                         c.Priority, c.Details, c.Status, c.ReceiptNo, c.CreatedAt, c.CreatedByName
-                    }).ToPagedAsync(page, size);
+                    }).ToPagedAsync(page, size, ct);
 
                 // ----- Ready to call: on a waitlist (Waiting or Contacted) and the item is on hand now -----
                 var ready = db.Inquiries.AsNoTracking()
@@ -72,7 +73,7 @@ namespace Aperture.api.Endpoints.Tenant
                     .Where(r => r.Qty > 0);
                 if (term != null) ready = ready.Where(r => r.CustomerName.Contains(term) || r.ItemName.Contains(term));
                 var readyPage = await ready.OrderBy(r => r.WaitlistStatus == WaitlistStatus.Waiting ? 0 : 1).ThenBy(r => r.CreatedAt)
-                    .ToPagedAsync(page, size);
+                    .ToPagedAsync(page, size, ct);
 
                 // ----- Inquiries to follow up: Open (not on a waitlist) past the follow-up days -----
                 var inquiries = db.Inquiries.AsNoTracking()
@@ -84,14 +85,14 @@ namespace Aperture.api.Endpoints.Tenant
                     {
                         x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.Customer.ContactNumber, x.Subject,
                         ItemName = x.Product != null ? x.Product.ProductName : null, x.CreatedAt, x.CreatedByName
-                    }).ToPagedAsync(page, size);
+                    }).ToPagedAsync(page, size, ct);
 
                 int Days(DateTime from) => Math.Max(0, (int)(now.Date - from.Date).TotalDays);
 
                 // Lab 2: retention actions due (pending, assigned to me, due within 2 days or past), Standard and up
                 var dueQuery = u.IsStandardOrUp() ? RetentionEndpoints.DueFor(db, a.UserId) : db.RetentionActions.Where(x => false);
                 if (term != null) dueQuery = dueQuery.Where(x => x.Customer!.CustomerName.Contains(term));
-                var duePage = await RetentionEndpoints.Views(dueQuery.OrderBy(x => x.DueDate).ThenBy(x => x.ActionId), now.Date).ToPagedAsync(page, size);
+                var duePage = await RetentionEndpoints.Views(dueQuery.OrderBy(x => x.DueDate).ThenBy(x => x.ActionId), now.Date).ToPagedAsync(page, size, ct);
                 return Results.Ok(new
                 {
                     scope = sc,
@@ -103,7 +104,7 @@ namespace Aperture.api.Endpoints.Tenant
                             c.ContactNumber, c.Type, c.Priority, c.Details, c.Status, c.ReceiptNo, c.CreatedAt, Days(c.CreatedAt),
                             c.CreatedAt < overdueBefore, c.CreatedByName)).ToList(),
                         total = complaintPage.Total,
-                        overdue = await complaints.CountAsync(c => c.CreatedAt < overdueBefore)
+                        overdue = await complaints.CountAsync(c => c.CreatedAt < overdueBefore, ct)
                     },
                     readyToCall = new
                     {

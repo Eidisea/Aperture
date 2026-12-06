@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Aperture.api.Auth;
+using Aperture.api.Diagnostics;
 using Aperture.api.Endpoints;
 using Aperture.api.Endpoints.Tenant;
 using Aperture.infrastructure.data;
@@ -9,19 +10,27 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ---------- Request log (PERF-16): one line per request with its time and SQL statement count ----------
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<SqlCommandCounter>();
+builder.Services.AddSingleton<IInterceptor>(sp => sp.GetRequiredService<SqlCommandCounter>());   // TenantDbContextFactory adds these
+
 // ---------- Databases ----------
-builder.Services.AddDbContext<MasterCrmDbContext>(options =>
+builder.Services.AddDbContext<MasterCrmDbContext>((sp, options) =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("MasterCrm"),
-        sql => sql.EnableRetryOnFailure(3)));
+        sql => sql.EnableRetryOnFailure(3))
+    .AddInterceptors(sp.GetRequiredService<SqlCommandCounter>()));
 
-builder.Services.AddDbContext<TenantCrmDbContext>(options =>
+builder.Services.AddDbContext<TenantCrmDbContext>((sp, options) =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("TenantCrm")));
+        builder.Configuration.GetConnectionString("TenantCrm"))
+    .AddInterceptors(sp.GetRequiredService<SqlCommandCounter>()));
 
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
@@ -97,6 +106,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.UseMiddleware<RequestTimingMiddleware>();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
