@@ -4,13 +4,15 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
-using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
+using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Log_Customer_Interaction
 {
@@ -20,24 +22,14 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
     /// </summary>
     public partial class LogCustomerInteractionView : ViewBase
     {
+        private readonly LogCustomerInteractionController _controller = new LogCustomerInteractionController();
+
         private static readonly string[] Types = { "All", "Inquiry", "Complaint", "Feedback" };
         private static readonly (string Label, string Value)[] Statuses =
         {
             ("All", null), ("Open", "Open"), ("Waiting for stock", "Waiting for Stock"), ("In progress", "In Progress"),
             ("Converted", "Converted"), ("Resolved", "Resolved"), ("Closed", "Closed"), ("Recorded", "Recorded")
         };
-
-        private sealed class Row
-        {
-            public string Kind { get; set; }
-            public int Id { get; set; }
-            public string Date { get; set; }
-            public string Type { get; set; }
-            public string CustomerName { get; set; }
-            public string Summary { get; set; }
-            public string Status { get; set; }
-            public string LoggedBy { get; set; }
-        }
 
         public LogCustomerInteractionView()
         {
@@ -62,43 +54,15 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            Paged<InteractionRow> result;
-            try
-            {
-                result = await Lookups.PageAsync<InteractionRow>("tenant/interactions", query, page, size, ct,
-                    ("type", FilterValue("type")), ("status", FilterValue("status")), ("overdueOnly", FilterValue("overdue")),
-                    ("from", (FilterValue("period") as Tuple<DateTime, DateTime>)?.Item1), ("to", (FilterValue("period") as Tuple<DateTime, DateTime>)?.Item2),
-                    ("categoryId", FilterValue("category")), ("complaintType", FilterValue("complaintType")));
-            }
-            catch (ApiException ex) when (ex.IsUnreachable) { result = new Paged<InteractionRow>(); }   // offline: only this computer's rows
-            // Revisions R1: interactions saved offline, Not synced until they upload (first page; the Type filter still applies)
-            var type = FilterValue("type") as string;
-            var local = page != 1 || FilterValue("status") != null || FilterValue("overdue") != null || FilterValue("period") != null
-                        || FilterValue("category") != null || FilterValue("complaintType") != null
-                ? new List<Row>()
-                : Services.Offline.Offline.Unsynced(Services.Offline.OfflineStore.Interactions).Select(o => (o, s: Services.Offline.Offline.SummaryOf(o)))
-                    .Where(x => (type == null || string.Equals((string)x.s["type"], type, StringComparison.OrdinalIgnoreCase))
-                                && (string.IsNullOrEmpty(query) || ((string)x.s["customerName"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
-                                    || ((string)x.s["text"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
-                    .Select(x => new Row
-                    {
-                        Kind = null, Id = -(int)x.o.Id, Date = Formats.ShortDate(x.o.CreatedAt), Type = (string)x.s["type"],
-                        CustomerName = (string)x.s["customerName"], Summary = (string)x.s["text"], Status = Services.Offline.Offline.NotSynced, LoggedBy = Session.FullName
-                    }).ToList();
-            dgvMain.ShowRows(local.Concat(result.Items.Select(r => new Row
-                {
-                    Kind = r.Kind, Id = r.Id, Date = Formats.ShortDate(r.CreatedAt), Type = r.Kind, CustomerName = r.CustomerName,
-                    Summary = r.Kind == "Complaint" ? $"{r.Details} · {r.Priority}" : r.Kind == "Feedback"
-                        ? $"{r.Rating} of 5" + (string.IsNullOrEmpty(r.Details) ? "" : " · " + r.Details) : r.Details,
-                    Status = Lookups.StatusLabel(r.Status), LoggedBy = r.CreatedByName
-                })).ToList(),
-                new Col(nameof(Row.Date), "Date", weight: 60),
-                new Col(nameof(Row.Type), "Type", weight: 70),
-                new Col(nameof(Row.CustomerName), "Customer", weight: 120),
-                new Col(nameof(Row.Summary), "Summary", weight: 220),
-                new Col(nameof(Row.Status), "Status", weight: 90),
-                new Col(nameof(Row.LoggedBy), "Logged by", weight: 90));
-            return result.Total + local.Count;
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue);
+            dgvMain.ShowRows(rows,
+                new Col(nameof(InteractionListRow.Date), "Date", weight: 60),
+                new Col(nameof(InteractionListRow.Type), "Type", weight: 70),
+                new Col(nameof(InteractionListRow.CustomerName), "Customer", weight: 120),
+                new Col(nameof(InteractionListRow.Summary), "Summary", weight: 220),
+                new Col(nameof(InteractionListRow.Status), "Status", weight: 90),
+                new Col(nameof(InteractionListRow.LoggedBy), "Logged by", weight: 90));
+            return total;
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
@@ -157,7 +121,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         private void OpenSelected()
         {
-            if (!(dgvMain.Selected<Row>() is Row row)) return;
+            if (!(dgvMain.Selected<InteractionListRow>() is InteractionListRow row)) return;
             MainShellForm.Current?.OpenPanel(row.Kind == null ? (SidePanelBase)new SyncIssuesPanel() : new InteractionPanel(row.Kind, row.Id));
         }
 

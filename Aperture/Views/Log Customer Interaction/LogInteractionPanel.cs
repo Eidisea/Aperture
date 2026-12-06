@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
@@ -21,18 +23,12 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
     /// </summary>
     public partial class LogInteractionPanel : SidePanelBase
     {
-        private const string WaitingForStock = "Waiting for Stock";
+        private readonly LogCustomerInteractionController _controller = new LogCustomerInteractionController();
+
 
         private readonly PickItem _fixedCustomer;
         private readonly string _startType;
         private readonly AvailabilityView _startItem;
-
-        private sealed class SaleChoice
-        {
-            public string ReceiptNo;
-            public string Text;
-            public override string ToString() => Text;
-        }
 
         private readonly OfflineRow _fix;   // Revisions R1: an interaction saved offline that the server refused, being fixed
 
@@ -64,28 +60,28 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                 rb.CheckedChanged += (s, e) => { if (((RadioButton)s).Checked) ShowType(); };
             newContact.ContactCreated += async c => { SearchPicker.SetPicked(cboCustomer, c); UiTheme.SetFieldError(cboCustomer, null); Relayout(); await LoadSalesAsync(); };
             newContact.Cancelled += Relayout;
-            SearchPicker.BindPicker(cboCustomer, Lookups.CustomerPicksAsync, "Add contact", () => { newContact.Start(cboCustomer.Text); Relayout(); return Task.FromResult<PickItem>(null); });
+            SearchPicker.BindPicker(cboCustomer, _controller.CustomerPicksAsync, "Add contact", () => { newContact.Start(cboCustomer.Text); Relayout(); return Task.FromResult<PickItem>(null); });
             cboCustomer.SelectionChangeCommitted += async (s, e) => { if (SearchPicker.Picked(cboCustomer) != null) { UiTheme.SetFieldError(cboCustomer, null); await LoadSalesAsync(); } };
-            SearchPicker.BindPicker(cboItem, Lookups.ItemPicksAsync, null, null);
+            SearchPicker.BindPicker(cboItem, _controller.ItemPicksAsync, null, null);
             cboItem.SelectionChangeCommitted += async (s, e) => { await Task.Yield(); ShowInquiryStatuses(); };
             cboItem.TextChanged += (s, e) => { if (cboItem.Text.Length == 0) ShowInquiryStatuses(); };
             ChipGroup.SetChips(flpChannel, Options.Channels, "Walk-in");
             ChipGroup.SetChips(flpPriority, Options.Priorities, "Medium");
             StarRating.OnStarsChanged(pnlStars, () => UiTheme.ShowFieldError(errRating, null));
 
-            var categories = await Lookups.CategoriesAsync();
+            var categories = await _controller.CategoriesAsync();
             cboCategory.Items.Clear();
             cboCategory.Items.Add("No category");
             foreach (var c in categories) cboCategory.Items.Add(c);
             cboCategory.SelectedIndex = 0;
-            var types = await Lookups.ComplaintTypesAsync();
+            var types = await _controller.ComplaintTypesAsync();
             cboComplaintType.Items.Clear();
             foreach (var t in types) cboComplaintType.Items.Add(t);
             cboComplaintType.DisplayMember = nameof(ComplaintTypeItem.Name);
             cboCategory.DisplayMember = nameof(Category.Name);
 
             if (_fixedCustomer != null) SearchPicker.SetPicked(cboCustomer, _fixedCustomer);
-            if (_startItem != null) SearchPicker.SetPicked(cboItem, Lookups.ToPick(_startItem));
+            if (_startItem != null) SearchPicker.SetPicked(cboItem, _controller.ItemPick(_startItem));
             (_startType == "Complaint" ? rbComplaint : _startType == "Feedback" ? rbFeedback : rbInquiry).Checked = true;
             ShowType();
             ShowInquiryStatuses();
@@ -98,11 +94,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private void Prefill()
         {
             var p = Newtonsoft.Json.Linq.JObject.Parse(_fix.Payload);
-            var summary = Offline.SummaryOf(_fix);
-            var id = (int?)p["customerId"] ?? 0;
-            if (id <= 0 && _fix.CustomerClientRowId is Guid local)
-                id = -(int)(OfflineStore.Rows(OfflineStore.Contacts).FirstOrDefault(r => r.ClientRowId == local)?.Id ?? 0);
-            SearchPicker.SetPicked(cboCustomer, new PickItem(id, (string)summary["customerName"], null) { ShowInitials = true });
+            SearchPicker.SetPicked(cboCustomer, _controller.FixCustomer(_fix));
             switch (_fix.Kind)
             {
                 case "complaint":
@@ -118,30 +110,12 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     txtSubject.Text = (string)p["subject"] ?? "";
                     ChipGroup.SelectChip(flpChannel, (string)p["channel"] ?? "Walk-in");
                     cboCategory.SelectedItem = cboCategory.Items.Cast<object>().OfType<Category>().FirstOrDefault(c => c.CategoryId == (int?)p["categoryId"]) ?? cboCategory.Items[0];
-                    if ((int?)p["productId"] is int pid && Offline.Item(pid) is AvailabilityView item) SearchPicker.SetPicked(cboItem, Lookups.ToPick(item));
+                    if ((int?)p["productId"] is int pid && _controller.OfflineItemPick(pid) is PickItem item) SearchPicker.SetPicked(cboItem, item);
                     ShowInquiryStatuses();
                     break;
             }
             SetHeader("Fix interaction", Offline.NotSynced, _fix.LastError);
             btnSave.Text = "Send again";
-        }
-
-        /// <summary>
-        /// Saves online, or (Revisions R1) on this computer when offline or when the customer is a contact made offline.
-        /// In Fix mode it sends the edited record again under its ClientRowId.
-        /// </summary>
-        private async Task SendAsync(string path, string kind, object body, PickItem customer, string text, string onlineMessage)
-        {
-            var json = ApiClient.ToJObject(body);
-            var summary = new Newtonsoft.Json.Linq.JObject { ["type"] = char.ToUpper(kind[0]) + kind.Substring(1), ["customerName"] = customer.Text, ["text"] = text };
-            if (_fix != null)
-            {
-                await Offline.ResendAsync(_fix, json, summary);
-                SavedMessage = "Sent again. If the server still refuses it, it stays in Sync issues.";
-                return;
-            }
-            SavedMessage = await Offline.PostOrQueueAsync<Newtonsoft.Json.Linq.JObject>(path, kind, json, customer, summary) == null
-                ? Offline.SavedOfflineMessage : onlineMessage;
         }
 
         private Control FirstFieldOfType() => Type == "Complaint" ? (Control)cboComplaintType : Type == "Feedback" ? pnlStars : txtSubject;
@@ -173,18 +147,12 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private async Task LoadSalesAsync()
         {
             cboSale.Items.Clear();
-            cboSale.Items.Add(new SaleChoice { Text = "No related sale" });
+            cboSale.Items.Add(new RelatedSaleChoice { Text = "No related sale" });
             cboSale.SelectedIndex = 0;
             if (!(SearchPicker.Picked(cboCustomer)?.Value is int customerId)) return;
             try
             {
-                var page = await ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, 30, ("customerId", customerId), ("status", "Recorded")));
-                foreach (var s in page.Items)
-                    cboSale.Items.Add(new SaleChoice
-                    {
-                        ReceiptNo = s.ReceiptNo,
-                        Text = $"{FieldRules.ReceiptTitle(s.ReceiptNo)} · {s.SaleDate.ToString("MMM d", CultureInfo.InvariantCulture)} · ₱{s.Total.ToString("#,##0.00", CultureInfo.InvariantCulture)}"
-                    });
+                foreach (var s in await _controller.RelatedSalesAsync(customerId)) cboSale.Items.Add(s);
             }
             catch (ApiException) { /* optional field: leave it with "No related sale" */ }
         }
@@ -193,38 +161,32 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         protected override async Task<bool> SaveAsync()
         {
             var customer = SearchPicker.Picked(cboCustomer);
-            if (customer == null) { UiTheme.SetFieldError(cboCustomer, "Choose the customer. Type their name or mobile number."); Relayout(); cboCustomer.Focus(); return false; }
-            var customerId = (int)customer.Value;
             try
             {
                 switch (Type)
                 {
                     case "Complaint":
-                        if (!(cboComplaintType.SelectedItem is ComplaintTypeItem type)) return FieldError(cboComplaintType, "Choose the complaint type.");
-                        if (txtWhat.Text.Trim().Length == 0) return FieldError(txtWhat, "Describe what happened.");
-                        await SendAsync("tenant/complaints", "complaint", new
-                        {
-                            customerId, complaintTypeId = type.ComplaintTypeId, priority = ChipGroup.SelectedChip(flpPriority) ?? "Medium",
-                            details = txtWhat.Text.Trim(), receiptNo = (cboSale.SelectedItem as SaleChoice)?.ReceiptNo
-                        }, customer, $"{type.Name} · {txtWhat.Text.Trim()}", "Complaint logged. It's in Follow-ups.");
+                        SavedMessage = await _controller.LogComplaintAsync(customer, cboComplaintType.SelectedItem as ComplaintTypeItem,
+                            ChipGroup.SelectedChip(flpPriority), txtWhat.Text, (cboSale.SelectedItem as RelatedSaleChoice)?.ReceiptNo, _fix);
                         break;
                     case "Feedback":
-                        var rating = StarRating.GetStars(pnlStars);
-                        if (rating == 0) { UiTheme.ShowFieldError(errRating, "Choose a rating from 1 to 5 stars."); Relayout(); return false; }
-                        await SendAsync("tenant/feedback", "feedback", new { customerId, rating = (byte)rating, comment = txtComment.Text.Trim() },
-                            customer, $"{rating} of 5 · {txtComment.Text.Trim()}", $"Thanks recorded: {rating} of 5.");
+                        SavedMessage = await _controller.LogFeedbackAsync(customer, StarRating.GetStars(pnlStars), txtComment.Text, _fix);
                         break;
                     default:
-                        if (txtSubject.Text.Trim().Length == 0) return FieldError(txtSubject, "Enter what they asked about.");
-                        var item = SearchPicker.Picked(cboItem)?.Value as AvailabilityView;
-                        var waiting = (cboInquiryStatus.SelectedItem as string) == "Waiting for stock";
-                        await SendAsync("tenant/inquiries", "inquiry", new
-                        {
-                            customerId, categoryId = (cboCategory.SelectedItem as Category)?.CategoryId ?? item?.CategoryId, productId = item?.ProductId,
-                            subject = txtSubject.Text.Trim(), channel = ChipGroup.SelectedChip(flpChannel) ?? "Walk-in", status = waiting ? WaitingForStock : "Open"
-                        }, customer, txtSubject.Text.Trim(), waiting ? "Inquiry saved. They're on the waitlist for this item." : "Inquiry saved.");
+                        SavedMessage = await _controller.LogInquiryAsync(customer, cboCategory.SelectedItem as Category, SearchPicker.Picked(cboItem)?.Value as AvailabilityView,
+                            txtSubject.Text, ChipGroup.SelectedChip(flpChannel), (cboInquiryStatus.SelectedItem as string) == "Waiting for stock", _fix);
                         break;
                 }
+            }
+            catch (InputException ex) when (ex.Field == "rating")
+            {
+                UiTheme.ShowFieldError(errRating, ex.Message);
+                Relayout();
+                return false;
+            }
+            catch (InputException ex)
+            {
+                return FieldError(ex.Field == "customerId" ? cboCustomer : ex.Field == "complaintTypeId" ? cboComplaintType : ex.Field == "details" ? (Control)txtWhat : txtSubject, ex.Message);
             }
             catch (ApiException ex) when (ex.Field == "receiptNo")
             {
