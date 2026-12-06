@@ -4,10 +4,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Users
 {
@@ -18,17 +20,7 @@ namespace Aperture_CRM.Views.Manage_Users
     /// </summary>
     public partial class ManageUsersView : ViewBase
     {
-        private static readonly string[] RoleFilters = { "All", "Staff", "Manager", "Admin Client" };
-
-        private sealed class Row
-        {
-            public string FullName { get; set; }
-            public string Username { get; set; }
-            public string Role { get; set; }
-            public string LastSignIn { get; set; }
-            public string Status { get; set; }
-            public UserView User { get; set; }
-        }
+        private readonly ManageUsersController _controller = new ManageUsersController();
 
         public ManageUsersView()
         {
@@ -41,7 +33,7 @@ namespace Aperture_CRM.Views.Manage_Users
 
         protected override Task OnFirstShownAsync()
         {
-            cboRole.BindStrings(RoleFilters, "All");
+            cboRole.BindStrings(ManageUsersController.RoleFilters, "All");
             return RefreshAsync();
         }
 
@@ -52,28 +44,14 @@ namespace Aperture_CRM.Views.Manage_Users
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var result = await Lookups.PageAsync<UserView>("tenant/users", query, page, size, ct, ("role", FilterValue("role")));
-            dgvMain.ShowRows(result.Items.Select(u => new Row
-                {
-                    FullName = u.FullName, Username = u.Username, Role = u.RoleName, LastSignIn = SignedIn(u.LastSignInAt),
-                    Status = u.Status, User = u
-                }).ToList(),
-                new Col(nameof(Row.FullName), "Name", weight: 170),
-                new Col(nameof(Row.Username), "Username", weight: 130),
-                new Col(nameof(Row.Role), "Role", weight: 90),
-                new Col(nameof(Row.LastSignIn), "Last sign-in", weight: 120),
-                new Col(nameof(Row.Status), "Status", weight: 80));
-            return result.Total;
-        }
-
-        /// <summary>"Today, 9:14 AM", "Yesterday", "Nov 9", or "Never" (stored in UTC).</summary>
-        public static string SignedIn(DateTime? utc)
-        {
-            if (utc == null) return "Never";
-            var at = DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime();
-            if (at.Date == DateTime.Today) return "Today, " + at.ToString("h:mm tt", CultureInfo.InvariantCulture);
-            if (at.Date == DateTime.Today.AddDays(-1)) return "Yesterday";
-            return at.ToString(at.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("role"));
+            dgvMain.ShowRows(rows,
+                new Col(nameof(UserListRow.FullName), "Name", weight: 170),
+                new Col(nameof(UserListRow.Username), "Username", weight: 130),
+                new Col(nameof(UserListRow.Role), "Role", weight: 90),
+                new Col(nameof(UserListRow.LastSignIn), "Last sign-in", weight: 120),
+                new Col(nameof(UserListRow.Status), "Status", weight: 80));
+            return total;
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
@@ -83,7 +61,7 @@ namespace Aperture_CRM.Views.Manage_Users
         private void cboRole_SelectionChangeCommitted(object sender, EventArgs e)
         {
             var label = (string)cboRole.SelectedItem;
-            SetFilter("role", "Role: " + label, label == "All" ? null : label == "Admin Client" ? Roles.AdminClient : label);
+            SetFilter("role", "Role: " + label, _controller.RoleValue(label));
         }
 
         protected override void OnFilterRemoved(string key)
@@ -105,7 +83,7 @@ namespace Aperture_CRM.Views.Manage_Users
 
         private void OpenSelected()
         {
-            if (dgvMain.Selected<Row>() is Row row) MainShellForm.Current?.OpenPanel(new UserPanel(row.User));
+            if (dgvMain.Selected<UserListRow>() is UserListRow row) MainShellForm.Current?.OpenPanel(new UserPanel(row.User));
         }
 
         private void btnAdd_Click(object sender, EventArgs e) => MainShellForm.Current?.OpenPanel(new UserPanel(null));

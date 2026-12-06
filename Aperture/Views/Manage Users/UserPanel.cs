@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -21,7 +22,8 @@ namespace Aperture_CRM.Views.Manage_Users
     /// </summary>
     public partial class UserPanel : SidePanelBase
     {
-        private static readonly string[] RoleChips = { "Staff", "Manager" };
+        private readonly ManageUsersController _controller = new ManageUsersController();
+
         private readonly UserView _user;
         private readonly Timer _suggestTimer = new Timer { Interval = 300 };
         private bool _usernameTyped, _settingUsername;
@@ -43,12 +45,12 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             pnlAdd.Visible = IsAdd;
             pnlInfo.Visible = lblInfoNote.Visible = !IsAdd;
-            btnDisable.Visible = !IsAdd && _user.IsActive && _user.UserId != Session.UserId;
+            btnDisable.Visible = !IsAdd && _controller.CanDisable(_user);
             btnEnable.Visible = !IsAdd && !_user.IsActive;
             if (IsAdd)
             {
                 SetHeader("Add user", null, "They sign in with a temporary password and choose their own.");
-                ChipGroup.SetChips(flpRole, RoleChips, "Staff");
+                ChipGroup.SetChips(flpRole, ManageUsersController.RoleChips, "Staff");
                 btnSave.Text = "Add user";
                 return Task.CompletedTask;
             }
@@ -64,11 +66,11 @@ namespace Aperture_CRM.Views.Manage_Users
             {
                 Pair("Username", u.Username),
                 Pair("Role", u.RoleName),
-                Pair("Last sign-in", ManageUsersView.SignedIn(u.LastSignInAt)),
+                Pair("Last sign-in", Formats.SignedIn(u.LastSignInAt)),
                 Pair("Status", u.Status),
             });
             lblInfoNote.Top = pnlInfo.Bottom + UiTheme.Px(this, 12);
-            lblInfoNote.Text = u.UserId == Session.UserId ? "This is you. Another admin would have to disable your account."
+            lblInfoNote.Text = _controller.IsMe(u) ? "This is you. Another admin would have to disable your account."
                 : u.IsActive ? "Disabling stops them signing in. Everything they recorded stays."
                 : "Disabled: they can't sign in. Enable them to let them back in with their old password.";
         }
@@ -90,12 +92,10 @@ namespace Aperture_CRM.Views.Manage_Users
 
         private async Task SuggestAsync()
         {
-            var name = txtName.Text.Trim();
             var ticket = ++_suggestTicket;
-            if (name.Length == 0) { SetUsername(""); return; }
-            string suggestion;
-            try { suggestion = (await ApiClient.GetAsync<Suggestion>("tenant/users/suggest-username?fullName=" + Uri.EscapeDataString(name))).Username; }
-            catch (ApiException) { return; }   // the save checks again
+            var suggestion = await _controller.SuggestUsernameAsync(txtName.Text);
+            if (suggestion == null) return;   // the save checks again
+            if (suggestion.Length == 0) { SetUsername(""); return; }
             if (ticket == _suggestTicket && !_usernameTyped && !IsDisposed) SetUsername(suggestion);
         }
 
@@ -106,23 +106,18 @@ namespace Aperture_CRM.Views.Manage_Users
             _settingUsername = false;
         }
 
-        private sealed class Suggestion { public string Username { get; set; } }
-
         // ---------------- save: the temporary password, once ----------------
         protected override async Task<bool> SaveAsync()
         {
-            var name = txtName.Text.Trim();
-            if (name.Length == 0) return Fail("Enter the full name.", txtName);
             _suggestTimer.Stop();
-            if (txtUsername.TextLength == 0 && !_usernameTyped) await SuggestAsync();
-            var username = txtUsername.Text.Trim();
-            if (username.Length == 0) return Fail("Enter a username.", txtUsername);
-            var role = ChipGroup.SelectedChip(flpRole) ?? "Staff";
+            if (txtName.Text.Trim().Length > 0 && txtUsername.TextLength == 0 && !_usernameTyped) await SuggestAsync();
+            var name = txtName.Text.Trim();
             UserCreated created;
             try
             {
-                created = await ApiClient.PostAsync<UserCreated>("tenant/users", new { fullName = name, username, role });
+                created = await _controller.AddUserAsync(txtName.Text, txtUsername.Text, ChipGroup.SelectedChip(flpRole));
             }
+            catch (InputException ex) { return Fail(ex.Message, ex.Field == "fullName" ? (Control)txtName : txtUsername); }
             catch (ApiException ex) when (ex.Field == "username" && ex.ExtraText("suggestion") is string free)
             {
                 SetUsername(free);   // taken somewhere: the next free one, as the plan says
@@ -171,9 +166,9 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             try
             {
-                await ApiClient.PostAsync($"tenant/users/{_user.UserId}/{(active ? "enable" : "disable")}", new { });
+                await _controller.SetActiveAsync(_user.UserId, active);
                 _user.IsActive = active;
-                btnDisable.Visible = active && _user.UserId != Session.UserId;
+                btnDisable.Visible = _controller.CanDisable(_user);
                 btnEnable.Visible = !active;
                 ShowUser(_user);
                 UiTheme.ShowMessage(lblMessage, active ? $"{_user.FullName} can sign in again." : $"{_user.FullName} is disabled.", isError: false);
