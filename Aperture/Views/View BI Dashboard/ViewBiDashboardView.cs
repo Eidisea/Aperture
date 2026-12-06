@@ -7,14 +7,15 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture.Charts;
 using ScottPlot.WinForms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Generate_PDF_Report;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.View_BI_Dashboard
 {
@@ -30,6 +31,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
     /// </summary>
     public partial class ViewBiDashboardView : ViewBase
     {
+        private readonly ViewBiDashboardController _controller = new ViewBiDashboardController();
+
         private static readonly string[] Periods = { "Last 30 days", "Last 3 months", "Last 12 months", "This year", "Custom" };
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private BiSummary _data;
@@ -142,7 +145,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             UseWaitCursor = true;
             try
             {
-                var data = await ApiClient.GetAsync<BiSummary>($"tenant/bi/summary?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+                var data = await _controller.SummaryAsync(from, to);
                 if (ticket != _ticket || IsDisposed) return;
                 _data = data;
                 lblLoading.Text = "";

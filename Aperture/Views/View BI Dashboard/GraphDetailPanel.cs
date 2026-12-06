@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -28,6 +29,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
     /// </summary>
     public partial class GraphDetailPanel : SidePanelBase, IListHost
     {
+        private readonly ViewBiDashboardController _controller = new ViewBiDashboardController();
+
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private readonly GraphPart _part;
         private readonly BiGraphNote _note;
@@ -35,18 +38,6 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         private int _page;
         private int _size = Tokens.PageSizeDefault;
         private BiRecordsPage _records;
-
-        private sealed class Row
-        {
-            public BiRecord Source { get; set; }
-            public string Date { get; set; }
-            public string Ref { get; set; }
-            public string Customer { get; set; }
-            public string Detail { get; set; }
-            public decimal? Amount { get; set; }
-            public string Days { get; set; }
-            public string Status { get; set; }
-        }
 
         public GraphDetailPanel() : this(null, null, DateTime.Today, DateTime.Today) { }
 
@@ -79,7 +70,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             if (_part == null) return;
             SetViewOnly();
             SetHeader(_note?.Title ?? $"Graph {_part.Graph}", null, _part.Header);
-            btnLogAction.Visible = Session.IsInRole(Roles.Manager);   // a manager logs retention actions (UC-07)
+            btnLogAction.Visible = _controller.CanLogAction;   // a manager logs retention actions (UC-07)
             lblInsight.Text = _note?.Insight ?? "";
             lblSuggestions.Text = _note == null ? "" : string.Join("\n", _note.Suggestions.Select(t => "•  " + t));
             lblSource.Text = "Loading…";
@@ -93,8 +84,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             Pager.UpdatePager(flpPager, _page, _size, _records?.Total ?? 0, loading: true);
             try
             {
-                var page = await ApiClient.GetAsync<BiRecordsPage>(
-                    $"tenant/bi/graphs/{_part.Graph}/records?key={Uri.EscapeDataString(_part.Key)}&from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}&page={_page}&size={_size}");
+                var page = await _controller.RecordsAsync(_part, _from, _to, _page, _size);
                 if (IsDisposed) return;
                 _records = page;
                 lblSource.Text = page.SourceText;
@@ -117,42 +107,37 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         /// <summary>The columns follow what the records are.</summary>
         private void ShowRows(BiRecordsPage page)
         {
-            string Day(DateTime? d) => d == null ? "" : d.Value.ToString(d.Value.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", En);
-            var rows = page.Items.Select(r => new Row
-            {
-                Source = r, Date = Day(r.Date), Ref = r.Ref, Customer = r.CustomerName, Detail = r.Detail, Amount = r.Value,
-                Days = r.Value?.ToString("0.0", En), Status = r.Status
-            }).ToList();
+            var rows = _controller.RecordRows(page);
             switch (page.Kind)
             {
                 case "sale":
-                    dgvRecords.ShowRows(rows, new Col(nameof(Row.Date), "Date", weight: 70), new Col(nameof(Row.Ref), "OR number", weight: 78),
-                        new Col(nameof(Row.Customer), "Customer", weight: 132), new Col(nameof(Row.Detail), "Items", weight: 140),
-                        new Col(nameof(Row.Amount), "Total", UiBinding.Money, 98));
+                    dgvRecords.ShowRows(rows, new Col(nameof(GraphRecordRow.Date), "Date", weight: 70), new Col(nameof(GraphRecordRow.Ref), "OR number", weight: 78),
+                        new Col(nameof(GraphRecordRow.Customer), "Customer", weight: 132), new Col(nameof(GraphRecordRow.Detail), "Items", weight: 140),
+                        new Col(nameof(GraphRecordRow.Amount), "Total", UiBinding.Money, 98));
                     break;
                 case "inquiry":
-                    dgvRecords.ShowRows(rows, new Col(nameof(Row.Date), "Logged", weight: 70), new Col(nameof(Row.Customer), "Customer", weight: 132),
-                        new Col(nameof(Row.Detail), "Subject", weight: 150), new Col(nameof(Row.Ref), "Product", weight: 100),
-                        new Col(nameof(Row.Status), "Status", weight: 92));
+                    dgvRecords.ShowRows(rows, new Col(nameof(GraphRecordRow.Date), "Logged", weight: 70), new Col(nameof(GraphRecordRow.Customer), "Customer", weight: 132),
+                        new Col(nameof(GraphRecordRow.Detail), "Subject", weight: 150), new Col(nameof(GraphRecordRow.Ref), "Product", weight: 100),
+                        new Col(nameof(GraphRecordRow.Status), "Status", weight: 92));
                     break;
                 case "complaint" when page.Graph == 5:
-                    dgvRecords.ShowRows(rows, new Col(nameof(Row.Date), "Logged", weight: 70), new Col(nameof(Row.Customer), "Customer", weight: 132),
-                        new Col(nameof(Row.Ref), "Type", weight: 100), new Col(nameof(Row.Detail), "Details", weight: 140),
-                        new Col(nameof(Row.Days), "Days", weight: 52));
+                    dgvRecords.ShowRows(rows, new Col(nameof(GraphRecordRow.Date), "Logged", weight: 70), new Col(nameof(GraphRecordRow.Customer), "Customer", weight: 132),
+                        new Col(nameof(GraphRecordRow.Ref), "Type", weight: 100), new Col(nameof(GraphRecordRow.Detail), "Details", weight: 140),
+                        new Col(nameof(GraphRecordRow.Days), "Days", weight: 52));
                     break;
                 case "complaint":
-                    dgvRecords.ShowRows(rows, new Col(nameof(Row.Date), "Logged", weight: 70), new Col(nameof(Row.Customer), "Customer", weight: 132),
-                        new Col(nameof(Row.Detail), "Details", weight: 128), new Col(nameof(Row.Ref), "Priority", weight: 76),
-                        new Col(nameof(Row.Status), "Status", weight: 96));
+                    dgvRecords.ShowRows(rows, new Col(nameof(GraphRecordRow.Date), "Logged", weight: 70), new Col(nameof(GraphRecordRow.Customer), "Customer", weight: 132),
+                        new Col(nameof(GraphRecordRow.Detail), "Details", weight: 128), new Col(nameof(GraphRecordRow.Ref), "Priority", weight: 76),
+                        new Col(nameof(GraphRecordRow.Status), "Status", weight: 96));
                     break;
                 case "action":
-                    dgvRecords.ShowRows(rows, new Col(nameof(Row.Date), "Outcome on", weight: 84), new Col(nameof(Row.Customer), "Customer", weight: 132),
-                        new Col(nameof(Row.Detail), "Why this action", weight: 180), new Col(nameof(Row.Status), "Outcome", weight: 104));
+                    dgvRecords.ShowRows(rows, new Col(nameof(GraphRecordRow.Date), "Outcome on", weight: 84), new Col(nameof(GraphRecordRow.Customer), "Customer", weight: 132),
+                        new Col(nameof(GraphRecordRow.Detail), "Why this action", weight: 180), new Col(nameof(GraphRecordRow.Status), "Outcome", weight: 104));
                     break;
                 default:   // customer
-                    dgvRecords.ShowRows(rows, new Col(nameof(Row.Customer), "Customer", weight: 132), new Col(nameof(Row.Amount), "Lifetime value", UiBinding.Money, 108),
-                        new Col(nameof(Row.Date), "Last sale", weight: 76), new Col(nameof(Row.Detail), "Why at risk", weight: 128),
-                        new Col(nameof(Row.Status), "Segment", weight: 86));
+                    dgvRecords.ShowRows(rows, new Col(nameof(GraphRecordRow.Customer), "Customer", weight: 132), new Col(nameof(GraphRecordRow.Amount), "Lifetime value", UiBinding.Money, 108),
+                        new Col(nameof(GraphRecordRow.Date), "Last sale", weight: 76), new Col(nameof(GraphRecordRow.Detail), "Why at risk", weight: 128),
+                        new Col(nameof(GraphRecordRow.Status), "Segment", weight: 86));
                     break;
             }
         }
@@ -200,7 +185,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         // ---------------- a row opens its own panel, with Back to this one ----------------
         private void dgvRecords_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || !(dgvRecords.Rows[e.RowIndex].DataBoundItem is Row row)) return;
+            if (e.RowIndex < 0 || !(dgvRecords.Rows[e.RowIndex].DataBoundItem is GraphRecordRow row)) return;
             var next = PanelFor(row.Source);
             if (next == null) return;
             next.BackTo = Back;
@@ -241,24 +226,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         }
 
         /// <summary>The customers behind the number, in the list's order, each once (every page, not just the one on screen).</summary>
-        public async Task<List<CustomerChoice>> CustomersAsync()
-        {
-            var seen = new HashSet<int>();
-            var choices = new List<CustomerChoice>();
-            for (var page = 1; page <= 20; page++)
-            {
-                var r = await ApiClient.GetAsync<BiRecordsPage>(
-                    $"tenant/bi/graphs/{_part.Graph}/records?key={Uri.EscapeDataString(_part.Key)}&from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}&page={page}&size=100");
-                foreach (var x in r.Items.Where(x => x.CustomerId != null && seen.Add(x.CustomerId.Value)))
-                    choices.Add(new CustomerChoice
-                    {
-                        CustomerId = x.CustomerId.Value,
-                        Display = r.Kind == "customer" ? $"{x.CustomerName} · {x.Status} · {GraphParts.Peso(x.Value ?? 0)}" : x.CustomerName
-                    });
-                if (page * 100 >= r.Total) break;
-            }
-            return choices;
-        }
+        public Task<List<CustomerChoice>> CustomersAsync() => _controller.CustomersAsync(_part, _from, _to);
 
         // ---------------- Open full list: the existing list, filtered ----------------
         private void btnFullList_Click(object sender, EventArgs e)
