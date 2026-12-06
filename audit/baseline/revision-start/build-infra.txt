@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Aperture.domain -> C:\Users\User\AppData\Local\Temp\claude\s\073867880906\scratchpad\rs\infra\Aperture.domain.dll
+  Aperture.infrastructure -> C:\Users\User\AppData\Local\Temp\claude\s\073867880906\scratchpad\rs\infra\Aperture.infrastructure.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.38
+exit 0

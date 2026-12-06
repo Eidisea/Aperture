@@ -1,0 +1,319 @@
+GET /tenant/bi/summary, tenant B (manager2), from 2025-12-07 to 2026-12-06, both runs on 2026-12-06.
+Audit run: audit/timings/bi-summary-baseline.json (01:29). This run: bi-summary-baseline.json in this folder (08:17).
+Same code (commit 13880dd), same dates. Differences: 105
+
+$.graphs.notes[0].suggestions[2]
+  audit: "Keep the returning customers coming: 34 of them are at risk today (Graph 6)."
+  now:   "Keep the returning customers coming: 35 of them are at risk today (Graph 6)."
+$.graphs.notes[5].insight
+  audit: "44 customers worth ₱4,468,980 are at risk or lost (17% of all customer value); the top band (₱150k and up) holds 9 worth ₱1,877,690."
+  now:   "45 customers worth ₱4,526,110 are at risk or lost (17% of all customer value); the top band (₱150k and up) holds 9 worth ₱1,877,690."
+$.graphs.valueAtRisk[2].atRisk
+  audit: 14
+  now:   15
+$.graphs.valueAtRisk[2].customers
+  audit: 16
+  now:   17
+$.graphs.valueAtRisk[2].value
+  audit: 868600.0
+  now:   925730.0
+$.graphs.valuePoints.length
+  audit: 44
+  now:   45
+$.graphs.valuePoints[0].daysSinceLast
+  audit: 255
+  now:   256
+$.graphs.valuePoints[1].daysSinceLast
+  audit: 73
+  now:   74
+$.graphs.valuePoints[2].daysSinceLast
+  audit: 38
+  now:   39
+$.graphs.valuePoints[3].daysSinceLast
+  audit: 194
+  now:   195
+$.graphs.valuePoints[4].daysSinceLast
+  audit: 194
+  now:   195
+$.graphs.valuePoints[5].daysSinceLast
+  audit: 124
+  now:   125
+$.graphs.valuePoints[6].daysSinceLast
+  audit: 259
+  now:   260
+$.graphs.valuePoints[7].daysSinceLast
+  audit: 157
+  now:   158
+$.graphs.valuePoints[8].daysSinceLast
+  audit: 163
+  now:   164
+$.graphs.valuePoints[9].daysSinceLast
+  audit: 210
+  now:   211
+$.graphs.valuePoints[10].daysSinceLast
+  audit: 124
+  now:   125
+$.graphs.valuePoints[11].daysSinceLast
+  audit: 154
+  now:   155
+$.graphs.valuePoints[12].daysSinceLast
+  audit: 80
+  now:   81
+$.graphs.valuePoints[13].daysSinceLast
+  audit: 255
+  now:   256
+$.graphs.valuePoints[14].daysSinceLast
+  audit: 220
+  now:   221
+$.graphs.valuePoints[15].daysSinceLast
+  audit: 91
+  now:   92
+$.graphs.valuePoints[16].daysSinceLast
+  audit: 205
+  now:   206
+$.graphs.valuePoints[17].daysSinceLast
+  audit: 210
+  now:   211
+$.graphs.valuePoints[18].daysSinceLast
+  audit: 195
+  now:   196
+$.graphs.valuePoints[19].daysSinceLast
+  audit: 262
+  now:   263
+$.graphs.valuePoints[20].daysSinceLast
+  audit: 76
+  now:   77
+$.graphs.valuePoints[21].daysSinceLast
+  audit: 216
+  now:   217
+$.graphs.valuePoints[22].daysSinceLast
+  audit: 144
+  now:   145
+$.graphs.valuePoints[23].daysSinceLast
+  audit: 162
+  now:   163
+$.graphs.valuePoints[24].daysSinceLast
+  audit: 99
+  now:   100
+$.graphs.valuePoints[25].daysSinceLast
+  audit: 102
+  now:   103
+$.graphs.valuePoints[26].daysSinceLast
+  audit: 205
+  now:   206
+$.graphs.valuePoints[27].daysSinceLast
+  audit: 88
+  now:   89
+$.graphs.valuePoints[28].daysSinceLast
+  audit: 221
+  now:   222
+$.graphs.valuePoints[29].daysSinceLast
+  audit: 121
+  now:   122
+$.graphs.valuePoints[30].daysSinceLast
+  audit: 235
+  now:   236
+$.graphs.valuePoints[31].daysSinceLast
+  audit: 174
+  now:   175
+$.graphs.valuePoints[32].customerId
+  audit: 22
+  now:   45
+$.graphs.valuePoints[32].cycleDays
+  audit: 110.0
+  now:   36.0
+$.graphs.valuePoints[32].daysSinceLast
+  audit: 240
+  now:   50
+$.graphs.valuePoints[32].lifetimeValue
+  audit: 56040.0
+  now:   57130.0
+$.graphs.valuePoints[32].name
+  audit: "Jomar Pangilinan"
+  now:   "Aira Samonte"
+$.graphs.valuePoints[33].customerId
+  audit: 136
+  now:   22
+$.graphs.valuePoints[33].cycleDays
+  audit: 142.0
+  now:   110.0
+$.graphs.valuePoints[33].daysSinceLast
+  audit: 126
+  now:   241
+$.graphs.valuePoints[33].lifetimeValue
+  audit: 53010.0
+  now:   56040.0
+$.graphs.valuePoints[33].name
+  audit: "Joyce Fajardo"
+  now:   "Jomar Pangilinan"
+$.graphs.valuePoints[34].customerId
+  audit: 120
+  now:   136
+$.graphs.valuePoints[34].cycleDays
+  audit: 50.0
+  now:   142.0
+$.graphs.valuePoints[34].daysSinceLast
+  audit: 130
+  now:   127
+$.graphs.valuePoints[34].lifetimeValue
+  audit: 45640.0
+  now:   53010.0
+$.graphs.valuePoints[34].name
+  audit: "Lance Mallari"
+  now:   "Joyce Fajardo"
+$.graphs.valuePoints[35].customerId
+  audit: 194
+  now:   120
+$.graphs.valuePoints[35].cycleDays
+  audit: 60.0
+  now:   50.0
+$.graphs.valuePoints[35].daysSinceLast
+  audit: 225
+  now:   131
+$.graphs.valuePoints[35].lifetimeValue
+  audit: 44150.0
+  now:   45640.0
+$.graphs.valuePoints[35].name
+  audit: "Andrei Ignacio"
+  now:   "Lance Mallari"
+$.graphs.valuePoints[35].segment
+  audit: "Lost"
+  now:   "At risk"
+$.graphs.valuePoints[36].customerId
+  audit: 200
+  now:   194
+$.graphs.valuePoints[36].cycleDays
+  audit: 90.0
+  now:   60.0
+$.graphs.valuePoints[36].daysSinceLast
+  audit: 232
+  now:   226
+$.graphs.valuePoints[36].lifetimeValue
+  audit: 44040.0
+  now:   44150.0
+$.graphs.valuePoints[36].name
+  audit: "Joyce Legaspi"
+  now:   "Andrei Ignacio"
+$.graphs.valuePoints[36].segment
+  audit: "At risk"
+  now:   "Lost"
+$.graphs.valuePoints[37].customerId
+  audit: 9
+  now:   200
+$.graphs.valuePoints[37].cycleDays
+  audit: 50.0
+  now:   90.0
+$.graphs.valuePoints[37].daysSinceLast
+  audit: 107
+  now:   233
+$.graphs.valuePoints[37].lifetimeValue
+  audit: 40370.0
+  now:   44040.0
+$.graphs.valuePoints[37].name
+  audit: "Trina Evangelista"
+  now:   "Joyce Legaspi"
+$.graphs.valuePoints[38].customerId
+  audit: 78
+  now:   9
+$.graphs.valuePoints[38].cycleDays
+  audit: 45.0
+  now:   50.0
+$.graphs.valuePoints[38].daysSinceLast
+  audit: 99
+  now:   108
+$.graphs.valuePoints[38].lifetimeValue
+  audit: 33470.0
+  now:   40370.0
+$.graphs.valuePoints[38].name
+  audit: "Elmer Macaraeg"
+  now:   "Trina Evangelista"
+$.graphs.valuePoints[39].customerId
+  audit: 3
+  now:   78
+$.graphs.valuePoints[39].cycleDays
+  audit: 40.0
+  now:   45.0
+$.graphs.valuePoints[39].daysSinceLast
+  audit: 79
+  now:   100
+$.graphs.valuePoints[39].lifetimeValue
+  audit: 33110.0
+  now:   33470.0
+$.graphs.valuePoints[39].name
+  audit: "Bianca Reyes"
+  now:   "Elmer Macaraeg"
+$.graphs.valuePoints[40].customerId
+  audit: 13
+  now:   3
+$.graphs.valuePoints[40].cycleDays
+  audit: 75.0
+  now:   40.0
+$.graphs.valuePoints[40].daysSinceLast
+  audit: 151
+  now:   80
+$.graphs.valuePoints[40].lifetimeValue
+  audit: 22960.0
+  now:   33110.0
+$.graphs.valuePoints[40].name
+  audit: "Abby Mercado"
+  now:   "Bianca Reyes"
+$.graphs.valuePoints[41].customerId
+  audit: 37
+  now:   13
+$.graphs.valuePoints[41].daysSinceLast
+  audit: 291
+  now:   152
+$.graphs.valuePoints[41].lifetimeValue
+  audit: 20660.0
+  now:   22960.0
+$.graphs.valuePoints[41].name
+  audit: "Hazel Katigbak"
+  now:   "Abby Mercado"
+$.graphs.valuePoints[41].segment
+  audit: "Lost"
+  now:   "At risk"
+$.graphs.valuePoints[42].customerId
+  audit: 182
+  now:   37
+$.graphs.valuePoints[42].cycleDays
+  audit: 50.0
+  now:   75.0
+$.graphs.valuePoints[42].daysSinceLast
+  audit: 130
+  now:   292
+$.graphs.valuePoints[42].lifetimeValue
+  audit: 17140.0
+  now:   20660.0
+$.graphs.valuePoints[42].name
+  audit: "Noel Pangilinan"
+  now:   "Hazel Katigbak"
+$.graphs.valuePoints[42].segment
+  audit: "At risk"
+  now:   "Lost"
+$.graphs.valuePoints[43].customerId
+  audit: 163
+  now:   182
+$.graphs.valuePoints[43].daysSinceLast
+  audit: 199
+  now:   131
+$.graphs.valuePoints[43].lifetimeValue
+  audit: 11470.0
+  now:   17140.0
+$.graphs.valuePoints[43].name
+  audit: "Lance Buenaventura"
+  now:   "Noel Pangilinan"
+$.graphs.valuePoints[43].segment
+  audit: "Lost"
+  now:   "At risk"
+$.kpis[0].numerator
+  audit: 162
+  now:   161
+$.kpis[0].value
+  audit: 162
+  now:   161
+$.kpis[5].numerator
+  audit: 34
+  now:   35
+$.kpis[5].value
+  audit: 34
+  now:   35
