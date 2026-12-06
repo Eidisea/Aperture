@@ -34,19 +34,35 @@ namespace Aperture.api.Auth
                 LoginRequest request,
                 UserManager<ApplicationUser> users,
                 MasterCrmDbContext master,
-                TokenService tokens) =>
+                TokenService tokens,
+                IServiceScopeFactory scopes) =>
             {
                 if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrEmpty(request.Password))
                     return Results.Problem("Enter your username and password.", statusCode: 401);
 
-                var user = await users.FindByNameAsync(ApplicationUser.ToUserName(request.Username));
+                // PERF-21: the user, the store and the role in one statement (was three). The user is tracked by the same context
+                // UserManager's store uses, so the lockout and failed-attempt updates below work on it as before.
+                var userName = users.NormalizeName(ApplicationUser.ToUserName(request.Username));
+                var found = await master.Users
+                    .Where(u => u.NormalizedUserName == userName)
+                    .Select(u => new
+                    {
+                        User = u,
+                        Company = master.Companies.FirstOrDefault(c => c.CompanyId == u.CompanyId),
+                        Role = (from ur in master.UserRoles
+                                join r in master.Roles on ur.RoleId equals r.Id
+                                where ur.UserId == u.Id
+                                select r.Name).FirstOrDefault()
+                    })
+                    .FirstOrDefaultAsync();
+                var user = found?.User;
                 if (user == null || !user.IsActive)
                     return Results.Problem(BadLogin, statusCode: 401);
 
                 Company? company = null;
-                if (user.CompanyId is int companyId)
+                if (user.CompanyId != null)
                 {
-                    company = await master.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.CompanyId == companyId);
+                    company = found!.Company;
                     if (company == null)
                         return Results.Problem(BadLogin, statusCode: 401);
                 }
@@ -69,12 +85,17 @@ namespace Aperture.api.Auth
                         return Results.Problem(SubscriptionEnded, statusCode: 401);
                 }
 
-                var role = (await users.GetRolesAsync(user)).FirstOrDefault() ?? "";
+                var role = found!.Role ?? "";
                 if (company == null && role != AppRoles.SuperAdmin)
                     return Results.Problem(BadLogin, statusCode: 401);
 
-                user.LastSignInAt = DateTime.UtcNow;
-                await users.UpdateAsync(user);
+                // one UPDATE of one column (UpdateAsync checked the user name again and rewrote the whole row first)
+                var now = DateTime.UtcNow;
+                await master.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LastSignInAt, now));
+                user.LastSignInAt = now;
+
+                // PERF-06: the store's first screen comes next; open its database pool in the background
+                if (company != null) Aperture.api.Services.TenantWarmUp.Start(scopes, company.CompanyId);
 
                 var (token, expires) = tokens.Create(user, role, company);
                 return Results.Ok(new LoginResponse(token, expires, user.Id, user.ShortName, user.FullName, role,

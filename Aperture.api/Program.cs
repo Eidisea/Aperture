@@ -119,6 +119,9 @@ app.MapAuthEndpoints();
 app.MapFoundationEndpoints();
 app.MapTenantEndpoints();
 
+// PERF-18: listen first, then check the seed (one statement when there is nothing to do). The check also opens the first master
+// connection before anyone signs in. A failure still stops the API, as before.
+await app.StartAsync();
 await IdentitySeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
-
-app.Run();
+_ = Aperture.api.Services.TenantWarmUp.AtStartAsync(app.Services);   // PERF-06: open the pools of the stores in use
+await app.WaitForShutdownAsync();
