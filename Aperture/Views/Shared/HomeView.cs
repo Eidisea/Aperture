@@ -42,7 +42,7 @@ namespace Aperture_CRM.Views.Shared
 
         private async void OnChanged(string what)
         {
-            if (!IsDisposed && Visible) await RefreshAsync();
+            if (!IsDisposed) await RefreshWhenShownAsync();
         }
 
         protected override async Task OnFirstShownAsync()
@@ -75,21 +75,24 @@ namespace Aperture_CRM.Views.Shared
             colCustomer.HeaderText = IsAdmin ? "WHO" : "CUSTOMER";   // headers show in capitals (UiTheme)
         }
 
+        /// <summary>One request for the numbers, Needs you today and today's sales (plus the Admin Client's setup call).</summary>
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var numbers = _controller.ShowsNumbers ? LoadNumbersAsync(ct) : Task.CompletedTask;
-            var needs = IsAdmin ? LoadSetupAsync(ct) : LoadNeedsAsync(ct);
-            var sales = IsAdmin ? Task.CompletedTask : LoadTodaysSalesAsync(ct);
-            await Task.WhenAll(numbers, needs, sales);
+            var home = _controller.HomeAsync(ct);
+            var setup = IsAdmin ? LoadSetupAsync(ct) : Task.CompletedTask;
+            await Task.WhenAll(home, setup);
+            if (ct.IsCancellationRequested) return _needsTotal;
+            var h = home.Result;
+            // ---------------- the four numbers (Manager, Admin Client) ----------------
+            if (_controller.ShowsNumbers && h.Numbers != null) BigNumbers.SetBigNums(pnlBigNums, _controller.Numbers(h));
+            // ---------------- Needs you today and today's sales (Staff and Manager) ----------------
+            if (!IsAdmin && h.Needs != null) ShowNeeds(_controller.Needs(h.Needs));
+            if (!IsAdmin && h.TodaySales != null) ShowTodaysSales(h.TodaySales);
+            MainShellForm.Current?.ShowCounts(h.Counts);   // the badge, Shortcuts and bell: no second call
             return _needsTotal;
         }
 
-        // ---------------- the four numbers (Manager, Admin Client) ----------------
-        private async Task LoadNumbersAsync(CancellationToken ct) => BigNumbers.SetBigNums(pnlBigNums, await _controller.NumbersAsync(ct));
-
-        // ---------------- Needs you today (Staff and Manager); Admin Client: setup reminders and sign-ins ----------------
-        private async Task LoadNeedsAsync(CancellationToken ct) => ShowNeeds(await _controller.NeedsAsync(ct));
-
+        // ---------------- Admin Client: setup reminders and sign-ins ----------------
         private async Task LoadSetupAsync(CancellationToken ct)
         {
             var needs = await _controller.SetupAsync(ct);
@@ -108,9 +111,9 @@ namespace Aperture_CRM.Views.Shared
         }
 
         // ---------------- Today's sales (Staff and Manager) ----------------
-        private async Task LoadTodaysSalesAsync(CancellationToken ct)
+        private void ShowTodaysSales(SalePage page)
         {
-            var (rows, total, amount) = await _controller.TodaysSalesAsync(ct);
+            var (rows, total, amount) = _controller.TodaysSales(page);
             dgvSales.DataSource = rows;
             lblSalesCount.Text = total > 0 ? total.ToString("N0") : "";
             lblSalesTotal.Text = "₱" + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);

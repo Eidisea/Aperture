@@ -491,6 +491,29 @@ namespace Aperture_CRM.Models
         public FollowUpList<RetentionActionView> RetentionDue { get; set; } = new FollowUpList<RetentionActionView>();   // Lab 2
     }
 
+    /// <summary>
+    /// GET /tenant/home: Home in one request (revision task 4.4). Numbers: Manager and Admin Client (null for Staff); Needs and
+    /// TodaySales: Staff and Manager (null for the Admin Client); Counts: the shell's badge, Shortcuts and bell.
+    /// </summary>
+    public sealed class HomeSummary
+    {
+        public HomeNumbers Numbers { get; set; }
+        public FollowUpPage Needs { get; set; }
+        public SalePage TodaySales { get; set; }
+        public FollowUpSummary Counts { get; set; } = new FollowUpSummary();
+    }
+
+    /// <summary>Home's number row inputs: recorded sales, people added (inactive ones too), open complaints, waiting for stock.</summary>
+    public sealed class HomeNumbers
+    {
+        public decimal SalesThisMonth { get; set; }
+        public decimal SalesLastMonth { get; set; }
+        public int NewThisMonth { get; set; }
+        public int NewLastMonth { get; set; }
+        public int OpenComplaints { get; set; }
+        public int WaitingForStock { get; set; }
+    }
+
     public sealed class FollowUpSettings
     {
         public int InquiryFollowUpDays { get; set; } = 3;

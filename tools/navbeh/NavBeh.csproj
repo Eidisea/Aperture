@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AppBin>C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\bin\Debug\net472</AppBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Aperture CRM"><HintPath>$(AppBin)\Aperture CRM.exe</HintPath></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(AppBin)\Newtonsoft.Json.dll</HintPath></Reference>
+    <Reference Include="ScottPlot"><HintPath>$(AppBin)\ScottPlot.dll</HintPath></Reference>
+    <Reference Include="ScottPlot.WinForms"><HintPath>$(AppBin)\ScottPlot.WinForms.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Data.Sqlite"><HintPath>$(AppBin)\Microsoft.Data.Sqlite.dll</HintPath></Reference>
+    <Reference Include="System.Net.Http" />
+    <None Include="$(AppBin)\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

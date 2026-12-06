@@ -68,6 +68,9 @@ namespace Aperture_CRM.Views.Shared
         private readonly List<Button> _pills = new List<Button>();      // the Insights pills shown
         private readonly ContextMenuStrip _userMenu = new ContextMenuStrip();
         private readonly Timer _updatedTimer = new Timer { Interval = 30000 };
+        // the follow-up counts (PERF-14): half a second after the last save, and every minute; never on opening a screen
+        private readonly Timer _countsSoon = new Timer { Interval = 500 };
+        private readonly Timer _countsEvery = new Timer { Interval = 60000 };
         private DateTime _updatedAt = DateTime.Now;
         private bool _wasOffline;
         private readonly HashSet<Feature> _stale = new HashSet<Feature>();   // screens loaded while offline: reload when opened
@@ -99,6 +102,8 @@ namespace Aperture_CRM.Views.Shared
             _userMenu.Items.Add(new ToolStripSeparator());
             _userMenu.Items.Add("Sign out", null, (s, e) => SignOut());
             _updatedTimer.Tick += (s, e) => ShowUpdated();
+            _countsSoon.Tick += (s, e) => CountsSoonDue();
+            _countsEvery.Tick += (s, e) => { _ = RefreshCountsAsync(); };
             AppEvents.Changed += OnDataChanged;
             lblAvatar.Click += (s, e) => ShowUserMenu();
             lblAvatar.Cursor = Cursors.Hand;
@@ -120,7 +125,9 @@ namespace Aperture_CRM.Views.Shared
             LayoutSidebar();
             var first = Nav.FirstOrDefault(n => n.Create != null && Features.Has(n.Feature));
             if (first != null) Open(first.Feature);
+            if (first?.Feature != Feature.Home) _ = RefreshCountsAsync();   // Home brings its own counts
             _updatedTimer.Start();
+            _countsEvery.Start();
             // Revisions R1: the counter keeps working offline; the top bar says so and how much waits to upload
             lnkSyncIssues.Click += (s, e2) => OpenPanel(new SyncIssuesPanel());
             lnkSyncIssues.Cursor = Cursors.Hand;
@@ -301,7 +308,7 @@ namespace Aperture_CRM.Views.Shared
                 UiTheme.Apply(view);
                 _stale.Remove(feature);
             }
-            else if (_stale.Remove(feature)) _ = view.RefreshAsync();   // it was loaded while offline
+            else if (_stale.Remove(feature)) view.MarkStale();   // it was loaded while offline: reloads as it is shown
             foreach (var v in _views.Values) v.Visible = ReferenceEquals(v, view);
             view.BringToFront();   // docked last, so it fills the space under the top bar
             _current = feature;
@@ -310,7 +317,6 @@ namespace Aperture_CRM.Views.Shared
             if (_buttons.TryGetValue(feature, out var button)) UiTheme.SetCurrentNav(button);
             _updatedAt = DateTime.Now;
             ShowUpdated();
-            _ = RefreshCountsAsync();
             return view;
         }
 
@@ -329,30 +335,49 @@ namespace Aperture_CRM.Views.Shared
             return view;
         }
 
-        /// <summary>The Follow-ups badge, the Shortcuts counts and the bell's dot, from GET /tenant/follow-ups.</summary>
+        /// <summary>The Follow-ups badge, the Shortcuts counts and the bell's dot, from GET /tenant/follow-ups (counts only).</summary>
         private async Task RefreshCountsAsync()
         {
             if (!Features.Has(Feature.FollowUps)) return;
             try
             {
                 var f = await _home.FollowUpCountsAsync(FollowUpScope);
-                if (IsDisposed) return;
-                if (_buttons.TryGetValue(Feature.FollowUps, out var tile)) UiTheme.SetNavBadge(tile, f.Total > 0 ? f.Total.ToString("N0") : null);
-                NavShell.SetShortcut(btnOverdue, "bad", f.Complaints.Overdue.ToString("N0"));
-                NavShell.SetShortcut(btnReadyToCall, "warn", f.ReadyToCall.Total.ToString("N0"));
-                NavShell.SetShortcut(btnFollowUpInquiries, null, f.Inquiries.Total.ToString("N0"));
-                NavShell.SetBellDot(btnBell, f.Total > 0);
+                if (!IsDisposed) ShowCounts(f);
             }
             catch (ApiException) { /* the counts are a convenience; each screen shows its own errors */ }
         }
 
-        /// <summary>A save anywhere: the Follow-ups badge, Shortcuts and bell show the same counts as the screen.</summary>
-        private async void OnDataChanged(string what)
+        /// <summary>
+        /// Shows follow-up counts a screen already has (Home's one request brings them), so the shell does not ask again.
+        /// Counts for another scope than the Follow-ups list's are left out.
+        /// </summary>
+        public void ShowCounts(FollowUpSummary f)
+        {
+            if (f == null || IsDisposed || !Features.Has(Feature.FollowUps)) return;
+            if (FollowUpScope != null && !string.Equals(FollowUpScope, f.Scope, StringComparison.OrdinalIgnoreCase)) return;
+            if (_buttons.TryGetValue(Feature.FollowUps, out var tile)) UiTheme.SetNavBadge(tile, f.Total > 0 ? f.Total.ToString("N0") : null);
+            NavShell.SetShortcut(btnOverdue, "bad", f.Complaints.Overdue.ToString("N0"));
+            NavShell.SetShortcut(btnReadyToCall, "warn", f.ReadyToCall.Total.ToString("N0"));
+            NavShell.SetShortcut(btnFollowUpInquiries, null, f.Inquiries.Total.ToString("N0"));
+            NavShell.SetBellDot(btnBell, f.Total > 0);
+        }
+
+        /// <summary>A save anywhere: the Follow-ups badge, Shortcuts and bell catch up half a second after the last one.</summary>
+        private void OnDataChanged(string what)
         {
             if (IsDisposed) return;
             _updatedAt = DateTime.Now;
             ShowUpdated();
-            await RefreshCountsAsync();
+            _countsSoon.Stop();   // restart: several saves in a row (a sync) ask once
+            _countsSoon.Start();
+        }
+
+        private void CountsSoonDue()
+        {
+            _countsSoon.Stop();
+            // Home on show reloads on the same save and brings the counts for the default scope itself
+            if (_current == Feature.Home && FollowUpScope == null) return;
+            _ = RefreshCountsAsync();
         }
 
         /// <summary>"Updated just now", then "Updated 3 min ago" until the screen is opened or refreshed again.</summary>
@@ -437,6 +462,10 @@ namespace Aperture_CRM.Views.Shared
         {
             _updatedTimer.Stop();
             _updatedTimer.Dispose();
+            _countsSoon.Stop();
+            _countsSoon.Dispose();
+            _countsEvery.Stop();
+            _countsEvery.Dispose();
             _sync.StateChanged -= ShowSyncState;
             _sync.Stop();
             AppEvents.Changed -= OnDataChanged;

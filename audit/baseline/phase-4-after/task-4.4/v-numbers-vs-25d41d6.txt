@@ -1,0 +1,2 @@
+﻿bi/summary (tenant/bi/summary?from=2025-12-07&to=2026-12-06, manager2): 25d41d6 on 7198 -> working build on 7199
+0 differences

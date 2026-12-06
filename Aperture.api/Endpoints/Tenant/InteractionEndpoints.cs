@@ -132,13 +132,18 @@ namespace Aperture.api.Endpoints.Tenant
         public static async Task RecordChangeAsync(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
             SyncStamp? sync = null)
         {
+            AddChange(db, kind, id, from, to, notes, a, sync);
+            await db.SaveChangesAsync();
+        }
+
+        /// <summary>The same step, not saved yet: for several steps saved together (PERF-12).</summary>
+        public static void AddChange(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
+            SyncStamp? sync = null) =>
             db.StatusChanges.Add(new Aperture.domain.entities.StatusChange
             {
                 RecordKind = kind, RecordId = id, FromStatus = from, ToStatus = to, Notes = notes,
                 ChangedAt = sync?.CreatedAt ?? DateTime.Now, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt
             });
-            await db.SaveChangesAsync();
-        }
 
         public static readonly Expression<Func<Inquiry, InquiryView>> InquiryDto = x => new InquiryView(
             x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.CategoryId, x.Category != null ? x.Category.Name : null,

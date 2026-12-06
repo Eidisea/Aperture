@@ -55,7 +55,7 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
 
         private async void OnChanged(string what)
         {
-            if (_ready && !IsDisposed && (what == AppEvents.Sales || what == AppEvents.Interactions)) await ShowPreviewAsync();
+            if (_ready && !IsDisposed && (AppEvents.Is(what, AppEvents.Sales) || AppEvents.Is(what, AppEvents.Interactions))) await RefreshWhenShownAsync(ShowPreviewAsync);
         }
 
         /// <summary>The dashboard's Export BI report: Reports with BI picked and the dashboard's period (Lab 2, Phase 14).</summary>

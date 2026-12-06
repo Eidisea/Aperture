@@ -48,7 +48,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private async void OnChanged(string what)
         {
-            if (what == AppEvents.Sales && !IsDisposed) await RefreshAsync();
+            if (AppEvents.Is(what, AppEvents.Sales) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)

@@ -16,9 +16,14 @@ namespace Aperture_CRM.Services
         public const string Retention = "retention";   // a retention action logged or given its outcome (Lab 2)
         public const string StoreLists = "store-lists";   // categories, complaint types, custom fields, thresholds
         public const string FollowUpScope = "follow-up-scope";
+        public const string Synced = "synced";   // an offline upload or discard: customers, sales and interactions at once (one event)
 
         public static event Action<string> Changed;
 
         public static void Raise(string what) => Changed?.Invoke(what);
+
+        /// <summary>True when the change is about <paramref name="kind"/>; a sync counts as customers, sales and interactions.</summary>
+        public static bool Is(string what, string kind) =>
+            what == kind || (what == Synced && (kind == Customers || kind == Sales || kind == Interactions));
     }
 }

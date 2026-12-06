@@ -96,8 +96,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
 
         private async void OnChanged(string what)
         {
-            if (_ready && !IsDisposed && Visible && (what == AppEvents.Sales || what == AppEvents.Interactions || what == AppEvents.Retention))
-                await LoadAsync();
+            if (_ready && !IsDisposed && (AppEvents.Is(what, AppEvents.Sales) || AppEvents.Is(what, AppEvents.Interactions) || AppEvents.Is(what, AppEvents.Retention)))
+                await RefreshWhenShownAsync(LoadAsync);
         }
 
         /// <summary>Nothing to page: a refresh loads the summary again through LoadAsync.</summary>

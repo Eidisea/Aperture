@@ -160,9 +160,7 @@ namespace Aperture_CRM.Services.Offline
         {
             OfflineStore.Discard(row);
             Raise();
-            AppEvents.Raise(AppEvents.Customers);
-            AppEvents.Raise(AppEvents.Sales);
-            AppEvents.Raise(AppEvents.Interactions);
+            AppEvents.Raise(AppEvents.Synced);   // one event: each screen reloads once (PERF-20)
         }
 
         // ---------------- upload ----------------
@@ -224,9 +222,7 @@ namespace Aperture_CRM.Services.Offline
 
                 LastSyncMessage = synced > 0 ? (synced == 1 ? "Synced 1 record." : $"Synced {synced} records.") : null;
                 Raise();
-                AppEvents.Raise(AppEvents.Customers);
-                AppEvents.Raise(AppEvents.Sales);
-                AppEvents.Raise(AppEvents.Interactions);
+                AppEvents.Raise(AppEvents.Synced);   // one event: each screen reloads once (PERF-20)
                 if (contactsSynced && OfflineStore.Count("Waiting") > 0) _ui?.Post(async _ => await SyncNowAsync(), null);
                 return synced;
             }

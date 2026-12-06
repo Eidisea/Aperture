@@ -49,7 +49,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         private async void OnChanged(string what)
         {
-            if (what == AppEvents.Interactions && !IsDisposed) await RefreshAsync();
+            if (AppEvents.Is(what, AppEvents.Interactions) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
