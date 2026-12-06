@@ -1,0 +1,303 @@
+# Aperture CRM API: sample requests for Visual Studio's .http editor (Send Request above each one).
+# Every route except /auth/login and /ping needs a token: send a sign-in first, then the requests below use its token.
+#
+# Before you send a sign-in, replace the password placeholders below with a demo user's password from
+# appsettings.Development.json ("SeedUsers"), only in your copy. Do not commit a real password: put the placeholders back first.
+# @host is the API on your machine (launchSettings.json, https profile).
+#
+# staff, manager and admin are Company 1 users. Company 1 is on Basic, so the BI, BI report and retention requests
+# sign in as manager2 (Company 2, Standard); on Basic they answer 403.
+# Company 1 Shutter Corner   -> Tenant A, Basic
+# Company 2 Lens & Light     -> Tenant B, Standard
+# Company 3 Aperture Digital -> Tenant C, Premium
+
+@host = https://localhost:7117
+@staffPassword = PASSWORD-OF-staff
+@managerPassword = PASSWORD-OF-manager
+@adminPassword = PASSWORD-OF-admin
+@manager2Password = PASSWORD-OF-manager2
+@superAdminPassword = PASSWORD-OF-superadmin
+
+# ========== Sign in (UC-01) ==========
+
+# @name staff
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "username": "staff", "password": "{{staffPassword}}" }
+
+###
+
+# @name manager
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "username": "manager", "password": "{{managerPassword}}" }
+
+###
+
+# @name admin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "{{adminPassword}}" }
+
+###
+
+# @name manager2
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "username": "manager2", "password": "{{manager2Password}}" }
+
+###
+
+# @name superAdmin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "username": "superadmin", "password": "{{superAdminPassword}}" }
+
+###
+
+@staffToken = {{staff.response.body.$.token}}
+@managerToken = {{manager.response.body.$.token}}
+@adminToken = {{admin.response.body.$.token}}
+@standardToken = {{manager2.response.body.$.token}}
+@superToken = {{superAdmin.response.body.$.token}}
+
+# Who the token belongs to (role, company, plan, branch)
+GET {{host}}/auth/me
+Authorization: Bearer {{staffToken}}
+
+###
+
+# Is the API up? (the client's offline check; no token)
+GET {{host}}/ping
+
+###
+
+# ========== Manage Customers (UC-02) ==========
+
+GET {{host}}/tenant/customers?q=&status=&page=1&size=25
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/customers/1
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/customers/1/history
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/customers/by-mobile/09171234567
+Authorization: Bearer {{staffToken}}
+
+###
+
+POST {{host}}/tenant/customers
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "customerName": "Sample Contact", "contactNumber": "09170000000", "emailAddress": null, "address": null, "fieldValues": {} }
+
+###
+
+# ========== Log Customer Interaction (UC-03) ==========
+
+GET {{host}}/tenant/interactions?type=&status=&page=1&size=25
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/follow-ups
+Authorization: Bearer {{staffToken}}
+
+###
+
+POST {{host}}/tenant/inquiries
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "customerId": 1, "categoryId": null, "productId": null, "subject": "Asks about a lens", "channel": "Walk-in", "status": null }
+
+###
+
+POST {{host}}/tenant/complaints
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "customerId": 1, "complaintTypeId": 1, "priority": "Medium", "details": "Describe the complaint here." }
+
+###
+
+POST {{host}}/tenant/feedback
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "customerId": 1, "rating": 5, "comment": "Quick service." }
+
+###
+
+# ========== Record Customer Transaction (UC-04) ==========
+
+GET {{host}}/tenant/sales?page=1&size=25
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/sales/next-receipt
+Authorization: Bearer {{staffToken}}
+
+###
+
+POST {{host}}/tenant/sales
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "customerId": 1, "receiptNo": null, "saleDate": null, "paymentMethod": "Cash", "lines": [ { "productId": 1, "quantity": 1, "amount": 500.00 } ] }
+
+###
+
+# Void a receipt (Manager). Put a receipt number from GET /tenant/sales in the route.
+POST {{host}}/tenant/sales/RECEIPT-NUMBER/void
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{ "reason": "Entered twice." }
+
+###
+
+# ========== Generate PDF Report (UC-05) ==========
+
+GET {{host}}/tenant/reports/operational/preview?from=2026-11-01&to=2026-11-30
+Authorization: Bearer {{managerToken}}
+
+###
+
+GET {{host}}/tenant/reports/operational?from=2026-11-01&to=2026-11-30
+Authorization: Bearer {{managerToken}}
+
+###
+
+GET {{host}}/tenant/reports/bi/preview?from=2025-12-01&to=2026-11-30
+Authorization: Bearer {{standardToken}}
+
+###
+
+# ========== View BI Dashboard (UC-06) ==========
+
+GET {{host}}/tenant/bi/summary?from=2025-12-01&to=2026-11-30
+Authorization: Bearer {{standardToken}}
+
+###
+
+# The records behind one part of a graph. Graph 1's key is month:new, month:returning or month:all.
+GET {{host}}/tenant/bi/graphs/1/records?key=2026-11:new&from=2025-12-01&to=2026-11-30&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+# ========== Manage Retention Actions (UC-07) ==========
+
+GET {{host}}/tenant/risk?page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/retention/actions?page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/retention/action-types
+Authorization: Bearer {{standardToken}}
+
+###
+
+# ========== Manage Tenants and Subscriptions (UC-09, Super Admin; Final Lab) ==========
+
+POST {{host}}/companies
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "companyCode": "COMP-NEW", "companyName": "Sample Store", "isActive": true }
+
+###
+
+# Register the database that holds a company's data. Type the server and database names in your copy only.
+POST {{host}}/company-databases
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "companyId": 0, "serverName": "SERVER-NAME", "databaseName": "DATABASE-NAME", "isActive": true }
+
+###
+
+# ========== Configure Store Settings (UC-11) ==========
+
+GET {{host}}/tenant/settings
+Authorization: Bearer {{adminToken}}
+
+###
+
+GET {{host}}/tenant/categories
+Authorization: Bearer {{adminToken}}
+
+###
+
+GET {{host}}/tenant/complaint-types
+Authorization: Bearer {{adminToken}}
+
+###
+
+GET {{host}}/tenant/custom-fields
+Authorization: Bearer {{adminToken}}
+
+###
+
+# ========== Manage Item Availability (UC-12) ==========
+
+GET {{host}}/tenant/availability?page=1&size=25
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/items/1
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/items/1/history
+Authorization: Bearer {{staffToken}}
+
+###
+
+GET {{host}}/tenant/items/1/waitlist?status=All
+Authorization: Bearer {{staffToken}}
+
+###
+
+POST {{host}}/tenant/stock-count
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{ "productId": 1, "quantityOnHand": 10 }
+
+###
+
+# ========== Manage Users (UC-01, Admin) ==========
+
+GET {{host}}/tenant/users
+Authorization: Bearer {{adminToken}}
+
+###
+
+GET {{host}}/tenant/users/suggest-username?fullName=Juan%20dela%20Cruz
+Authorization: Bearer {{adminToken}}
+
+###

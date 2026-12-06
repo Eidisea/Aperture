@@ -14,8 +14,6 @@ namespace Aperture.api.Endpoints.Tenant
     public sealed record AvailabilityView(int ProductId, string ProductCode, string ProductName, int? CategoryId,
         string? CategoryName, string Kind, int QuantityOnHand, string Availability, int WaitingCustomers);
 
-    public sealed record ProductView(int ProductId, string ProductCode, string ProductName, int? CategoryId, string? CategoryName, string Kind);
-
     public sealed record WaitingCustomer(int InquiryId, int CustomerId, string CustomerName, string? ContactNumber,
         string? EmailAddress, string Subject, DateTime CreatedAt, string? WaitlistStatus);
 
@@ -47,19 +45,6 @@ namespace Aperture.api.Endpoints.Tenant
         public static void MapStockEndpoints(this RouteGroupBuilder tenant)
         {
             MapItemEndpoints(tenant);
-
-            // Items for pick lists, with their Kind (Product or Service). No UnitPrice: the CRM keeps no price list.
-            tenant.MapGet("/products", async (string? q, string? kind, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
-            {
-                await using var db = await f.OpenAsync(u);
-                var query = db.Products.AsNoTracking().Where(p => p.IsActive);
-                if (Clean(q) is string term) query = query.Where(p => p.ProductName.Contains(term) || p.ProductCode.Contains(term));
-                if (Clean(kind) is string k) query = query.Where(p => (p.Category != null ? p.Category.Kind : CategoryKinds.Product) == k);
-                return Results.Ok(await query.OrderBy(p => p.ProductName)
-                    .Select(p => new ProductView(p.ProductId, p.ProductCode, p.ProductName, p.CategoryId,
-                        p.Category != null ? p.Category.Name : null, p.Category != null ? p.Category.Kind : CategoryKinds.Product))
-                    .ToPagedAsync(page, size));
-            });
 
             // q: item name, code or category. availability: In Stock, Low Stock or Out of Stock.
             // Services have no stock, so they are left out unless includeServices=true (then shown as "Service").
@@ -99,8 +84,7 @@ namespace Aperture.api.Endpoints.Tenant
                     .ToPagedAsync(page, size));
             });
 
-            // Who is waiting for an item (Waiting or Contacted), oldest first. /items/{id}/waitlist is the plan's name;
-            // /products/{id}/waiting is kept for the current client. status=All also lists Sold and Not interested.
+            // Who is waiting for an item (Waiting or Contacted), oldest first. status=All also lists Sold and Not interested.
             Delegate waitlist = async (int id, string? q, string? status, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
                 await using var db = await f.OpenAsync(u);
@@ -112,7 +96,6 @@ namespace Aperture.api.Endpoints.Tenant
                     .ToPagedAsync(page, size));
             };
             tenant.MapGet("/items/{id:int}/waitlist", waitlist);
-            tenant.MapGet("/products/{id:int}/waiting", waitlist);
 
             // Move a waitlist entry: Waiting -> Contacted, Waiting/Contacted -> Not interested, Contacted -> Waiting.
             // Sold is set only by recording a sale of that item to that customer (usp_RecordPurchase).

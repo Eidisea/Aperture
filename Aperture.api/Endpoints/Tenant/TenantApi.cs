@@ -62,7 +62,6 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapStoreListEndpoints();
             tenant.MapCustomerEndpoints();
             tenant.MapInteractionEndpoints();
-            tenant.MapPurchaseEndpoints();
             tenant.MapSalesEndpoints();
             tenant.MapStockEndpoints();
             tenant.MapFollowUpEndpoints();

@@ -81,7 +81,6 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
 
-builder.Services.AddControllers();
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
 
 var app = builder.Build();
@@ -102,11 +101,8 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
 // Revisions R1: the client's "is the API back?" check while offline. Anonymous, no data.
 app.MapGet("/ping", () => Results.Ok(new { ok = true })).AllowAnonymous();
-// Revisions R5, temporary: does ScottPlot draw on this host? (sample numbers only; see DiagnosticsEndpoints)
-app.MapDiagnosticsEndpoints();
 app.MapAuthEndpoints();
 app.MapFoundationEndpoints();
 app.MapTenantEndpoints();

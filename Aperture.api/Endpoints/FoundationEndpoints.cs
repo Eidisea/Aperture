@@ -5,8 +5,8 @@ using Aperture.infrastructure.data;
 namespace Aperture.api.Endpoints
 {
     /// <summary>
-    /// The professor's foundation endpoints that the Final Lab still needs (Super Admin onboarding): companies and
-    /// their databases. Super Admin only. The routes that picked a tenant from the URL (/test-tenant/{companyId},
+    /// UC-09 Manage Tenants and Subscriptions (Final Lab; no screen calls these yet): the professor's foundation endpoints
+    /// for Super Admin onboarding, companies and their databases. Super Admin only. The routes that picked a tenant from the URL (/test-tenant/{companyId},
     /// /tenant/{companyId}/...) and /devices were removed in Lab 2 Phase 9: every tenant call takes its company from
     /// the token (/tenant/...).
     /// </summary>
@@ -16,6 +16,7 @@ namespace Aperture.api.Endpoints
         {
             var masterApi = app.MapGroup("").RequireAuthorization(Policies.SuperAdmin).WithTags("Master");
 
+            // UC-09: add a company (tenant).
             masterApi.MapPost("/companies", async (Company company, MasterCrmDbContext db) =>
             {
                 db.Companies.Add(company);
@@ -23,6 +24,7 @@ namespace Aperture.api.Endpoints
                 return Results.Created($"/companies/{company.CompanyId}", company);
             });
 
+            // UC-09: register the database that holds a company's data.
             masterApi.MapPost("/company-databases", async (CompanyDatabase companyDatabase, MasterCrmDbContext db) =>
             {
                 db.CompanyDatabases.Add(companyDatabase);
