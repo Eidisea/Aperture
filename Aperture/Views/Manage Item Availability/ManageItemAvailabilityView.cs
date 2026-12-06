@@ -3,10 +3,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Item_Availability
 {
@@ -18,18 +20,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// </summary>
     public partial class ManageItemAvailabilityView : ViewBase
     {
-        private static readonly string[] Statuses = { "All", "In stock", "Low stock", "Out of stock" };
-
-        private sealed class Row
-        {
-            public int ProductId { get; set; }
-            public string ProductName { get; set; }
-            public string CategoryName { get; set; }
-            public int QuantityOnHand { get; set; }
-            public string Status { get; set; }
-            public string Waiting { get; set; }
-            public AvailabilityView Item { get; set; }
-        }
+        private readonly ManageItemAvailabilityController _controller = new ManageItemAvailabilityController();
 
         public ManageItemAvailabilityView()
         {
@@ -42,8 +33,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         protected override Task OnFirstShownAsync()
         {
-            cboStatus.BindStrings(Statuses, "All");
-            btnAddItem.Visible = Session.IsInRole(Roles.Manager);   // Manager only; Staff count stock
+            cboStatus.BindStrings(ManageItemAvailabilityController.StatusLabels, "All");
+            btnAddItem.Visible = _controller.CanAddItem;   // Manager only; Staff count stock
             return RefreshAsync();
         }
 
@@ -54,21 +45,16 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var result = await Lookups.PageAsync<AvailabilityView>("tenant/availability", query, page, size, ct,
-                ("availability", FilterValue("status")));
-            dgvMain.ShowRows(result.Items.Select(a => new Row
-                {
-                    ProductId = a.ProductId, ProductName = a.ProductName, CategoryName = a.CategoryName, QuantityOnHand = a.QuantityOnHand,
-                    Status = Lookups.StatusLabel(a.Availability), Waiting = a.WaitingCustomers == 0 ? "—" : a.WaitingCustomers.ToString(), Item = a
-                }).ToList(),
-                new Col(nameof(Row.ProductName), "Item", weight: 210),
-                new Col(nameof(Row.CategoryName), "Category", weight: 110),
-                new Col(nameof(Row.QuantityOnHand), "On hand", weight: 60),
-                new Col(nameof(Row.Status), "Status", weight: 90),
-                new Col(nameof(Row.Waiting), "Waiting", weight: 60));
-            foreach (var name in new[] { nameof(Row.QuantityOnHand), nameof(Row.Waiting) })
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"));
+            dgvMain.ShowRows(rows,
+                new Col(nameof(ItemListRow.ProductName), "Item", weight: 210),
+                new Col(nameof(ItemListRow.CategoryName), "Category", weight: 110),
+                new Col(nameof(ItemListRow.QuantityOnHand), "On hand", weight: 60),
+                new Col(nameof(ItemListRow.Status), "Status", weight: 90),
+                new Col(nameof(ItemListRow.Waiting), "Waiting", weight: 60));
+            foreach (var name in new[] { nameof(ItemListRow.QuantityOnHand), nameof(ItemListRow.Waiting) })
                 if (dgvMain.Columns["col" + name] is DataGridViewColumn c) c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            return result.Total;
+            return total;
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
@@ -79,8 +65,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         private void cboStatus_SelectionChangeCommitted(object sender, EventArgs e)
         {
             var label = (string)cboStatus.SelectedItem;
-            var value = label == "In stock" ? "In Stock" : label == "Low stock" ? "Low Stock" : label == "Out of stock" ? "Out of Stock" : null;
-            SetFilter("status", "Status: " + label, value);
+            SetFilter("status", "Status: " + label, _controller.StatusValue(label));
         }
 
         protected override void OnFilterRemoved(string key)
@@ -103,10 +88,10 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private void OpenSelected()
         {
-            if (dgvMain.Selected<Row>() is Row row) MainShellForm.Current?.OpenPanel(new ItemPanel(row.ProductId));
+            if (dgvMain.Selected<ItemListRow>() is ItemListRow row) MainShellForm.Current?.OpenPanel(new ItemPanel(row.ProductId));
         }
 
-        private void btnCount_Click(object sender, EventArgs e) => CountStockDialog.Run(FindForm(), (dgvMain.Selected<Row>())?.Item);
+        private void btnCount_Click(object sender, EventArgs e) => CountStockDialog.Run(FindForm(), (dgvMain.Selected<ItemListRow>())?.Item);
 
         private void btnAddItem_Click(object sender, EventArgs e) => MainShellForm.Current?.OpenPanel(new AddItemPanel());
     }
