@@ -87,7 +87,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             this.lblLoading = new System.Windows.Forms.Label();
             this.pnlPeriod = new System.Windows.Forms.Panel();
             this.lblCompare = new System.Windows.Forms.Label();
-            this.flpPeriod = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPeriod = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.tlpCharts.SuspendLayout();
             this.pnlChart1.SuspendLayout();
             this.pnlChart1Foot.SuspendLayout();
@@ -1076,6 +1076,6 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         private System.Windows.Forms.Label lblLoading;
         private System.Windows.Forms.Panel pnlPeriod;
         private System.Windows.Forms.Label lblCompare;
-        private System.Windows.Forms.FlowLayoutPanel flpPeriod;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpPeriod;
     }
 }

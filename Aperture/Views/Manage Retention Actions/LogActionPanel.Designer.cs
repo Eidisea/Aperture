@@ -17,7 +17,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.cboAction = new System.Windows.Forms.ComboBox();
             this.errAction = new System.Windows.Forms.Label();
             this.lblSource = new System.Windows.Forms.Label();
-            this.flpSource = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpSource = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.errSource = new System.Windows.Forms.Label();
             this.lblWhy = new System.Windows.Forms.Label();
             this.txtWhy = new System.Windows.Forms.TextBox();
@@ -281,7 +281,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private System.Windows.Forms.ComboBox cboAction;
         private System.Windows.Forms.Label errAction;
         private System.Windows.Forms.Label lblSource;
-        private System.Windows.Forms.FlowLayoutPanel flpSource;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpSource;
         private System.Windows.Forms.Label errSource;
         private System.Windows.Forms.Label lblWhy;
         private System.Windows.Forms.TextBox txtWhy;

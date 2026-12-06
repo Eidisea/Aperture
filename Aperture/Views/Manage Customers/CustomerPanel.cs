@@ -11,6 +11,7 @@ using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Manage_Customers
 {
@@ -46,7 +47,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         protected override async Task OnLoadDataAsync()
         {
             SetViewOnly();
-            UiKit.SetChips(flpHistoryChips, Chips.Select(h => h.Chip), "All");
+            ChipGroup.SetChips(flpHistoryChips, Chips.Select(h => h.Chip), "All");
             flpHistoryChips.AutoSize = true;   // six chips wrap onto a second row
             flpHistoryChips.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flpHistoryChips.MaximumSize = new System.Drawing.Size(flpHistoryChips.Width, 0);
@@ -69,7 +70,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             btnRecordSale.Visible = btnLogInteraction.Visible = _c.IsActive;
             await ShowLogActionAsync();
 
-            UiKit.SetSummary(pnlSummary, new[]
+            UiTheme.SetSummary(pnlSummary, new[]
             {
                 Pair("Lifetime value", Peso(_c.LifetimeValue)),
                 Pair("Sales", _c.SalesCount.ToString("N0")),
@@ -80,21 +81,21 @@ namespace Aperture_CRM.Views.Manage_Customers
             pnlMissing.Visible = _c.MissingRequired.Count > 0;
             lblMissing.Text = "Missing: " + string.Join(", ", _c.MissingRequired);
             btnCompleteDetails.Visible = _c.IsActive;
-            UiKit.SetKeyValues(pnlDetails, new[] { Pair("Mobile number", _c.ContactNumber), Pair("Email", _c.EmailAddress) });
+            UiTheme.SetKeyValues(pnlDetails, new[] { Pair("Mobile number", _c.ContactNumber), Pair("Email", _c.EmailAddress) });
             var more = _c.FieldValues.Where(f => f.IsActive || !string.IsNullOrEmpty(f.Value)).Select(f => Pair(f.Label, f.Value)).ToList();
             lblSecMore.Visible = pnlMore.Visible = more.Count > 0;
-            UiKit.SetKeyValues(pnlMore, more);
+            UiTheme.SetKeyValues(pnlMore, more);
             Relayout();
         }
 
         /// <summary>History: newest first, one kind at a time when a chip is chosen.</summary>
         private async Task LoadHistoryAsync()
         {
-            var chip = UiKit.SelectedChip(flpHistoryChips) ?? "All";
+            var chip = ChipGroup.SelectedChip(flpHistoryChips) ?? "All";
             var kind = Chips.First(h => h.Chip == chip).Kind;
             var page = await ApiClient.GetAsync<Paged<HistoryEntry>>(Lookups.Url($"tenant/customers/{_customerId}/history", null, 1, 50, ("kind", kind)));
             if (IsDisposed) return;
-            UiKit.SetTimeline(pnlHistory, page.Items.Select(ToEntry), OpenEntry,
+            TimelineView.SetTimeline(pnlHistory, page.Items.Select(ToEntry), OpenEntry,
                 kind == null ? "Nothing here yet. Sales, inquiries and complaints will show up here." : $"No {chip.ToLowerInvariant()} yet.");
             Relayout();
         }
@@ -134,7 +135,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         /// <summary>Sections stack under each other, 20 px apart (plan 8.5).</summary>
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = pnlSummary.Bottom + px(20);
             var under = pnlSummary.Bottom + px(12);
             if (lblWhy.Visible)

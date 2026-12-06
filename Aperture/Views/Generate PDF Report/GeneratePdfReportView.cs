@@ -10,6 +10,7 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Generate_PDF_Report
 {
@@ -44,8 +45,8 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
         protected override async Task OnFirstShownAsync()
         {
             var reports = Features.InPlan(Feature.BusinessIntelligence) ? new[] { Operational, Bi } : new[] { Operational };
-            UiKit.SetChips(flpReport, reports, Operational);
-            UiKit.SetChips(flpPeriod, Periods, "This month");
+            ChipGroup.SetChips(flpReport, reports, Operational);
+            ChipGroup.SetChips(flpPeriod, Periods, "This month");
             foreach (var rb in flpReport.Controls.OfType<RadioButton>()) rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await ShowPreviewAsync(); };
             foreach (var rb in flpPeriod.Controls.OfType<RadioButton>()) rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await ShowPreviewAsync(); };
             dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
@@ -66,15 +67,15 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             if (!_ready) await OnFirstShownAsync();
             dtpFrom.Value = range.From < dtpFrom.MinDate ? dtpFrom.MinDate : range.From;
             dtpTo.Value = range.To > dtpTo.MaxDate ? dtpTo.MaxDate : range.To;
-            UiKit.SelectChip(flpPeriod, "Custom");
-            if (flpReport.Controls.OfType<RadioButton>().Any(r => r.Text == Bi)) UiKit.SelectChip(flpReport, Bi);
+            ChipGroup.SelectChip(flpPeriod, "Custom");
+            if (flpReport.Controls.OfType<RadioButton>().Any(r => r.Text == Bi)) ChipGroup.SelectChip(flpReport, Bi);
         }
 
         /// <summary>Nothing to page here: the preview line is the screen's content.</summary>
         protected override Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct) => Task.FromResult(1);
 
-        public string Report => UiKit.SelectedChip(flpReport) ?? Operational;
-        public string Period => UiKit.SelectedChip(flpPeriod) ?? "This month";
+        public string Report => ChipGroup.SelectedChip(flpReport) ?? Operational;
+        public string Period => ChipGroup.SelectedChip(flpPeriod) ?? "This month";
 
         /// <summary>The dates the period covers, ending today at the latest.</summary>
         public (DateTime From, DateTime To) Range()
@@ -102,10 +103,10 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             if (from > to)
             {
                 lblPreview.Text = "";
-                UiKit.ShowMessage(lblMessage, "The start date must be on or before the end date.", isError: true);
+                UiTheme.ShowMessage(lblMessage, "The start date must be on or before the end date.", isError: true);
                 return;
             }
-            UiKit.ShowMessage(lblMessage, "", isError: false);
+            UiTheme.ShowMessage(lblMessage, "", isError: false);
             var ticket = ++_previewTicket;
             lblPreview.Text = "Counting…";
             try
@@ -127,13 +128,13 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             {
                 if (ticket != _previewTicket) return;
                 lblPreview.Text = "";
-                UiKit.ShowMessage(lblMessage, ex.Message, isError: true);
+                UiTheme.ShowMessage(lblMessage, ex.Message, isError: true);
             }
         }
 
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = (pnlCustom.Visible ? pnlCustom.Bottom : flpPeriod.Bottom) + px(16);
             lblSecPreview.Top = y;
             lblPreview.Top = lblSecPreview.Bottom + px(6);
@@ -162,13 +163,13 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
         /// <summary>Saves the locked PDF to Documents\Aperture Reports and shows the saved message with Open.</summary>
         public async Task<bool> ExportAsync()
         {
-            UiKit.ShowMessage(lblMessage, "", isError: false);
+            UiTheme.ShowMessage(lblMessage, "", isError: false);
             pnlSaved.Visible = false;
             var (from, to) = Range();
-            if (from > to) { UiKit.ShowMessage(lblMessage, "The start date must be on or before the end date.", isError: true); return false; }
+            if (from > to) { UiTheme.ShowMessage(lblMessage, "The start date must be on or before the end date.", isError: true); return false; }
 
             btnExport.Enabled = false;
-            UiKit.ShowMessage(lblMessage, "Making the PDF…", isError: false);
+            UiTheme.ShowMessage(lblMessage, "Making the PDF…", isError: false);
             try
             {
                 var bi = Report == Bi;
@@ -180,14 +181,14 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
                 for (var n = 2; File.Exists(path); n++) path = Path.Combine(Folder, $"{name} ({n}).pdf");
                 File.WriteAllBytes(path, pdf);
                 _savedPath = path;
-                UiKit.ShowMessage(lblMessage, "", isError: false);
+                UiTheme.ShowMessage(lblMessage, "", isError: false);
                 pnlSaved.Visible = true;
                 Relayout();
                 return true;
             }
-            catch (ApiException ex) { UiKit.ShowMessage(lblMessage, ex.Message, isError: true); return false; }
-            catch (IOException ex) { UiKit.ShowMessage(lblMessage, "Couldn't save the PDF: " + ex.Message, isError: true); return false; }
-            catch (UnauthorizedAccessException) { UiKit.ShowMessage(lblMessage, "Couldn't save to Documents\\Aperture Reports. Check the folder's permissions.", isError: true); return false; }
+            catch (ApiException ex) { UiTheme.ShowMessage(lblMessage, ex.Message, isError: true); return false; }
+            catch (IOException ex) { UiTheme.ShowMessage(lblMessage, "Couldn't save the PDF: " + ex.Message, isError: true); return false; }
+            catch (UnauthorizedAccessException) { UiTheme.ShowMessage(lblMessage, "Couldn't save to Documents\\Aperture Reports. Check the folder's permissions.", isError: true); return false; }
             finally { if (!IsDisposed) btnExport.Enabled = true; }
         }
 
@@ -195,7 +196,7 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
         {
             if (_savedPath == null || !File.Exists(_savedPath)) return;
             try { Process.Start(new ProcessStartInfo(_savedPath) { UseShellExecute = true }); }
-            catch (Exception) { UiKit.ShowMessage(lblMessage, "No PDF reader is set up. The file is in Documents\\Aperture Reports.", isError: true); }
+            catch (Exception) { UiTheme.ShowMessage(lblMessage, "No PDF reader is set up. The file is in Documents\\Aperture Reports.", isError: true); }
         }
     }
 }

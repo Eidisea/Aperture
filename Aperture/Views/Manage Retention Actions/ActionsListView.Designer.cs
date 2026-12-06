@@ -8,14 +8,14 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
-            this.flpPager = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.lblHint = new System.Windows.Forms.Label();
-            this.flpFilters = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
             this.pnlTools = new System.Windows.Forms.Panel();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.lblStatus = new System.Windows.Forms.Label();
             this.cboStatus = new System.Windows.Forms.ComboBox();
-            this.flpWhose = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpWhose = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.rbMine = new System.Windows.Forms.RadioButton();
             this.rbEveryone = new System.Windows.Forms.RadioButton();
             this.lblCount = new System.Windows.Forms.Label();
@@ -167,14 +167,14 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
-        private System.Windows.Forms.FlowLayoutPanel flpPager;
+        private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private System.Windows.Forms.Label lblHint;
-        private System.Windows.Forms.FlowLayoutPanel flpFilters;
+        private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;
         private System.Windows.Forms.Panel pnlTools;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.ComboBox cboStatus;
-        private System.Windows.Forms.FlowLayoutPanel flpWhose;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpWhose;
         private System.Windows.Forms.RadioButton rbMine;
         private System.Windows.Forms.RadioButton rbEveryone;
         private System.Windows.Forms.Label lblCount;

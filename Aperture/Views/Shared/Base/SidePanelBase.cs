@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Shared.Base
 {
@@ -68,17 +69,17 @@ namespace Aperture_CRM.Views.Shared.Base
         {
             if (host == null || _host != null) return;
             _host = host;
-            UiKit.HideChartTip(host);   // a graph's hover card never stays on top of the panel (Revisions R4)
-            var width = UiKit.Px(host, PanelWidth);
-            _veil = UiKit.ShowVeil(host, width);
+            ChartTheme.HideChartTip(host);   // a graph's hover card never stays on top of the panel (Revisions R4)
+            var width = UiTheme.Px(host, PanelWidth);
+            _veil = SidePanelLook.ShowVeil(host, width);
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             SetBounds(host.ClientSize.Width, 0, width, host.ClientSize.Height);
             AddBackButton();
             host.Controls.Add(this);
             BringToFront();
-            UiKit.Apply(this);
+            UiTheme.Apply(this);
             LayoutHeader();
-            UiKit.SlideIn(this, host.ClientSize.Width - width, FocusFirstField);
+            SidePanelLook.SlideIn(this, host.ClientSize.Width - width, FocusFirstField);
             await LoadAsync();
         }
 
@@ -102,13 +103,13 @@ namespace Aperture_CRM.Views.Shared.Base
             _host = null;
             next.Anchor = Anchor;
             // each panel keeps its own width (the 560 px graph detail switching to a 440 px record, and back)
-            var width = UiKit.Px(host, next.PanelWidth);
+            var width = UiTheme.Px(host, next.PanelWidth);
             next.SetBounds(host.ClientSize.Width - width, 0, width, host.ClientSize.Height);
-            UiKit.SetVeilPanelWidth(next._veil, width);
+            SidePanelLook.SetVeilPanelWidth(next._veil, width);
             next.AddBackButton();
             host.Controls.Add(next);
             next.BringToFront();
-            UiKit.Apply(next);
+            UiTheme.Apply(next);
             next.LayoutHeader();
             host.Controls.Remove(this);
             Closed?.Invoke(this, EventArgs.Empty);
@@ -124,7 +125,7 @@ namespace Aperture_CRM.Views.Shared.Base
             _back = new Button
             {
                 Name = "btnBack", Text = "‹ " + BackText, Tag = "ghost", TabIndex = 0,
-                Size = new System.Drawing.Size(UiKit.Px(_host ?? (Control)this, 150), UiKit.Px(_host ?? (Control)this, Tokens.HButton - 2))
+                Size = new System.Drawing.Size(UiTheme.Px(_host ?? (Control)this, 150), UiTheme.Px(_host ?? (Control)this, Tokens.HButton - 2))
             };
             _back.Click += (s, e) => { var back = BackTo?.Invoke(); if (back != null) SwitchTo(back); };
             flpActions.Controls.Add(_back);
@@ -161,7 +162,7 @@ namespace Aperture_CRM.Views.Shared.Base
         protected void SetHeader(string title, string status = null, string subtitle = null, string statusKind = null, string avatarName = null)
         {
             lblTitle.Text = title ?? "";
-            UiKit.SetStatus(lblStatus, status, statusKind);
+            UiTheme.SetStatus(lblStatus, status, statusKind);
             lblSubtitle.Text = subtitle ?? "";
             lblSubtitle.Visible = !string.IsNullOrEmpty(subtitle);
             lblAvatar.Text = avatarName ?? "";
@@ -172,7 +173,7 @@ namespace Aperture_CRM.Views.Shared.Base
         /// <summary>A second pill after the first (the customer's segment next to Contact/Customer); null hides it.</summary>
         protected void SetSecondStatus(string status, string statusKind = null)
         {
-            UiKit.SetStatus(lblStatus2, status, statusKind);
+            UiTheme.SetStatus(lblStatus2, status, statusKind);
             LayoutHeader();
         }
 
@@ -190,10 +191,10 @@ namespace Aperture_CRM.Views.Shared.Base
         {
             if (field != null)
             {
-                UiKit.SetFieldError(field, message);
+                UiTheme.SetFieldError(field, message);
                 field.Focus();
             }
-            else UiKit.ShowMessage(lblMessage, message, isError: true);
+            else UiTheme.ShowMessage(lblMessage, message, isError: true);
             return false;
         }
 
@@ -227,13 +228,13 @@ namespace Aperture_CRM.Views.Shared.Base
         /// <summary>The pill sits after the title; the header is as tall as what it shows.</summary>
         private void LayoutHeader()
         {
-            var gap = UiKit.Px(this, Tokens.S2);
+            var gap = UiTheme.Px(this, Tokens.S2);
             // with an avatar, the title and subtitle sit to its right; the subtitle wraps before the close button
-            var left = lblAvatar.Visible ? lblAvatar.Right + UiKit.Px(this, 10) : UiKit.Px(this, Tokens.PanelPadX);
+            var left = lblAvatar.Visible ? lblAvatar.Right + UiTheme.Px(this, 10) : UiTheme.Px(this, Tokens.PanelPadX);
             lblTitle.Left = lblSubtitle.Left = left;
             lblSubtitle.AutoSize = true;
             lblSubtitle.MaximumSize = new System.Drawing.Size(Math.Max(10, btnClose.Left - left - gap), 0);
-            if (lblAvatar.Visible) lblAvatar.Top = lblTitle.Top - UiKit.Px(this, 2);
+            if (lblAvatar.Visible) lblAvatar.Top = lblTitle.Top - UiTheme.Px(this, 2);
             // a long title ends in "…" so the pill after it never runs under the close button
             var room = btnClose.Left - gap - left - (lblStatus.Visible ? lblStatus.Width + gap : 0)
                 - (lblStatus2.Visible ? lblStatus2.Width + gap : 0);
@@ -242,7 +243,7 @@ namespace Aperture_CRM.Views.Shared.Base
             {
                 lblTitle.AutoSize = false;
                 lblTitle.AutoEllipsis = true;
-                lblTitle.Width = Math.Max(UiKit.Px(this, 60), room);
+                lblTitle.Width = Math.Max(UiTheme.Px(this, 60), room);
             }
             lblStatus.Left = lblTitle.Right + gap;
             lblStatus.Top = lblTitle.Top + (lblTitle.Height - lblStatus.Height) / 2;
@@ -250,9 +251,9 @@ namespace Aperture_CRM.Views.Shared.Base
             lblStatus2.Top = lblTitle.Top + (lblTitle.Height - lblStatus2.Height) / 2;
             var hasActions = flpActions.Controls.Cast<Control>().Any(c => c.Visible);
             flpActions.Visible = hasActions;
-            flpActions.Top = Math.Max(lblSubtitle.Visible ? lblSubtitle.Bottom : lblTitle.Bottom, lblAvatar.Visible ? lblAvatar.Bottom : 0) + UiKit.Px(this, 10);
+            flpActions.Top = Math.Max(lblSubtitle.Visible ? lblSubtitle.Bottom : lblTitle.Bottom, lblAvatar.Visible ? lblAvatar.Bottom : 0) + UiTheme.Px(this, 10);
             var bottom = hasActions ? flpActions.Bottom : lblSubtitle.Visible ? lblSubtitle.Bottom : lblTitle.Bottom;
-            pnlHeader.Height = bottom + UiKit.Px(this, Tokens.S3);
+            pnlHeader.Height = bottom + UiTheme.Px(this, Tokens.S3);
         }
 
         private void FocusFirstField()
@@ -266,8 +267,8 @@ namespace Aperture_CRM.Views.Shared.Base
         // ---------------- save ----------------
         private async void btnSave_Click(object sender, EventArgs e)
         {
-            UiKit.ShowMessage(lblMessage, "", isError: false);
-            UiKit.ClearFieldErrors(pnlBody);
+            UiTheme.ShowMessage(lblMessage, "", isError: false);
+            UiTheme.ClearFieldErrors(pnlBody);
             btnSave.Enabled = false;
             UseWaitCursor = true;
             try
@@ -286,7 +287,7 @@ namespace Aperture_CRM.Views.Shared.Base
         private void ShowSaved()
         {
             IsSaved = true;
-            UiKit.ShowMessage(lblMessage, SavedMessage, isError: false);
+            UiTheme.ShowMessage(lblMessage, SavedMessage, isError: false);
             btnSave.Visible = false;
             btnAnother.Visible = AllowRecordAnother;
             btnCancel.Text = "Close";
@@ -303,14 +304,14 @@ namespace Aperture_CRM.Views.Shared.Base
             btnSave.Visible = true;
             btnCancel.Text = "Close";
             PlaceCancel();
-            UiKit.ShowMessage(lblMessage, message ?? "", isError: false);
+            UiTheme.ShowMessage(lblMessage, message ?? "", isError: false);
         }
 
         private void btnAnother_Click(object sender, EventArgs e)
         {
             IsSaved = false;
             ResetForAnother();
-            UiKit.ShowMessage(lblMessage, "", isError: false);
+            UiTheme.ShowMessage(lblMessage, "", isError: false);
             btnAnother.Visible = false;
             btnSave.Visible = true;
             btnCancel.Text = "Cancel";
@@ -322,7 +323,7 @@ namespace Aperture_CRM.Views.Shared.Base
         private void PlaceCancel()
         {
             var right = btnAnother.Visible ? btnAnother : btnSave;
-            btnCancel.Left = right.Left - UiKit.Px(this, Tokens.S2) - btnCancel.Width;
+            btnCancel.Left = right.Left - UiTheme.Px(this, Tokens.S2) - btnCancel.Width;
             SyncFooter();
         }
 
@@ -334,7 +335,7 @@ namespace Aperture_CRM.Views.Shared.Base
             if (!showing) return;
             lblMessage.AutoSize = false;
             lblMessage.Left = lblKeys.Left;
-            lblMessage.Width = Math.Max(0, btnCancel.Left - UiKit.Px(this, Tokens.S2) - lblKeys.Left);
+            lblMessage.Width = Math.Max(0, btnCancel.Left - UiTheme.Px(this, Tokens.S2) - lblKeys.Left);
             lblMessage.Height = btnCancel.Height;
             lblMessage.Top = btnCancel.Top;
             lblMessage.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;

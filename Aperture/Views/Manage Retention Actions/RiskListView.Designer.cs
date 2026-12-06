@@ -8,9 +8,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
-            this.flpPager = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.lblHint = new System.Windows.Forms.Label();
-            this.flpFilters = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
             this.pnlTools = new System.Windows.Forms.Panel();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.lblShow = new System.Windows.Forms.Label();
@@ -136,9 +136,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
-        private System.Windows.Forms.FlowLayoutPanel flpPager;
+        private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private System.Windows.Forms.Label lblHint;
-        private System.Windows.Forms.FlowLayoutPanel flpFilters;
+        private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;
         private System.Windows.Forms.Panel pnlTools;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Label lblShow;

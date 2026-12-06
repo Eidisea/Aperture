@@ -82,7 +82,7 @@ namespace Aperture_CRM.Views.Shared
             EnsureButtons();
             // the record and the server's reason wrap onto more lines instead of ending in "…" (Revisions R4)
             dgvIssues.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-            foreach (DataGridViewRow r in dgvIssues.Rows) r.MinimumHeight = UiKit.Px(this, Tokens.HRow);
+            foreach (DataGridViewRow r in dgvIssues.Rows) r.MinimumHeight = UiTheme.Px(this, Tokens.HRow);
             dgvIssues.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             dgvWaiting.ShowRows(waiting.Select(r => new Row { Source = r, Saved = r.CreatedAt.ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture), What = Describe(r) }).ToList(),
                 new Col(nameof(Row.Saved), "Saved", weight: 70),

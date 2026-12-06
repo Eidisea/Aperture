@@ -79,7 +79,7 @@ static class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Application.EnableVisualStyles();
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         SetApi(Good);
         var seed = JObject.Parse(File.ReadAllText(@"C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture.api\appsettings.Development.json"))
             ["SeedUsers"].First(u => (string)u["Username"] == "manager2");
@@ -164,8 +164,8 @@ static class Program
         var cbo = Find<ComboBox>(sp, "cboCustomer");
         var err = Find<Label>(box, "errNewContact");
         Find<Button>(box, "btnNewSave").PerformClick();
-        await WaitFor(() => UiKit.Picked(cbo) != null || (err.Visible && err.Text.Length > 0), 30);
-        var pick = UiKit.Picked(cbo);
+        await WaitFor(() => SearchPicker.Picked(cbo) != null || (err.Visible && err.Text.Length > 0), 30);
+        var pick = SearchPicker.Picked(cbo);
         var error = pick == null ? (err.Visible ? err.Text : "nothing happened") : null;
         Console.WriteLine($"  {name} · {mobile}: {(pick != null ? $"picked {pick.Text} (#{pick.Value})" : $"\"{error}\"")}");
         sp.ClosePanel();
@@ -214,7 +214,7 @@ static class Program
         shell.OpenPanel(lp);
         await WaitFor(() => Find<ComboBox>(lp, "cboComplaintType").Items.Count > 0, 30);
         var localPick = Offline.CustomerPicks(mobile).First(p => (int)p.Value < 0);
-        UiKit.SetPicked(Find<ComboBox>(lp, "cboCustomer"), localPick);
+        SearchPicker.SetPicked(Find<ComboBox>(lp, "cboCustomer"), localPick);
         Find<TextBox>(lp, "txtSubject").Text = "R1 offline test: does the 50mm come with a hood?";
         var i0 = OfflineStore.Rows(OfflineStore.Interactions).Count;
         Find<Button>(lp, "btnSave").PerformClick();
@@ -231,11 +231,11 @@ static class Program
         shell.OpenPanel(sp);
         await WaitFor(() => (Find<TextBox>(sp, "txtReceipt").AccessibleDescription ?? "").Contains(Offline.NumberOnUpload), 30);
         Console.WriteLine($"  receipt placeholder offline: \"{Find<TextBox>(sp, "txtReceipt").AccessibleDescription}\"");
-        UiKit.SetPicked(Find<ComboBox>(sp, "cboCustomer"), localPick);
+        SearchPicker.SetPicked(Find<ComboBox>(sp, "cboCustomer"), localPick);
         var service = Offline.ItemPicks("", includeServices: true).Concat(OfflineStore.Items().Where(i => i.Kind == "Service").Select(i => Offline.Item(i.ProductId)))
             .First(i => i.Kind == "Service");
         var line = Find<Panel>(sp, "pnlLines").Controls.OfType<Panel>().First();
-        UiKit.SetPicked(line.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(service));
+        SearchPicker.SetPicked(line.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(service));
         var boxes = line.Controls.OfType<TextBox>().ToList();
         boxes[0].Text = "1";
         boxes[1].Text = "1500.00";
@@ -259,9 +259,9 @@ static class Program
         var op = new RecordSalePanel((PickItem)null);
         shell.OpenPanel(op);
         await WaitFor(() => (Find<TextBox>(op, "txtReceipt").AccessibleDescription ?? "").Contains(Offline.NumberOnUpload), 30);
-        UiKit.SetPicked(Find<ComboBox>(op, "cboCustomer"), buyer);
+        SearchPicker.SetPicked(Find<ComboBox>(op, "cboCustomer"), buyer);
         var oline = Find<Panel>(op, "pnlLines").Controls.OfType<Panel>().First();
-        UiKit.SetPicked(oline.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(Offline.Item(target.ProductId)));
+        SearchPicker.SetPicked(oline.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(Offline.Item(target.ProductId)));
         var obox = oline.Controls.OfType<TextBox>().ToList();
         obox[0].Text = (realOnHand + 2).ToString();
         obox[1].Text = "1000.00";

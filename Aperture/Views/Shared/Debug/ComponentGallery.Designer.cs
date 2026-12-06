@@ -39,9 +39,9 @@ namespace Aperture_CRM.Views.Shared.Debug
             this.pnlFields = new System.Windows.Forms.Panel();
             this.lblSecFields = new System.Windows.Forms.Label();
             this.lblCustomer = new System.Windows.Forms.Label();
-            this.cboCustomer = new System.Windows.Forms.ComboBox();
+            this.cboCustomer = new Aperture_CRM.Views.Shared.Components.SearchPicker();
             this.lblPayment = new System.Windows.Forms.Label();
-            this.flpPayment = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPayment = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblMobile = new System.Windows.Forms.Label();
             this.txtMobile = new System.Windows.Forms.TextBox();
             this.errMobile = new System.Windows.Forms.Label();
@@ -377,9 +377,9 @@ namespace Aperture_CRM.Views.Shared.Debug
         private System.Windows.Forms.Panel pnlFields;
         private System.Windows.Forms.Label lblSecFields;
         private System.Windows.Forms.Label lblCustomer;
-        private System.Windows.Forms.ComboBox cboCustomer;
+        private Aperture_CRM.Views.Shared.Components.SearchPicker cboCustomer;
         private System.Windows.Forms.Label lblPayment;
-        private System.Windows.Forms.FlowLayoutPanel flpPayment;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpPayment;
         private System.Windows.Forms.Label lblMobile;
         private System.Windows.Forms.TextBox txtMobile;
         private System.Windows.Forms.Label errMobile;

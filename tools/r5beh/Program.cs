@@ -46,7 +46,7 @@ static class Program
     static void Main()
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         var h = new HttpClient { BaseAddress = new Uri("https://localhost:7199/"), Timeout = TimeSpan.FromSeconds(300) };
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);
@@ -133,7 +133,7 @@ static class Program
             var plot = dash.PlotOf(part.Graph);
             var at = PointOf(dash, part);
             Invoke(dash, "plot_MouseMove", plot, new MouseEventArgs(MouseButtons.None, 0, at.X, at.Y, 0));
-            var tip = UiKit.ChartTipText(plot);
+            var tip = ChartTheme.ChartTipText(plot);
             Check($"Graph {part.Graph} hover: {(tip == null ? "no card" : string.Join(" | ", tip))}", tip != null && tip[0] == part.Label && tip[1] == part.Value, tip?[0]);
             Invoke(dash, "plot_MouseLeave", plot, EventArgs.Empty);
         }

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Shared.Base
 {
@@ -67,17 +68,17 @@ namespace Aperture_CRM.Views.Shared.Base
             if (!IsRuntime || _shownOnce) return;
             _shownOnce = true;
             pnlTop.SendToBack();   // dock the top bar first, above the screen's own tool rows
-            UiKit.Apply(this);
+            UiTheme.Apply(this);
             try { await OnFirstShownAsync(); }
             catch (ApiException ex) { ShowError(ex.Message); }
         }
 
         // ---------------- controls found by role ----------------
         protected DataGridView MainGrid => Find<DataGridView>(this, c => true);
-        private FlowLayoutPanel Pager => Find<FlowLayoutPanel>(this, c => UiKit.RoleOf(c) == "pager");
-        private FlowLayoutPanel FilterChips => Find<FlowLayoutPanel>(this, c => UiKit.RoleOf(c) == "filter-chips");
+        private FlowLayoutPanel ListPager => Find<FlowLayoutPanel>(this, c => UiTheme.RoleOf(c) == "pager");
+        private FlowLayoutPanel ListFilters => Find<FlowLayoutPanel>(this, c => UiTheme.RoleOf(c) == "filter-chips");
         private Label CountLabel => Find<Label>(this, c => c.Name == "lblCount");
-        private TextBox SearchBox => Find<TextBox>(this, c => UiKit.RoleOf(c) == "search");
+        private TextBox SearchBox => Find<TextBox>(this, c => UiTheme.RoleOf(c) == "search");
 
         private const string SearchChip = "__search";
 
@@ -107,8 +108,8 @@ namespace Aperture_CRM.Views.Shared.Base
             _cts?.Cancel();
             var cts = _cts = new CancellationTokenSource();
             var grid = MainGrid;
-            UiKit.SetLoading(grid, true);
-            UiKit.UpdatePager(Pager, Page, PageSize, Total, loading: true);
+            UiTheme.SetLoading(grid, true);
+            Pager.UpdatePager(ListPager, Page, PageSize, Total, loading: true);
             if (CountLabel != null) CountLabel.Text = string.IsNullOrEmpty(Query) ? "Loading…" : "Searching…";
             UseWaitCursor = true;
             try
@@ -133,9 +134,9 @@ namespace Aperture_CRM.Views.Shared.Base
                 if (ReferenceEquals(_cts, cts))
                 {
                     UseWaitCursor = false;
-                    UiKit.SetLoading(grid, false);
-                    UiKit.UpdatePager(Pager, Page, PageSize, Total, loading: false);
-                    UiKit.ShowFilters(FilterChips, Chips());
+                    UiTheme.SetLoading(grid, false);
+                    Pager.UpdatePager(ListPager, Page, PageSize, Total, loading: false);
+                    FilterChips.ShowFilters(ListFilters, Chips());
                     if (CountLabel != null) CountLabel.Text = $"{Total:N0} {(Total == 1 ? One(CountNoun) : CountNoun)}";
                 }
             }
@@ -192,7 +193,7 @@ namespace Aperture_CRM.Views.Shared.Base
 
         void IListHost.OnRemoveFilter(string key)
         {
-            if (key == SearchChip) { UiKit.ClearSearch(SearchBox); Query = ""; }
+            if (key == SearchChip) { UiTheme.ClearSearch(SearchBox); Query = ""; }
             _filters.Remove(key);
             OnFilterRemoved(key);
             Page = 1;
@@ -203,7 +204,7 @@ namespace Aperture_CRM.Views.Shared.Base
         {
             foreach (var key in _filters.Keys.ToList()) OnFilterRemoved(key);
             _filters.Clear();
-            UiKit.ClearSearch(SearchBox);
+            UiTheme.ClearSearch(SearchBox);
             Query = "";
             Page = 1;
             _ = RefreshAsync();

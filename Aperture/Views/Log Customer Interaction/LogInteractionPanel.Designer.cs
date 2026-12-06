@@ -9,24 +9,24 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         private void InitializeComponent()
         {
-            this.flpType = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpType = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.rbInquiry = new System.Windows.Forms.RadioButton();
             this.rbComplaint = new System.Windows.Forms.RadioButton();
             this.rbFeedback = new System.Windows.Forms.RadioButton();
             this.lblCustomer = new System.Windows.Forms.Label();
-            this.cboCustomer = new System.Windows.Forms.ComboBox();
+            this.cboCustomer = new Aperture_CRM.Views.Shared.Components.SearchPicker();
             this.errCustomer = new System.Windows.Forms.Label();
             this.newContact = new Aperture_CRM.Views.Shared.Components.NewContactBox();
             this.pnlInquiry = new System.Windows.Forms.Panel();
             this.lblCategory = new System.Windows.Forms.Label();
             this.cboCategory = new System.Windows.Forms.ComboBox();
             this.lblItem = new System.Windows.Forms.Label();
-            this.cboItem = new System.Windows.Forms.ComboBox();
+            this.cboItem = new Aperture_CRM.Views.Shared.Components.SearchPicker();
             this.lblSubject = new System.Windows.Forms.Label();
             this.txtSubject = new System.Windows.Forms.TextBox();
             this.errSubject = new System.Windows.Forms.Label();
             this.lblChannel = new System.Windows.Forms.Label();
-            this.flpChannel = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpChannel = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblInquiryStatus = new System.Windows.Forms.Label();
             this.cboInquiryStatus = new System.Windows.Forms.ComboBox();
             this.pnlComplaint = new System.Windows.Forms.Panel();
@@ -34,7 +34,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.cboComplaintType = new System.Windows.Forms.ComboBox();
             this.errComplaintType = new System.Windows.Forms.Label();
             this.lblPriority = new System.Windows.Forms.Label();
-            this.flpPriority = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPriority = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblWhat = new System.Windows.Forms.Label();
             this.txtWhat = new System.Windows.Forms.TextBox();
             this.errWhat = new System.Windows.Forms.Label();
@@ -438,24 +438,24 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         #endregion
 
-        private System.Windows.Forms.FlowLayoutPanel flpType;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpType;
         private System.Windows.Forms.RadioButton rbInquiry;
         private System.Windows.Forms.RadioButton rbComplaint;
         private System.Windows.Forms.RadioButton rbFeedback;
         private System.Windows.Forms.Label lblCustomer;
-        private System.Windows.Forms.ComboBox cboCustomer;
+        private Aperture_CRM.Views.Shared.Components.SearchPicker cboCustomer;
         private System.Windows.Forms.Label errCustomer;
         private Aperture_CRM.Views.Shared.Components.NewContactBox newContact;
         private System.Windows.Forms.Panel pnlInquiry;
         private System.Windows.Forms.Label lblCategory;
         private System.Windows.Forms.ComboBox cboCategory;
         private System.Windows.Forms.Label lblItem;
-        private System.Windows.Forms.ComboBox cboItem;
+        private Aperture_CRM.Views.Shared.Components.SearchPicker cboItem;
         private System.Windows.Forms.Label lblSubject;
         private System.Windows.Forms.TextBox txtSubject;
         private System.Windows.Forms.Label errSubject;
         private System.Windows.Forms.Label lblChannel;
-        private System.Windows.Forms.FlowLayoutPanel flpChannel;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpChannel;
         private System.Windows.Forms.Label lblInquiryStatus;
         private System.Windows.Forms.ComboBox cboInquiryStatus;
         private System.Windows.Forms.Panel pnlComplaint;
@@ -463,7 +463,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private System.Windows.Forms.ComboBox cboComplaintType;
         private System.Windows.Forms.Label errComplaintType;
         private System.Windows.Forms.Label lblPriority;
-        private System.Windows.Forms.FlowLayoutPanel flpPriority;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpPriority;
         private System.Windows.Forms.Label lblWhat;
         private System.Windows.Forms.TextBox txtWhat;
         private System.Windows.Forms.Label errWhat;

@@ -25,11 +25,11 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         protected override async Task<bool> SaveAsync()
         {
-            UiKit.ClearFieldErrors(pnlFields);
+            UiTheme.ClearFieldErrors(pnlFields);
             var reason = txtReason.Text.Trim();
             if (reason.Length == 0)
             {
-                UiKit.SetFieldError(txtReason, "Enter why this sale is voided.");
+                UiTheme.SetFieldError(txtReason, "Enter why this sale is voided.");
                 txtReason.Focus();
                 return false;
             }
@@ -40,7 +40,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             }
             catch (ApiException ex) when (ex.Field == "reason")
             {
-                UiKit.SetFieldError(txtReason, ex.Message);
+                UiTheme.SetFieldError(txtReason, ex.Message);
                 return false;
             }
         }

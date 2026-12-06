@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Shared.Debug
 {
@@ -27,12 +29,12 @@ namespace Aperture_CRM.Views.Shared.Debug
         {
             SetHeader("Bea Ramos", "Customer", "0917 555 0142 · bea.ramos@example.com · Customer since Mar 2025");
             var bea = new PickItem(1, "Bea Ramos", "0917 555 0142 · last sale Oct 24", "Customer") { ShowInitials = true };
-            UiKit.BindPicker(cboPCustomer, (q, ct) => Task.FromResult<IList<PickItem>>(new List<PickItem> { bea }), "Add contact",
+            SearchPicker.BindPicker(cboPCustomer, (q, ct) => Task.FromResult<IList<PickItem>>(new List<PickItem> { bea }), "Add contact",
                 () => Task.FromResult<PickItem>(null));
-            UiKit.SetPicked(cboPCustomer, bea);
-            UiKit.SetChips(flpPriority, new[] { "Low", "Medium", "High" }, "Medium");
-            UiKit.SetChips(flpHistory, new[] { "All", "Sales", "Inquiries", "Complaints", "Waitlist" }, "All");
-            UiKit.SetTimeline(pnlHistory, History, entry => { });
+            SearchPicker.SetPicked(cboPCustomer, bea);
+            ChipGroup.SetChips(flpPriority, new[] { "Low", "Medium", "High" }, "Medium");
+            ChipGroup.SetChips(flpHistory, new[] { "All", "Sales", "Inquiries", "Complaints", "Waitlist" }, "All");
+            TimelineView.SetTimeline(pnlHistory, History, entry => { });
             return Task.CompletedTask;
         }
 
@@ -46,7 +48,7 @@ namespace Aperture_CRM.Views.Shared.Debug
         protected override void ResetForAnother()
         {
             txtDetails.Text = "";
-            UiKit.SelectChip(flpPriority, "Medium");
+            ChipGroup.SelectChip(flpPriority, "Medium");
         }
 
         /// <summary>For the screenshot harness: try to save with the details empty, then with details.</summary>

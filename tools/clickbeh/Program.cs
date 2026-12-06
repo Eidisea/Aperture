@@ -56,7 +56,7 @@ static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Environment.CurrentDirectory = AppDomain.CurrentDomain.BaseDirectory;
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         var h = new HttpClient { BaseAddress = new Uri("https://localhost:7199/"), Timeout = TimeSpan.FromSeconds(300) };
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);
@@ -120,7 +120,7 @@ static class Program
             var plot = dash.PlotOf(part.Graph);
             dash.ScrollControlIntoView(plot);
             await Task.Delay(400);
-            UiKit.HideChartTip(plot);
+            ChartTheme.HideChartTip(plot);
             using (plot.Plot.GetImage(plot.Width, plot.Height)) { }   // lays the chart out at the control's size so PointOf matches it
             var at = dash.PointOf(part);
             var target = plot.Controls[0];

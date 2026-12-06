@@ -40,7 +40,7 @@ static class Program
     static void Main(string[] args)
     {
         var user = args.Length > 0 ? args[0] : "manager2";
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         var h = new HttpClient { BaseAddress = new Uri("https://localhost:7199/"), Timeout = TimeSpan.FromSeconds(180) };
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);

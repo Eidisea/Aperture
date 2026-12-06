@@ -53,7 +53,7 @@ static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Environment.CurrentDirectory = AppDomain.CurrentDomain.BaseDirectory;
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         SetApi(Good);
         var host = new Form { ShowInTaskbar = false, Opacity = 0, StartPosition = FormStartPosition.Manual, Location = new Point(-32000, -32000), Size = new Size(10, 10) };
         host.Shown += async (o, e) =>
@@ -113,25 +113,25 @@ static class Program
         await Task.Delay(1500);
         var g = dash.Data.Graphs;
         for (var i = 1; i <= 6; i++) Note($"card {i}: {dash.CardText(i).Title} | {dash.CardText(i).Insight}");
-        UiKit.HideChartTip(shell);   // the real mouse may be over a graph
+        ChartTheme.HideChartTip(shell);   // the real mouse may be over a graph
         Snap(shell, "r4-dashboard-top");
 
         // hover on a bar: Graph 3, its top bar
         var delay = GraphParts.All(g, 3).First();
         Hover(dash, delay);
         Snap(shell, "r4-hover-bar-graph3");
-        UiKit.HideChartTip(dash.PlotOf(3));
+        ChartTheme.HideChartTip(dash.PlotOf(3));
         for (var i = 1; i <= 6; i++) dash.PlotOf(i).Enabled = true;
 
         // the bottom row, then hover on a column: Graph 5, its slowest month (no graph has line points after Revisions R2)
         dash.AutoScrollPosition = new Point(0, dash.DisplayRectangle.Height);
         Settle();
-        UiKit.HideChartTip(shell);   // the real mouse may be over a graph
+        ChartTheme.HideChartTip(shell);   // the real mouse may be over a graph
         Snap(shell, "r4-dashboard-bottom");
         var slow = GraphParts.All(g, 5).OrderByDescending(p => g.ResolutionSpeed.First(m => m.Month == p.Key).Average).First();
         Hover(dash, slow);
         Snap(shell, "r4-hover-column-graph5");
-        UiKit.HideChartTip(dash.PlotOf(5));
+        ChartTheme.HideChartTip(dash.PlotOf(5));
         for (var i = 1; i <= 6; i++) dash.PlotOf(i).Enabled = true;
 
         // the graph detail panel: Graph 3's top bar
@@ -141,12 +141,12 @@ static class Program
         await WaitFor(() => detail.Records != null && !detail.UseWaitCursor, 60);
         await Task.Delay(800);
         Note($"detail: {detail.Texts.Title} / {detail.Texts.Subtitle} · {detail.Records.Total} records");
-        UiKit.HideChartTip(shell);   // the real mouse may be over a graph
+        ChartTheme.HideChartTip(shell);   // the real mouse may be over a graph
         Snap(shell, "r4-graph-detail-source-records");
         var body = Find<Panel>(detail, c => c.Name == "pnlBody");
         body.AutoScrollPosition = new Point(0, body.DisplayRectangle.Height);
         Settle();
-        UiKit.HideChartTip(shell);   // the real mouse may be over a graph
+        ChartTheme.HideChartTip(shell);   // the real mouse may be over a graph
         Snap(shell, "r4-graph-detail-suggests");
         detail.ClosePanel();
         await Task.Delay(600);
@@ -163,7 +163,7 @@ static class Program
         await WaitFor(() => Find<Label>(log, c => c.Name == "lblTitle").Text != "Log action", 30);
         await Task.Delay(800);
         Note($"log action: based on {log.BasedOnChip} · {log.Choices.Count} customers · picked {Find<Label>(log, c => c.Name == "lblTitle").Text}");
-        UiKit.HideChartTip(shell);   // the real mouse may be over a graph
+        ChartTheme.HideChartTip(shell);   // the real mouse may be over a graph
         Snap(shell, "r4-log-action-from-graph");
         log.ClosePanel();
         await Task.Delay(600);
@@ -185,7 +185,7 @@ static class Program
         var at = dash.PointOf(part);
         dash.GetType().GetMethod("plot_MouseMove", Any).Invoke(dash, new object[] { p, new MouseEventArgs(MouseButtons.None, 0, at.X, at.Y, 0) });
         Settle();
-        Note($"hover {part.Graph}: {string.Join(" | ", UiKit.ChartTipText(p) ?? new[] { "(no card)" })}");
+        Note($"hover {part.Graph}: {string.Join(" | ", ChartTheme.ChartTipText(p) ?? new[] { "(no card)" })}");
     }
 
     // ---------------- offline: top bar, Not synced rows, Sync issues ----------------
@@ -223,7 +223,7 @@ static class Program
         shell.OpenPanel(lp);
         await WaitFor(() => Find<ComboBox>(lp, c => c.Name == "cboComplaintType").Items.Count > 0, 30);
         var localPick = Offline.CustomerPicks(mobile).First(p => (int)p.Value < 0);
-        UiKit.SetPicked(Find<ComboBox>(lp, c => c.Name == "cboCustomer"), localPick);
+        SearchPicker.SetPicked(Find<ComboBox>(lp, c => c.Name == "cboCustomer"), localPick);
         Find<TextBox>(lp, c => c.Name == "txtSubject").Text = "Does the Sony 50mm f/1.8 come with a lens hood?";
         var i0 = OfflineStore.Rows(OfflineStore.Interactions).Count;
         Find<Button>(lp, c => c.Name == "btnSave").PerformClick();
@@ -236,10 +236,10 @@ static class Program
         var sp = new RecordSalePanel((PickItem)null);
         shell.OpenPanel(sp);
         await WaitFor(() => (Find<TextBox>(sp, c => c.Name == "txtReceipt").AccessibleDescription ?? "").Contains(Offline.NumberOnUpload), 30);
-        UiKit.SetPicked(Find<ComboBox>(sp, c => c.Name == "cboCustomer"), localPick);
+        SearchPicker.SetPicked(Find<ComboBox>(sp, c => c.Name == "cboCustomer"), localPick);
         var service = OfflineStore.Items().Where(i => i.Kind == "Service").Select(i => Offline.Item(i.ProductId)).First();
         var line = Find<Panel>(sp, c => c.Name == "pnlLines").Controls.OfType<Panel>().First();
-        UiKit.SetPicked(line.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(service));
+        SearchPicker.SetPicked(line.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(service));
         var boxes = line.Controls.OfType<TextBox>().ToList();
         boxes[0].Text = "1";
         boxes[1].Text = "1500.00";
@@ -260,9 +260,9 @@ static class Program
         var op = new RecordSalePanel((PickItem)null);
         shell.OpenPanel(op);
         await WaitFor(() => (Find<TextBox>(op, c => c.Name == "txtReceipt").AccessibleDescription ?? "").Contains(Offline.NumberOnUpload), 30);
-        UiKit.SetPicked(Find<ComboBox>(op, c => c.Name == "cboCustomer"), buyer);
+        SearchPicker.SetPicked(Find<ComboBox>(op, c => c.Name == "cboCustomer"), buyer);
         var oline = Find<Panel>(op, c => c.Name == "pnlLines").Controls.OfType<Panel>().First();
-        UiKit.SetPicked(oline.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(Offline.Item(target.ProductId)));
+        SearchPicker.SetPicked(oline.Controls.OfType<ComboBox>().First(), Lookups.ToSalePick(Offline.Item(target.ProductId)));
         var obox = oline.Controls.OfType<TextBox>().ToList();
         obox[0].Text = (realOnHand + 2).ToString();
         obox[1].Text = "1000.00";

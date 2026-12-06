@@ -40,7 +40,7 @@ static class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         var user = args.Length > 0 ? args[0] : "manager2";
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         var h = new HttpClient { BaseAddress = new Uri("https://localhost:7199/"), Timeout = TimeSpan.FromSeconds(300) };
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);
@@ -83,8 +83,8 @@ static class Program
         Check("Standard store: the BI chip is there", chips.Contains("BI report"), chips);
 
         // BI with This year: the preview line, then Export PDF
-        UiKit.SelectChip(Find<FlowLayoutPanel>(rep, "flpReport"), "BI report");
-        UiKit.SelectChip(Find<FlowLayoutPanel>(rep, "flpPeriod"), "This year");
+        ChipGroup.SelectChip(Find<FlowLayoutPanel>(rep, "flpReport"), "BI report");
+        ChipGroup.SelectChip(Find<FlowLayoutPanel>(rep, "flpPeriod"), "This year");
         await WaitFor(() => preview.Text.Contains("KPIs"));
         Console.WriteLine($"  BI, This year: '{preview.Text}' · '{Find<Label>(rep, "lblPreviewHelp").Text}' · help '{Find<Label>(rep, "lblReportHelp").Text}'");
         Check("BI preview line: 7 KPIs · 6 graphs · … at risk · … actions", preview.Text.StartsWith("7 KPIs · 6 graphs · ") && preview.Text.Contains(" at risk") && preview.Text.Contains("action"), preview.Text);
@@ -101,7 +101,7 @@ static class Program
         Check("the file is a PDF", System.Text.Encoding.ASCII.GetString(head) == "%PDF-");
 
         // the operational report still exports
-        UiKit.SelectChip(Find<FlowLayoutPanel>(rep, "flpReport"), "Operational report");
+        ChipGroup.SelectChip(Find<FlowLayoutPanel>(rep, "flpReport"), "Operational report");
         await WaitFor(() => preview.Text.Contains("interaction"));
         Console.WriteLine($"  Operational, This year: '{preview.Text}'");
         Check("Operational preview still shows interactions and sales", preview.Text.Contains("interaction") && preview.Text.Contains("sale"));

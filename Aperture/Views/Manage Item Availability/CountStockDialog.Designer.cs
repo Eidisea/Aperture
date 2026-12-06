@@ -7,7 +7,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         private void InitializeComponent()
         {
             this.lblItem = new System.Windows.Forms.Label();
-            this.cboItem = new System.Windows.Forms.ComboBox();
+            this.cboItem = new Aperture_CRM.Views.Shared.Components.SearchPicker();
             this.errItem = new System.Windows.Forms.Label();
             this.lblCount = new System.Windows.Forms.Label();
             this.nudCount = new System.Windows.Forms.NumericUpDown();
@@ -123,7 +123,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         #endregion
 
         private System.Windows.Forms.Label lblItem;
-        private System.Windows.Forms.ComboBox cboItem;
+        private Aperture_CRM.Views.Shared.Components.SearchPicker cboItem;
         private System.Windows.Forms.Label errItem;
         private System.Windows.Forms.Label lblCount;
         private System.Windows.Forms.NumericUpDown nudCount;

@@ -13,7 +13,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             this.lblSecRecords = new System.Windows.Forms.Label();
             this.lblCount = new System.Windows.Forms.Label();
             this.dgvRecords = new System.Windows.Forms.DataGridView();
-            this.flpPager = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.lblSecSuggest = new System.Windows.Forms.Label();
             this.lblInsight = new System.Windows.Forms.Label();
             this.lblSuggestions = new System.Windows.Forms.Label();
@@ -148,7 +148,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         private System.Windows.Forms.Label lblSecRecords;
         private System.Windows.Forms.Label lblCount;
         private System.Windows.Forms.DataGridView dgvRecords;
-        private System.Windows.Forms.FlowLayoutPanel flpPager;
+        private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private System.Windows.Forms.Label lblSecSuggest;
         private System.Windows.Forms.Label lblInsight;
         private System.Windows.Forms.Label lblSuggestions;

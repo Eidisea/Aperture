@@ -14,6 +14,7 @@ using Aperture_CRM.Views.Generate_PDF_Report;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.View_BI_Dashboard
 {
@@ -47,7 +48,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
 
         protected override async Task OnFirstShownAsync()
         {
-            UiKit.SetChips(flpPeriod, Periods, "Last 12 months");
+            ChipGroup.SetChips(flpPeriod, Periods, "Last 12 months");
             foreach (var rb in flpPeriod.Controls.OfType<RadioButton>())
                 rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await LoadAsync(); };
             dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
@@ -55,7 +56,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             dtpTo.Value = DateTime.Today;
             foreach (var p in Plots)
             {
-                UiKit.StyleChart(p);
+                ChartTheme.StyleChart(p);
                 // FormsPlot passes on only MouseDown, MouseUp and MouseMove from the SKControl that fills it, so a click and the mouse
                 // leaving the graph come from that child (DASH-01). Subscribed here, at run time, so the designer never sees it.
                 if (p.Controls.Count > 0)
@@ -66,11 +67,11 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             }
             // the cards need room for their texts and a readable graph: below this height the page scrolls
             AutoScroll = true;
-            AutoScrollMinSize = new System.Drawing.Size(0, UiKit.Px(this, MinPageHeight));
+            AutoScrollMinSize = new System.Drawing.Size(0, UiTheme.Px(this, MinPageHeight));
             for (var i = 0; i < 6; i++)
             {
                 var n = i + 1;
-                Foots[i].Padding = new Padding(0, UiKit.Px(this, Tokens.S2), 0, 0);
+                Foots[i].Padding = new Padding(0, UiTheme.Px(this, Tokens.S2), 0, 0);
                 Cards[i].Resize += (s, e) => FitCard(n);
             }
             _ready = true;
@@ -107,7 +108,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             return 1;
         }
 
-        public string Period => UiKit.SelectedChip(flpPeriod) ?? "Last 12 months";
+        public string Period => ChipGroup.SelectedChip(flpPeriod) ?? "Last 12 months";
 
         /// <summary>The dates the period covers, ending today.</summary>
         public (DateTime From, DateTime To) Range()
@@ -123,7 +124,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             }
         }
 
-        public void SelectPeriod(string period) => UiKit.SelectChip(flpPeriod, period);
+        public void SelectPeriod(string period) => ChipGroup.SelectChip(flpPeriod, period);
 
         private async void dtpRange_CloseUp(object sender, EventArgs e)
         {
@@ -247,15 +248,15 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             if (title.Width > 0)
             {
                 // a narrow card's question wraps onto a second line instead of ending in "…"; it stops short of the pill
-                var clear = pill.Width > 0 ? pill.Width + UiKit.Px(this, Tokens.S2) : 0;
+                var clear = pill.Width > 0 ? pill.Width + UiTheme.Px(this, Tokens.S2) : 0;
                 title.AutoEllipsis = false;
                 title.Padding = new Padding(0, 0, clear, 0);
-                title.Height = TextRenderer.MeasureText(title.Text, title.Font, new System.Drawing.Size(Math.Max(10, title.Width - clear), 0), wrap).Height + UiKit.Px(this, Tokens.S1);
-                pill.Top = title.Top + UiKit.Px(this, 1);
+                title.Height = TextRenderer.MeasureText(title.Text, title.Font, new System.Drawing.Size(Math.Max(10, title.Width - clear), 0), wrap).Height + UiTheme.Px(this, Tokens.S1);
+                pill.Top = title.Top + UiTheme.Px(this, 1);
                 pill.BringToFront();
             }
             if (desc.Width > 0)
-                desc.Height = TextRenderer.MeasureText(desc.Text, desc.Font, new System.Drawing.Size(desc.Width, 0), wrap).Height + UiKit.Px(this, Tokens.S2);
+                desc.Height = TextRenderer.MeasureText(desc.Text, desc.Font, new System.Drawing.Size(desc.Width, 0), wrap).Height + UiTheme.Px(this, Tokens.S2);
             var room = insight.Width - insight.Padding.Horizontal;
             if (room <= 0) return;
             var line = TextRenderer.MeasureText("Ag", insight.Font, new System.Drawing.Size(room, 0), wrap).Height;
@@ -272,12 +273,12 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         private void DrawGraphs(BiSummary d)
         {
             var g = d.Graphs;
-            var c = UiKit.ChartPalette;
+            var c = ChartTheme.ChartPalette;
 
             // Graph 1, stacked area: returning customers' receipts below (amber), new customers' on top (sand), all receipts as the top edge
             Reset(plot1);
             BiChartKit.DrawStackedArea(plot1.Plot, c, g.ReturningVsNew.Select(m => (double)m.Returning).ToArray(), g.ReturningVsNew.Select(m => (double)m.New).ToArray());
-            UiKit.StyleChart(plot1);
+            ChartTheme.StyleChart(plot1);
             MonthAxis(plot1, g.ReturningVsNew.Select(m => m.Month));
             plot1.Refresh();
 
@@ -285,7 +286,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             Reset(plot2);
             _slices = GraphParts.Slices(g);
             BiChartKit.DrawDoughnut(plot2.Plot, c, _slices, g.InquiryTopics.Sum(t => t.Count).ToString("N0", En), "inquiries");
-            UiKit.StyleChart(plot2, axes: false);
+            ChartTheme.StyleChart(plot2, axes: false);
             plot2.Plot.Axes.Frameless();
             plot2.Plot.HideGrid();
             plot2.Refresh();
@@ -296,7 +297,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             var labels3 = g.ComplaintTypes.Select(x => TwoLines(x.Label)).ToList();
             var texts3 = g.ComplaintTypes.Select(x => $"{x.Count} · {(all3 == 0 ? 0 : Math.Round(100.0 * x.Count / all3)).ToString("0", En)}%").ToList();
             BiChartKit.DrawHBars(plot3.Plot, c, labels3, g.ComplaintTypes.Select(x => (double)x.Count).ToArray(), texts3, BarRoom(plot3, labels3, texts3));
-            UiKit.StyleChart(plot3);
+            ChartTheme.StyleChart(plot3);
             NoGrid(plot3);
             plot3.Plot.Axes.Bottom.IsVisible = false;
             plot3.Refresh();
@@ -305,7 +306,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             Reset(plot4);
             BiChartKit.DrawHeatmap(plot4.Plot, c, g.RetentionOutcomes.Select(r => TwoLines(r.Label)).ToList(), g.RetentionOutcomes.Select(r => r.Retained).ToArray(),
                 g.RetentionOutcomes.Select(r => r.NoResponse).ToArray(), g.RetentionOutcomes.Select(r => r.Lost).ToArray());
-            UiKit.StyleChart(plot4);
+            ChartTheme.StyleChart(plot4);
             NoGrid(plot4);
             plot4.Plot.Axes.Bottom.IsVisible = false;
             plot4.Refresh();
@@ -314,7 +315,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             Reset(plot5);
             BiChartKit.DrawLine(plot5.Plot, c, g.ResolutionSpeed.Select(m => m.Average == null ? (double?)null : (double)m.Average.Value).ToArray(),
                 g.ComplaintTimeLimitDays, $"limit {g.ComplaintTimeLimitDays} days");
-            UiKit.StyleChart(plot5);
+            ChartTheme.StyleChart(plot5);
             MonthAxis(plot5, g.ResolutionSpeed.Select(m => m.Month));
             plot5.Refresh();
 
@@ -323,7 +324,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             _dots = GraphParts.Dots(g);
             _stripes = GraphParts.Stripes(g);
             BiChartKit.DrawScatter(plot6.Plot, c, _dots, _stripes);
-            UiKit.StyleChart(plot6);
+            ChartTheme.StyleChart(plot6);
             plot6.Refresh();
         }
 
@@ -370,7 +371,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         /// <summary>Month labels: at most about 7, fewer in a narrow card (one per 64 px), evenly spaced from the first month.</summary>
         private static void MonthAxis(FormsPlot p, IEnumerable<string> months)
         {
-            var room = Math.Max(3, Math.Min(7, p.Width / Math.Max(1, UiKit.Px(p, 64))));
+            var room = Math.Max(3, Math.Min(7, p.Width / Math.Max(1, UiTheme.Px(p, 64))));
             var (positions, labels) = BiChartKit.MonthTicks(months.Select(ShortMonth).ToList(), room);
             p.Plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(positions, labels);
         }
@@ -389,7 +390,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             var p = Plots[graph - 1];
             var c = ToCoordinates(p, mouse);
             return c == null ? null : GraphParts.Hit(_data.Graphs, graph, c.Value.X, c.Value.Y, (x, y) => PixelOf(p, x, y),
-                new System.Drawing.PointF(mouse.X, mouse.Y), UiKit.Px(p, 12), UiKit.Px(p, 10));
+                new System.Drawing.PointF(mouse.X, mouse.Y), UiTheme.Px(p, 12), UiTheme.Px(p, 10));
         }
 
         /// <summary>Data units to the control's pixels (the chart's last drawn size against the control's size gives the scale).</summary>
@@ -482,11 +483,11 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             var p = (FormsPlot)sender;
             var part = PartAt(Array.IndexOf(Plots, p) + 1, e.Location);
             p.Cursor = part == null ? Cursors.Default : Cursors.Hand;
-            if (part == null) { UiKit.HideChartTip(p); return; }
-            UiKit.ShowChartTip(p, e.Location, part.Label, part.Value, part.Context, part.Meaning);
+            if (part == null) { ChartTheme.HideChartTip(p); return; }
+            ChartTheme.ShowChartTip(p, e.Location, part.Label, part.Value, part.Context, part.Meaning);
         }
 
-        private void plot_MouseLeave(object sender, EventArgs e) => UiKit.HideChartTip((Control)sender);
+        private void plot_MouseLeave(object sender, EventArgs e) => ChartTheme.HideChartTip((Control)sender);
 
         /// <summary>The graph a mouse event belongs to: the FormsPlot itself, or the SKControl inside it (it fills the plot, so its points are the plot's).</summary>
         private static FormsPlot PlotFrom(object sender) => sender as FormsPlot ?? ((Control)sender).Parent as FormsPlot;
@@ -500,7 +501,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             if (graph == 0) return;
             var part = PartAt(graph, e.Location);
             if (part == null) return;
-            UiKit.HideChartTip(plot);
+            ChartTheme.HideChartTip(plot);
             if (part.CustomerId > 0) OpenCustomer(part);
             else OpenDetail(part);
         }

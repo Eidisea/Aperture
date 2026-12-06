@@ -6,7 +6,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private void InitializeComponent()
         {
-            this.tabSettings = new System.Windows.Forms.TabControl();
+            this.tabSettings = new Aperture_CRM.Views.Shared.Components.TabStrip();
             this.tabCategories = new System.Windows.Forms.TabPage();
             this.editCategories = new Aperture_CRM.Views.Configure_Store_Settings.ListEditor();
             this.tabComplaintTypes = new System.Windows.Forms.TabPage();
@@ -618,7 +618,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         #endregion
 
-        private System.Windows.Forms.TabControl tabSettings;
+        private Aperture_CRM.Views.Shared.Components.TabStrip tabSettings;
         private System.Windows.Forms.TabPage tabCategories;
         private Aperture_CRM.Views.Configure_Store_Settings.ListEditor editCategories;
         private System.Windows.Forms.TabPage tabComplaintTypes;

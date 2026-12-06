@@ -3,6 +3,7 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Configure_Store_Settings
 {
@@ -31,12 +32,12 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             var noun = IsCategory ? "category" : _mode == ListEditorMode.RetentionActionTypes ? "retention action" : "complaint type";
             lblTitle.Text = Text = (_item == null ? "Add " : "Rename ") + noun;
             lblKind.Visible = flpKind.Visible = lblKindHelp.Visible = IsCategory;
-            if (!IsCategory) ClientSize = new System.Drawing.Size(ClientSize.Width, ClientSize.Height - UiKit.Px(this, 90));
+            if (!IsCategory) ClientSize = new System.Drawing.Size(ClientSize.Width, ClientSize.Height - UiTheme.Px(this, 90));
             switch (_item)
             {
                 case Category c:
                     txtName.Text = c.Name;
-                    UiKit.SetChips(flpKind, Options.CategoryKinds, c.Kind);
+                    ChipGroup.SetChips(flpKind, Options.CategoryKinds, c.Kind);
                     break;
                 case ComplaintTypeItem t:
                     txtName.Text = t.Name;
@@ -45,7 +46,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                     txtName.Text = r.Name;
                     break;
                 default:
-                    if (IsCategory) UiKit.SetChips(flpKind, Options.CategoryKinds, "Product");
+                    if (IsCategory) ChipGroup.SetChips(flpKind, Options.CategoryKinds, "Product");
                     break;
             }
             btnSave.Text = _item == null ? "Add " + noun : "Save";
@@ -56,13 +57,13 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         protected override async Task<bool> SaveAsync()
         {
-            UiKit.ClearFieldErrors(pnlFields);
+            UiTheme.ClearFieldErrors(pnlFields);
             var name = txtName.Text.Trim();
             if (name.Length == 0) return FieldError("Enter a name.");
             var active = _item is Category c ? c.IsActive : _item is ComplaintTypeItem t ? t.IsActive : !(_item is RetentionActionType r) || r.IsActive;
             try
             {
-                await SaveItemAsync(_mode, _item, active, name, IsCategory ? UiKit.SelectedChip(flpKind) : null);
+                await SaveItemAsync(_mode, _item, active, name, IsCategory ? ChipGroup.SelectedChip(flpKind) : null);
             }
             catch (ApiException ex) when (!ex.IsUnreachable) { return FieldError(ex.Message); }   // "A category named … already exists."
             AppEvents.Raise(AppEvents.StoreLists);
@@ -71,7 +72,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private bool FieldError(string message)
         {
-            UiKit.SetFieldError(txtName, message);
+            UiTheme.SetFieldError(txtName, message);
             txtName.Focus();
             return false;
         }

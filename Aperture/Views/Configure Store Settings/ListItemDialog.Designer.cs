@@ -10,7 +10,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.txtName = new System.Windows.Forms.TextBox();
             this.errName = new System.Windows.Forms.Label();
             this.lblKind = new System.Windows.Forms.Label();
-            this.flpKind = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpKind = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblKindHelp = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
@@ -89,7 +89,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         private System.Windows.Forms.TextBox txtName;
         private System.Windows.Forms.Label errName;
         private System.Windows.Forms.Label lblKind;
-        private System.Windows.Forms.FlowLayoutPanel flpKind;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpKind;
         private System.Windows.Forms.Label lblKindHelp;
     }
 }

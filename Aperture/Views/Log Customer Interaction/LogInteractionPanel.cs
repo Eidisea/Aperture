@@ -9,6 +9,7 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Log_Customer_Interaction
 {
@@ -60,16 +61,16 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             SetHeader("Log interaction", null, "Pick the type first; the fields below change with it");
             foreach (var rb in new[] { rbInquiry, rbComplaint, rbFeedback })
                 rb.CheckedChanged += (s, e) => { if (((RadioButton)s).Checked) ShowType(); };
-            newContact.ContactCreated += async c => { UiKit.SetPicked(cboCustomer, c); UiKit.SetFieldError(cboCustomer, null); Relayout(); await LoadSalesAsync(); };
+            newContact.ContactCreated += async c => { SearchPicker.SetPicked(cboCustomer, c); UiTheme.SetFieldError(cboCustomer, null); Relayout(); await LoadSalesAsync(); };
             newContact.Cancelled += Relayout;
-            UiKit.BindPicker(cboCustomer, Lookups.CustomerPicksAsync, "Add contact", () => { newContact.Start(cboCustomer.Text); Relayout(); return Task.FromResult<PickItem>(null); });
-            cboCustomer.SelectionChangeCommitted += async (s, e) => { if (UiKit.Picked(cboCustomer) != null) { UiKit.SetFieldError(cboCustomer, null); await LoadSalesAsync(); } };
-            UiKit.BindPicker(cboItem, Lookups.ItemPicksAsync, null, null);
+            SearchPicker.BindPicker(cboCustomer, Lookups.CustomerPicksAsync, "Add contact", () => { newContact.Start(cboCustomer.Text); Relayout(); return Task.FromResult<PickItem>(null); });
+            cboCustomer.SelectionChangeCommitted += async (s, e) => { if (SearchPicker.Picked(cboCustomer) != null) { UiTheme.SetFieldError(cboCustomer, null); await LoadSalesAsync(); } };
+            SearchPicker.BindPicker(cboItem, Lookups.ItemPicksAsync, null, null);
             cboItem.SelectionChangeCommitted += async (s, e) => { await Task.Yield(); ShowInquiryStatuses(); };
             cboItem.TextChanged += (s, e) => { if (cboItem.Text.Length == 0) ShowInquiryStatuses(); };
-            UiKit.SetChips(flpChannel, Options.Channels, "Walk-in");
-            UiKit.SetChips(flpPriority, Options.Priorities, "Medium");
-            UiKit.OnStarsChanged(pnlStars, () => UiKit.ShowFieldError(errRating, null));
+            ChipGroup.SetChips(flpChannel, Options.Channels, "Walk-in");
+            ChipGroup.SetChips(flpPriority, Options.Priorities, "Medium");
+            StarRating.OnStarsChanged(pnlStars, () => UiTheme.ShowFieldError(errRating, null));
 
             var categories = await Lookups.CategoriesAsync();
             cboCategory.Items.Clear();
@@ -82,8 +83,8 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             cboComplaintType.DisplayMember = nameof(ComplaintTypeItem.Name);
             cboCategory.DisplayMember = nameof(Category.Name);
 
-            if (_fixedCustomer != null) UiKit.SetPicked(cboCustomer, _fixedCustomer);
-            if (_startItem != null) UiKit.SetPicked(cboItem, Lookups.ToPick(_startItem));
+            if (_fixedCustomer != null) SearchPicker.SetPicked(cboCustomer, _fixedCustomer);
+            if (_startItem != null) SearchPicker.SetPicked(cboItem, Lookups.ToPick(_startItem));
             (_startType == "Complaint" ? rbComplaint : _startType == "Feedback" ? rbFeedback : rbInquiry).Checked = true;
             ShowType();
             ShowInquiryStatuses();
@@ -100,23 +101,23 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             var id = (int?)p["customerId"] ?? 0;
             if (id <= 0 && _fix.CustomerClientRowId is Guid local)
                 id = -(int)(OfflineStore.Rows(OfflineStore.Contacts).FirstOrDefault(r => r.ClientRowId == local)?.Id ?? 0);
-            UiKit.SetPicked(cboCustomer, new PickItem(id, (string)summary["customerName"], null) { ShowInitials = true });
+            SearchPicker.SetPicked(cboCustomer, new PickItem(id, (string)summary["customerName"], null) { ShowInitials = true });
             switch (_fix.Kind)
             {
                 case "complaint":
                     cboComplaintType.SelectedItem = cboComplaintType.Items.Cast<object>().OfType<ComplaintTypeItem>().FirstOrDefault(t => t.ComplaintTypeId == (int?)p["complaintTypeId"]);
-                    UiKit.SelectChip(flpPriority, (string)p["priority"] ?? "Medium");
+                    ChipGroup.SelectChip(flpPriority, (string)p["priority"] ?? "Medium");
                     txtWhat.Text = (string)p["details"] ?? "";
                     break;
                 case "feedback":
-                    UiKit.SetStars(pnlStars, (int?)p["rating"] ?? 0);
+                    StarRating.SetStars(pnlStars, (int?)p["rating"] ?? 0);
                     txtComment.Text = (string)p["comment"] ?? "";
                     break;
                 default:
                     txtSubject.Text = (string)p["subject"] ?? "";
-                    UiKit.SelectChip(flpChannel, (string)p["channel"] ?? "Walk-in");
+                    ChipGroup.SelectChip(flpChannel, (string)p["channel"] ?? "Walk-in");
                     cboCategory.SelectedItem = cboCategory.Items.Cast<object>().OfType<Category>().FirstOrDefault(c => c.CategoryId == (int?)p["categoryId"]) ?? cboCategory.Items[0];
-                    if ((int?)p["productId"] is int pid && Offline.Item(pid) is AvailabilityView item) UiKit.SetPicked(cboItem, Lookups.ToPick(item));
+                    if ((int?)p["productId"] is int pid && Offline.Item(pid) is AvailabilityView item) SearchPicker.SetPicked(cboItem, Lookups.ToPick(item));
                     ShowInquiryStatuses();
                     break;
             }
@@ -151,14 +152,14 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             pnlComplaint.Visible = Type == "Complaint";
             pnlFeedback.Visible = Type == "Feedback";
             btnSave.Text = Type == "Complaint" ? "Log complaint" : Type == "Feedback" ? "Save feedback" : "Save inquiry";
-            UiKit.ClearFieldErrors(pnlBody);
+            UiTheme.ClearFieldErrors(pnlBody);
             Relayout();
         }
 
         /// <summary>Open, and "Waiting for stock" only when the chosen item is out of stock (plan 5.7).</summary>
         private void ShowInquiryStatuses()
         {
-            var item = UiKit.Picked(cboItem)?.Value as AvailabilityView;
+            var item = SearchPicker.Picked(cboItem)?.Value as AvailabilityView;
             var current = cboInquiryStatus.SelectedItem as string;
             cboInquiryStatus.Items.Clear();
             cboInquiryStatus.Items.Add("Open");
@@ -173,7 +174,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             cboSale.Items.Clear();
             cboSale.Items.Add(new SaleChoice { Text = "No related sale" });
             cboSale.SelectedIndex = 0;
-            if (!(UiKit.Picked(cboCustomer)?.Value is int customerId)) return;
+            if (!(SearchPicker.Picked(cboCustomer)?.Value is int customerId)) return;
             try
             {
                 var page = await ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, 30, ("customerId", customerId), ("status", "Recorded")));
@@ -190,8 +191,8 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         // ---------------- save ----------------
         protected override async Task<bool> SaveAsync()
         {
-            var customer = UiKit.Picked(cboCustomer);
-            if (customer == null) { UiKit.SetFieldError(cboCustomer, "Choose the customer. Type their name or mobile number."); Relayout(); cboCustomer.Focus(); return false; }
+            var customer = SearchPicker.Picked(cboCustomer);
+            if (customer == null) { UiTheme.SetFieldError(cboCustomer, "Choose the customer. Type their name or mobile number."); Relayout(); cboCustomer.Focus(); return false; }
             var customerId = (int)customer.Value;
             try
             {
@@ -202,24 +203,24 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                         if (txtWhat.Text.Trim().Length == 0) return FieldError(txtWhat, "Describe what happened.");
                         await SendAsync("tenant/complaints", "complaint", new
                         {
-                            customerId, complaintTypeId = type.ComplaintTypeId, priority = UiKit.SelectedChip(flpPriority) ?? "Medium",
+                            customerId, complaintTypeId = type.ComplaintTypeId, priority = ChipGroup.SelectedChip(flpPriority) ?? "Medium",
                             details = txtWhat.Text.Trim(), receiptNo = (cboSale.SelectedItem as SaleChoice)?.ReceiptNo
                         }, customer, $"{type.Name} · {txtWhat.Text.Trim()}", "Complaint logged. It's in Follow-ups.");
                         break;
                     case "Feedback":
-                        var rating = UiKit.GetStars(pnlStars);
-                        if (rating == 0) { UiKit.ShowFieldError(errRating, "Choose a rating from 1 to 5 stars."); Relayout(); return false; }
+                        var rating = StarRating.GetStars(pnlStars);
+                        if (rating == 0) { UiTheme.ShowFieldError(errRating, "Choose a rating from 1 to 5 stars."); Relayout(); return false; }
                         await SendAsync("tenant/feedback", "feedback", new { customerId, rating = (byte)rating, comment = txtComment.Text.Trim() },
                             customer, $"{rating} of 5 · {txtComment.Text.Trim()}", $"Thanks recorded: {rating} of 5.");
                         break;
                     default:
                         if (txtSubject.Text.Trim().Length == 0) return FieldError(txtSubject, "Enter what they asked about.");
-                        var item = UiKit.Picked(cboItem)?.Value as AvailabilityView;
+                        var item = SearchPicker.Picked(cboItem)?.Value as AvailabilityView;
                         var waiting = (cboInquiryStatus.SelectedItem as string) == "Waiting for stock";
                         await SendAsync("tenant/inquiries", "inquiry", new
                         {
                             customerId, categoryId = (cboCategory.SelectedItem as Category)?.CategoryId ?? item?.CategoryId, productId = item?.ProductId,
-                            subject = txtSubject.Text.Trim(), channel = UiKit.SelectedChip(flpChannel) ?? "Walk-in", status = waiting ? WaitingForStock : "Open"
+                            subject = txtSubject.Text.Trim(), channel = ChipGroup.SelectedChip(flpChannel) ?? "Walk-in", status = waiting ? WaitingForStock : "Open"
                         }, customer, txtSubject.Text.Trim(), waiting ? "Inquiry saved. They're on the waitlist for this item." : "Inquiry saved.");
                         break;
                 }
@@ -235,7 +236,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         private bool FieldError(Control field, string message)
         {
-            UiKit.SetFieldError(field, message);
+            UiTheme.SetFieldError(field, message);
             Relayout();
             field.Focus();
             return false;
@@ -246,20 +247,20 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             txtSubject.Clear();
             txtWhat.Clear();
             txtComment.Clear();
-            UiKit.SetStars(pnlStars, 0);
-            UiKit.SetPicked(cboItem, null);
-            UiKit.SelectChip(flpChannel, "Walk-in");
-            UiKit.SelectChip(flpPriority, "Medium");
-            if (_fixedCustomer == null) UiKit.SetPicked(cboCustomer, null);
+            StarRating.SetStars(pnlStars, 0);
+            SearchPicker.SetPicked(cboItem, null);
+            ChipGroup.SelectChip(flpChannel, "Walk-in");
+            ChipGroup.SelectChip(flpPriority, "Medium");
+            if (_fixedCustomer == null) SearchPicker.SetPicked(cboCustomer, null);
             ShowInquiryStatuses();
-            UiKit.ClearFieldErrors(pnlBody);
+            UiTheme.ClearFieldErrors(pnlBody);
             Relayout();
         }
 
         // ---------------- layout ----------------
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = cboCustomer.Bottom + px(6);
             if (!string.IsNullOrEmpty(errCustomer.Text)) { errCustomer.Top = y; y = errCustomer.Bottom + px(4); }
             if (newContact.Visible) { newContact.Top = y + px(4); y = newContact.Bottom + px(8); }

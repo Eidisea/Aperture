@@ -13,6 +13,7 @@ using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.View_BI_Dashboard
 {
@@ -87,8 +88,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
 
         private async Task LoadPageAsync()
         {
-            UiKit.SetLoading(dgvRecords, true);
-            UiKit.UpdatePager(flpPager, _page, _size, _records?.Total ?? 0, loading: true);
+            UiTheme.SetLoading(dgvRecords, true);
+            Pager.UpdatePager(flpPager, _page, _size, _records?.Total ?? 0, loading: true);
             try
             {
                 var page = await ApiClient.GetAsync<BiRecordsPage>(
@@ -105,8 +106,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             {
                 if (!IsDisposed)
                 {
-                    UiKit.SetLoading(dgvRecords, false);
-                    UiKit.UpdatePager(flpPager, _page, _size, _records?.Total ?? 0, loading: false);
+                    UiTheme.SetLoading(dgvRecords, false);
+                    Pager.UpdatePager(flpPager, _page, _size, _records?.Total ?? 0, loading: false);
                     Relayout();
                 }
             }
@@ -158,7 +159,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         /// <summary>Each block as tall as its text; the grid as tall as its rows.</summary>
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             const TextFormatFlags wrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
             int Tall(Label l) => Math.Max(px(17), TextRenderer.MeasureText(l.Text.Length == 0 ? " " : l.Text, l.Font, new System.Drawing.Size(l.Width, 0), wrap).Height);
             pnlBody.AutoScrollPosition = new System.Drawing.Point(0, 0);

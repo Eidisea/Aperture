@@ -9,7 +9,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         private void InitializeComponent()
         {
             this.lblCustomer = new System.Windows.Forms.Label();
-            this.cboCustomer = new System.Windows.Forms.ComboBox();
+            this.cboCustomer = new Aperture_CRM.Views.Shared.Components.SearchPicker();
             this.errCustomer = new System.Windows.Forms.Label();
             this.newContact = new Aperture_CRM.Views.Shared.Components.NewContactBox();
             this.lblReceipt = new System.Windows.Forms.Label();
@@ -19,7 +19,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             this.lblReceiptHelp = new System.Windows.Forms.Label();
             this.errReceipt = new System.Windows.Forms.Label();
             this.lblPayment = new System.Windows.Forms.Label();
-            this.flpPayment = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPayment = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblSecItems = new System.Windows.Forms.Label();
             this.pnlLineHead = new System.Windows.Forms.Panel();
             this.lblHeadItem = new System.Windows.Forms.Label();
@@ -295,7 +295,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         #endregion
 
         private System.Windows.Forms.Label lblCustomer;
-        private System.Windows.Forms.ComboBox cboCustomer;
+        private Aperture_CRM.Views.Shared.Components.SearchPicker cboCustomer;
         private System.Windows.Forms.Label errCustomer;
         private Aperture_CRM.Views.Shared.Components.NewContactBox newContact;
         private System.Windows.Forms.Label lblReceipt;
@@ -305,7 +305,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         private System.Windows.Forms.Label lblReceiptHelp;
         private System.Windows.Forms.Label errReceipt;
         private System.Windows.Forms.Label lblPayment;
-        private System.Windows.Forms.FlowLayoutPanel flpPayment;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpPayment;
         private System.Windows.Forms.Label lblSecItems;
         private System.Windows.Forms.Panel pnlLineHead;
         private System.Windows.Forms.Label lblHeadItem;

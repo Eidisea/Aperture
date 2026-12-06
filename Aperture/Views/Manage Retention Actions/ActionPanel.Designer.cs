@@ -14,7 +14,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.lblJustification = new System.Windows.Forms.Label();
             this.pnlOutcome = new System.Windows.Forms.Panel();
             this.lblSecOutcome = new System.Windows.Forms.Label();
-            this.flpOutcome = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpOutcome = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.errOutcome = new System.Windows.Forms.Label();
             this.lblNotes = new System.Windows.Forms.Label();
             this.txtNotes = new System.Windows.Forms.TextBox();
@@ -168,7 +168,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private System.Windows.Forms.Label lblJustification;
         private System.Windows.Forms.Panel pnlOutcome;
         private System.Windows.Forms.Label lblSecOutcome;
-        private System.Windows.Forms.FlowLayoutPanel flpOutcome;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpOutcome;
         private System.Windows.Forms.Label errOutcome;
         private System.Windows.Forms.Label lblNotes;
         private System.Windows.Forms.TextBox txtNotes;

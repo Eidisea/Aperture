@@ -12,6 +12,7 @@ using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Shared
 {
@@ -70,8 +71,8 @@ namespace Aperture_CRM.Views.Shared
             var first = (Session.FullName ?? "").Split(' ').FirstOrDefault() ?? "";
             lblTitle.Text = $"Good {part}, {first}";
             lblSubtitle.Text = $"It's {DateTime.Today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture)} · {(Session.BranchId == 1 ? "Main Branch" : "Branch " + Session.BranchId)}";
-            lblSubtitle.Top = lblTitle.Bottom + UiKit.Px(this, 4);   // the large greeting needs more room above its date line
-            pnlTop.Height = lblSubtitle.Bottom + UiKit.Px(this, Tokens.S4);
+            lblSubtitle.Top = lblTitle.Bottom + UiTheme.Px(this, 4);   // the large greeting needs more room above its date line
+            pnlTop.Height = lblSubtitle.Bottom + UiTheme.Px(this, Tokens.S4);
             btnRecordSale.Visible = btnLogInteraction.Visible = !IsAdmin;   // the Admin Client does not record sales
             pnlBigNums.Visible = !Session.IsInRole(Roles.Staff);              // Staff see their list without the numbers
             if (IsAdmin)
@@ -141,7 +142,7 @@ namespace Aperture_CRM.Views.Shared
             var n0 = newBefore.Result.Total;
             var overdue = follow.Result.Complaints.Overdue;
             var ready = follow.Result.ReadyToCall.Total;
-            UiKit.SetBigNums(pnlBigNums, new[]
+            BigNumbers.SetBigNums(pnlBigNums, new[]
             {
                 new BigNum(Compact(s1), "Sales this month", salesChange, s1 >= s0 ? Trend.Up : Trend.Down),
                 new BigNum(n1.ToString("N0"), "New customers", n1 == n0 ? $"Same as {lastName}" : $"{(n1 > n0 ? "▲" : "▼")} {Math.Abs(n1 - n0)} vs {lastName}",
@@ -231,7 +232,7 @@ namespace Aperture_CRM.Views.Shared
         /// <summary>The count sits just after each card's title.</summary>
         private void LayoutCardHeads()
         {
-            var gap = UiKit.Px(this, Tokens.S2);
+            var gap = UiTheme.Px(this, Tokens.S2);
             lblNeedsCount.Left = lblNeedsTitle.Right + gap;
             lblSalesCount.Left = lblSalesTitle.Right + gap;
         }

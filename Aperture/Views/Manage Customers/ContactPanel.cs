@@ -11,6 +11,7 @@ using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Dialogs;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Manage_Customers
 {
@@ -64,7 +65,7 @@ namespace Aperture_CRM.Views.Manage_Customers
                 txtEmail.Text = _detail.EmailAddress ?? "";
                 btnDeactivate.Text = _detail.IsActive ? "Deactivate" : "Reactivate";
                 btnDeactivate.Tag = _detail.IsActive ? "danger" : "secondary";
-                UiKit.Apply(btnDeactivate);
+                UiTheme.Apply(btnDeactivate);
             }
             else
             {
@@ -97,7 +98,7 @@ namespace Aperture_CRM.Views.Manage_Customers
                 ?? new Dictionary<int, string>();
             // inactive fields only show on a record that already has a value for them
             fields = fields.Where(f => f.IsActive || (values.TryGetValue(f.FieldId, out var v) && !string.IsNullOrEmpty(v))).ToList();
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = 0;
             pnlCustomFields.SuspendLayout();
             foreach (var f in fields)
@@ -112,7 +113,7 @@ namespace Aperture_CRM.Views.Manage_Customers
                 {
                     var chips = new FlowLayoutPanel { Tag = "chips", Location = new Point(0, y), Width = pnlCustomFields.Width, Height = px(36), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
                     pnlCustomFields.Controls.Add(chips);
-                    UiKit.SetChips(chips, choices, value ?? "");
+                    ChipGroup.SetChips(chips, choices, value ?? "");
                     if (string.IsNullOrEmpty(value)) foreach (var rb in chips.Controls.OfType<RadioButton>()) rb.Checked = false;
                     input = chips;
                     y += px(40);
@@ -156,7 +157,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             pnlCustomFields.Height = Math.Max(1, y);
             pnlCustomFields.ResumeLayout(true);
             lblSecMore.Visible = pnlCustomFields.Visible = fields.Count > 0;
-            UiKit.Apply(pnlCustomFields);
+            UiTheme.Apply(pnlCustomFields);
         }
 
         private Dictionary<int, string> FieldValues()
@@ -166,7 +167,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             {
                 switch (pair.Value)
                 {
-                    case FlowLayoutPanel chips: values[pair.Key] = UiKit.SelectedChip(chips); break;
+                    case FlowLayoutPanel chips: values[pair.Key] = ChipGroup.SelectedChip(chips); break;
                     case ComboBox combo: values[pair.Key] = combo.SelectedItem as string; break;
                     case DateTimePicker date: values[pair.Key] = date.Checked ? date.Value.ToString("yyyy-MM-dd") : null; break;
                     default: values[pair.Key] = pair.Value.Text.Trim(); break;
@@ -204,7 +205,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             if (match != null)
             {
                 lblDuplicate.Text = $"This number belongs to {match.CustomerName}.";
-                UiKit.SetFieldError(txtMobile, null);
+                UiTheme.SetFieldError(txtMobile, null);
             }
             Relayout();
         }
@@ -221,14 +222,14 @@ namespace Aperture_CRM.Views.Manage_Customers
             var mobile = txtMobile.Text.Trim();
             var email = txtEmail.Text.Trim();
             var bad = false;
-            if (name.Length == 0) { UiKit.SetFieldError(txtName, "Enter the full name."); bad = true; }
+            if (name.Length == 0) { UiTheme.SetFieldError(txtName, "Enter the full name."); bad = true; }
             var digits = Digits(mobile);
-            if (digits.Length == 0) { UiKit.SetFieldError(txtMobile, "Enter the mobile number."); bad = true; }
-            else if (digits.Length != 11 || !digits.StartsWith("09")) { UiKit.SetFieldError(txtMobile, "Enter the 11-digit mobile number, like 0917 555 0142."); bad = true; }
-            if (email.Length > 0 && !Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) { UiKit.SetFieldError(txtEmail, "Check the email address, like name@example.com."); bad = true; }
+            if (digits.Length == 0) { UiTheme.SetFieldError(txtMobile, "Enter the mobile number."); bad = true; }
+            else if (digits.Length != 11 || !digits.StartsWith("09")) { UiTheme.SetFieldError(txtMobile, "Enter the 11-digit mobile number, like 0917 555 0142."); bad = true; }
+            if (email.Length > 0 && !Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) { UiTheme.SetFieldError(txtEmail, "Check the email address, like name@example.com."); bad = true; }
             var given = FieldValues();
             foreach (var req in _requiredFields)
-                if (!given.TryGetValue(req.Key, out var v) || string.IsNullOrEmpty(v)) { UiKit.SetFieldError(_fieldInputs[req.Key], $"Enter {req.Value}."); bad = true; }
+                if (!given.TryGetValue(req.Key, out var v) || string.IsNullOrEmpty(v)) { UiTheme.SetFieldError(_fieldInputs[req.Key], $"Enter {req.Value}."); bad = true; }
             if (_duplicate != null) { Relayout(); txtMobile.Focus(); return false; }   // saving is blocked (plan 5.4)
             Relayout();
             if (bad) { FirstError()?.Focus(); return false; }
@@ -260,7 +261,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             {
                 var field = ex.Field == "customerName" ? txtName : ex.Field == "emailAddress" ? txtEmail : ex.Field == "contactNumber" ? txtMobile : null;
                 if (field == null) throw;
-                UiKit.SetFieldError(field, ex.Message);
+                UiTheme.SetFieldError(field, ex.Message);
                 Relayout();
                 field.Focus();
                 return false;
@@ -308,7 +309,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         /// <summary>Fields stack: an error line or the duplicate note under the mobile number pushes the rest down.</summary>
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = txtMobile.Bottom + px(6);
             if (!string.IsNullOrEmpty(errMobile.Text)) { errMobile.Top = y; y = errMobile.Bottom + px(6); }
             if (pnlDuplicate.Visible) { pnlDuplicate.Top = y; y = pnlDuplicate.Bottom + px(10); }
@@ -322,7 +323,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         }
 
         private Control FirstError() =>
-            new Control[] { txtName, txtMobile, txtEmail }.FirstOrDefault(UiKit.HasFieldError);
+            new Control[] { txtName, txtMobile, txtEmail }.FirstOrDefault(UiTheme.HasFieldError);
 
         private static string Digits(string s) => new string((s ?? "").Where(char.IsDigit).ToArray());
     }

@@ -11,7 +11,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.lblLabelHelp = new System.Windows.Forms.Label();
             this.errLabel = new System.Windows.Forms.Label();
             this.lblType = new System.Windows.Forms.Label();
-            this.flpType = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpType = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.pnlChoices = new System.Windows.Forms.Panel();
             this.lblChoices = new System.Windows.Forms.Label();
             this.txtChoices = new System.Windows.Forms.TextBox();
@@ -173,7 +173,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         private System.Windows.Forms.Label lblLabelHelp;
         private System.Windows.Forms.Label errLabel;
         private System.Windows.Forms.Label lblType;
-        private System.Windows.Forms.FlowLayoutPanel flpType;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpType;
         private System.Windows.Forms.Panel pnlChoices;
         private System.Windows.Forms.Label lblChoices;
         private System.Windows.Forms.TextBox txtChoices;
