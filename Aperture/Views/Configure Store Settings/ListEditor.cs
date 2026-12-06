@@ -4,16 +4,15 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Configure_Store_Settings
 {
-    public enum ListEditorMode { Categories, ComplaintTypes, CustomFields, RetentionActionTypes }
-
     /// <summary>
     /// One Store settings tab (plan 5.12; UI Guide P5): a small list with Add, Rename and Deactivate. Nothing is deleted:
     /// deactivated values stay on old records. Categories and complaint types use the short dialog; a custom field
@@ -21,6 +20,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
     /// </summary>
     public partial class ListEditor : ViewBase
     {
+        private readonly ConfigureStoreSettingsController _controller = new ConfigureStoreSettingsController();
+
         public ListEditor()
         {
             InitializeComponent();
@@ -34,10 +35,6 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         protected override string CountNoun =>
             Mode == ListEditorMode.Categories ? "categories" : Mode == ListEditorMode.ComplaintTypes ? "complaint types"
             : Mode == ListEditorMode.RetentionActionTypes ? "retention actions" : "custom fields";
-
-        private string Path =>
-            Mode == ListEditorMode.Categories ? "tenant/categories" : Mode == ListEditorMode.ComplaintTypes ? "tenant/complaint-types"
-            : Mode == ListEditorMode.RetentionActionTypes ? "tenant/retention/action-types" : "tenant/custom-fields";
 
         protected override Task OnFirstShownAsync()
         {
@@ -76,7 +73,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             {
                 case ListEditorMode.Categories:
                 {
-                    var r = await Lookups.PageAsync<Category>(Path, query, page, size, ct, ("includeInactive", true));
+                    var r = await _controller.PageAsync<Category>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(r.Items, new Col(nameof(Category.Name), "Name", weight: 220),
                         new Col(nameof(Category.Kind), "Kind", weight: 90), new Col(nameof(Category.Status), "Status", weight: 80));
                     UpdateButtons();
@@ -84,7 +81,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 }
                 case ListEditorMode.RetentionActionTypes:
                 {
-                    var ra = await Lookups.PageAsync<RetentionActionType>(Path, query, page, size, ct, ("includeInactive", true));
+                    var ra = await _controller.PageAsync<RetentionActionType>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(ra.Items, new Col(nameof(RetentionActionType.Name), "Name", weight: 300),
                         new Col(nameof(RetentionActionType.Status), "Status", weight: 80));
                     UpdateButtons();
@@ -92,7 +89,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 }
                 case ListEditorMode.ComplaintTypes:
                 {
-                    var r = await Lookups.PageAsync<ComplaintTypeItem>(Path, query, page, size, ct, ("includeInactive", true));
+                    var r = await _controller.PageAsync<ComplaintTypeItem>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(r.Items, new Col(nameof(ComplaintTypeItem.Name), "Name", weight: 300),
                         new Col(nameof(ComplaintTypeItem.Status), "Status", weight: 80));
                     UpdateButtons();
@@ -100,7 +97,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 }
                 default:
                 {
-                    var r = await Lookups.PageAsync<CustomFieldItem>(Path, query, page, size, ct, ("includeInactive", true));
+                    var r = await _controller.PageAsync<CustomFieldItem>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(r.Items, new Col(nameof(CustomFieldItem.Label), "Label", weight: 150),
                         new Col(nameof(CustomFieldItem.FieldType), "Type", weight: 70),
                         new Col(nameof(CustomFieldItem.ChoiceList), "Choices", weight: 190),
@@ -117,9 +114,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private object Selected => dgvMain.CurrentRow?.DataBoundItem;
 
-        private bool SelectedIsActive =>
-            Selected is Category c ? c.IsActive : Selected is ComplaintTypeItem t ? t.IsActive
-            : Selected is RetentionActionType r ? r.IsActive : Selected is CustomFieldItem f && f.IsActive;
+        private bool SelectedIsActive => Selected != null && ConfigureStoreSettingsController.IsActive(Selected);
 
         private void UpdateButtons()
         {
@@ -154,8 +149,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         {
             var item = Selected;
             if (item == null) return;
-            var active = !SelectedIsActive;
-            if (await RunApiAsync(() => ListItemDialog.SaveItemAsync(Mode, item, active)))
+            if (await RunApiAsync(() => _controller.ToggleAsync(Mode, item)))
             {
                 AppEvents.Raise(AppEvents.StoreLists);
                 await RefreshAsync();
