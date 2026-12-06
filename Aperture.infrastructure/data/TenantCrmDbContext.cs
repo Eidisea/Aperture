@@ -15,8 +15,6 @@ namespace Aperture.infrastructure.data
 
         public DbSet<Customer> Customers => Set<Customer>();
 
-        public DbSet<Supplier> Suppliers => Set<Supplier>();
-
         public DbSet<Inventory> Inventories => Set<Inventory>();
 
         public DbSet<Branch> Branches => Set<Branch>();
