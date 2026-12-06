@@ -51,7 +51,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 nudLowStock.Value = Clamp(nudLowStock, t.LowStockThreshold);
                 ShowRiskRules(t);
             }
-            catch (ApiException ex) { UiKit.ShowMessage(lblThresholdsMessage, ex.Message, isError: true); }
+            catch (ApiException ex) { UiTheme.ShowMessage(lblThresholdsMessage, ex.Message, isError: true); }
         }
 
         // ---------------- At-risk rules (Lab 2, Standard and up) ----------------
@@ -113,7 +113,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private async void btnSaveThresholds_Click(object sender, EventArgs e)
         {
-            UiKit.ShowMessage(lblThresholdsMessage, "", isError: false);
+            UiTheme.ShowMessage(lblThresholdsMessage, "", isError: false);
             btnSaveThresholds.Enabled = false;
             try
             {
@@ -130,11 +130,11 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                     : new { inquiryFollowUpDays = (int)nudFollowUp.Value, complaintTimeLimitDays = (int)nudComplaint.Value, lowStockThreshold = (int)nudLowStock.Value };
                 await ApiClient.PutAsync<StoreThresholds>("tenant/settings", body);
                 if (Features.StandardOrUp) await ShowRiskCountsAsync();
-                UiKit.ShowMessage(lblThresholdsMessage, Features.StandardOrUp ? "Saved. Follow-ups, Stock and the at-risk list use the new values now." : "Saved. Follow-ups and Stock use the new values now.", isError: false);
+                UiTheme.ShowMessage(lblThresholdsMessage, Features.StandardOrUp ? "Saved. Follow-ups, Stock and the at-risk list use the new values now." : "Saved. Follow-ups and Stock use the new values now.", isError: false);
                 AppEvents.Raise(AppEvents.StoreLists);
                 AppEvents.Raise(AppEvents.Interactions);   // Follow-ups and the sidebar counts
             }
-            catch (ApiException ex) { UiKit.ShowMessage(lblThresholdsMessage, ex.Message, isError: true); }
+            catch (ApiException ex) { UiTheme.ShowMessage(lblThresholdsMessage, ex.Message, isError: true); }
             finally { if (!IsDisposed) btnSaveThresholds.Enabled = true; }
         }
     }

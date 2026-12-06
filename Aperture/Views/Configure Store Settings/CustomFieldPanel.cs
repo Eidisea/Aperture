@@ -6,6 +6,7 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Configure_Store_Settings
 {
@@ -29,7 +30,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         {
             SetHeader(_field == null ? "Add custom field" : "Edit custom field", _field == null ? null : _field.Status,
                 "An extra detail Add contact asks for, like Camera system.");
-            UiKit.SetChips(flpType, Options.FieldTypes, _field?.FieldType ?? "Text");
+            ChipGroup.SetChips(flpType, Options.FieldTypes, _field?.FieldType ?? "Text");
             foreach (var rb in flpType.Controls.OfType<RadioButton>()) rb.CheckedChanged += (s, e) => ShowChoices();
             if (_field != null)
             {
@@ -44,15 +45,15 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             if (_field == null && inUse >= 10)
             {
                 btnSave.Enabled = false;   // the API refuses an 11th too
-                UiKit.ShowMessage(lblMessage, "The store already has 10 custom fields. Deactivate one first.", isError: true);
+                UiTheme.ShowMessage(lblMessage, "The store already has 10 custom fields. Deactivate one first.", isError: true);
             }
         }
 
         private void ShowChoices()
         {
-            var choice = UiKit.SelectedChip(flpType) == "Choice";
+            var choice = ChipGroup.SelectedChip(flpType) == "Choice";
             pnlChoices.Visible = choice;
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = (choice ? pnlChoices.Bottom : flpType.Bottom) + px(14);
             chkRequired.Top = y;
             lblRequiredHelp.Top = chkRequired.Bottom + px(2);
@@ -63,7 +64,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         {
             var label = txtLabel.Text.Trim();
             if (label.Length == 0) return Fail("Enter the label.", txtLabel);
-            var type = UiKit.SelectedChip(flpType) ?? "Text";
+            var type = ChipGroup.SelectedChip(flpType) ?? "Text";
             var choices = txtChoices.Lines.Select(l => l.Trim()).Where(l => l.Length > 0).Distinct().ToList();
             if (type == "Choice" && choices.Count == 0) return Fail("Add the choices, one per line.", txtChoices);
             if (choices.Any(c => c.Contains("|"))) return Fail("A choice can't contain |.", txtChoices);

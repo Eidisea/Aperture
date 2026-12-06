@@ -8,10 +8,10 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
         {
             this.pnlForm = new System.Windows.Forms.Panel();
             this.lblReport = new System.Windows.Forms.Label();
-            this.flpReport = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpReport = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblReportHelp = new System.Windows.Forms.Label();
             this.lblPeriod = new System.Windows.Forms.Label();
-            this.flpPeriod = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPeriod = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.pnlCustom = new System.Windows.Forms.Panel();
             this.lblFrom = new System.Windows.Forms.Label();
             this.dtpFrom = new System.Windows.Forms.DateTimePicker();
@@ -229,10 +229,10 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
 
         private System.Windows.Forms.Panel pnlForm;
         private System.Windows.Forms.Label lblReport;
-        private System.Windows.Forms.FlowLayoutPanel flpReport;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpReport;
         private System.Windows.Forms.Label lblReportHelp;
         private System.Windows.Forms.Label lblPeriod;
-        private System.Windows.Forms.FlowLayoutPanel flpPeriod;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpPeriod;
         private System.Windows.Forms.Panel pnlCustom;
         private System.Windows.Forms.Label lblFrom;
         private System.Windows.Forms.DateTimePicker dtpFrom;

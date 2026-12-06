@@ -6,6 +6,7 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Manage_Item_Availability
 {
@@ -48,8 +49,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         protected override Task OnLoadDataAsync()
         {
-            UiKit.BindPicker(cboItem, Lookups.ItemPicksAsync);
-            if (_preset != null) UiKit.SetPicked(cboItem, Lookups.ToPick(_preset));
+            SearchPicker.BindPicker(cboItem, Lookups.ItemPicksAsync);
+            if (_preset != null) SearchPicker.SetPicked(cboItem, Lookups.ToPick(_preset));
             cboItem_SelectedIndexChanged(this, EventArgs.Empty);
             if (_preset != null) BeginInvoke(new Action(() => { nudCount.Focus(); nudCount.Select(0, nudCount.Text.Length); }));
             return Task.CompletedTask;
@@ -58,7 +59,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         private void cboItem_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (_done) return;
-            var item = UiKit.Picked(cboItem)?.Value as AvailabilityView;
+            var item = SearchPicker.Picked(cboItem)?.Value as AvailabilityView;
             lblNow.Text = item == null ? "" : item.WaitingCustomers > 0
                 ? $"The system has {item.QuantityOnHand} on hand · {item.WaitingCustomers} waiting"
                 : $"The system has {item.QuantityOnHand} on hand";
@@ -68,11 +69,11 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         protected override async Task<bool> SaveAsync()
         {
             if (_done) return true;   // Done
-            UiKit.ClearFieldErrors(pnlFields);
-            var item = UiKit.Picked(cboItem)?.Value as AvailabilityView;
+            UiTheme.ClearFieldErrors(pnlFields);
+            var item = SearchPicker.Picked(cboItem)?.Value as AvailabilityView;
             if (item == null)
             {
-                UiKit.SetFieldError(cboItem, "Pick the item you counted.");
+                UiTheme.SetFieldError(cboItem, "Pick the item you counted.");
                 cboItem.Focus();
                 return false;
             }

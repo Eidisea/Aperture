@@ -19,6 +19,7 @@ using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Dialogs;
 using Aperture_CRM.Views.View_BI_Dashboard;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Shared
 {
@@ -103,8 +104,8 @@ namespace Aperture_CRM.Views.Shared
             lblUserRole.Text = platform ? "Super Admin" : $"{RoleName(Session.Role)} · {BranchName(Session.BranchId)}";
             ShowPlan();
             BuildNav();
-            UiKit.Apply(this);
-            UiKit.StyleMenu(_userMenu, this);
+            UiTheme.Apply(this);
+            NavShell.StyleMenu(_userMenu, this);
             LayoutSidebar();
             var first = Nav.FirstOrDefault(n => n.Create != null && Features.Has(n.Feature));
             if (first != null) Open(first.Feature);
@@ -136,7 +137,7 @@ namespace Aperture_CRM.Views.Shared
                 _ = RefreshCountsAsync();
             }
             _wasOffline = offline;
-            UiKit.SetStatus(lblSyncPill, offline ? $"Offline · {waiting} waiting to sync" : null);
+            UiTheme.SetStatus(lblSyncPill, offline ? $"Offline · {waiting} waiting to sync" : null);
             lblUpdated.Visible = !offline;
             if (!offline && Services.Offline.Offline.LastSyncMessage is string done) lblUpdated.Text = "✓ " + done;
             lnkSyncIssues.Text = issues == 0 ? "" : issues == 1 ? "1 sync issue" : $"{issues} sync issues";
@@ -145,10 +146,10 @@ namespace Aperture_CRM.Views.Shared
             var right = lblUpdated.Right;
             if (lblSyncPill.Visible)
             {
-                lblSyncPill.Width = TextRenderer.MeasureText(lblSyncPill.Text, lblSyncPill.Font).Width + UiKit.Px(this, 24);
+                lblSyncPill.Width = TextRenderer.MeasureText(lblSyncPill.Text, lblSyncPill.Font).Width + UiTheme.Px(this, 24);
                 lblSyncPill.Left = right - lblSyncPill.Width;
                 lblSyncPill.Top = (pnlTopBar.Height - lblSyncPill.Height) / 2;
-                right = lblSyncPill.Left - UiKit.Px(this, 12);
+                right = lblSyncPill.Left - UiTheme.Px(this, 12);
             }
             else
             {
@@ -156,9 +157,9 @@ namespace Aperture_CRM.Views.Shared
                 var textWidth = TextRenderer.MeasureText(lblUpdated.Text, lblUpdated.Font).Width;
                 var rightAligned = lblUpdated.TextAlign == ContentAlignment.TopRight || lblUpdated.TextAlign == ContentAlignment.MiddleRight
                                    || lblUpdated.TextAlign == ContentAlignment.BottomRight;
-                right = (rightAligned ? lblUpdated.Right - textWidth : lblUpdated.Left) - UiKit.Px(this, 12);
+                right = (rightAligned ? lblUpdated.Right - textWidth : lblUpdated.Left) - UiTheme.Px(this, 12);
             }
-            lnkSyncIssues.Width = TextRenderer.MeasureText(lnkSyncIssues.Text, lnkSyncIssues.Font).Width + UiKit.Px(this, 4);
+            lnkSyncIssues.Width = TextRenderer.MeasureText(lnkSyncIssues.Text, lnkSyncIssues.Font).Width + UiTheme.Px(this, 4);
             lnkSyncIssues.Left = right - lnkSyncIssues.Width;
         }
 
@@ -173,7 +174,7 @@ namespace Aperture_CRM.Views.Shared
             var start = Session.SubscriptionStart;
             var share = start != null && end != null && end > start
                 ? (DateTime.Today - start.Value.Date).TotalDays / (end.Value.Date - start.Value.Date).TotalDays : 0;
-            UiKit.SetBar(pnlPlanBar, share);
+            NavShell.SetBar(pnlPlanBar, share);
         }
 
         /// <summary>The role's tiles and Insights pills (plan section 4). Shortcuts only for who has Follow-ups.</summary>
@@ -184,7 +185,7 @@ namespace Aperture_CRM.Views.Shared
                 var feature = item.Feature;
                 var button = new Button { Text = item.Text, Tag = item.Slot == Slot.Tile ? "nav-tile" : "nav-pill", Name = "nav" + feature };
                 button.Click += (s, e) => Open(feature);
-                UiKit.SetNavIcon(button, item.Icon);
+                NavShell.SetNavIcon(button, item.Icon);
                 _buttons[feature] = button;
                 if (item.Slot == Slot.Tile) _tiles.Add(button);
                 else flpInsights.Controls.Add(button);
@@ -192,16 +193,16 @@ namespace Aperture_CRM.Views.Shared
             var work = Features.Has(Feature.FollowUps);
             lblShortcuts.Visible = flpShortcuts.Visible = work;
             lblInsights.Visible = flpInsights.Visible = flpInsights.Controls.Count > 0;
-            UiKit.SetShortcut(btnOverdue, "bad", null);
-            UiKit.SetShortcut(btnReadyToCall, "warn", null);
-            UiKit.SetShortcut(btnFollowUpInquiries, null, null);
+            NavShell.SetShortcut(btnOverdue, "bad", null);
+            NavShell.SetShortcut(btnReadyToCall, "warn", null);
+            NavShell.SetShortcut(btnFollowUpInquiries, null, null);
             btnBell.Visible = work;
         }
 
         /// <summary>Tiles two to a row (one, icon only, when collapsed); the sections below follow them.</summary>
         private void LayoutSidebar()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var gap = px(Tokens.TileGap);
             var columns = _collapsed ? 1 : 2;
             var tileH = px(_collapsed ? 40 : Tokens.HTile);
@@ -222,7 +223,7 @@ namespace Aperture_CRM.Views.Shared
                 tile.Dock = DockStyle.Fill;
                 tile.Margin = new Padding(0, 0, col < columns - 1 ? gap / 2 : 0, row < rows - 1 ? gap : 0);
                 if (columns == 2 && col == 1) tile.Margin = new Padding(gap / 2, 0, 0, row < rows - 1 ? gap : 0);
-                UiKit.SetNavCompact(tile, _collapsed);
+                NavShell.SetNavCompact(tile, _collapsed);
                 tlpTiles.Controls.Add(tile, col, row);
             }
             var side = px(Tokens.SidebarPad);
@@ -259,7 +260,7 @@ namespace Aperture_CRM.Views.Shared
         private void SetCollapsed(bool collapsed)
         {
             _collapsed = collapsed;
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             SuspendLayout();
             pnlSidebar.Width = px(collapsed ? Tokens.WSidebarCollapsed : Tokens.WSidebarLight);
             var work = Features.Has(Feature.FollowUps);
@@ -270,7 +271,7 @@ namespace Aperture_CRM.Views.Shared
             pnlPlan.Visible = !collapsed && Session.Role != Roles.SuperAdmin && !string.IsNullOrEmpty(Session.PlanCode);
             picMark.Location = new Point(collapsed ? px(18) : px(14), px(16));
             btnCollapse.Location = collapsed ? new Point(px(19), px(54)) : new Point(pnlSidebar.ClientSize.Width - px(38), px(18));
-            UiKit.SetButtonIcon(btnCollapse, collapsed ? Icons.Expand : Icons.Collapse);
+            NavShell.SetButtonIcon(btnCollapse, collapsed ? Icons.Expand : Icons.Collapse);
             lblAvatar.Left = collapsed ? px(6) : px(10);
             LayoutSidebar();
             ResumeLayout(true);
@@ -289,7 +290,7 @@ namespace Aperture_CRM.Views.Shared
                 view.Dock = DockStyle.Fill;
                 _views[feature] = view;
                 pnlContent.Controls.Add(view);
-                UiKit.Apply(view);
+                UiTheme.Apply(view);
                 _stale.Remove(feature);
             }
             else if (_stale.Remove(feature)) _ = view.RefreshAsync();   // it was loaded while offline
@@ -297,7 +298,7 @@ namespace Aperture_CRM.Views.Shared
             view.BringToFront();   // docked last, so it fills the space under the top bar
             _current = feature;
             lblCrumb.Text = item.Group.Length == 0 ? item.Text : $"{item.Group} / {item.Text}";
-            if (_buttons.TryGetValue(feature, out var button)) UiKit.SetCurrentNav(button);
+            if (_buttons.TryGetValue(feature, out var button)) UiTheme.SetCurrentNav(button);
             _updatedAt = DateTime.Now;
             ShowUpdated();
             _ = RefreshCountsAsync();
@@ -327,11 +328,11 @@ namespace Aperture_CRM.Views.Shared
             {
                 var f = await ApiClient.GetAsync<FollowUpSummary>("tenant/follow-ups?size=1" + (FollowUpScope != null ? "&scope=" + FollowUpScope : ""));
                 if (IsDisposed) return;
-                if (_buttons.TryGetValue(Feature.FollowUps, out var tile)) UiKit.SetNavBadge(tile, f.Total > 0 ? f.Total.ToString("N0") : null);
-                UiKit.SetShortcut(btnOverdue, "bad", f.Complaints.Overdue.ToString("N0"));
-                UiKit.SetShortcut(btnReadyToCall, "warn", f.ReadyToCall.Total.ToString("N0"));
-                UiKit.SetShortcut(btnFollowUpInquiries, null, f.Inquiries.Total.ToString("N0"));
-                UiKit.SetBellDot(btnBell, f.Total > 0);
+                if (_buttons.TryGetValue(Feature.FollowUps, out var tile)) UiTheme.SetNavBadge(tile, f.Total > 0 ? f.Total.ToString("N0") : null);
+                NavShell.SetShortcut(btnOverdue, "bad", f.Complaints.Overdue.ToString("N0"));
+                NavShell.SetShortcut(btnReadyToCall, "warn", f.ReadyToCall.Total.ToString("N0"));
+                NavShell.SetShortcut(btnFollowUpInquiries, null, f.Inquiries.Total.ToString("N0"));
+                NavShell.SetBellDot(btnBell, f.Total > 0);
             }
             catch (ApiException) { /* the counts are a convenience; each screen shows its own errors */ }
         }
@@ -393,7 +394,7 @@ namespace Aperture_CRM.Views.Shared
             if (root == null) return null;
             foreach (Control c in root.Controls)
             {
-                if (c is TextBox tb && UiKit.RoleOf(tb) == "search") return tb;
+                if (c is TextBox tb && UiTheme.RoleOf(tb) == "search") return tb;
                 var found = FindSearch(c);
                 if (found != null) return found;
             }
@@ -406,7 +407,7 @@ namespace Aperture_CRM.Views.Shared
         private void ShowUserMenu()
         {
             var anchorTo = _collapsed ? (Control)lblAvatar : btnUserMenu;
-            _userMenu.Show(anchorTo, new Point(0, -_userMenu.GetPreferredSize(Size.Empty).Height - UiKit.Px(this, 4)));
+            _userMenu.Show(anchorTo, new Point(0, -_userMenu.GetPreferredSize(Size.Empty).Height - UiTheme.Px(this, 4)));
         }
 
         private void ChangePassword()

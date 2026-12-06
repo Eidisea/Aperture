@@ -17,7 +17,7 @@ namespace Aperture_CRM.Views.Manage_Users
             this.lblUsernameHelp = new System.Windows.Forms.Label();
             this.errUsername = new System.Windows.Forms.Label();
             this.lblRole = new System.Windows.Forms.Label();
-            this.flpRole = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpRole = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblRoleHelp = new System.Windows.Forms.Label();
             this.pnlPassword = new System.Windows.Forms.Panel();
             this.lblPasswordCaption = new System.Windows.Forms.Label();
@@ -250,7 +250,7 @@ namespace Aperture_CRM.Views.Manage_Users
         private System.Windows.Forms.Label lblUsernameHelp;
         private System.Windows.Forms.Label errUsername;
         private System.Windows.Forms.Label lblRole;
-        private System.Windows.Forms.FlowLayoutPanel flpRole;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpRole;
         private System.Windows.Forms.Label lblRoleHelp;
         private System.Windows.Forms.Panel pnlPassword;
         private System.Windows.Forms.Label lblPasswordCaption;

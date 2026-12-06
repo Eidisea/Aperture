@@ -62,7 +62,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             btnVoid.Visible = !voided;
             btnCustomer.Text = $"Open {_sale.CustomerName}";
 
-            UiKit.SetKeyValues(pnlInfo, new[]
+            UiTheme.SetKeyValues(pnlInfo, new[]
             {
                 Pair("Customer", _sale.CustomerName),
                 Pair("Payment", Lookups.PaymentLabel(_sale.PaymentMethod)),
@@ -87,7 +87,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = px(16);
             if (pnlVoided.Visible) { pnlVoided.Top = y; y = pnlVoided.Bottom + px(16); }
             pnlInfo.Top = y;

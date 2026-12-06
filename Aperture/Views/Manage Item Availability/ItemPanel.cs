@@ -9,6 +9,7 @@ using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Manage_Item_Availability
 {
@@ -52,7 +53,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
                 $"{_item.CategoryName ?? "No category"} · {(service ? "a service has no stock" : counted)}");
             btnCount.Visible = !service;
 
-            UiKit.SetSummary(pnlSummary, new[]
+            UiTheme.SetSummary(pnlSummary, new[]
             {
                 Pair("On hand", service ? "—" : _item.QuantityOnHand.ToString("N0", CultureInfo.InvariantCulture)),
                 Pair("Waiting", _item.WaitingCustomers.ToString("N0", CultureInfo.InvariantCulture)),
@@ -77,7 +78,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             bool open(WaitingCustomer w) => w.WaitlistStatus == "Waiting" || w.WaitlistStatus == "Contacted";
             var shown = rows.Where(open).OrderBy(w => w.CreatedAt)
                 .Concat(rows.Where(w => !open(w)).OrderByDescending(w => w.CreatedAt).Take(ClosedShown));
-            UiKit.SetTimeline(pnlWaitlist, shown.Select(w => new TimelineEntry(w.CustomerName,
+            TimelineView.SetTimeline(pnlWaitlist, shown.Select(w => new TimelineEntry(w.CustomerName,
                     $"{(string.IsNullOrEmpty(w.ContactNumber) ? "no mobile" : w.ContactNumber)} · waiting since {w.CreatedAt.ToString("MMM d", CultureInfo.InvariantCulture)}",
                     null, w.WaitlistStatus, open(w) ? TimelineDot.Amber : TimelineDot.Plain, value: w)
                 {
@@ -90,7 +91,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private void ShowHistory(Paged<StockMove> page)
         {
-            UiKit.SetTimeline(pnlHistory, page.Items.Select(m => new TimelineEntry(MoveTitle(m), MoveDetail(m),
+            TimelineView.SetTimeline(pnlHistory, page.Items.Select(m => new TimelineEntry(MoveTitle(m), MoveDetail(m),
                 Day(m.At) + " · " + m.At.ToString("h:mm tt", CultureInfo.InvariantCulture))), null, "No counts or sales yet.");
             lblHistoryMore.Text = page.Total > page.Items.Count ? $"Showing the latest {page.Items.Count} of {page.Total}." : "";
             lblHistoryMore.Visible = lblHistoryMore.Text.Length > 0;
@@ -122,7 +123,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = pnlSummary.Bottom + px(16);
             if (pnlCallout.Visible) { pnlCallout.Top = y; y = pnlCallout.Bottom + px(20); }
             lblSecWaitlist.Top = y;
@@ -149,7 +150,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
                 await ApiClient.PostAsync<object>($"tenant/waitlist/{w.InquiryId}/status", new { status });
                 AppEvents.Raise(AppEvents.Interactions);   // Follow-ups, Home and the sidebar counts
                 await LoadItemAsync();
-                UiKit.ShowMessage(lblMessage, $"{w.CustomerName}: {status}.", isError: false);
+                UiTheme.ShowMessage(lblMessage, $"{w.CustomerName}: {status}.", isError: false);
             }
             catch (ApiException ex) { Fail(ex.Message); }
         }

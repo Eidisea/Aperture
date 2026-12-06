@@ -28,7 +28,7 @@ namespace Aperture_CRM.Views.Shared.Components
         /// <summary>Opens the box, starting from what was typed in the picker when it looks like a name.</summary>
         public void Start(string typed)
         {
-            UiKit.ShowFieldError(errNewContact, null, txtNewName, txtNewMobile);
+            UiTheme.ShowFieldError(errNewContact, null, txtNewName, txtNewMobile);
             txtNewName.Text = string.IsNullOrWhiteSpace(typed) || typed.Contains(" · ") || typed.Any(char.IsDigit) ? "" : typed.Trim();
             txtNewMobile.Text = !string.IsNullOrWhiteSpace(typed) && typed.Count(char.IsDigit) >= 7 ? typed.Trim() : "";
             Visible = true;
@@ -43,13 +43,13 @@ namespace Aperture_CRM.Views.Shared.Components
 
         private async void btnNewSave_Click(object sender, EventArgs e)
         {
-            UiKit.ShowFieldError(errNewContact, null, txtNewName, txtNewMobile);
+            UiTheme.ShowFieldError(errNewContact, null, txtNewName, txtNewMobile);
             var name = txtNewName.Text.Trim();
             var digits = new string(txtNewMobile.Text.Where(char.IsDigit).ToArray());
-            if (name.Length == 0) { UiKit.ShowFieldError(errNewContact, "Enter the full name.", txtNewName); txtNewName.Focus(); return; }
+            if (name.Length == 0) { UiTheme.ShowFieldError(errNewContact, "Enter the full name.", txtNewName); txtNewName.Focus(); return; }
             if (digits.Length != 11 || !digits.StartsWith("09"))
             {
-                UiKit.ShowFieldError(errNewContact, "Enter the 11-digit mobile number, like 0917 555 0142.", txtNewMobile);
+                UiTheme.ShowFieldError(errNewContact, "Enter the 11-digit mobile number, like 0917 555 0142.", txtNewMobile);
                 txtNewMobile.Focus();
                 return;
             }
@@ -70,7 +70,7 @@ namespace Aperture_CRM.Views.Shared.Components
             catch (ApiException ex)
             {
                 var message = ex.IsConflict ? ex.Message + " Pick them from the list above." : ex.Message;
-                UiKit.ShowFieldError(errNewContact, message, ex.Field == "customerName" ? (Control)txtNewName : txtNewMobile);
+                UiTheme.ShowFieldError(errNewContact, message, ex.Field == "customerName" ? (Control)txtNewName : txtNewMobile);
             }
             finally { if (!IsDisposed) btnNewSave.Enabled = true; }
         }

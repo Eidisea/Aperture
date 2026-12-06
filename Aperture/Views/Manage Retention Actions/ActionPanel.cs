@@ -9,6 +9,7 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
@@ -52,14 +53,14 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
                 rows.Add(Pair("Outcome", $"{_a.Status} · {_a.OutcomeAt?.ToString("MMM d, yyyy", En)} by {_a.OutcomeByName}"));
                 if (!string.IsNullOrEmpty(_a.OutcomeNotes)) rows.Add(Pair("Notes", _a.OutcomeNotes));
             }
-            UiKit.SetKeyValues(pnlInfo, rows);
+            UiTheme.SetKeyValues(pnlInfo, rows);
             lblRisk.Text = string.IsNullOrEmpty(_a.RiskReasons) ? "Not flagged by the at-risk rules when this was logged." : _a.RiskReasons;
             lblJustification.Text = _a.Justification;
 
             pnlOutcome.Visible = canRecord;
             if (canRecord)
             {
-                UiKit.SetChips(flpOutcome, new[] { "Retained", "No response", "Lost" }, null);
+                ChipGroup.SetChips(flpOutcome, new[] { "Retained", "No response", "Lost" }, null);
                 foreach (var rb in flpOutcome.Controls.OfType<RadioButton>()) rb.Checked = false;
                 btnSave.Text = "Record outcome";
             }
@@ -69,7 +70,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             int fit(Label l) => TextRenderer.MeasureText(l.Text, l.Font, new System.Drawing.Size(l.Width, 0), TextFormatFlags.WordBreak).Height;
             lblSecRisk.Top = pnlInfo.Bottom + px(18);
             lblRisk.Top = lblSecRisk.Bottom + px(6);
@@ -82,8 +83,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override async Task<bool> SaveAsync()
         {
-            UiKit.ClearFieldErrors(pnlOutcome);
-            var outcome = UiKit.SelectedChip(flpOutcome);
+            UiTheme.ClearFieldErrors(pnlOutcome);
+            var outcome = ChipGroup.SelectedChip(flpOutcome);
             var notes = txtNotes.Text.Trim();
             if (outcome == null) return Fail("Pick Retained, No response or Lost.", flpOutcome);
             if (outcome == "Lost" && notes.Length == 0) return Fail("Write what happened before marking this Lost.", txtNotes);

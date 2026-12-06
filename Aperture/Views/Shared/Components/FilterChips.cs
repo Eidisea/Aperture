@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Aperture_CRM.Models;
+using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Themes;
+using static Aperture_CRM.Views.Shared.Components.BigNumbers;
+using static Aperture_CRM.Themes.ChartTheme;
+using static Aperture_CRM.Views.Shared.Components.ChipGroup;
+using static Aperture_CRM.Views.Shared.Components.NavShell;
+using static Aperture_CRM.Views.Shared.Components.Pager;
+using static Aperture_CRM.Views.Shared.Components.SearchPicker;
+using static Aperture_CRM.Views.Shared.Components.SidePanelLook;
+using static Aperture_CRM.Views.Shared.Components.StarRating;
+using static Aperture_CRM.Views.Shared.Components.TabStrip;
+using static Aperture_CRM.Views.Shared.Components.TimelineView;
+using static Aperture_CRM.Themes.UiTheme;
+
+namespace Aperture_CRM.Views.Shared.Components
+{
+    /// <summary>The active filter chips above a list (Toolbox control, Tag "filter-chips"): each chip removes one filter, Clear removes all.</summary>
+    public class FilterChips : FlowLayoutPanel
+    {
+        /// <summary>Nothing runs here: the designer can create it, and UiTheme styles it at run time.</summary>
+        public FilterChips() { }
+
+        // =====================================================================================
+        // Active filter chips (Tag "filter-chips")
+        // =====================================================================================
+        internal static void StyleFilterHost(FlowLayoutPanel flp)
+        {
+            flp.BackColor = Color.Transparent;
+            flp.WrapContents = true;
+            if (FirstTime(flp, "filters")) flp.Visible = false;
+        }
+
+        /// <summary>One removable chip per active filter plus "Clear all"; hidden when none.</summary>
+        public static void ShowFilters(FlowLayoutPanel flp, IEnumerable<KeyValuePair<string, string>> filters)
+        {
+            if (flp == null) return;
+            flp.SuspendLayout();
+            foreach (var old in flp.Controls.Cast<Control>().ToList()) { flp.Controls.Remove(old); old.Dispose(); }
+            var list = filters.ToList();
+            var h = Px(flp, Tokens.HFilterChip);
+            foreach (var f in list)
+            {
+                var key = f.Key;
+                var chip = new Button { Text = f.Value + "  ×", AutoSize = true, Height = h, Margin = Pad(flp, 0, 0, Tokens.S2, Tokens.S1), Tag = "filter-chip" };
+                var look = new ButtonLook { Back = Tokens.AmberSoft, Fore = Tokens.Warn.Fore, Border = Tokens.AmberSoft, HoverBack = Tokens.Selected, PressedBack = Tokens.Selected, Radius = Tokens.HFilterChip / 2 };
+                chip.FlatStyle = FlatStyle.Flat; chip.FlatAppearance.BorderSize = 0; chip.Font = UiTheme.Font(Tokens.Caption, flp); chip.Cursor = Cursors.Hand;
+                Looks.Add(chip, look);
+                AttachButtonPainter(chip);
+                chip.Click += (s, e) => FindHost(flp)?.OnRemoveFilter(key);
+                flp.Controls.Add(chip);
+            }
+            if (list.Count > 0)
+            {
+                var clear = new Button { Text = "Clear all", AutoSize = true, Height = h, Margin = Pad(flp, 0, 0, 0, Tokens.S1), Tag = "ghost" };
+                clear.Click += (s, e) => FindHost(flp)?.OnClearFilters();
+                flp.Controls.Add(clear);
+                StyleButton(clear, "ghost");
+                clear.Font = UiTheme.Font(Tokens.Caption, flp);
+            }
+            flp.Visible = list.Count > 0;
+            flp.ResumeLayout(true);
+        }
+    }
+}

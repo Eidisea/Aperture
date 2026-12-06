@@ -20,7 +20,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             this.lblSecMore = new System.Windows.Forms.Label();
             this.pnlMore = new System.Windows.Forms.Panel();
             this.lblSecHistory = new System.Windows.Forms.Label();
-            this.flpHistoryChips = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpHistoryChips = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.pnlHistory = new System.Windows.Forms.Panel();
             this.pnlMissing.SuspendLayout();
             this.SuspendLayout();
@@ -204,7 +204,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         private System.Windows.Forms.Label lblSecMore;
         private System.Windows.Forms.Panel pnlMore;
         private System.Windows.Forms.Label lblSecHistory;
-        private System.Windows.Forms.FlowLayoutPanel flpHistoryChips;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpHistoryChips;
         private System.Windows.Forms.Panel pnlHistory;
     }
 }

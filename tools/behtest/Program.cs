@@ -16,6 +16,7 @@ using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 // Off-screen behavior checks for the UI Guide's shared behaviors (search, chips, pager, pickers).
 // The shell is placed at -6000,-6000: nothing appears on the visible desktop.
@@ -28,7 +29,7 @@ static class Program
     static void Main(string[] args)
     {
         var user = args.Length > 0 ? args[0] : "staff";
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         var h = new HttpClient { BaseAddress = new Uri("https://localhost:7199/"), Timeout = TimeSpan.FromSeconds(100) };
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);
@@ -38,7 +39,7 @@ static class Program
             new LoginRequest { Username = user, Password = (string)seed["Password"] }).GetAwaiter().GetResult();
         Session.Start(login);
         ViewBase.ErrorSink = m => Console.WriteLine("  API ERROR: " + m);
-        Console.WriteLine($"Inter loaded: {UiKit.InterLoaded}; signed in as {user}");
+        Console.WriteLine($"Inter loaded: {UiTheme.InterLoaded}; signed in as {user}");
 
         var shell = new MainShellForm
         {
@@ -66,7 +67,7 @@ static class Program
         var host = (IListHost)v;
         int total0 = v.Total;
         Check("customers load", total0 > 0, $"total={total0}; {Pager(v)}");
-        var box = Find<TextBox>(v, c => UiKit.RoleOf(c) == "search");
+        var box = Find<TextBox>(v, c => UiTheme.RoleOf(c) == "search");
         box.Text = "be"; await Pump(120);
         Check("debounce: nothing sent before 250 ms", v.Query == "", $"query after 120 ms='{v.Query}'");
         await Settle();
@@ -118,16 +119,16 @@ static class Program
         Find<Button>(i, c => c.Name == "btnLog").PerformClick(); await Settle();
         var panel = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel>().First();
         var picker = Find<ComboBox>(panel, c => c.Name == "cboCustomer");
-        var pickers = typeof(UiKit).GetField("Pickers", Any).GetValue(null);
+        var pickers = typeof(SearchPicker).GetField("Pickers", Any).GetValue(null);
         var lookup = new object[] { picker, null };
         pickers.GetType().GetMethod("TryGetValue").Invoke(pickers, lookup);
-        var task = (Task)typeof(UiKit).GetMethod("RefreshPickerAsync", Any).Invoke(null, new object[] { picker, lookup[1], "bea", false });
+        var task = (Task)typeof(SearchPicker).GetMethod("RefreshPickerAsync", Any).Invoke(null, new object[] { picker, lookup[1], "bea", false });
         await task;
         var items = picker.Items.Cast<object>().Select(o => o.ToString()).ToList();
         Check("customer picker: name · phone, then + Add contact",
             items.Count >= 2 && items.Last().StartsWith("Add contact") && items[0].Contains(" · "), string.Join(" || ", items));
         picker.SelectedIndex = picker.Items.Count - 1;
-        Check("the add-new row is never a picked customer", UiKit.Picked(picker) == null, "Picked() = null");
+        Check("the add-new row is never a picked customer", SearchPicker.Picked(picker) == null, "Picked() = null");
 
     }
 
@@ -183,11 +184,11 @@ static class Program
     // Visible reads false when a parent is hidden; the control's own flag is what the code set.
     static bool OwnVisible(Control c) => (bool)typeof(Control).GetMethod("GetState", Any).Invoke(c, new object[] { 2 });
 
-    static FlowLayoutPanel PagerPanel(Control v) => Find<FlowLayoutPanel>(v, c => UiKit.RoleOf(c) == "pager");
+    static FlowLayoutPanel PagerPanel(Control v) => Find<FlowLayoutPanel>(v, c => UiTheme.RoleOf(c) == "pager");
 
     static string Chips(Control v)
     {
-        var f = Find<FlowLayoutPanel>(v, c => UiKit.RoleOf(c) == "filter-chips");
+        var f = Find<FlowLayoutPanel>(v, c => UiTheme.RoleOf(c) == "filter-chips");
         return !OwnVisible(f) || f.Controls.Count == 0 ? "(none)" : string.Join(" | ", f.Controls.Cast<Control>().Select(c => c.Text));
     }
 

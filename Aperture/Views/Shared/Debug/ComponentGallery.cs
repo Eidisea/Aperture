@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture_CRM.Themes;
+using Aperture_CRM.Models;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Shared.Debug
 {
@@ -57,9 +59,9 @@ namespace Aperture_CRM.Views.Shared.Debug
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            UiKit.Apply(this);
+            UiTheme.Apply(this);
 
-            UiKit.SetBigNums(pnlBigNums, new[]
+            BigNumbers.SetBigNums(pnlBigNums, new[]
             {
                 new BigNum("₱486k", "Sales this month", "▲ 12% vs October", Trend.Up),
                 new BigNum("9", "New customers", "▲ 3 vs October", Trend.Up),
@@ -82,27 +84,27 @@ namespace Aperture_CRM.Views.Shared.Debug
                 new Col(nameof(SampleRow.LifetimeValue), "Lifetime value", UiBinding.Money, 110));
             if (dgvSample.Rows.Count > 1) dgvSample.Rows[1].Selected = true;
 
-            UiKit.SetTimeline(pnlTimeline, new[]
+            TimelineView.SetTimeline(pnlTimeline, new[]
             {
                 new TimelineEntry("Complaint · repair came back late", "High · logged by Jessa", "Nov 12", "In progress", TimelineDot.Red),
                 new TimelineEntry("Sale · OR 1042", "Fujifilm X-T5 body + 1 more · ₱92,990.00", "Nov 2", "Recorded", TimelineDot.Amber),
-            }, entry => UiKit.SetFieldError(txtMobile, null));
+            }, entry => UiTheme.SetFieldError(txtMobile, null));
 
-            UiKit.BindPicker(cboCustomer, (q, ct) => Task.FromResult<IList<PickItem>>(People
+            SearchPicker.BindPicker(cboCustomer, (q, ct) => Task.FromResult<IList<PickItem>>(People
                 .Where(p => q.Length == 0 || p.Text.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToList()),
                 "Add contact", () => Task.FromResult<PickItem>(null));
-            UiKit.SetPicked(cboCustomer, People[0]);
+            SearchPicker.SetPicked(cboCustomer, People[0]);
 
-            UiKit.SetChips(flpPayment, new[] { "Cash", "Card", "E-Wallet", "Bank Transfer" }, "Cash");
+            ChipGroup.SetChips(flpPayment, new[] { "Cash", "Card", "E-Wallet", "Bank Transfer" }, "Cash");
 
             txtMobile.Text = "0917 555 014";
-            UiKit.SetFieldError(txtMobile, "Enter the full mobile number: 11 digits, like 0917 555 0142.");
+            UiTheme.SetFieldError(txtMobile, "Enter the full mobile number: 11 digits, like 0917 555 0142.");
 
             foreach (var (word, kind) in PlanWords)
             {
-                var pill = new Label { Tag = "status-pill", Margin = new Padding(0, 0, UiKit.Px(this, Tokens.ChipGap), UiKit.Px(this, Tokens.ChipGap)) };
+                var pill = new Label { Tag = "status-pill", Margin = new Padding(0, 0, UiTheme.Px(this, Tokens.ChipGap), UiTheme.Px(this, Tokens.ChipGap)) };
                 flpPills.Controls.Add(pill);
-                UiKit.SetStatus(pill, word, kind);
+                UiTheme.SetStatus(pill, word, kind);
             }
         }
 

@@ -24,7 +24,7 @@ namespace Aperture_CRM.Views.Shared
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            UiKit.Apply(this);
+            UiTheme.Apply(this);
             var area = Screen.FromControl(this).WorkingArea;   // never wider than the screen
             if (Width > area.Width) { Width = area.Width; Left = area.Left; }
             ApplySplit();
@@ -54,10 +54,10 @@ namespace Aperture_CRM.Views.Shared
 
         private async void btnSignIn_Click(object sender, EventArgs e)
         {
-            UiKit.ShowMessage(lblError, "", isError: true);
+            UiTheme.ShowMessage(lblError, "", isError: true);
             if (string.IsNullOrWhiteSpace(txtUsername.Text) || txtPassword.TextLength == 0)
             {
-                UiKit.ShowMessage(lblError, "Enter your username and password.", isError: true);
+                UiTheme.ShowMessage(lblError, "Enter your username and password.", isError: true);
                 (string.IsNullOrWhiteSpace(txtUsername.Text) ? txtUsername : txtPassword).Focus();
                 return;
             }
@@ -80,7 +80,7 @@ namespace Aperture_CRM.Views.Shared
                         {
                             Session.End();
                             txtPassword.Clear();
-                            UiKit.ShowMessage(lblError, "Choose your own password to finish signing in.", isError: true);
+                            UiTheme.ShowMessage(lblError, "Choose your own password to finish signing in.", isError: true);
                             return;
                         }
                 }
@@ -92,7 +92,7 @@ namespace Aperture_CRM.Views.Shared
             {
                 txtPassword.Clear();
                 txtPassword.Focus();
-                UiKit.ShowMessage(lblError, ex.IsUnreachable ? Unreachable : ex.Message, isError: true);
+                UiTheme.ShowMessage(lblError, ex.IsUnreachable ? Unreachable : ex.Message, isError: true);
             }
             finally
             {

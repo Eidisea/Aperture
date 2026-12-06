@@ -9,8 +9,8 @@ namespace Aperture_CRM.Views.Manage_Users
             this.btnAdd = new System.Windows.Forms.Button();
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
-            this.flpPager = new System.Windows.Forms.FlowLayoutPanel();
-            this.flpFilters = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
+            this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
             this.pnlTools = new System.Windows.Forms.Panel();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.lblFilter = new System.Windows.Forms.Label();
@@ -149,8 +149,8 @@ namespace Aperture_CRM.Views.Manage_Users
         private System.Windows.Forms.Button btnAdd;
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
-        private System.Windows.Forms.FlowLayoutPanel flpPager;
-        private System.Windows.Forms.FlowLayoutPanel flpFilters;
+        private Aperture_CRM.Views.Shared.Components.Pager flpPager;
+        private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;
         private System.Windows.Forms.Panel pnlTools;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Label lblFilter;

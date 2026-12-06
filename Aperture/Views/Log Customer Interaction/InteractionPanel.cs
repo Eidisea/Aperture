@@ -10,6 +10,7 @@ using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Log_Customer_Interaction
 {
@@ -95,7 +96,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             }
             SetHeader(title, status, $"{_customerName} · logged {loggedAt.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} by {loggedBy}", statusKind);
             btnCustomer.Text = $"Open {_customerName}";
-            UiKit.SetKeyValues(pnlInfo, info);
+            UiTheme.SetKeyValues(pnlInfo, info);
 
             // the history of status changes, oldest first; "Logged" comes from the record itself
             var steps = new List<TimelineEntry>();
@@ -110,7 +111,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     ch.ChangedAt.ToString("MMM d", CultureInfo.InvariantCulture), Lookups.StatusLabel(ch.ToStatus),
                     ch.ToStatus == "Resolved" || ch.ToStatus == "Sold" || ch.ToStatus == "Converted" ? TimelineDot.Amber : TimelineDot.Plain,
                     _kind == Complaint ? "complaint" : null));
-            UiKit.SetTimeline(pnlHistory, steps);
+            TimelineView.SetTimeline(pnlHistory, steps);
 
             ShowNextStatuses();
             Relayout();
@@ -168,7 +169,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             var n = cboNext.SelectedItem as Next;
             btnSave.Text = n?.Action ?? "Change status";
             lblNotes.Text = n?.Value == "Resolved" ? "Resolution notes" : "Notes (optional)";
-            UiKit.SetFieldError(txtNotes, null);
+            UiTheme.SetFieldError(txtNotes, null);
             Relayout();
         }
 
@@ -178,7 +179,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             var notes = txtNotes.Text.Trim();
             if (_complaint != null && n.Value == "Resolved" && notes.Length == 0)
             {
-                UiKit.SetFieldError(txtNotes, "Enter resolution notes before resolving.");
+                UiTheme.SetFieldError(txtNotes, "Enter resolution notes before resolving.");
                 Relayout();
                 txtNotes.Focus();
                 return false;
@@ -227,7 +228,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             lblSecHistory.Top = pnlInfo.Bottom + px(20);
             pnlHistory.Top = lblSecHistory.Bottom + px(8);
             var y = pnlHistory.Bottom + px(20);

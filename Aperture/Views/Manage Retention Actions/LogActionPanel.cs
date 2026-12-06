@@ -8,6 +8,7 @@ using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
@@ -54,7 +55,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         }
 
         /// <summary>Based on, as the chips show it now (for checks).</summary>
-        public string BasedOnChip => UiKit.SelectedChip(flpSource);
+        public string BasedOnChip => ChipGroup.SelectedChip(flpSource);
 
         /// <summary>The customers offered (for checks).</summary>
         public IReadOnlyList<CustomerChoice> Choices => _choices;
@@ -66,7 +67,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             {
                 // the customer comes first; everything else moves down under it
                 pnlPick.Visible = true;
-                var push = pnlPick.Height + UiKit.Px(this, 10);
+                var push = pnlPick.Height + UiTheme.Px(this, 10);
                 foreach (System.Windows.Forms.Control c in pnlBody.Controls)
                     if (c != pnlPick) c.Top += push;
                 cboCustomer.BindItems(_choices, nameof(CustomerChoice.Display), nameof(CustomerChoice.CustomerId), "Pick a customer");
@@ -74,7 +75,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
                 lblReasons.Text = "Pick a customer to see why they're at risk.";
             }
             else ShowCustomer();
-            UiKit.SetChips(flpSource, InsightSources.Chips, _basedOn == null ? null : InsightSources.ChipFor(_basedOn));
+            ChipGroup.SetChips(flpSource, InsightSources.Chips, _basedOn == null ? null : InsightSources.ChipFor(_basedOn));
             if (_basedOn == null) foreach (var rb in flpSource.Controls.OfType<System.Windows.Forms.RadioButton>()) rb.Checked = false;
             // the 13 "Based on" chips wrap onto several rows: the box grows to fit them (as the customer panel's history chips)
             // and everything under it moves down by what it grew
@@ -109,7 +110,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         /// <summary>Picks a customer (the list, and checks).</summary>
         public async Task PickAsync(CustomerChoice choice)
         {
-            UiKit.ClearFieldErrors(pnlPick);
+            UiTheme.ClearFieldErrors(pnlPick);
             if (choice == null) return;
             if (cboCustomer.SelectedItem != choice) cboCustomer.SelectedItem = choice;
             try
@@ -141,7 +142,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             lblReasons.Height = System.Windows.Forms.TextRenderer.MeasureText(lblReasons.Text, lblReasons.Font,
                 new System.Drawing.Size(lblReasons.Width, 0), System.Windows.Forms.TextFormatFlags.WordBreak).Height;
             pnlReasons.Height = lblReasons.Bottom + px(8);
@@ -154,17 +155,17 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override async Task<bool> SaveAsync()
         {
-            UiKit.ClearFieldErrors(pnlBody);
+            UiTheme.ClearFieldErrors(pnlBody);
             var type = cboAction.SelectedItem as RetentionActionType;
-            var chip = UiKit.SelectedChip(flpSource);
+            var chip = ChipGroup.SelectedChip(flpSource);
             var why = txtWhy.Text.Trim();
             var who = cboAssigned.SelectedItem as Assignee;
             var bad = false;
-            if (_risk == null) { UiKit.SetFieldError(cboCustomer, "Pick a customer."); bad = true; }
-            if (type == null) { UiKit.SetFieldError(cboAction, "Pick an action."); bad = true; }
-            if (chip == null) { UiKit.SetFieldError(flpSource, "Pick the KPI or graph this is based on."); bad = true; }
-            if (why.Length < 15) { UiKit.SetFieldError(txtWhy, "Write why this action fits this customer."); bad = true; }
-            if (who == null) { UiKit.SetFieldError(cboAssigned, "Pick who will do it."); bad = true; }
+            if (_risk == null) { UiTheme.SetFieldError(cboCustomer, "Pick a customer."); bad = true; }
+            if (type == null) { UiTheme.SetFieldError(cboAction, "Pick an action."); bad = true; }
+            if (chip == null) { UiTheme.SetFieldError(flpSource, "Pick the KPI or graph this is based on."); bad = true; }
+            if (why.Length < 15) { UiTheme.SetFieldError(txtWhy, "Write why this action fits this customer."); bad = true; }
+            if (who == null) { UiTheme.SetFieldError(cboAssigned, "Pick who will do it."); bad = true; }
             if (bad) return false;
             try
             {

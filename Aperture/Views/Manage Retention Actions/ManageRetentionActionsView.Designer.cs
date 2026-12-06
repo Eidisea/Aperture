@@ -6,7 +6,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private void InitializeComponent()
         {
-            this.tabRetention = new System.Windows.Forms.TabControl();
+            this.tabRetention = new Aperture_CRM.Views.Shared.Components.TabStrip();
             this.tabAtRisk = new System.Windows.Forms.TabPage();
             this.listRisk = new Aperture_CRM.Views.Manage_Retention_Actions.RiskListView();
             this.tabActions = new System.Windows.Forms.TabPage();
@@ -78,7 +78,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         #endregion
 
-        private System.Windows.Forms.TabControl tabRetention;
+        private Aperture_CRM.Views.Shared.Components.TabStrip tabRetention;
         private System.Windows.Forms.TabPage tabAtRisk;
         private Aperture_CRM.Views.Manage_Retention_Actions.RiskListView listRisk;
         private System.Windows.Forms.TabPage tabActions;

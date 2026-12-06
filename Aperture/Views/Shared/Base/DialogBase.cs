@@ -24,7 +24,7 @@ namespace Aperture_CRM.Views.Shared.Base
         {
             base.OnLoad(e);
             if (!IsRuntime) return;
-            UiKit.Apply(this);
+            UiTheme.Apply(this);
             try { await OnLoadDataAsync(); }
             catch (ApiException ex) { Fail(ex.Message); }
         }
@@ -38,16 +38,16 @@ namespace Aperture_CRM.Views.Shared.Base
         /// <summary>Shows an error on the message line and keeps the dialog open.</summary>
         protected bool Fail(string message, Control focus = null)
         {
-            UiKit.ShowMessage(lblMessage, message, isError: true);
+            UiTheme.ShowMessage(lblMessage, message, isError: true);
             focus?.Focus();
             return false;
         }
 
-        protected void Info(string message) => UiKit.ShowMessage(lblMessage, message, isError: false);
+        protected void Info(string message) => UiTheme.ShowMessage(lblMessage, message, isError: false);
 
         private async void btnSave_Click(object sender, EventArgs e)
         {
-            UiKit.ShowMessage(lblMessage, "", isError: false);
+            UiTheme.ShowMessage(lblMessage, "", isError: false);
             btnSave.Enabled = false;
             UseWaitCursor = true;
             try

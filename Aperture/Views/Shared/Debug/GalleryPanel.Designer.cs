@@ -11,14 +11,14 @@ namespace Aperture_CRM.Views.Shared.Debug
             this.btnEdit = new System.Windows.Forms.Button();
             this.lblSecDetails = new System.Windows.Forms.Label();
             this.lblPCustomer = new System.Windows.Forms.Label();
-            this.cboPCustomer = new System.Windows.Forms.ComboBox();
+            this.cboPCustomer = new Aperture_CRM.Views.Shared.Components.SearchPicker();
             this.lblPriority = new System.Windows.Forms.Label();
-            this.flpPriority = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpPriority = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.lblDetails = new System.Windows.Forms.Label();
             this.txtDetails = new System.Windows.Forms.TextBox();
             this.errDetails = new System.Windows.Forms.Label();
             this.lblSecHistory = new System.Windows.Forms.Label();
-            this.flpHistory = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpHistory = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.pnlHistory = new System.Windows.Forms.Panel();
             this.SuspendLayout();
             // 
@@ -164,14 +164,14 @@ namespace Aperture_CRM.Views.Shared.Debug
         private System.Windows.Forms.Button btnEdit;
         private System.Windows.Forms.Label lblSecDetails;
         private System.Windows.Forms.Label lblPCustomer;
-        private System.Windows.Forms.ComboBox cboPCustomer;
+        private Aperture_CRM.Views.Shared.Components.SearchPicker cboPCustomer;
         private System.Windows.Forms.Label lblPriority;
-        private System.Windows.Forms.FlowLayoutPanel flpPriority;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpPriority;
         private System.Windows.Forms.Label lblDetails;
         private System.Windows.Forms.TextBox txtDetails;
         private System.Windows.Forms.Label errDetails;
         private System.Windows.Forms.Label lblSecHistory;
-        private System.Windows.Forms.FlowLayoutPanel flpHistory;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpHistory;
         private System.Windows.Forms.Panel pnlHistory;
     }
 }

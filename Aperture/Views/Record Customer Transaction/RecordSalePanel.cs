@@ -10,6 +10,7 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Record_Customer_Transaction
 {
@@ -28,7 +29,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             public TextBox Qty;
             public TextBox Amount;
             public Button Remove;
-            public AvailabilityView Picked => (UiKit.Picked(Item)?.Value) as AvailabilityView;
+            public AvailabilityView Picked => (SearchPicker.Picked(Item)?.Value) as AvailabilityView;
         }
 
         private readonly PickItem _fixedCustomer;
@@ -62,18 +63,18 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             btnSave.Text = "Save sale";
             dtpDate.MaxDate = DateTime.Today;
             dtpDate.Value = DateTime.Today;
-            UiKit.SetChips(flpPayment, Lookups.Payments.Select(p => p.Label), "Cash");
+            ChipGroup.SetChips(flpPayment, Lookups.Payments.Select(p => p.Label), "Cash");
             newContact.ContactCreated += NewContactCreated;
             newContact.Cancelled += Relayout;
-            UiKit.BindPicker(cboCustomer, Lookups.CustomerPicksAsync, "Add contact", () =>
+            SearchPicker.BindPicker(cboCustomer, Lookups.CustomerPicksAsync, "Add contact", () =>
             {
                 ShowNewContact(true);
                 return Task.FromResult<PickItem>(null);
             });
-            cboCustomer.SelectionChangeCommitted += async (s, e) => { if (UiKit.Picked(cboCustomer) != null) { UiKit.SetFieldError(cboCustomer, null); await LoadWaitingAsync(); } };
-            if (_fixedCustomer != null) UiKit.SetPicked(cboCustomer, _fixedCustomer);
+            cboCustomer.SelectionChangeCommitted += async (s, e) => { if (SearchPicker.Picked(cboCustomer) != null) { UiTheme.SetFieldError(cboCustomer, null); await LoadWaitingAsync(); } };
+            if (_fixedCustomer != null) SearchPicker.SetPicked(cboCustomer, _fixedCustomer);
             var first = AddLine();
-            if (_startItem != null) { UiKit.SetPicked(first.Item, Lookups.ToSalePick(_startItem)); LineChanged(first); }
+            if (_startItem != null) { SearchPicker.SetPicked(first.Item, Lookups.ToSalePick(_startItem)); LineChanged(first); }
             if (_fix != null) Prefill();
             Relayout();
             await Task.WhenAll(ShowNextReceiptAsync(), LoadWaitingAsync());
@@ -90,7 +91,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             }
             catch (ApiException ex) when (ex.IsUnreachable) { txtReceipt.AccessibleDescription = Offline.NumberOnUpload + " if left blank"; }   // R1
             catch (ApiException) { txtReceipt.AccessibleDescription = "Leave blank and Aperture numbers it"; }
-            UiKit.Apply(txtReceipt);
+            UiTheme.Apply(txtReceipt);
         }
 
         /// <summary>Sync issues → Fix: puts back the customer, receipt, date, payment and lines that were saved offline.</summary>
@@ -101,15 +102,15 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             var id = (int?)p["customerId"] ?? 0;
             if (id <= 0 && _fix.CustomerClientRowId is Guid local)
                 id = -(int)(OfflineStore.Rows(OfflineStore.Contacts).FirstOrDefault(r => r.ClientRowId == local)?.Id ?? 0);
-            UiKit.SetPicked(cboCustomer, new PickItem(id, (string)summary["customerName"], null) { ShowInitials = true });
+            SearchPicker.SetPicked(cboCustomer, new PickItem(id, (string)summary["customerName"], null) { ShowInitials = true });
             txtReceipt.Text = (string)p["receiptNo"] ?? "";
             if ((DateTime?)p["saleDate"] is DateTime d && d <= DateTime.Today) dtpDate.Value = d;
-            UiKit.SelectChip(flpPayment, Lookups.PaymentLabel((string)p["paymentMethod"] ?? "Cash"));
+            ChipGroup.SelectChip(flpPayment, Lookups.PaymentLabel((string)p["paymentMethod"] ?? "Cash"));
             var lines = (Newtonsoft.Json.Linq.JArray)p["lines"];
             for (var i = 0; i < lines.Count; i++)
             {
                 var line = i == 0 ? _lines[0] : AddLine();
-                if (Offline.Item((int)lines[i]["productId"]) is AvailabilityView item) UiKit.SetPicked(line.Item, Lookups.ToSalePick(item));
+                if (Offline.Item((int)lines[i]["productId"]) is AvailabilityView item) SearchPicker.SetPicked(line.Item, Lookups.ToSalePick(item));
                 line.Qty.Text = ((int)lines[i]["quantity"]).ToString(CultureInfo.InvariantCulture);
                 line.Amount.Text = ((decimal)lines[i]["amount"]).ToString("0.00", CultureInfo.InvariantCulture);
                 LineChanged(line);
@@ -128,7 +129,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private Line AddLine()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var row = new Panel { Width = pnlLines.ClientSize.Width, Height = px(40), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             var line = new Line
             {
@@ -140,9 +141,9 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             };
             row.Controls.AddRange(new Control[] { line.Item, line.Qty, line.Amount, line.Remove });
             pnlLines.Controls.Add(row);
-            UiKit.Apply(row);
+            UiTheme.Apply(row);
             line.Item.DropDownWidth = px(380);
-            UiKit.BindPicker(line.Item, Lookups.SaleItemPicksAsync);
+            SearchPicker.BindPicker(line.Item, Lookups.SaleItemPicksAsync);
             line.Item.SelectionChangeCommitted += async (s, e) => { await Task.Yield(); LineChanged(line); };
             line.Qty.TextChanged += (s, e) => LineChanged(line);
             line.Amount.TextChanged += (s, e) => LineChanged(line);
@@ -153,7 +154,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void RemoveLine(Line line)
         {
-            if (_lines.Count == 1) { UiKit.SetPicked(line.Item, null); line.Qty.Text = "1"; line.Amount.Text = ""; LineChanged(line); return; }
+            if (_lines.Count == 1) { SearchPicker.SetPicked(line.Item, null); line.Qty.Text = "1"; line.Amount.Text = ""; LineChanged(line); return; }
             _lines.Remove(line);
             pnlLines.Controls.Remove(line.Row);
             line.Row.Dispose();
@@ -164,7 +165,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void LineChanged(Line line)
         {
-            UiKit.ShowFieldError(errLines, null, line.Qty, line.Amount, line.Item);
+            UiTheme.ShowFieldError(errLines, null, line.Qty, line.Amount, line.Item);
             CheckStock(line, showError: true);
             UpdateTotal();
             UpdateWaitlistNote();
@@ -177,7 +178,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             var item = line.Picked;
             if (item == null || item.Kind == "Service" || !int.TryParse(line.Qty.Text.Trim(), out var qty)) return true;
             if (qty <= item.QuantityOnHand) return true;
-            if (showError) UiKit.ShowFieldError(errLines, OnHandMessage(item.QuantityOnHand), line.Qty);
+            if (showError) UiTheme.ShowFieldError(errLines, OnHandMessage(item.QuantityOnHand), line.Qty);
             return false;
         }
 
@@ -202,7 +203,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         private async Task LoadWaitingAsync()
         {
             _waiting = new List<InquiryView>();
-            var c = UiKit.Picked(cboCustomer);
+            var c = SearchPicker.Picked(cboCustomer);
             if (c?.Value is int id)
             {
                 try
@@ -220,7 +221,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         {
             var ids = _lines.Select(l => l.Picked?.ProductId).Where(id => id != null).ToList();
             var items = _waiting.Where(w => w.ProductId != null && ids.Contains(w.ProductId)).Select(w => w.ProductName).Distinct().ToList();
-            var first = (UiKit.Picked(cboCustomer)?.Text ?? "").Split(' ').FirstOrDefault();
+            var first = (SearchPicker.Picked(cboCustomer)?.Text ?? "").Split(' ').FirstOrDefault();
             pnlWaitlist.Visible = items.Count > 0;
             lblWaitlist.Text = items.Count == 0 ? "" : items.Count == 1
                 ? $"{first} is on the waitlist for the {items[0]}. Saving marks that entry Sold."
@@ -238,8 +239,8 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private async void NewContactCreated(PickItem contact)
         {
-            UiKit.SetPicked(cboCustomer, contact);
-            UiKit.SetFieldError(cboCustomer, null);
+            SearchPicker.SetPicked(cboCustomer, contact);
+            UiTheme.SetFieldError(cboCustomer, null);
             Relayout();
             await LoadWaitingAsync();
             _lines[0].Item.Focus();
@@ -248,17 +249,17 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         // ---------------- save ----------------
         protected override async Task<bool> SaveAsync()
         {
-            var customer = UiKit.Picked(cboCustomer);
-            if (customer == null) { UiKit.SetFieldError(cboCustomer, "Choose the customer. Type their name or mobile number."); Relayout(); cboCustomer.Focus(); return false; }
+            var customer = SearchPicker.Picked(cboCustomer);
+            if (customer == null) { UiTheme.SetFieldError(cboCustomer, "Choose the customer. Type their name or mobile number."); Relayout(); cboCustomer.Focus(); return false; }
             if (dtpDate.Value.Date > DateTime.Today) { Fail("The date can't be in the future."); return false; }
             var lines = _lines.Where(l => l.Picked != null || l.Amount.Text.Trim().Length > 0).ToList();
-            if (lines.Count == 0) { UiKit.ShowFieldError(errLines, "Add at least one item.", _lines[0].Item); Relayout(); _lines[0].Item.Focus(); return false; }
+            if (lines.Count == 0) { UiTheme.ShowFieldError(errLines, "Add at least one item.", _lines[0].Item); Relayout(); _lines[0].Item.Focus(); return false; }
             foreach (var l in lines)
             {
-                if (l.Picked == null) { UiKit.ShowFieldError(errLines, "Choose the item for each line.", l.Item); Relayout(); l.Item.Focus(); return false; }
-                if (!int.TryParse(l.Qty.Text.Trim(), out var q) || q < 1) { UiKit.ShowFieldError(errLines, "Quantity must be at least 1.", l.Qty); Relayout(); l.Qty.Focus(); return false; }
+                if (l.Picked == null) { UiTheme.ShowFieldError(errLines, "Choose the item for each line.", l.Item); Relayout(); l.Item.Focus(); return false; }
+                if (!int.TryParse(l.Qty.Text.Trim(), out var q) || q < 1) { UiTheme.ShowFieldError(errLines, "Quantity must be at least 1.", l.Qty); Relayout(); l.Qty.Focus(); return false; }
                 if (!CheckStock(l, showError: true)) { Relayout(); l.Qty.Focus(); return false; }
-                if (!(Money(l.Amount.Text) is decimal a) || a <= 0) { UiKit.ShowFieldError(errLines, "Enter the amount for each line.", l.Amount); Relayout(); l.Amount.Focus(); return false; }
+                if (!(Money(l.Amount.Text) is decimal a) || a <= 0) { UiTheme.ShowFieldError(errLines, "Enter the amount for each line.", l.Amount); Relayout(); l.Amount.Focus(); return false; }
             }
 
             var body = new
@@ -266,7 +267,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
                 customerId = (int)customer.Value,
                 receiptNo = string.IsNullOrWhiteSpace(txtReceipt.Text) ? null : txtReceipt.Text.Trim(),
                 saleDate = dtpDate.Value.Date,
-                paymentMethod = Lookups.PaymentValue(UiKit.SelectedChip(flpPayment) ?? "Cash"),
+                paymentMethod = Lookups.PaymentValue(ChipGroup.SelectedChip(flpPayment) ?? "Cash"),
                 lines = lines.Select(l => new { productId = l.Picked.ProductId, quantity = short.Parse(l.Qty.Text.Trim()), amount = Money(l.Amount.Text).Value }).ToList()
             };
             SaleSaved saved;
@@ -298,7 +299,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             }
             catch (ApiException ex) when (ex.Field == "receiptNo")
             {
-                UiKit.SetFieldError(txtReceipt, ex.Message);
+                UiTheme.SetFieldError(txtReceipt, ex.Message);
                 Relayout();
                 txtReceipt.Focus();
                 return false;
@@ -308,7 +309,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
                 // the server's own stock check (someone else sold the last one) or a line rule
                 var line = lines[index];
                 var onHand = ex.Extra("onHand");
-                UiKit.ShowFieldError(errLines, onHand != null ? OnHandMessage(onHand.Value) : ex.Message, onHand != null ? line.Qty : line.Item);
+                UiTheme.ShowFieldError(errLines, onHand != null ? OnHandMessage(onHand.Value) : ex.Message, onHand != null ? line.Qty : line.Item);
                 Relayout();
                 return false;
             }
@@ -322,12 +323,12 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         {
             foreach (var l in _lines.Skip(1).ToList()) { pnlLines.Controls.Remove(l.Row); l.Row.Dispose(); }
             _lines.RemoveRange(1, _lines.Count - 1);
-            UiKit.SetPicked(_lines[0].Item, null);
+            SearchPicker.SetPicked(_lines[0].Item, null);
             _lines[0].Qty.Text = "1";
             _lines[0].Amount.Text = "";
             txtReceipt.Clear();
-            if (_fixedCustomer == null) { UiKit.SetPicked(cboCustomer, null); _waiting.Clear(); }
-            UiKit.ShowFieldError(errLines, null);
+            if (_fixedCustomer == null) { SearchPicker.SetPicked(cboCustomer, null); _waiting.Clear(); }
+            UiTheme.ShowFieldError(errLines, null);
             UpdateTotal();
             UpdateWaitlistNote();
             _ = ShowNextReceiptAsync();
@@ -337,7 +338,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         /// <summary>Fields stack top to bottom; error lines, the inline contact form and the waitlist note push the rest down.</summary>
         private void Relayout()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = cboCustomer.Bottom + px(6);
             if (!string.IsNullOrEmpty(errCustomer.Text)) { errCustomer.Top = y; y = errCustomer.Bottom + px(4); }
             if (newContact.Visible) { newContact.Top = y + px(4); y = newContact.Bottom + px(8); }

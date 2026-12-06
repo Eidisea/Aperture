@@ -8,7 +8,7 @@ namespace Aperture_CRM.Views.Shared
         {
             this.pnlStack = new System.Windows.Forms.Panel();
             this.pnlTools = new System.Windows.Forms.Panel();
-            this.flpScope = new System.Windows.Forms.FlowLayoutPanel();
+            this.flpScope = new Aperture_CRM.Views.Shared.Components.ChipGroup();
             this.rbMine = new System.Windows.Forms.RadioButton();
             this.rbEveryone = new System.Windows.Forms.RadioButton();
             this.lblToDo = new System.Windows.Forms.Label();
@@ -358,7 +358,7 @@ namespace Aperture_CRM.Views.Shared
 
         private System.Windows.Forms.Panel pnlStack;
         private System.Windows.Forms.Panel pnlTools;
-        private System.Windows.Forms.FlowLayoutPanel flpScope;
+        private Aperture_CRM.Views.Shared.Components.ChipGroup flpScope;
         private System.Windows.Forms.RadioButton rbMine;
         private System.Windows.Forms.RadioButton rbEveryone;
         private System.Windows.Forms.Label lblToDo;

@@ -45,20 +45,20 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             {
                 case ListEditorMode.Categories:
                     btnAdd.Text = "Add category";
-                    UiKit.SetPlaceholder(txtSearch, "Search categories");
+                    UiTheme.SetPlaceholder(txtSearch, "Search categories");
                     break;
                 case ListEditorMode.RetentionActionTypes:
                     btnAdd.Text = "Add action";
-                    UiKit.SetPlaceholder(txtSearch, "Search retention actions");
+                    UiTheme.SetPlaceholder(txtSearch, "Search retention actions");
                     lblHint.Text = "What the store can offer a customer it may be losing.";
                     break;
                 case ListEditorMode.ComplaintTypes:
                     btnAdd.Text = "Add type";
-                    UiKit.SetPlaceholder(txtSearch, "Search complaint types");
+                    UiTheme.SetPlaceholder(txtSearch, "Search complaint types");
                     break;
                 default:
                     btnAdd.Text = "Add field";
-                    UiKit.SetPlaceholder(txtSearch, "Search custom fields");
+                    UiTheme.SetPlaceholder(txtSearch, "Search custom fields");
                     lblHint.Text = "Up to 10 custom fields. They show on Add contact under Additional details.";
                     break;
             }

@@ -34,7 +34,7 @@ namespace Aperture_CRM.Views.Shared.Dialogs
 
         protected override async Task<bool> SaveAsync()
         {
-            UiKit.ClearFieldErrors(pnlFields);
+            UiTheme.ClearFieldErrors(pnlFields);
             if (txtCurrent.TextLength == 0) return FieldError(txtCurrent, "Enter your current password.");
             if (txtNew.TextLength == 0) return FieldError(txtNew, "Enter a new password.");
             if (txtConfirm.Text != txtNew.Text) return FieldError(txtConfirm, "The two new passwords don't match. Type it again.");
@@ -49,7 +49,7 @@ namespace Aperture_CRM.Views.Shared.Dialogs
 
         private bool FieldError(System.Windows.Forms.Control field, string message)
         {
-            UiKit.SetFieldError(field, message);
+            UiTheme.SetFieldError(field, message);
             field.Focus();
             return false;
         }

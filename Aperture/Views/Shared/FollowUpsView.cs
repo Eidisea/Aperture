@@ -162,7 +162,7 @@ namespace Aperture_CRM.Views.Shared
         /// <summary>The three cards stack, each as tall as its rows.</summary>
         private void LayoutCards()
         {
-            int px(float v) => UiKit.Px(this, v);
+            int px(float v) => UiTheme.Px(this, v);
             var y = 0;
             var width = pnlStack.ClientSize.Width - (pnlStack.VerticalScroll.Visible ? 0 : 1);
             foreach (var (card, grid, head, foot) in new[]

@@ -16,7 +16,7 @@ namespace Aperture_CRM
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            UiKit.LoadFonts();
+            UiTheme.LoadFonts();
 
 #if DEBUG
             // Debug builds only: the Phase 2 component gallery ("Aperture CRM.exe --gallery").

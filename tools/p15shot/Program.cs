@@ -44,7 +44,7 @@ static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Environment.CurrentDirectory = AppDomain.CurrentDomain.BaseDirectory;
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         var h = new HttpClient { BaseAddress = new Uri("https://localhost:7199/"), Timeout = TimeSpan.FromSeconds(180) };
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, h);
@@ -155,7 +155,7 @@ static class Program
             var rep = (ReportsView)shell.Open(Feature.Reports);
             var preview = Find<Label>(rep, c => c.Name == "lblPreview");
             await WaitFor(() => preview.Text.Contains("interaction"));
-            UiKit.SelectChip(Find<FlowLayoutPanel>(rep, c => c.Name == "flpReport"), "BI report");
+            ChipGroup.SelectChip(Find<FlowLayoutPanel>(rep, c => c.Name == "flpReport"), "BI report");
             await WaitFor(() => preview.Text.Contains("KPIs"));
             Note("reports preview: " + preview.Text);
             Snap(shell, $"{p}-reports-bi");

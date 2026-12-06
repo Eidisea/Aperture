@@ -9,6 +9,7 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Dialogs;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Manage_Users
 {
@@ -46,7 +47,7 @@ namespace Aperture_CRM.Views.Manage_Users
             if (IsAdd)
             {
                 SetHeader("Add user", null, "They sign in with a temporary password and choose their own.");
-                UiKit.SetChips(flpRole, RoleChips, "Staff");
+                ChipGroup.SetChips(flpRole, RoleChips, "Staff");
                 btnSave.Text = "Add user";
                 return Task.CompletedTask;
             }
@@ -58,14 +59,14 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             SetViewOnly();
             SetHeader(u.FullName, u.Status, $"{u.Username} · {u.RoleName}", avatarName: u.FullName);
-            UiKit.SetKeyValues(pnlInfo, new[]
+            UiTheme.SetKeyValues(pnlInfo, new[]
             {
                 Pair("Username", u.Username),
                 Pair("Role", u.RoleName),
                 Pair("Last sign-in", ManageUsersView.SignedIn(u.LastSignInAt)),
                 Pair("Status", u.Status),
             });
-            lblInfoNote.Top = pnlInfo.Bottom + UiKit.Px(this, 12);
+            lblInfoNote.Top = pnlInfo.Bottom + UiTheme.Px(this, 12);
             lblInfoNote.Text = u.UserId == Session.UserId ? "This is you. Another admin would have to disable your account."
                 : u.IsActive ? "Disabling stops them signing in. Everything they recorded stays."
                 : "Disabled: they can't sign in. Enable them to let them back in with their old password.";
@@ -83,7 +84,7 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             if (_settingUsername) return;
             _usernameTyped = txtUsername.TextLength > 0;
-            UiKit.SetFieldError(txtUsername, null);
+            UiTheme.SetFieldError(txtUsername, null);
         }
 
         private async Task SuggestAsync()
@@ -115,7 +116,7 @@ namespace Aperture_CRM.Views.Manage_Users
             if (txtUsername.TextLength == 0 && !_usernameTyped) await SuggestAsync();
             var username = txtUsername.Text.Trim();
             if (username.Length == 0) return Fail("Enter a username.", txtUsername);
-            var role = UiKit.SelectedChip(flpRole) ?? "Staff";
+            var role = ChipGroup.SelectedChip(flpRole) ?? "Staff";
             UserCreated created;
             try
             {
@@ -135,7 +136,7 @@ namespace Aperture_CRM.Views.Manage_Users
             lblPassword.Text = created.TemporaryPassword;
             lblPasswordHelp.Text = $"Shown once. Give it to {FirstName(name)}; they choose their own password at first sign-in.";
             pnlAdd.Height = lblRoleHelp.Bottom;   // the card goes right under the form, never under it
-            pnlPassword.Top = pnlAdd.Bottom + UiKit.Px(this, 16);
+            pnlPassword.Top = pnlAdd.Bottom + UiTheme.Px(this, 16);
             pnlPassword.Visible = true;
             pnlPassword.BringToFront();
             SetHeader(name, "Active", $"{created.User.Username} · {created.User.RoleName}", avatarName: name);
@@ -150,9 +151,9 @@ namespace Aperture_CRM.Views.Manage_Users
             try
             {
                 Clipboard.SetText(lblPassword.Text);
-                UiKit.ShowMessage(lblMessage, "Password copied.", isError: false);
+                UiTheme.ShowMessage(lblMessage, "Password copied.", isError: false);
             }
-            catch (System.Runtime.InteropServices.ExternalException) { UiKit.ShowMessage(lblMessage, "Couldn't copy. Select it and copy it by hand.", isError: true); }
+            catch (System.Runtime.InteropServices.ExternalException) { UiTheme.ShowMessage(lblMessage, "Couldn't copy. Select it and copy it by hand.", isError: true); }
         }
 
         // ---------------- disable and enable ----------------
@@ -174,7 +175,7 @@ namespace Aperture_CRM.Views.Manage_Users
                 btnDisable.Visible = active && _user.UserId != Session.UserId;
                 btnEnable.Visible = !active;
                 ShowUser(_user);
-                UiKit.ShowMessage(lblMessage, active ? $"{_user.FullName} can sign in again." : $"{_user.FullName} is disabled.", isError: false);
+                UiTheme.ShowMessage(lblMessage, active ? $"{_user.FullName} can sign in again." : $"{_user.FullName} is disabled.", isError: false);
                 AppEvents.Raise(AppEvents.Users);
             }
             catch (ApiException ex) { Fail(ex.Message); }

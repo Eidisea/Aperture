@@ -47,7 +47,7 @@ static class Program
     static void Main(string[] args)
     {
         var user = args.Length > 0 ? args[0] : "manager2";
-        UiKit.LoadFonts();
+        UiTheme.LoadFonts();
         var h = new HttpClient { BaseAddress = new Uri("https://localhost:7199/"), Timeout = TimeSpan.FromSeconds(300) };
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);
@@ -153,7 +153,7 @@ static class Program
             var plot = dash.PlotOf(part.Graph);
             var at = PointOf(dash, part);
             Invoke(dash, "plot_MouseMove", plot, new MouseEventArgs(MouseButtons.None, 0, at.X, at.Y, 0));
-            var tip = UiKit.ChartTipText(plot);
+            var tip = ChartTheme.ChartTipText(plot);
             var ok = tip != null && tip[0] == part.Label && tip[1] == part.Value && tip[2].Length > 0 && tip[3].Length > 0 && plot.Cursor == Cursors.Hand;
             Check($"Graph {part.Graph} hover at ({at.X},{at.Y}): {(tip == null ? "no card" : string.Join(" | ", tip))}", ok, tip == null ? "hidden" : tip[0]);
         }
@@ -165,10 +165,10 @@ static class Program
             var px = p5.Plot.GetPixel(new ScottPlot.Coordinates(empty, 1));
             var k = p5.Width / p5.Plot.RenderManager.LastRender.FigureRect.Width;
             Invoke(dash, "plot_MouseMove", p5, new MouseEventArgs(MouseButtons.None, 0, (int)(px.X * k), (int)(px.Y * k), 0));
-            Check($"no card over a month with nothing resolved ({g.ResolutionSpeed[empty].Month}), and the arrow cursor", UiKit.ChartTipText(p5) == null && p5.Cursor == Cursors.Default);
+            Check($"no card over a month with nothing resolved ({g.ResolutionSpeed[empty].Month}), and the arrow cursor", ChartTheme.ChartTipText(p5) == null && p5.Cursor == Cursors.Default);
         }
         Invoke(dash, "plot_MouseLeave", dash.PlotOf(6), EventArgs.Empty);
-        Check("the card hides when the mouse leaves the graph", UiKit.ChartTipText(dash.PlotOf(6)) == null);
+        Check("the card hides when the mouse leaves the graph", ChartTheme.ChartTipText(dash.PlotOf(6)) == null);
 
         // ---------- click: the graph detail panel, and the count pairs ----------
         Console.WriteLine("\n== Click: the detail panel's records vs the graph's number");
@@ -184,7 +184,7 @@ static class Program
             if (panel != null && !sources.ContainsKey(part.Graph)) sources[part.Graph] = panel.Records.SourceText;
             panel?.ClosePanel();
         }
-        var width = UiKit.Px(shell, Tokens.WSidePanelWide);
+        var width = UiTheme.Px(shell, Tokens.WSidePanelWide);
         var first = await Click(shell, dash, parts[2]);
         Check($"the detail panel is 560 px wide (here {first?.Width} px at {shell.DeviceDpi} DPI)", first != null && first.Width == width);
         Console.WriteLine("  where this comes from (one per graph):");
@@ -198,7 +198,7 @@ static class Program
         await WaitFor(() => (inquiry = Open<InteractionPanel>(shell)) != null);
         var back = inquiry == null ? null : Find<Button>(inquiry, "btnBack");
         Check($"a record row opens its own panel (inquiry #{first?.Records.Items[0].Id}, {inquiry?.Width} px) with '{back?.Text}'",
-            inquiry != null && back != null && inquiry.Width == UiKit.Px(shell, Tokens.WSidePanel));
+            inquiry != null && back != null && inquiry.Width == UiTheme.Px(shell, Tokens.WSidePanel));
         back?.PerformClick();
         GraphDetailPanel again = null;
         await WaitFor(() => (again = Open<GraphDetailPanel>(shell)) != null && again.Records != null);
