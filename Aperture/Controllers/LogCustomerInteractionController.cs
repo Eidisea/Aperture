@@ -70,14 +70,7 @@ namespace Aperture_CRM.Controllers
         public Task<List<ComplaintTypeItem>> ComplaintTypesAsync() => Lookups.ComplaintTypesAsync();
 
         /// <summary>Sync issues → Fix: the customer the offline record points at (a contact made offline has a negative id).</summary>
-        public PickItem FixCustomer(OfflineRow fix)
-        {
-            var p = JObject.Parse(fix.Payload);
-            var id = (int?)p["customerId"] ?? 0;
-            if (id <= 0 && fix.CustomerClientRowId is Guid local)
-                id = -(int)(OfflineStore.Rows(OfflineStore.Contacts).FirstOrDefault(r => r.ClientRowId == local)?.Id ?? 0);
-            return new PickItem(id, (string)Offline.SummaryOf(fix)["customerName"], null) { ShowInitials = true };
-        }
+        public PickItem FixCustomer(OfflineRow fix) => Offline.CustomerOf(fix);
 
         /// <summary>An item from this computer's copy, for a record being fixed.</summary>
         public PickItem OfflineItemPick(int productId) => Offline.Item(productId) is AvailabilityView item ? Lookups.ToPick(item) : null;

@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -20,15 +22,10 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
     /// </summary>
     public partial class SalePanel : SidePanelBase
     {
+        private readonly RecordCustomerTransactionController _controller = new RecordCustomerTransactionController();
+
         private readonly string _receiptNo;
         private SaleDetail _sale;
-
-        private sealed class LineRow
-        {
-            public string ItemName { get; set; }
-            public string Quantity { get; set; }
-            public decimal Amount { get; set; }
-        }
 
         public SalePanel() : this("") { }
 
@@ -43,11 +40,11 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             SetViewOnly();
             dgvLines.AutoGenerateColumns = false;
             dgvLines.Columns.Clear();
-            dgvLines.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(LineRow.ItemName), Name = "colItem", FillWeight = 220 });
-            var qty = new DataGridViewTextBoxColumn { DataPropertyName = nameof(LineRow.Quantity), Name = "colQty", FillWeight = 40 };
+            dgvLines.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(SaleLineRow.ItemName), Name = "colItem", FillWeight = 220 });
+            var qty = new DataGridViewTextBoxColumn { DataPropertyName = nameof(SaleLineRow.Quantity), Name = "colQty", FillWeight = 40 };
             qty.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             dgvLines.Columns.Add(qty);
-            var amount = new DataGridViewTextBoxColumn { DataPropertyName = nameof(LineRow.Amount), Name = "colAmount", FillWeight = 90 };
+            var amount = new DataGridViewTextBoxColumn { DataPropertyName = nameof(SaleLineRow.Amount), Name = "colAmount", FillWeight = 90 };
             amount.DefaultCellStyle.Format = UiBinding.Money;
             amount.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             dgvLines.Columns.Add(amount);
@@ -56,7 +53,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private async Task LoadSaleAsync()
         {
-            _sale = await ApiClient.GetAsync<SaleDetail>("tenant/sales/" + Uri.EscapeDataString(_receiptNo));
+            _sale = await _controller.SaleAsync(_receiptNo);
             var voided = _sale.Status == "Voided";
             SetHeader(FieldRules.ReceiptTitle(_sale.ReceiptNo), _sale.Status,
                 $"{_sale.SaleDate.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} · {_sale.CustomerName}");
@@ -72,12 +69,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             pnlVoided.Visible = voided;
             lblVoided.Text = voided ? $"Voided {_sale.VoidedAt?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} · {_sale.VoidReason}" : "";
 
-            dgvLines.DataSource = _sale.Lines.Select(l => new LineRow
-            {
-                ItemName = l.Kind == "Service" ? $"{l.ItemName} · service" : l.ItemName,
-                Quantity = "× " + l.Quantity,
-                Amount = l.Amount
-            }).ToList();
+            dgvLines.DataSource = _controller.LineRows(_sale);
             dgvLines.ClearSelection();   // a read-only list: no row is chosen
             lblTotalCaption.Text = _sale.Lines.Count == 1 ? "Total · 1 line" : $"Total · {_sale.Lines.Count} lines";
             lblTotal.Text = "₱" + _sale.Total.ToString("#,##0.00", CultureInfo.InvariantCulture);

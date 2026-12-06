@@ -1,17 +1,16 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
-using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Record_Customer_Transaction
 {
@@ -22,20 +21,10 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
     /// </summary>
     public partial class RecordCustomerTransactionView : ViewBase
     {
+        private readonly RecordCustomerTransactionController _controller = new RecordCustomerTransactionController();
+
         private static readonly string[] Periods = { "All time", "Today", "This week", "This month", "Custom" };
         private const string DefaultPeriod = "This month";
-
-        private sealed class Row
-        {
-            public string ReceiptNo { get; set; }
-            public string Date { get; set; }
-            public string OrNumber { get; set; }
-            public string CustomerName { get; set; }
-            public string Items { get; set; }
-            public string Payment { get; set; }
-            public decimal Total { get; set; }
-            public string Status { get; set; }
-        }
 
         public RecordCustomerTransactionView()
         {
@@ -64,44 +53,18 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var period = FilterValue("period") as Tuple<DateTime?, DateTime?>;
-            SalePage result;
-            try
-            {
-                result = await ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", query, page, size,
-                    ("from", period?.Item1), ("to", period?.Item2), ("payment", FilterValue("payment"))), ct);
-            }
-            catch (ApiException ex) when (ex.IsUnreachable) { result = new SalePage(); }   // offline: only this computer's rows
-            // Revisions R1: sales saved offline, Not synced until they upload; a blank receipt reads "Number on upload"
-            // offline sales are from today or earlier: they show when the period includes their date (the list opens on This month)
-            var payment = FilterValue("payment") as string;
-            var local = page != 1
-                ? new List<Row>()
-                : Services.Offline.Offline.Unsynced(Services.Offline.OfflineStore.Sales).Select(o => (o, s: Services.Offline.Offline.SummaryOf(o)))
-                    .Where(x => (period?.Item1 == null || ((DateTime?)x.s["date"] ?? DateTime.Today) >= period.Item1.Value.Date)
-                                && (period?.Item2 == null || ((DateTime?)x.s["date"] ?? DateTime.Today) <= period.Item2.Value.Date)
-                                && (payment == null || (string)x.s["payment"] == payment)
-                                && (string.IsNullOrEmpty(query) || ((string)x.s["customerName"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
-                                    || ((string)x.s["items"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
-                    .Select(x => new Row
-                    {
-                        ReceiptNo = null, Date = Formats.ShortDate((DateTime?)x.s["date"]), OrNumber = (string)x.s["receiptNo"],
-                        CustomerName = (string)x.s["customerName"], Items = (string)x.s["items"], Payment = Lookups.PaymentLabel((string)x.s["payment"]),
-                        Total = (decimal?)x.s["total"] ?? 0m, Status = Services.Offline.Offline.NotSynced
-                    }).ToList();
-            dgvMain.ShowRows(local.Concat(result.Items.Select(s => new Row
-                {
-                    ReceiptNo = s.ReceiptNo, Date = Formats.ShortDate(s.SaleDate), OrNumber = s.ReceiptNo, CustomerName = s.CustomerName,
-                    Items = s.Items, Payment = Lookups.PaymentLabel(s.PaymentMethod), Total = s.Total, Status = s.Status
-                })).ToList(),
-                new Col(nameof(Row.Date), "Date", weight: 62),
-                new Col(nameof(Row.OrNumber), "OR number", weight: 135),   // wide enough for "Number on upload" (Revisions R1)
-                new Col(nameof(Row.CustomerName), "Customer", weight: 125),
-                new Col(nameof(Row.Items), "Items", weight: 177),
-                new Col(nameof(Row.Payment), "Payment", weight: 72),
-                new Col(nameof(Row.Total), "Total", UiBinding.Money, 100),
-                new Col(nameof(Row.Status), "Status", weight: 80));
-            return result.Total + local.Count;
+            // Revisions R1: sales saved offline show first, Not synced until they upload; a blank receipt reads "Number on upload"
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct,
+                FilterValue("period") as Tuple<DateTime?, DateTime?>, FilterValue("payment") as string);
+            dgvMain.ShowRows(rows,
+                new Col(nameof(SaleListRow.Date), "Date", weight: 62),
+                new Col(nameof(SaleListRow.OrNumber), "OR number", weight: 135),   // wide enough for "Number on upload" (Revisions R1)
+                new Col(nameof(SaleListRow.CustomerName), "Customer", weight: 125),
+                new Col(nameof(SaleListRow.Items), "Items", weight: 177),
+                new Col(nameof(SaleListRow.Payment), "Payment", weight: 72),
+                new Col(nameof(SaleListRow.Total), "Total", UiBinding.Money, 100),
+                new Col(nameof(SaleListRow.Status), "Status", weight: 80));
+            return total;
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
@@ -175,7 +138,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void OpenSelected()
         {
-            if (!(dgvMain.Selected<Row>() is Row row)) return;
+            if (!(dgvMain.Selected<SaleListRow>() is SaleListRow row)) return;
             MainShellForm.Current?.OpenPanel(row.ReceiptNo == null ? (SidePanelBase)new SyncIssuesPanel() : new SalePanel(row.ReceiptNo));
         }
 
