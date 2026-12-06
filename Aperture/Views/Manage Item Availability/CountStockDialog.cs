@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -17,6 +18,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// </summary>
     public partial class CountStockDialog : DialogBase
     {
+        private readonly ManageItemAvailabilityController _controller = new ManageItemAvailabilityController();
+
         private readonly AvailabilityView _preset;
         private bool _done;
 
@@ -41,16 +44,10 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             }
         }
 
-        /// <summary>"N people are waiting for this item. They're in Follow-ups." (null when nobody can be called yet).</summary>
-        public static string WaitingMessage(int quantityOnHand, int waiting) =>
-            quantityOnHand <= 0 || waiting <= 0 ? null
-            : waiting == 1 ? "1 person is waiting for this item. They're in Follow-ups."
-            : $"{waiting} people are waiting for this item. They're in Follow-ups.";
-
         protected override Task OnLoadDataAsync()
         {
-            SearchPicker.BindPicker(cboItem, Lookups.ItemPicksAsync);
-            if (_preset != null) SearchPicker.SetPicked(cboItem, Lookups.ToPick(_preset));
+            SearchPicker.BindPicker(cboItem, _controller.ItemPicksAsync);
+            if (_preset != null) SearchPicker.SetPicked(cboItem, _controller.ItemPick(_preset));
             cboItem_SelectedIndexChanged(this, EventArgs.Empty);
             if (_preset != null) BeginInvoke(new Action(() => { nudCount.Focus(); nudCount.Select(0, nudCount.Text.Length); }));
             return Task.CompletedTask;
@@ -71,16 +68,18 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             if (_done) return true;   // Done
             UiTheme.ClearFieldErrors(pnlFields);
             var item = SearchPicker.Picked(cboItem)?.Value as AvailabilityView;
-            if (item == null)
+            try
             {
-                UiTheme.SetFieldError(cboItem, "Pick the item you counted.");
+                Result = await _controller.CountStockAsync(item, (int)nudCount.Value);
+            }
+            catch (InputException ex)
+            {
+                UiTheme.SetFieldError(cboItem, ex.Message);
                 cboItem.Focus();
                 return false;
             }
-            Result = await ApiClient.PostAsync<StockCountResult>("tenant/stock-count",
-                new { productId = item.ProductId, quantityOnHand = (int)nudCount.Value });
 
-            var message = WaitingMessage(Result.QuantityOnHand, Result.WaitingCustomers.Count);
+            var message = ManageItemAvailabilityController.WaitingMessage(Result.QuantityOnHand, Result.WaitingCustomers.Count);
             if (message == null) return true;
             // stay open on the message: the count is saved, Done closes
             _done = true;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -21,6 +22,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// </summary>
     public partial class ItemPanel : SidePanelBase
     {
+        private readonly ManageItemAvailabilityController _controller = new ManageItemAvailabilityController();
+
         private const int HistorySize = 8, ClosedShown = 5;
         private readonly int _productId;
         private ItemDetail _item;
@@ -41,11 +44,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private async Task LoadItemAsync()
         {
-            var detail = ApiClient.GetAsync<ItemDetail>($"tenant/items/{_productId}");
-            var waitlist = ApiClient.GetAsync<Paged<WaitingCustomer>>($"tenant/items/{_productId}/waitlist?status=All&page=1&size=100");
-            var history = ApiClient.GetAsync<Paged<StockMove>>($"tenant/items/{_productId}/history?page=1&size={HistorySize}");
-            await Task.WhenAll(detail, waitlist, history);
-            _item = detail.Result;
+            var (item, waitlist, history) = await _controller.ItemAsync(_productId, HistorySize);
+            _item = item;
             var service = _item.Kind == "Service";
 
             var counted = _item.LastCount == null ? "not counted yet"
@@ -69,22 +69,21 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
                 ? $"{people} waiting for this item. They're in Follow-ups under Ready to call."
                 : $"{people} waiting for this item. When a count puts it back in stock, they move to Follow-ups under Ready to call.";
 
-            ShowWaitlist(waitlist.Result.Items);
-            ShowHistory(history.Result);
+            ShowWaitlist(waitlist);
+            ShowHistory(history);
             Relayout();
         }
 
         private void ShowWaitlist(IList<WaitingCustomer> rows)
         {
-            bool open(WaitingCustomer w) => w.WaitlistStatus == "Waiting" || w.WaitlistStatus == "Contacted";
+            bool open(WaitingCustomer w) => ManageItemAvailabilityController.IsOpen(w);
             var shown = rows.Where(open).OrderBy(w => w.CreatedAt)
                 .Concat(rows.Where(w => !open(w)).OrderByDescending(w => w.CreatedAt).Take(ClosedShown));
             TimelineView.SetTimeline(pnlWaitlist, shown.Select(w => new TimelineEntry(w.CustomerName,
                     $"{(string.IsNullOrEmpty(w.ContactNumber) ? "no mobile" : w.ContactNumber)} · waiting since {w.CreatedAt.ToString("MMM d", CultureInfo.InvariantCulture)}",
                     null, w.WaitlistStatus, open(w) ? TimelineDot.Amber : TimelineDot.Plain, value: w)
                 {
-                    Actions = w.WaitlistStatus == "Waiting" ? new[] { "Mark contacted" }
-                        : w.WaitlistStatus == "Contacted" ? new[] { "Sold", "Not interested" } : null
+                    Actions = _controller.WaitlistActions(w.WaitlistStatus)
                 }),
                 e => SwitchTo(new InteractionPanel(InteractionPanel.Inquiry, ((WaitingCustomer)e.Value).InquiryId)),
                 "Nobody is waiting for this item.", OnWaitlistAction);
@@ -145,10 +144,9 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
                     _item.ToAvailability()));
                 return;
             }
-            var status = action == "Mark contacted" ? "Contacted" : "Not interested";
             try
             {
-                await ApiClient.PostAsync<object>($"tenant/waitlist/{w.InquiryId}/status", new { status });
+                var status = await _controller.WaitlistStepAsync(w.InquiryId, action);
                 AppEvents.Raise(AppEvents.Interactions);   // Follow-ups, Home and the sidebar counts
                 await LoadItemAsync();
                 UiTheme.ShowMessage(lblMessage, $"{w.CustomerName}: {status}.", isError: false);
