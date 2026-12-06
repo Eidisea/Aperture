@@ -18,7 +18,10 @@ if (-not (Test-Path (Join-Path $refBuild 'Aperture.api.exe'))) {
     New-Item -ItemType Directory -Force $src | Out-Null
     $tar = Join-Path $Scratch "ref\$sha.tar"
     & git -C $App archive -o $tar $sha
-    & tar -xf $tar -C $src
+    if ($LASTEXITCODE -ne 0) { throw "git archive $sha failed" }
+    # Windows' own tar: started from Git Bash, a bare 'tar' is GNU tar, which reads 'C:' as a remote host
+    & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $tar -C $src
+    if ($LASTEXITCODE -ne 0) { throw "Could not extract $sha into $src" }
     Remove-Item $tar
     Copy-Item (Join-Path $App 'Aperture.api\appsettings*.json') (Join-Path $src 'Aperture.api') -Force
     & dotnet build (Join-Path $src 'Aperture.api\Aperture.api.csproj') -c Debug "-p:OutDir=$refBuild" -nologo -v q 2>&1 | Select-String ' error |Build succeeded'
