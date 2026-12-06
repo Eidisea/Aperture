@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -48,7 +49,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             var service = _item.Kind == "Service";
 
             var counted = _item.LastCount == null ? "not counted yet"
-                : $"counted {Day(_item.LastCount.CountedAt).ToLowerInvariant()} by {FirstName(_item.LastCount.CountedByName)}";
+                : $"counted {Day(_item.LastCount.CountedAt).ToLowerInvariant()} by {FieldRules.FirstName(_item.LastCount.CountedByName)}";
             SetHeader(_item.ProductName, service ? "Service" : Lookups.StatusLabel(_item.Availability),
                 $"{_item.CategoryName ?? "No category"} · {(service ? "a service has no stock" : counted)}");
             btnCount.Visible = !service;
@@ -115,8 +116,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             {
                 case "Start": return m.ByName;
                 case "Count": return m.PreviousQty is int was && was != m.Quantity ? $"{m.ByName} · was {was}" : $"{m.ByName} · no change";
-                case "Sale": return $"{Lookups.ReceiptTitle(m.ReceiptNo)} · {m.CustomerName}";
-                case "Void": return $"{Lookups.ReceiptTitle(m.ReceiptNo)} voided · {m.CustomerName}";
+                case "Sale": return $"{FieldRules.ReceiptTitle(m.ReceiptNo)} · {m.CustomerName}";
+                case "Void": return $"{FieldRules.ReceiptTitle(m.ReceiptNo)} voided · {m.CustomerName}";
                 default: return "";
             }
         }
@@ -167,7 +168,6 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             at.Date == DateTime.Today ? "Today" : at.Date == DateTime.Today.AddDays(-1) ? "Yesterday"
             : at.ToString(at.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
 
-        private static string FirstName(string name) => (name ?? "").Split(' ').FirstOrDefault(p => p.Length > 0) ?? name;
 
         private static KeyValuePair<string, string> Pair(string k, string v) => new KeyValuePair<string, string>(k, v);
     }

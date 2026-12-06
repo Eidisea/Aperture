@@ -101,10 +101,6 @@ namespace Aperture_CRM.Services
             }
         }
 
-        /// <summary>"OR 1042" for a printed number, the code itself for "S-2026-0001" or "OR-2026-0188".</summary>
-        public static string ReceiptTitle(string receiptNo) =>
-            !string.IsNullOrEmpty(receiptNo) && char.IsDigit(receiptNo[0]) ? "OR " + receiptNo : receiptNo;
-
         /// <summary>Sale lines: products ("3 on hand", stock pill) and services ("Service"), from one picker (plan 5.5).</summary>
         public static PickItem ToSalePick(AvailabilityView a) => a.Kind == "Service"
             ? new PickItem(a, a.ProductName, "Service", "Service")

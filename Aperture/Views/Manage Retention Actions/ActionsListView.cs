@@ -66,7 +66,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             var en = CultureInfo.InvariantCulture;
             dgvMain.ShowRows(r.Items.Select(a => new Row
                 {
-                    ActionId = a.ActionId, Date = CustomerPanel.ShortDate(a.CreatedAt), CustomerName = a.CustomerName, Action = a.ActionType,
+                    ActionId = a.ActionId, Date = Formats.ShortDate(a.CreatedAt), CustomerName = a.CustomerName, Action = a.ActionType,
                     BasedOn = InsightSources.ChipFor(a.InsightSource), AssignedTo = a.AssignedToName,
                     Due = a.DueDate.ToString(a.DueDate.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", en) + (a.Overdue ? " · overdue" : ""),
                     Status = a.Status

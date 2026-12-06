@@ -4,11 +4,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
-using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
-using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Services;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Customers
 {
@@ -19,20 +21,10 @@ namespace Aperture_CRM.Views.Manage_Customers
     /// </summary>
     public partial class ManageCustomersView : ViewBase
     {
+        private readonly ManageCustomersController _controller = new ManageCustomersController();
+
         private static readonly string[] Statuses = { "All", "Contact", "Customer", "Inactive" };
         private static readonly string[] Segments = { "All", "New", "Active", "At risk", "Lost" };
-
-        /// <summary>A list row: the summary plus "Today" / "Nov 2" for the last sale.</summary>
-        private sealed class Row
-        {
-            public int CustomerId { get; set; }
-            public string CustomerName { get; set; }
-            public string ContactNumber { get; set; }
-            public string Status { get; set; }
-            public string Segment { get; set; }
-            public string LastSale { get; set; }
-            public decimal LifetimeValue { get; set; }
-        }
 
         public ManageCustomersView()
         {
@@ -47,8 +39,8 @@ namespace Aperture_CRM.Views.Manage_Customers
         {
             cboStatus.BindStrings(Statuses);
             cboSegment.BindStrings(Segments, "All");
-            lblSegment.Visible = cboSegment.Visible = Features.StandardOrUp;   // Basic stores have no segments
-            if (!Features.StandardOrUp)   // close the gap the Segment filter leaves
+            lblSegment.Visible = cboSegment.Visible = _controller.ShowsSegments;   // Basic stores have no segments
+            if (!_controller.ShowsSegments)   // close the gap the Segment filter leaves
             {
                 var dx = chkMissing.Left - lblSegment.Left;
                 chkMissing.Left -= dx;
@@ -64,38 +56,18 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            Paged<CustomerSummary> result;
-            try
-            {
-                result = await Lookups.PageAsync<CustomerSummary>("tenant/customers", query, page, size, ct, ("status", FilterValue("status")),
-                    ("detailsMissing", FilterValue("missing")), ("segment", FilterValue("segment")));
-            }
-            catch (ApiException ex) when (ex.IsUnreachable) { result = new Paged<CustomerSummary>(); }   // offline: only this computer's rows
-            var rows = result.Items.ConvertAll(c => new Row
-            {
-                CustomerId = c.CustomerId, CustomerName = c.CustomerName, ContactNumber = c.ContactNumber, Status = c.Status,
-                Segment = c.Segment, LastSale = CustomerPanel.ShortDate(c.LastPurchaseDate), LifetimeValue = c.LifetimeValue
-            });
-            // Revisions R1: contacts saved offline, with a grey Not synced pill until they upload (first page, no filters)
-            var local = page != 1 || FilterValue("status") != null || FilterValue("segment") != null || FilterValue("missing") != null
-                ? new List<Row>()
-                : Services.Offline.Offline.Unsynced(Services.Offline.OfflineStore.Contacts).Select(o => (o, s: Services.Offline.Offline.SummaryOf(o)))
-                    .Where(x => string.IsNullOrEmpty(query) || ((string)x.s["name"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
-                                || ((string)x.s["mobile"] ?? "").Contains(query))
-                    .Select(x => new Row { CustomerId = -(int)x.o.Id, CustomerName = (string)x.s["name"], ContactNumber = (string)x.s["mobile"], Status = Services.Offline.Offline.NotSynced })
-                    .ToList();
-            rows.InsertRange(0, local);
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"), FilterValue("missing"), FilterValue("segment"));
             var cols = new List<Col>
             {
-                new Col(nameof(Row.CustomerName), "Name", weight: 160),
-                new Col(nameof(Row.ContactNumber), "Mobile number", weight: 115),
-                new Col(nameof(Row.Status), "Status", weight: 95)
+                new Col(nameof(CustomerListRow.CustomerName), "Name", weight: 160),
+                new Col(nameof(CustomerListRow.ContactNumber), "Mobile number", weight: 115),
+                new Col(nameof(CustomerListRow.Status), "Status", weight: 95)
             };
-            if (Features.StandardOrUp) cols.Add(new Col(nameof(Row.Segment), "Segment", weight: 90));   // Lab 2: not on Basic
-            cols.Add(new Col(nameof(Row.LastSale), "Last sale", weight: 90));
-            cols.Add(new Col(nameof(Row.LifetimeValue), "Lifetime value", UiBinding.Money, 110));
+            if (_controller.ShowsSegments) cols.Add(new Col(nameof(CustomerListRow.Segment), "Segment", weight: 90));   // Lab 2: not on Basic
+            cols.Add(new Col(nameof(CustomerListRow.LastSale), "Last sale", weight: 90));
+            cols.Add(new Col(nameof(CustomerListRow.LifetimeValue), "Lifetime value", UiBinding.Money, 110));
             dgvMain.ShowRows(rows, cols.ToArray());
-            return result.Total + local.Count;
+            return total;
         }
 
         protected override string EmptyText() => string.IsNullOrEmpty(Query)
@@ -145,7 +117,7 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         private void OpenSelected()
         {
-            if (!(dgvMain.Selected<Row>() is Row row)) return;
+            if (!(dgvMain.Selected<CustomerListRow>() is CustomerListRow row)) return;
             // a row saved offline has no record in the cloud yet: Sync issues shows where it stands
             MainShellForm.Current?.OpenPanel(row.CustomerId < 0 ? (SidePanelBase)new SyncIssuesPanel() : new CustomerPanel(row.CustomerId));
         }

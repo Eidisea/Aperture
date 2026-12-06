@@ -99,7 +99,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private void ShowCustomer()
         {
-            SetHeader(_risk.CustomerName, _risk.Segment, $"Lifetime value {CustomerPanel.Peso(_risk.LifetimeValue, true)} · last sale {CustomerPanel.ShortDate(_risk.LastSaleAt)}",
+            SetHeader(_risk.CustomerName, _risk.Segment, $"Lifetime value {Formats.Peso(_risk.LifetimeValue, true)} · last sale {Formats.ShortDate(_risk.LastSaleAt)}",
                 avatarName: _risk.CustomerName);
             lblReasons.Text = string.IsNullOrEmpty(_risk.Reasons) ? "Not flagged by the at-risk rules today." : _risk.Reasons;
         }

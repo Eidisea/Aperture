@@ -85,13 +85,13 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
                                     || ((string)x.s["items"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
                     .Select(x => new Row
                     {
-                        ReceiptNo = null, Date = CustomerPanel.ShortDate((DateTime?)x.s["date"]), OrNumber = (string)x.s["receiptNo"],
+                        ReceiptNo = null, Date = Formats.ShortDate((DateTime?)x.s["date"]), OrNumber = (string)x.s["receiptNo"],
                         CustomerName = (string)x.s["customerName"], Items = (string)x.s["items"], Payment = Lookups.PaymentLabel((string)x.s["payment"]),
                         Total = (decimal?)x.s["total"] ?? 0m, Status = Services.Offline.Offline.NotSynced
                     }).ToList();
             dgvMain.ShowRows(local.Concat(result.Items.Select(s => new Row
                 {
-                    ReceiptNo = s.ReceiptNo, Date = CustomerPanel.ShortDate(s.SaleDate), OrNumber = s.ReceiptNo, CustomerName = s.CustomerName,
+                    ReceiptNo = s.ReceiptNo, Date = Formats.ShortDate(s.SaleDate), OrNumber = s.ReceiptNo, CustomerName = s.CustomerName,
                     Items = s.Items, Payment = Lookups.PaymentLabel(s.PaymentMethod), Total = s.Total, Status = s.Status
                 })).ToList(),
                 new Col(nameof(Row.Date), "Date", weight: 62),

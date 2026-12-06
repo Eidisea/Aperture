@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -22,14 +24,10 @@ namespace Aperture_CRM.Views.Manage_Customers
     /// </summary>
     public partial class CustomerPanel : SidePanelBase
     {
-        private static readonly (string Chip, string Kind)[] HistoryChips =
-        {
-            ("All", null), ("Sales", "Sale"), ("Inquiries", "Inquiry"), ("Complaints", "Complaint"), ("Waitlist", "Waitlist"), ("Feedback", "Feedback")
-        };
+        private readonly ManageCustomersController _controller = new ManageCustomersController();
 
         /// <summary>The history chips: Retention joins them on Standard and up (Lab 2).</summary>
-        private static (string Chip, string Kind)[] Chips =>
-            Features.StandardOrUp ? HistoryChips.Concat(new[] { ("Retention", "Retention") }).ToArray() : HistoryChips;
+        private (string Chip, string Kind)[] Chips => _controller.HistoryChips;
 
         private readonly int _customerId;
         private CustomerDetail _c;
@@ -59,12 +57,12 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         private async Task LoadRecordAsync()
         {
-            _c = await Lookups.CustomerAsync(_customerId);
+            _c = await _controller.CustomerAsync(_customerId);
             var since = _c.FirstSaleDate != null && _c.Status == "Customer" ? $"Customer since {_c.FirstSaleDate:MMM yyyy}" : $"Added {_c.CreatedAt:MMM d, yyyy}";
             var subtitle = string.Join(" · ", new[] { _c.ContactNumber, _c.EmailAddress, since }.Where(x => !string.IsNullOrWhiteSpace(x)));
             SetHeader(_c.CustomerName, _c.Status, subtitle, avatarName: _c.CustomerName);
-            SetSecondStatus(Features.StandardOrUp ? _c.Segment : null);   // New, Active, At risk, Lost (Lab 2)
-            var flagged = Features.StandardOrUp && !string.IsNullOrEmpty(_c.RiskReasons) && (_c.Segment == "At risk" || _c.Segment == "Lost");
+            SetSecondStatus(_controller.SegmentOf(_c));   // New, Active, At risk, Lost (Lab 2)
+            var flagged = _controller.IsFlagged(_c);
             lblWhy.Visible = flagged;
             lblWhy.Text = flagged ? "Why: " + _c.RiskReasons : "";
             btnRecordSale.Visible = btnLogInteraction.Visible = _c.IsActive;
@@ -72,9 +70,9 @@ namespace Aperture_CRM.Views.Manage_Customers
 
             UiTheme.SetSummary(pnlSummary, new[]
             {
-                Pair("Lifetime value", Peso(_c.LifetimeValue)),
+                Pair("Lifetime value", Formats.Peso(_c.LifetimeValue)),
                 Pair("Sales", _c.SalesCount.ToString("N0")),
-                Pair("Last sale", ShortDate(_c.LastPurchaseDate)),
+                Pair("Last sale", Formats.ShortDate(_c.LastPurchaseDate)),
                 Pair("Open complaints", _c.OpenComplaints.ToString("N0")),
             });
             // flag and nudge: a Required custom field the record still lacks (the short "+ Add contact" skips them)
@@ -93,7 +91,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         {
             var chip = ChipGroup.SelectedChip(flpHistoryChips) ?? "All";
             var kind = Chips.First(h => h.Chip == chip).Kind;
-            var page = await ApiClient.GetAsync<Paged<HistoryEntry>>(Lookups.Url($"tenant/customers/{_customerId}/history", null, 1, 50, ("kind", kind)));
+            var page = await _controller.HistoryAsync(_customerId, kind);
             if (IsDisposed) return;
             TimelineView.SetTimeline(pnlHistory, page.Items.Select(ToEntry), OpenEntry,
                 kind == null ? "Nothing here yet. Sales, inquiries and complaints will show up here." : $"No {chip.ToLowerInvariant()} yet.");
@@ -107,8 +105,8 @@ namespace Aperture_CRM.Views.Manage_Customers
             switch (h.Kind)
             {
                 case "Sale":
-                    var receipt = h.Ref.Length > 0 && char.IsDigit(h.Ref[0]) ? "OR " + h.Ref : h.Ref;   // "OR 1042", "OR-2026-0188", "S-2026-0001"
-                    return new TimelineEntry($"Sale · {receipt}", h.Amount != null ? $"{h.Detail} · {Peso(h.Amount.Value, full: true)}" : h.Detail,
+                    var receipt = FieldRules.ReceiptTitle(h.Ref);   // "OR 1042", "OR-2026-0188", "S-2026-0001"
+                    return new TimelineEntry($"Sale · {receipt}", h.Amount != null ? $"{h.Detail} · {Formats.Peso(h.Amount.Value, full: true)}" : h.Detail,
                         when, h.Status, TimelineDot.Amber, value: h);
                 case "Complaint":
                     return new TimelineEntry($"Complaint · {h.Detail}", $"{h.Title} · logged by {h.By}", when, h.Status, TimelineDot.Red, "complaint", h);
@@ -182,11 +180,10 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         private async Task ShowLogActionAsync()
         {
-            var flagged = _c.Segment == "At risk" || _c.Segment == "Lost";
             btnLogAction.Visible = false;
-            if (!Features.StandardOrUp || !Session.IsInRole(Roles.Manager) || !_c.IsActive || !flagged) return;
-            var pending = await ApiClient.GetAsync<Paged<RetentionActionView>>($"tenant/retention/actions?customerId={_customerId}&status=Pending&page=1&size=1");
-            _pendingActionId = pending.Items.FirstOrDefault()?.ActionId;
+            var (show, pending) = await _controller.LogActionAsync(_c);
+            if (!show) return;
+            _pendingActionId = pending;
             btnLogAction.Text = _pendingActionId != null ? "Open action" : "Log action";
             btnLogAction.Visible = true;
         }
@@ -205,13 +202,5 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         // ---------------- formatting ----------------
         private static KeyValuePair<string, string> Pair(string k, string v) => new KeyValuePair<string, string>(k, v);
-
-        /// <summary>₱184,370 in the summary row (whole pesos), ₱92,990.00 in lists.</summary>
-        public static string Peso(decimal amount, bool full = false) =>
-            "₱" + amount.ToString(full || amount != Math.Round(amount) ? "#,##0.00" : "#,##0", CultureInfo.InvariantCulture);
-
-        /// <summary>"Today", "Nov 2", or "—".</summary>
-        public static string ShortDate(DateTime? date) =>
-            date == null ? "—" : date.Value.Date == DateTime.Today ? "Today" : date.Value.ToString(date.Value.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
     }
 }

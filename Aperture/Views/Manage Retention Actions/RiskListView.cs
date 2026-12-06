@@ -68,7 +68,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             dgvMain.ShowRows(r.Items.Select(x => new Row
                 {
                     CustomerId = x.CustomerId, CustomerName = x.CustomerName, Segment = x.Segment, LifetimeValue = x.LifetimeValue,
-                    LastSale = CustomerPanel.ShortDate(x.LastSaleAt), Why = x.Reasons,
+                    LastSale = Formats.ShortDate(x.LastSaleAt), Why = x.Reasons,
                     PendingStatus = x.PendingActionId != null ? "Pending" : null,
                     LogAction = x.PendingActionId != null ? "Open action" : "Log action", Risk = x
                 }).ToList(),

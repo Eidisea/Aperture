@@ -37,7 +37,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             _a = await ApiClient.GetAsync<RetentionActionView>($"tenant/retention/actions/{_actionId}");
             var canRecord = _a.Status == "Pending" && !Session.IsInRole(Roles.AdminClient)
                             && (Session.IsInRole(Roles.Manager) || _a.AssignedToUserId == Session.UserId);
-            SetHeader(_a.ActionType, _a.Status, $"{_a.CustomerName} · logged {CustomerPanel.ShortDate(_a.CreatedAt)} by {_a.CreatedByName}");
+            SetHeader(_a.ActionType, _a.Status, $"{_a.CustomerName} · logged {Formats.ShortDate(_a.CreatedAt)} by {_a.CreatedByName}");
             SetSecondStatus(_a.Overdue ? "Overdue" : null);
             btnCustomer.Text = "Open " + _a.CustomerName;
 
