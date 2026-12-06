@@ -76,52 +76,58 @@ namespace Aperture.api.Endpoints.Tenant
                 DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u,
                 CancellationToken ct) =>
             {
-                await using var db = await f.OpenAsync(u);
                 var segments = u.IsStandardOrUp();
-                var query = db.Customers.AsNoTracking()
-                    .Where(c => includeInactive == true || segment == CustomerSegments.Inactive || status == PersonStatus.Inactive || c.IsActive);
-                if (addedFrom != null) query = query.Where(c => c.CreatedAt >= addedFrom.Value.Date);
-                // "Details missing" (Lab 2 plan, Phase 9): an active Required custom field with no value
-                if (detailsMissing == true)
-                    query = query.Where(c => db.CustomFields.Any(x => x.IsActive && x.IsRequired
-                        && !db.CustomerFieldValues.Any(v => v.CustomerId == c.CustomerId && v.FieldId == x.FieldId)));
-                if (addedTo != null) { var end = addedTo.Value.Date.AddDays(1); query = query.Where(c => c.CreatedAt < end); }
-                var term = Clean(q) ?? Clean(search);
-                if (term != null)
-                    query = query.Where(c => c.CustomerName.Contains(term) || c.CustomerCode.Contains(term)
-                        || (c.ContactNumber != null && c.ContactNumber.Contains(term))
-                        || (c.EmailAddress != null && c.EmailAddress.Contains(term))
-                        || db.CustomerFieldValues.Any(v => v.CustomerId == c.CustomerId && v.Value.Contains(term)));
+                // the count and the page run at the same time on two contexts (PERF-04 follow-up), over the same filters
+                await using var db = await f.OpenAsync(u);
+                await using var countDb = await f.OpenAsync(u);
+                return Results.Ok(await TenantApi.ToPagedAsync(List(countDb), List(db), page, size, ct));
 
-                var rows = query.Select(c => new
+                IQueryable<CustomerSummary> List(TenantCrmDbContext db)
                 {
-                    c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.IsActive, c.CreatedAt,
-                    Count = db.Purchases.Count(p => p.CustomerId == c.CustomerId && !p.IsVoided),
-                    Value = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Sum(p => (decimal?)p.Amount) ?? 0m,
-                    Last = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Max(p => (DateTime?)p.PurchaseDate),
-                    Sales = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Select(p => p.ReceiptNo).Distinct().Count(),
-                    Risk = db.CustomerRisk.Where(r => segments && r.CustomerId == c.CustomerId).Select(r => r.Segment).FirstOrDefault()
-                })
-                .Select(x => new
-                {
-                    x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber, x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last,
-                    x.Sales,
-                    Status = !x.IsActive ? PersonStatus.Inactive : x.Count > 0 ? PersonStatus.Customer : PersonStatus.Contact,
-                    Segment = x.IsActive ? x.Risk : null
-                });
+                    var query = db.Customers.AsNoTracking()
+                        .Where(c => includeInactive == true || segment == CustomerSegments.Inactive || status == PersonStatus.Inactive || c.IsActive);
+                    if (addedFrom != null) query = query.Where(c => c.CreatedAt >= addedFrom.Value.Date);
+                    // "Details missing" (Lab 2 plan, Phase 9): an active Required custom field with no value
+                    if (detailsMissing == true)
+                        query = query.Where(c => db.CustomFields.Any(x => x.IsActive && x.IsRequired
+                            && !db.CustomerFieldValues.Any(v => v.CustomerId == c.CustomerId && v.FieldId == x.FieldId)));
+                    if (addedTo != null) { var end = addedTo.Value.Date.AddDays(1); query = query.Where(c => c.CreatedAt < end); }
+                    var term = Clean(q) ?? Clean(search);
+                    if (term != null)
+                        query = query.Where(c => c.CustomerName.Contains(term) || c.CustomerCode.Contains(term)
+                            || (c.ContactNumber != null && c.ContactNumber.Contains(term))
+                            || (c.EmailAddress != null && c.EmailAddress.Contains(term))
+                            || db.CustomerFieldValues.Any(v => v.CustomerId == c.CustomerId && v.Value.Contains(term)));
 
-                if (Clean(segment) is string seg)
-                    rows = seg == CustomerSegments.Inactive ? rows.Where(r => !r.IsActive)
-                        : segments ? rows.Where(r => r.Segment == seg) : rows.Where(r => false);
-                if (Clean(status) is string st)
-                {
-                    if (st.Equals("prospect", StringComparison.OrdinalIgnoreCase)) st = PersonStatus.Contact;
-                    rows = rows.Where(r => r.Status == st);
+                    var rows = query.Select(c => new
+                    {
+                        c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.IsActive, c.CreatedAt,
+                        Count = db.Purchases.Count(p => p.CustomerId == c.CustomerId && !p.IsVoided),
+                        Value = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Sum(p => (decimal?)p.Amount) ?? 0m,
+                        Last = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Max(p => (DateTime?)p.PurchaseDate),
+                        Sales = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Select(p => p.ReceiptNo).Distinct().Count(),
+                        Risk = db.CustomerRisk.Where(r => segments && r.CustomerId == c.CustomerId).Select(r => r.Segment).FirstOrDefault()
+                    })
+                    .Select(x => new
+                    {
+                        x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber, x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last,
+                        x.Sales,
+                        Status = !x.IsActive ? PersonStatus.Inactive : x.Count > 0 ? PersonStatus.Customer : PersonStatus.Contact,
+                        Segment = x.IsActive ? x.Risk : null
+                    });
+
+                    if (Clean(segment) is string seg)
+                        rows = seg == CustomerSegments.Inactive ? rows.Where(r => !r.IsActive)
+                            : segments ? rows.Where(r => r.Segment == seg) : rows.Where(r => false);
+                    if (Clean(status) is string st)
+                    {
+                        if (st.Equals("prospect", StringComparison.OrdinalIgnoreCase)) st = PersonStatus.Contact;
+                        rows = rows.Where(r => r.Status == st);
+                    }
+                    return rows.OrderBy(r => r.CustomerName)
+                        .Select(x => new CustomerSummary(x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber,
+                            x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last, x.Segment, x.Status, x.Sales));
                 }
-                return Results.Ok(await rows.OrderBy(r => r.CustomerName)
-                    .Select(x => new CustomerSummary(x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber,
-                        x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last, x.Segment, x.Status, x.Sales))
-                    .ToPagedAsync(page, size, ct));
             });
 
             // The offline copy's customers (Revisions R1, PERF-03): every active person, lean (no totals), in one call, the same

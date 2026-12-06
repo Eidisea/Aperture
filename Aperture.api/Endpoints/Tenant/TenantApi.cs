@@ -45,6 +45,21 @@ namespace Aperture.api.Endpoints.Tenant
             return new Paged<T>(items, total);
         }
 
+        /// <summary>
+        /// The same page and total, with the COUNT and the page read at the same time on two contexts over the same filters
+        /// (PERF-04 follow-up: one round trip instead of two on the customer list). Both queries must be built the same way.
+        /// </summary>
+        public static async Task<Paged<T>> ToPagedAsync<T>(IQueryable<T> countQuery, IQueryable<T> pageQuery, int? page, int? size,
+            CancellationToken ct = default)
+        {
+            var s = Math.Clamp(size ?? DefaultPageSize, 1, MaxPageSize);
+            var p = Math.Max(page ?? 1, 1);
+            var total = Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(countQuery, ct);
+            var items = Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(pageQuery.Skip((p - 1) * s).Take(s), ct);
+            await Task.WhenAll(total, items);
+            return new Paged<T>(items.Result, total.Result);
+        }
+
         /// <summary>Only the rows of one page (no COUNT), for callers that get the total another way (PERF-05).</summary>
         public static Task<List<T>> ToPageItemsAsync<T>(this IQueryable<T> query, int? page, int? size, CancellationToken ct = default)
         {
