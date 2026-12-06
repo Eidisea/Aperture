@@ -49,9 +49,8 @@ namespace Aperture_CRM.Views.Shared
         {
             var hour = DateTime.Now.Hour;
             var part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-            var first = (Session.FullName ?? "").Split(' ').FirstOrDefault() ?? "";
-            lblTitle.Text = $"Good {part}, {first}";
-            lblSubtitle.Text = $"It's {DateTime.Today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture)} · {(Session.BranchId == 1 ? "Main Branch" : "Branch " + Session.BranchId)}";
+            lblTitle.Text = $"Good {part}, {_controller.FirstName}";
+            lblSubtitle.Text = $"It's {DateTime.Today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture)} · {_controller.BranchName}";
             lblSubtitle.Top = lblTitle.Bottom + UiTheme.Px(this, 4);   // the large greeting needs more room above its date line
             pnlTop.Height = lblSubtitle.Bottom + UiTheme.Px(this, Tokens.S4);
             btnRecordSale.Visible = btnLogInteraction.Visible = !IsAdmin;   // the Admin Client does not record sales

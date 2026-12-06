@@ -61,7 +61,7 @@ namespace Aperture_CRM.Controllers
 
         // ---------------- Record sale: pickers and the form ----------------
         /// <summary>The branch the sale is recorded at, from the signed-in user (Lab 3, BranchId): "Main Branch", "Branch 2".</summary>
-        public string BranchName => Session.BranchId == 1 ? "Main Branch" : "Branch " + Session.BranchId;
+        public string BranchName => Formats.BranchName(Session.BranchId);
 
         public Task<IList<PickItem>> CustomerPicksAsync(string q, CancellationToken ct) => Lookups.CustomerPicksAsync(q, ct);
         public Task<IList<PickItem>> SaleItemPicksAsync(string q, CancellationToken ct) => Lookups.SaleItemPicksAsync(q, ct);

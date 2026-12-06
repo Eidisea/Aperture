@@ -34,6 +34,7 @@ namespace Aperture_CRM.Views.Shared
     {
         private readonly SyncController _sync = new SyncController();
         private readonly HomeController _home = new HomeController();
+        private readonly SessionController _session = new SessionController();
 
         private enum Slot { Tile, Pill }
 
@@ -105,7 +106,7 @@ namespace Aperture_CRM.Views.Shared
             lblStore.Text = platform ? "Aperture platform" : Session.CompanyName;
             lblAvatar.Text = Session.FullName;
             lblUserName.Text = Session.FullName;
-            lblUserRole.Text = platform ? "Super Admin" : $"{RoleName(Session.Role)} · {BranchName(Session.BranchId)}";
+            lblUserRole.Text = platform ? "Super Admin" : $"{RoleName(Session.Role)} · {Formats.BranchName(Session.BranchId)}";
             ShowPlan();
             BuildNav();
             UiTheme.Apply(this);
@@ -433,12 +434,11 @@ namespace Aperture_CRM.Views.Shared
             _sync.Stop();
             AppEvents.Changed -= OnDataChanged;
             _userMenu.Dispose();
-            Session.End();
+            _session.SignOut();
             if (ReferenceEquals(Current, this)) Current = null;
             base.OnFormClosed(e);
         }
 
-        private static string BranchName(int id) => id == 1 ? "Main Branch" : $"Branch {id}";
 
         private static string PlanName(string code) =>
             code == "BASIC" ? "Basic" : code == "STANDARD" ? "Standard" : code == "PREMIUM" ? "Premium" : code;

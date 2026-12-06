@@ -4,8 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
+using Aperture_CRM.Models.Rules;
+using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 
 namespace Aperture_CRM.Controllers
@@ -22,6 +23,10 @@ namespace Aperture_CRM.Controllers
         public HomeController() { }
 
         public bool IsAdmin => Session.Role == Roles.AdminClient;
+
+        /// <summary>The greeting's name ("Good morning, Rosa") and the date line's branch.</summary>
+        public string FirstName => FieldRules.FirstName(Session.FullName ?? "");
+        public string BranchName => Formats.BranchName(Session.BranchId);
         public bool IsManager => Session.Role == Roles.Manager;
 
         // ---------------- Home: the four numbers (Manager, Admin Client) ----------------
