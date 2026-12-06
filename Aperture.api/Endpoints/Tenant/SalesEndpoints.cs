@@ -237,6 +237,14 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>The save behind POST /sales, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
         public static async Task<IResult> SaveSaleAsync(SaleSave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
         {
+            await using var db = await f.OpenAsync(u);
+            return await SaveSaleAsync(body, db, u, sync);
+        }
+
+        /// <summary>The same save on a context the caller owns (POST /tenant/sync runs a whole batch on one, PERF-11).</summary>
+        public static async Task<IResult> SaveSaleAsync(SaleSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync,
+            SemaphoreSlim? gate = null)
+        {
             var date = (body.SaleDate ?? DateTime.Today).Date;
             if (date > DateTime.Today) return BadRequest("The date cannot be in the future.");
             if (!PaymentMethods.All.Contains(body.PaymentMethod)) return BadRequest("Choose how the customer paid.");
@@ -250,7 +258,6 @@ namespace Aperture.api.Endpoints.Tenant
             var wanted = Clean(body.ReceiptNo);
             if (wanted is { Length: > 30 }) return BadRequest("Receipt number: 30 characters or fewer.");
 
-            await using var db = await f.OpenAsync(u);
             var ids = body.Lines.Select(l => l.ProductId).Distinct().ToList();
             // one statement (PERF-12): the customer is active, the items in use, and the customer's open waitlist entries for
             // these items (the ones the sale closes get a "Sold" step)
@@ -276,6 +283,9 @@ namespace Aperture.api.Endpoints.Tenant
             var waitingIds = head.Waiting.Distinct().ToList();
             // Serializable: the receipt check and the next S-number hold their range until commit.
             await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            // POST /tenant/sync saves a batch in parallel lanes (PERF-11): its sales take turns from the receipt check to the commit,
+            // because two serializable receipt checks over the same range deadlock each other when both then insert
+            using var held = await HoldAsync(gate);
             string receiptNo;
             if (wanted != null)
             {
@@ -291,6 +301,8 @@ namespace Aperture.api.Endpoints.Tenant
 
             var waitlistClosed = 0;
             var unsaved = false;   // service lines added since the last save (PERF-12: saved together)
+            var serviceLines = new List<Purchase>();   // in the sale's order
+            var stockLines = false;                    // a line went through usp_RecordPurchase
             for (var i = 0; i < body.Lines.Count; i++)
             {
                 var line = body.Lines[i];
@@ -298,19 +310,22 @@ namespace Aperture.api.Endpoints.Tenant
                 if (item.Kind == CategoryKinds.Service)
                 {
                     // A service never has or uses stock: saved directly, no stock procedure.
-                    db.Purchases.Add(new Purchase
+                    var row = new Purchase
                     {
                         BranchId = a.BranchId, CustomerId = body.CustomerId, ReceiptNo = receiptNo, ProductId = line.ProductId,
                         ItemName = item.ProductName.Length > 100 ? item.ProductName[..100] : item.ProductName,
                         CategoryId = item.CategoryId!.Value, Quantity = line.Quantity, Amount = line.Amount,
                         PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = DateTime.Now,
                         CreatedBy = a.UserId, CreatedByName = a.Name
-                    });
+                    };
+                    db.Purchases.Add(row);
+                    serviceLines.Add(row);
                     unsaved = true;
                     continue;
                 }
                 // the service lines before this product line are saved first, so the lines keep the sale's order (SyncLineId)
                 if (unsaved) { await db.SaveChangesAsync(); unsaved = false; }
+                stockLines = true;
                 try
                 {
                     var r = await StockProcedures.RecordPurchaseAsync(db, a, body.CustomerId, receiptNo, line.ProductId,
@@ -327,8 +342,21 @@ namespace Aperture.api.Endpoints.Tenant
                         new() { ["onHand"] = (int)onHand });
                 }
             }
+            var stamped = false;
+            if (sync != null && !stockLines)
+            {
+                // only service lines (PERF-11): stamped before their insert, in the sale's order (the order they are inserted and
+                // numbered in), instead of reading them back and updating them
+                for (var i = 0; i < serviceLines.Count; i++)
+                {
+                    serviceLines[i].ClientRowId = SyncLineId(sync.ClientRowId, i);
+                    serviceLines[i].SyncedAt = sync.SyncedAt;
+                    serviceLines[i].CreatedAt = sync.CreatedAt;
+                }
+                stamped = true;
+            }
             if (unsaved) await db.SaveChangesAsync();
-            if (sync != null)   // arrived through sync (Revisions R1): stamp every line inside the same transaction
+            if (sync != null && !stamped)   // arrived through sync (Revisions R1): stamp every line inside the same transaction
             {
                 var lines = await db.Purchases.Where(p => p.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId).ToListAsync();
                 for (var i = 0; i < lines.Count; i++)
@@ -340,6 +368,7 @@ namespace Aperture.api.Endpoints.Tenant
                 await db.SaveChangesAsync();
             }
             await tx.CommitAsync();
+            held?.Dispose();   // the next sale of the batch may go
 
             if (waitlistClosed > 0)   // the entries the sale closed get their "Sold" step in the history
             {
@@ -354,6 +383,19 @@ namespace Aperture.api.Endpoints.Tenant
             var total = body.Lines.Sum(l => l.Amount);
             return Results.Created($"/tenant/sales/{Uri.EscapeDataString(receiptNo)}",
                 new SaleSaved(receiptNo, total, body.Lines.Count, waitlistClosed, $"Sale saved. OR {receiptNo} · ₱{total:N2}"));
+        }
+
+        private static async Task<IDisposable?> HoldAsync(SemaphoreSlim? gate)
+        {
+            if (gate == null) return null;
+            await gate.WaitAsync();
+            return new Held(gate);
+        }
+
+        private sealed class Held(SemaphoreSlim gate) : IDisposable
+        {
+            private SemaphoreSlim? _gate = gate;
+            public void Dispose() => Interlocked.Exchange(ref _gate, null)?.Release();
         }
 
         /// <summary>

@@ -38,6 +38,13 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>The save behind POST /inquiries, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
         public static async Task<IResult> SaveInquiryAsync(InquirySave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
         {
+            await using var db = await f.OpenAsync(u);
+            return await SaveInquiryAsync(body, db, u, sync);
+        }
+
+        /// <summary>The same save on a context the caller owns (POST /tenant/sync runs a whole batch on one, PERF-11).</summary>
+        public static async Task<IResult> SaveInquiryAsync(InquirySave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync)
+        {
             var status = Clean(body.Status) ?? InquiryStatus.Open;
             if (string.IsNullOrWhiteSpace(body.Subject) || body.Subject.Trim().Length > 150)
                 return BadRequest("Enter what the customer asked about (150 characters or fewer).");
@@ -48,12 +55,16 @@ namespace Aperture.api.Endpoints.Tenant
             if (status == InquiryStatus.Converted)
                 return BadRequest("An inquiry becomes Converted automatically when the customer buys the item.");
 
-            await using var db = await f.OpenAsync(u);
-            if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
-            if (body.CategoryId != null && !await db.ProductCategories.AnyAsync(c => c.CategoryId == body.CategoryId && c.IsActive))
-                return BadRequest("That category is not in use.");
-            if (body.ProductId != null && !await db.Products.AnyAsync(p => p.ProductId == body.ProductId && p.IsActive))
-                return BadRequest("That product is not in use.");
+            // the customer, the category and the product checked in one statement (PERF-11), in the same order as before
+            var check = await db.Customers.AsNoTracking().Where(c => c.CustomerId == body.CustomerId && c.IsActive)
+                .Select(c => new
+                {
+                    Category = body.CategoryId == null || db.ProductCategories.Any(k => k.CategoryId == body.CategoryId && k.IsActive),
+                    Product = body.ProductId == null || db.Products.Any(p => p.ProductId == body.ProductId && p.IsActive)
+                }).FirstOrDefaultAsync();
+            if (check == null) return NotFound("The customer");
+            if (!check.Category) return BadRequest("That category is not in use.");
+            if (!check.Product) return BadRequest("That product is not in use.");
 
             var a = u.Actor();
             var row = new Inquiry
@@ -72,21 +83,33 @@ namespace Aperture.api.Endpoints.Tenant
             await db.SaveChangesAsync();
             await RecordChangeAsync(db, StatusChangeKinds.Inquiry, row.InquiryId, null, status, null, a, sync);
             return Results.Created($"/tenant/inquiries/{row.InquiryId}",
-                await db.Inquiries.AsNoTracking().Where(x => x.InquiryId == row.InquiryId).Select(InquiryDto).FirstAsync());
+                sync != null ? null : await db.Inquiries.AsNoTracking().Where(x => x.InquiryId == row.InquiryId).Select(InquiryDto).FirstAsync());   // sync reads only the status
         }
 
         /// <summary>The save behind POST /complaints, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
         public static async Task<IResult> SaveComplaintAsync(ComplaintSave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
         {
+            await using var db = await f.OpenAsync(u);
+            return await SaveComplaintAsync(body, db, u, sync);
+        }
+
+        /// <summary>The same save on a context the caller owns (POST /tenant/sync runs a whole batch on one, PERF-11).</summary>
+        public static async Task<IResult> SaveComplaintAsync(ComplaintSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync)
+        {
             if (!ComplaintPriority.All.Contains(body.Priority)) return BadRequest("Choose a priority: Low, Medium or High.");
             if (string.IsNullOrWhiteSpace(body.Details) || body.Details.Trim().Length > 500)
                 return BadRequest("Describe the complaint (500 characters or fewer).");
-            await using var db = await f.OpenAsync(u);
-            if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
-            if (!await db.ComplaintTypes.AnyAsync(t => t.ComplaintTypeId == body.ComplaintTypeId && t.IsActive))
-                return BadRequest("That complaint type is not in use.");
             var receiptNo = Clean(body.ReceiptNo);
-            if (receiptNo != null && !await db.Purchases.AnyAsync(p => p.ReceiptNo == receiptNo && p.CustomerId == body.CustomerId))
+            // the customer, the type and the receipt checked in one statement (PERF-11), in the same order as before
+            var check = await db.Customers.AsNoTracking().Where(c => c.CustomerId == body.CustomerId && c.IsActive)
+                .Select(c => new
+                {
+                    Type = db.ComplaintTypes.Any(t => t.ComplaintTypeId == body.ComplaintTypeId && t.IsActive),
+                    Receipt = receiptNo == null || db.Purchases.Any(p => p.ReceiptNo == receiptNo && p.CustomerId == c.CustomerId)
+                }).FirstOrDefaultAsync();
+            if (check == null) return NotFound("The customer");
+            if (!check.Type) return BadRequest("That complaint type is not in use.");
+            if (!check.Receipt)
                 return Results.Problem($"OR {receiptNo} is not one of this customer's sales.", statusCode: 400,
                     extensions: new Dictionary<string, object?> { ["field"] = "receiptNo" });
 
@@ -102,15 +125,21 @@ namespace Aperture.api.Endpoints.Tenant
             await db.SaveChangesAsync();
             await RecordChangeAsync(db, StatusChangeKinds.Complaint, row.ComplaintId, null, ComplaintStatus.Open, null, a, sync);
             return Results.Created($"/tenant/complaints/{row.ComplaintId}",
-                await db.Complaints.AsNoTracking().Where(x => x.ComplaintId == row.ComplaintId).Select(ComplaintDto).FirstAsync());
+                sync != null ? null : await db.Complaints.AsNoTracking().Where(x => x.ComplaintId == row.ComplaintId).Select(ComplaintDto).FirstAsync());   // sync reads only the status
         }
 
         /// <summary>The save behind POST /feedback, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
         public static async Task<IResult> SaveFeedbackAsync(FeedbackSave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
         {
+            await using var db = await f.OpenAsync(u);
+            return await SaveFeedbackAsync(body, db, u, sync);
+        }
+
+        /// <summary>The same save on a context the caller owns (POST /tenant/sync runs a whole batch on one, PERF-11).</summary>
+        public static async Task<IResult> SaveFeedbackAsync(FeedbackSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync)
+        {
             if (body.Rating < 1 || body.Rating > 5) return BadRequest("The rating must be from 1 to 5.");
             if (body.Comment is { Length: > 500 }) return BadRequest("Comment: 500 characters or fewer.");
-            await using var db = await f.OpenAsync(u);
             if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
             var a = u.Actor();
             var row = new Feedback
@@ -122,7 +151,7 @@ namespace Aperture.api.Endpoints.Tenant
             db.Feedback.Add(row);
             await db.SaveChangesAsync();
             return Results.Created($"/tenant/feedback/{row.FeedbackId}",
-                await db.Feedback.AsNoTracking().Where(x => x.FeedbackId == row.FeedbackId).Select(FeedbackDto).FirstAsync());
+                sync != null ? null : await db.Feedback.AsNoTracking().Where(x => x.FeedbackId == row.FeedbackId).Select(FeedbackDto).FirstAsync());   // sync reads only the status
         }
 
         /// <summary>
