@@ -1,0 +1,51 @@
+signed in as manager2 · Lens & Light · plan STANDARD
+PASS the dashboard opens and loads
+
+== Chart type per graph
+  Graph 1: card label 'Stacked area' · API 'stackedArea' · drawn with FillY×2, Scatter×1
+  Graph 2: card label 'Doughnut' · API 'doughnut' · drawn with Polygon×6, Text×2
+  Graph 3: card label 'Horizontal bar' · API 'hbar' · drawn with BarPlot×1
+  Graph 4: card label 'Heatmap' · API 'heatmap' · drawn with Rectangle×18, Text×24
+  Graph 5: card label 'Line' · API 'line' · drawn with Scatter×1, Markers×2, HorizontalLine×1, Text×1
+  Graph 6: card label 'Scatter' · API 'scatter' · drawn with VerticalSpan×4, Text×4, Markers×2
+PASS each card is labelled with its chart type, as R5 lists them
+PASS no type used twice: one bar chart, one pie-family chart, each plot drawn as its type: 
+
+== Hover cards (two parts per graph, and a scatter dot)
+PASS Graph 1 hover: December 2025 · returning customers | 119 receipts | Returning 119 · New 24 · Total 143 | Customers who had bought before, coming back to buy again.
+PASS Graph 1 hover: September 2026 · all receipts | 68 receipts | Returning 68 · New 0 · Total 68 · ▲ 1 vs Aug | Every receipt in the month, from new and returning customers.
+PASS Graph 2 hover: Lenses | 42 inquiries | 32% of all 131 inquiries in the period | Customers asking about lenses: prices, stock, trade-ins or service.
+PASS Graph 2 hover: Other (Sensor cleaning, Bags and tripods) | 14 inquiries | 11% of all 131 inquiries in the period | The smaller categories grouped together: Sensor cleaning, Bags and tripods.
+PASS Graph 3 hover: Delay | 44 complaints | 38% of all 117 complaints in the period | Delay: repairs or orders that took longer than promised.
+PASS Graph 3 hover: Repair quality | 20 complaints | 17% of all 117 complaints in the period | Repair quality: a repair that didn't fix the problem, or came back.
+PASS Graph 4 hover: Maintenance voucher · Retained | 20 actions | 65% of the 31 outcomes recorded for maintenance voucher | The customer came back after this action.
+PASS Graph 4 hover: Follow-up call · No response | 22 actions | 69% of the 32 outcomes recorded for follow-up call | The customer didn't respond to this action.
+PASS Graph 5 hover: June 2026 | 12.7 days on average | 5.7 days over the 7-day limit · ▲ 5.9 days vs May | How long the 17 complaints logged in June took to resolve, on average.
+PASS Graph 5 hover: January 2026 | 10.8 days on average | 3.8 days over the 7-day limit · ▲ 4.3 days vs Dec | How long the 18 complaints logged in January took to resolve, on average.
+PASS Graph 6 hover: ₱150k and up | ₱1,877,690 at stake | 8 at risk, 1 lost · 41% of all the value at risk | What these customers have spent with the store; click to list them.
+PASS Graph 6 hover: ₱75k to 150k | ₱1,650,460 at stake | 10 at risk, 5 lost · 36% of all the value at risk | What these customers have spent with the store; click to list them.
+PASS Graph 6 hover: Yna Lagman | ₱277,120 lifetime | Lost · 256 days since last visit | Usually visits every 60 days. Click to open.
+
+== Click: the detail panel's records vs the graph's number
+PASS Graph 1 · December 2025 · returning customers: graph 119 = panel 119
+PASS Graph 1 · September 2026 · all receipts: graph 68 = panel 68
+PASS Graph 2 · Lenses: graph 42 = panel 42
+PASS Graph 2 · Other (Sensor cleaning, Bags and tripods): graph 14 = panel 14
+PASS Graph 3 · Delay: graph 44 = panel 44
+PASS Graph 3 · Repair quality: graph 20 = panel 20
+PASS Graph 4 · Maintenance voucher · Retained: graph 20 = panel 20
+PASS Graph 4 · Follow-up call · No response: graph 22 = panel 22
+PASS Graph 5 · June 2026: graph 17 = panel 17
+PASS Graph 5 · January 2026: graph 18 = panel 18
+PASS Graph 6 · ₱150k and up: graph 9 = panel 9
+PASS Graph 6 · ₱75k to 150k: graph 15 = panel 15
+
+== Scatter
+PASS a dot opens that customer's panel: dot 'Yna Lagman' (#25, Lost, ₱277,120, 256 days) → panel 'Yna Lagman'
+PASS a click on the '₱150k and up' stripe away from the dots lists exactly its 9 customers (listed 9, same IDs: True)
+PASS Log retention action from the scatter opens with Based on = 'Value at risk' and its 9 customers
+PASS a click on the '₱75k to 150k' stripe away from the dots lists exactly its 15 customers (listed 15, same IDs: True)
+PASS a heatmap cell opens its detail panel: 'Maintenance voucher · Retained · 20 actions' · 20 records · source: Retention actions of type Maintenance voucher whose outcome, Retained, was recorded between Dec 7, 2025 and Dec 6, 2026. Source: RetentionActions table.
+
+33/33 passed
+exit 0 in 74s

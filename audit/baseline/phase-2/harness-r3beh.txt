@@ -1,0 +1,95 @@
+signed in as manager2 · Lens & Light · plan STANDARD · role Manager
+PASS the dashboard opens and loads
+  period Dec 7, 2025 to Dec 6, 2026
+PASS layout: Graph 1 big top left over 2 columns and 2 rows, 2 and 3 stacked on its right, 4 to 6 across the bottom · G1@(0,0) 2x2 G2@(2,0) 1x1 G3@(2,1) 1x1 G4@(0,2) 1x1 G5@(1,2) 1x1 G6@(2,2) 1x1
+PASS Graph 1 is the big card: 646x600 vs Graph 2 333x300
+PASS the page scrolls below its minimum height: AutoScroll=True, min height 1240px
+PASS the charts ignore drag, wheel zoom and the right-click menu (the wheel scrolls the page)
+
+== The six cards as the dashboard shows them
+  Graph 1. Are we keeping the customers we win?
+    Receipts each month: new customers (their first-ever receipt) and returning ones.
+    The top edge is all receipts; the amber band is returning customers, the light band on top is new ones.
+    Insight · Returning customers brought 612 of 691 receipts (89%); new customers made 79 first purchases, most in Dec 2025 (24).
+  Graph 2. What are customers asking about?
+    Inquiries logged in the period, by product category.
+    A bigger slice is a bigger share of all inquiries; the smallest categories are grouped as Other.
+    Insight · Lenses lead with 42 of 131 inquiries (32%).
+  Graph 3. Where do we let customers down?
+    Complaints logged in the period, by type.
+    Longer bars are more common problems; red marks the top one.
+    Insight · Delay leads with 44 of 117 complaints (38%).
+  Graph 4. Which retention actions work?
+    Retention actions given an outcome in the period, by action type.
+    Darker cells are more common outcomes; read across a row to see how an action ends. Success is the share retained.
+    Insight · Maintenance voucher worked best: 20 of 31 retained (65%); follow-up call the least: 5 of 32 (16%).
+  Graph 5. Are complaints handled fast enough?
+    Average days from logging to resolving a complaint, by the month it was logged.
+    Points above the dashed line went over the 7-day limit, shown in red.
+    Insight · 4 of 12 months averaged over the 7-day limit; the slowest was Jun 2026 at 12.7 days.
+  Graph 6. How much customer value is at risk?
+    Each dot is a customer At risk or Lost today; the stripes group them by how much they have spent with the store.
+    Higher dots are worth more; dots further right have been away longer. Start top-right.
+    Insight · 45 customers worth ₱4,526,110 are at risk or lost (17% of all customer value); the top band (₱150k and up) holds 9 worth ₱1,877,690.
+PASS every card has its question, what it shows, how to read it, and a non-empty Insight line
+
+== Hover cards
+PASS Graph 1 hover at (38,290): December 2025 · returning customers | 119 receipts | Returning 119 · New 24 · Total 143 | Customers who had bought before, coming back to buy again.
+PASS Graph 1 hover at (228,340): April 2026 · new customers | 11 receipts | Returning 35 · New 11 · Total 46 · ▲ 4 vs Mar | First-time buyers: the customer's first-ever receipt is in this month.
+PASS Graph 2 hover at (87,65): Lenses | 42 inquiries | 32% of all 131 inquiries in the period | Customers asking about lenses: prices, stock, trade-ins or service.
+PASS Graph 2 hover at (73,120): Cameras | 26 inquiries | 20% of all 131 inquiries in the period | Customers asking about cameras: prices, stock, trade-ins or service.
+PASS Graph 3 hover at (155,18): Delay | 44 complaints | 38% of all 117 complaints in the period | Delay: repairs or orders that took longer than promised.
+PASS Graph 3 hover at (120,48): Repair quality | 20 complaints | 17% of all 117 complaints in the period | Repair quality: a repair that didn't fix the problem, or came back.
+PASS Graph 4 hover at (122,33): Maintenance voucher · Retained | 20 actions | 65% of the 31 outcomes recorded for maintenance voucher | The customer came back after this action.
+PASS Graph 4 hover at (164,200): Follow-up call · No response | 22 actions | 69% of the 32 outcomes recorded for follow-up call | The customer didn't respond to this action.
+PASS Graph 5 hover at (154,40): June 2026 | 12.7 days on average | 5.7 days over the 7-day limit · ▲ 5.9 days vs May | How long the 17 complaints logged in June took to resolve, on average.
+PASS Graph 5 hover at (59,67): January 2026 | 10.8 days on average | 3.8 days over the 7-day limit · ▲ 4.3 days vs Dec | How long the 18 complaints logged in January took to resolve, on average.
+PASS Graph 6 hover at (290,51): ₱150k and up | ₱1,877,690 at stake | 8 at risk, 1 lost · 41% of all the value at risk | What these customers have spent with the store; click to list them.
+PASS Graph 6 hover at (54,125): ₱75k to 150k | ₱1,650,460 at stake | 10 at risk, 5 lost · 36% of all the value at risk | What these customers have spent with the store; click to list them.
+PASS no card over a month with nothing resolved (2026-12), and the arrow cursor
+PASS the card hides when the mouse leaves the graph
+
+== Click: the detail panel's records vs the graph's number
+PASS Graph 1 · December 2025 · returning customers: graph 119 = panel 119 (rows on page 1: 25) · header 'Are we keeping the customers we win? / December 2025 · returning customers · 119 receipts'
+PASS Graph 1 · April 2026 · new customers: graph 11 = panel 11 (rows on page 1: 11) · header 'Are we keeping the customers we win? / April 2026 · new customers · 11 receipts'
+PASS Graph 2 · Lenses: graph 42 = panel 42 (rows on page 1: 25) · header 'What are customers asking about? / Lenses · 42 inquiries'
+PASS Graph 2 · Cameras: graph 26 = panel 26 (rows on page 1: 25) · header 'What are customers asking about? / Cameras · 26 inquiries'
+PASS Graph 3 · Delay: graph 44 = panel 44 (rows on page 1: 25) · header 'Where do we let customers down? / Delay · 44 complaints'
+PASS Graph 3 · Repair quality: graph 20 = panel 20 (rows on page 1: 20) · header 'Where do we let customers down? / Repair quality · 20 complaints'
+PASS Graph 4 · Maintenance voucher · Retained: graph 20 = panel 20 (rows on page 1: 20) · header 'Which retention actions work? / Maintenance voucher · Retained · 20 actions'
+PASS Graph 4 · Follow-up call · No response: graph 22 = panel 22 (rows on page 1: 22) · header 'Which retention actions work? / Follow-up call · No response · 22 actions'
+PASS Graph 5 · June 2026: graph 17 = panel 17 (rows on page 1: 17) · header 'Are complaints handled fast enough? / June 2026 · 12.7 days on average · 17 complaints'
+PASS Graph 5 · January 2026: graph 18 = panel 18 (rows on page 1: 18) · header 'Are complaints handled fast enough? / January 2026 · 10.8 days on average · 18 complaints'
+PASS Graph 6 · ₱150k and up: graph 9 = panel 9 (rows on page 1: 9) · header 'How much customer value is at risk? / ₱150k and up · ₱1,877,690 at stake · 9 customers'
+PASS Graph 6 · ₱75k to 150k: graph 15 = panel 15 (rows on page 1: 15) · header 'How much customer value is at risk? / ₱75k to 150k · ₱1,650,460 at stake · 15 customers'
+PASS the detail panel is 560 px wide (here 560 px at 96 DPI)
+  where this comes from (one per graph):
+    Graph 1: Receipts dated in December 2025 (between Dec 7, 2025 and Dec 6, 2026) that were not the customer's first-ever receipt (a returning customer); voided receipts are left out. Source: Purchases table, one row per receipt.
+    Graph 2: Inquiries logged between Dec 7, 2025 and Dec 6, 2026 whose category is Lenses, any status. Source: Inquiries table.
+    Graph 3: Complaints logged between Dec 7, 2025 and Dec 6, 2026 whose type is Delay, any status. Source: Complaints table.
+    Graph 4: Retention actions of type Maintenance voucher whose outcome, Retained, was recorded between Dec 7, 2025 and Dec 6, 2026. Source: RetentionActions table.
+    Graph 5: Complaints logged in June 2026 (between Dec 7, 2025 and Dec 6, 2026) that have been resolved; days to resolve = resolved minus logged. The graph shows their average: 12.7 days. Source: Complaints table.
+    Graph 6: Customers whose segment is At risk or Lost today and whose lifetime value is ₱150,000 or more. Lifetime value = their recorded (not voided) sales; the segment comes from the at-risk rules in Store settings. Source: vw_CustomerRisk (Purchases, Complaints, Feedback, RetentionActions).
+  what this suggests (Graph 2):
+    Lenses lead with 42 of 131 inquiries (32%).
+    •  Keep the most-asked lenses in stock and watch their waitlists: the Fujifilm XF 23mm f/2 was asked about 7 times.
+    •  Follow up the 8 inquiries about lenses still open after 3 days.
+PASS a record row opens its own panel (inquiry #155, 440 px) with '‹ Back to graph'
+PASS Back returns to the same graph detail (Lenses, 42 records, 560 px)
+PASS Graph 1's rows open the sale (OR 1682)
+
+== Log retention action
+PASS Log action opens with Based on = 'Value at risk' (Graph 6, Value at risk)
+PASS its Customer list holds the 9 customers behind '₱150k and up': Yna Lagman · Lost · ₱277,120; Pia Vergara · At risk · ₱274,170; Cheska Medina · At risk · ₱215,610…
+PASS picking one shows them: 'Yna Lagman' · reasons 'No purchase in 256 days (usually every 60)'
+PASS nothing saves without an action and a reason: 'Pick an action.' / 'Write why this action fits this customer.'
+PASS from Graph 3 it opens with Based on = 'Complaint types' and the 40 customers behind its 44 complaints
+
+== Open full list
+PASS Graph 3 'Delay' opens Interactions filtered: 44 rows = graph 44
+PASS Graph 2 'Lenses' opens Interactions filtered: 42 rows = graph 42
+PASS Graph 1 'Dec 2025' opens Sales on that month: 145 sales (graph 143 receipts; voided ones are listed too) · Period: Dec 7 – Dec 31, 2025  × | Clear all
+PASS Graph 6 opens Retention · At risk, at risk and lost: 45 customers = all bands 45
+
+45/45 passed
+exit 0 in 89s

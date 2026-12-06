@@ -52,8 +52,8 @@ function Show($v) { if ($null -eq $v) { 'null' } elseif ($v -is [System.Collecti
 function Walk($a, $b, [string]$at) {
     if ($a -is [System.Collections.IDictionary] -and $b -is [System.Collections.IDictionary]) {
         foreach ($k in (@($a.Keys) + @($b.Keys) | Sort-Object -Unique)) {
-            if (-not $a.Contains($k)) { $diffs.Add("$at.$k : (missing) -> $(Show $b[$k])") }
-            elseif (-not $b.Contains($k)) { $diffs.Add("$at.$k : $(Show $a[$k]) -> (missing)") }
+            if (-not $a.ContainsKey($k)) { $diffs.Add("$at.$k : (missing) -> $(Show $b[$k])") }
+            elseif (-not $b.ContainsKey($k)) { $diffs.Add("$at.$k : $(Show $a[$k]) -> (missing)") }
             else { Walk $a[$k] $b[$k] "$at.$k" }
         }
     }
