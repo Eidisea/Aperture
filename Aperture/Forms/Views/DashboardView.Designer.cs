@@ -173,7 +173,6 @@ namespace Aperture_CRM.Forms.Views
             this.plot1.Location = new System.Drawing.Point(12, 82);
             this.plot1.Size = new System.Drawing.Size(628, 416);
             this.plot1.Name = "plot1";
-            this.plot1.MouseClick += new System.Windows.Forms.MouseEventHandler(this.plot_MouseClick);
             this.plot1.MouseMove += new System.Windows.Forms.MouseEventHandler(this.plot_MouseMove);
             this.plot1.MouseLeave += new System.EventHandler(this.plot_MouseLeave);
             // 
@@ -243,7 +242,6 @@ namespace Aperture_CRM.Forms.Views
             this.plot2.Location = new System.Drawing.Point(12, 82);
             this.plot2.Size = new System.Drawing.Size(296, 126);
             this.plot2.Name = "plot2";
-            this.plot2.MouseClick += new System.Windows.Forms.MouseEventHandler(this.plot_MouseClick);
             this.plot2.MouseMove += new System.Windows.Forms.MouseEventHandler(this.plot_MouseMove);
             this.plot2.MouseLeave += new System.EventHandler(this.plot_MouseLeave);
             // 
@@ -313,7 +311,6 @@ namespace Aperture_CRM.Forms.Views
             this.plot3.Location = new System.Drawing.Point(12, 82);
             this.plot3.Size = new System.Drawing.Size(296, 126);
             this.plot3.Name = "plot3";
-            this.plot3.MouseClick += new System.Windows.Forms.MouseEventHandler(this.plot_MouseClick);
             this.plot3.MouseMove += new System.Windows.Forms.MouseEventHandler(this.plot_MouseMove);
             this.plot3.MouseLeave += new System.EventHandler(this.plot_MouseLeave);
             // 
@@ -383,7 +380,6 @@ namespace Aperture_CRM.Forms.Views
             this.plot4.Location = new System.Drawing.Point(12, 82);
             this.plot4.Size = new System.Drawing.Size(296, 126);
             this.plot4.Name = "plot4";
-            this.plot4.MouseClick += new System.Windows.Forms.MouseEventHandler(this.plot_MouseClick);
             this.plot4.MouseMove += new System.Windows.Forms.MouseEventHandler(this.plot_MouseMove);
             this.plot4.MouseLeave += new System.EventHandler(this.plot_MouseLeave);
             // 
@@ -453,7 +449,6 @@ namespace Aperture_CRM.Forms.Views
             this.plot5.Location = new System.Drawing.Point(12, 82);
             this.plot5.Size = new System.Drawing.Size(296, 126);
             this.plot5.Name = "plot5";
-            this.plot5.MouseClick += new System.Windows.Forms.MouseEventHandler(this.plot_MouseClick);
             this.plot5.MouseMove += new System.Windows.Forms.MouseEventHandler(this.plot_MouseMove);
             this.plot5.MouseLeave += new System.EventHandler(this.plot_MouseLeave);
             // 
@@ -523,7 +518,6 @@ namespace Aperture_CRM.Forms.Views
             this.plot6.Location = new System.Drawing.Point(12, 82);
             this.plot6.Size = new System.Drawing.Size(296, 126);
             this.plot6.Name = "plot6";
-            this.plot6.MouseClick += new System.Windows.Forms.MouseEventHandler(this.plot_MouseClick);
             this.plot6.MouseMove += new System.Windows.Forms.MouseEventHandler(this.plot_MouseMove);
             this.plot6.MouseLeave += new System.EventHandler(this.plot_MouseLeave);
             // 

@@ -51,7 +51,17 @@ namespace Aperture_CRM.Forms.Views
             dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
             dtpFrom.Value = DateTime.Today.AddMonths(-12).AddDays(1);
             dtpTo.Value = DateTime.Today;
-            foreach (var p in Plots) UiKit.StyleChart(p);
+            foreach (var p in Plots)
+            {
+                UiKit.StyleChart(p);
+                // FormsPlot passes on only MouseDown, MouseUp and MouseMove from the SKControl that fills it, so a click and the mouse
+                // leaving the graph come from that child (DASH-01). Subscribed here, at run time, so the designer never sees it.
+                if (p.Controls.Count > 0)
+                {
+                    p.Controls[0].MouseClick += plot_MouseClick;
+                    p.Controls[0].MouseLeave += plot_MouseLeave;
+                }
+            }
             // the cards need room for their texts and a readable graph: below this height the page scrolls
             AutoScroll = true;
             AutoScrollMinSize = new System.Drawing.Size(0, UiKit.Px(this, MinPageHeight));
@@ -476,14 +486,19 @@ namespace Aperture_CRM.Forms.Views
 
         private void plot_MouseLeave(object sender, EventArgs e) => UiKit.HideChartTip((Control)sender);
 
+        /// <summary>The graph a mouse event belongs to: the FormsPlot itself, or the SKControl inside it (it fills the plot, so its points are the plot's).</summary>
+        private static FormsPlot PlotFrom(object sender) => sender as FormsPlot ?? ((Control)sender).Parent as FormsPlot;
+
         // ---------------- click: the graph detail panel, or a scatter dot's customer (Revisions R3, R5) ----------------
         private void plot_MouseClick(object sender, MouseEventArgs e)
         {
             if (_data == null || e.Button != MouseButtons.Left) return;
-            var graph = Array.IndexOf(Plots, (FormsPlot)sender) + 1;
+            var plot = PlotFrom(sender);
+            var graph = Array.IndexOf(Plots, plot) + 1;
+            if (graph == 0) return;
             var part = PartAt(graph, e.Location);
             if (part == null) return;
-            UiKit.HideChartTip((Control)sender);
+            UiKit.HideChartTip(plot);
             if (part.CustomerId > 0) OpenCustomer(part);
             else OpenDetail(part);
         }
