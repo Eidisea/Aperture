@@ -32,10 +32,17 @@ namespace Aperture_CRM.Services
         {
             // TLS 1.2 for the HTTPS API (development and the later hosted deployment).
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            // PERF-08: the screens send several requests at once (Home, the dashboard), so .NET Framework's default of 2
+            // connections per server would queue them; no 100-continue round trip before a body; no Nagle delay on small requests
+            ServicePointManager.DefaultConnectionLimit = 16;
+            ServicePointManager.Expect100Continue = false;
+            ServicePointManager.UseNagleAlgorithm = false;
 
             var baseUrl = ConfigurationManager.AppSettings["ApiBaseUrl"] ?? "https://localhost:7117/";
             if (!baseUrl.EndsWith("/")) baseUrl += "/";
-            Http = new HttpClient { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(100) };
+            // the API compresses its JSON (PERF-08); the handler asks for gzip or deflate and unpacks the answer
+            var handler = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate };
+            Http = new HttpClient(handler) { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(100) };
             Http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         }
 

@@ -12,3 +12,7 @@ tools/clientbuild/
 # These hold passwords and keys. Copy Aperture.api/appsettings.example.json and fill it in.
 Aperture.api/appsettings.json
 Aperture.api/appsettings.Development.json
+
+# Publish profiles hold the deploy password (docs/HOSTING.md)
+*.pubxml
+*.publishsettings

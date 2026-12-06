@@ -16,6 +16,11 @@
     <ApplicationIcon>Assets\Aperture.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- PERF-08 / Q4: a Release build takes App.Release.config (the hosted API's address) instead of App.config (localhost). -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AppConfig>App.Release.config</AppConfig>
+  </PropertyGroup>
+
   <!-- The component gallery (Phase 2 test form) is compiled into Debug builds only. -->
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Compile Remove="Views\Shared\Debug\**" />
