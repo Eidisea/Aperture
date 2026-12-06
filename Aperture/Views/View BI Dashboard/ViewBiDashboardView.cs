@@ -1,0 +1,547 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Aperture.Charts;
+using ScottPlot.WinForms;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Generate_PDF_Report;
+using Aperture_CRM.Views.Manage_Customers;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
+
+namespace Aperture_CRM.Views.View_BI_Dashboard
+{
+    /// <summary>
+    /// The BI dashboard (UC-06; Lab 2 plan, Phase 13; UI Guide S7). Header with the store and the period; period chips (Last 30
+    /// days, Last 3 months, Last 12 months by default, This year, Custom) and Export BI report; 7 quiet KPI tiles, each with a
+    /// change line against the previous period of the same length; the final six graphs (Revisions R2), Graph 1 big on the top
+    /// left. Revisions R3: each card says what it shows and how to read it, and ends with its Insight line; hovering a part shows
+    /// a card with its exact value; clicking it opens the graph detail panel with the records behind the number. Revisions R5: six
+    /// different kinds of chart (stacked area, doughnut, horizontal bar, heatmap, line, scatter), each card labelled with its type;
+    /// a scatter dot opens its customer.
+    /// Standard and up, Manager and Admin Client.
+    /// </summary>
+    public partial class ViewBiDashboardView : ViewBase
+    {
+        private static readonly string[] Periods = { "Last 30 days", "Last 3 months", "Last 12 months", "This year", "Custom" };
+        private static readonly CultureInfo En = CultureInfo.InvariantCulture;
+        private BiSummary _data;
+        private bool _ready;
+        private int _ticket;
+
+        public ViewBiDashboardView()
+        {
+            InitializeComponent();
+            AppEvents.Changed += OnChanged;
+            Disposed += (s, e) => AppEvents.Changed -= OnChanged;
+        }
+
+        /// <summary>The summary on screen (for checks).</summary>
+        public BiSummary Data => _data;
+
+        protected override async Task OnFirstShownAsync()
+        {
+            UiKit.SetChips(flpPeriod, Periods, "Last 12 months");
+            foreach (var rb in flpPeriod.Controls.OfType<RadioButton>())
+                rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await LoadAsync(); };
+            dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
+            dtpFrom.Value = DateTime.Today.AddMonths(-12).AddDays(1);
+            dtpTo.Value = DateTime.Today;
+            foreach (var p in Plots)
+            {
+                UiKit.StyleChart(p);
+                // FormsPlot passes on only MouseDown, MouseUp and MouseMove from the SKControl that fills it, so a click and the mouse
+                // leaving the graph come from that child (DASH-01). Subscribed here, at run time, so the designer never sees it.
+                if (p.Controls.Count > 0)
+                {
+                    p.Controls[0].MouseClick += plot_MouseClick;
+                    p.Controls[0].MouseLeave += plot_MouseLeave;
+                }
+            }
+            // the cards need room for their texts and a readable graph: below this height the page scrolls
+            AutoScroll = true;
+            AutoScrollMinSize = new System.Drawing.Size(0, UiKit.Px(this, MinPageHeight));
+            for (var i = 0; i < 6; i++)
+            {
+                var n = i + 1;
+                Foots[i].Padding = new Padding(0, UiKit.Px(this, Tokens.S2), 0, 0);
+                Cards[i].Resize += (s, e) => FitCard(n);
+            }
+            _ready = true;
+            await LoadAsync();
+        }
+
+        /// <summary>The page's smallest height (logical px) before it scrolls: header, KPI row and three rows of cards.</summary>
+        public const int MinPageHeight = 1240;
+
+        private FormsPlot[] Plots => new[] { plot1, plot2, plot3, plot4, plot5, plot6 };
+        private Panel[] Cards => new[] { pnlChart1, pnlChart2, pnlChart3, pnlChart4, pnlChart5, pnlChart6 };
+        private Panel[] Foots => new[] { pnlChart1Foot, pnlChart2Foot, pnlChart3Foot, pnlChart4Foot, pnlChart5Foot, pnlChart6Foot };
+        private Label[] Titles => new[] { lblChart1Title, lblChart2Title, lblChart3Title, lblChart4Title, lblChart5Title, lblChart6Title };
+        private Label[] Descriptions => new[] { lblChart1Desc, lblChart2Desc, lblChart3Desc, lblChart4Desc, lblChart5Desc, lblChart6Desc };
+        private Label[] Insights => new[] { lblChart1Insight, lblChart2Insight, lblChart3Insight, lblChart4Insight, lblChart5Insight, lblChart6Insight };
+
+        /// <summary>A graph's plot (1 to 6), for checks.</summary>
+        public FormsPlot PlotOf(int graph) => Plots[graph - 1];
+
+        /// <summary>What a card says: title, what it shows and how to read it, and its Insight line (for checks).</summary>
+        public (string Title, string Description, string Insight) CardText(int graph) =>
+            (Titles[graph - 1].Text, Descriptions[graph - 1].Text, Insights[graph - 1].Text);
+
+        private async void OnChanged(string what)
+        {
+            if (_ready && !IsDisposed && Visible && (what == AppEvents.Sales || what == AppEvents.Interactions || what == AppEvents.Retention))
+                await LoadAsync();
+        }
+
+        /// <summary>Nothing to page: a refresh loads the summary again through LoadAsync.</summary>
+        protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
+        {
+            await LoadAsync();   // a refresh (the connection coming back) reloads the summary
+            return 1;
+        }
+
+        public string Period => UiKit.SelectedChip(flpPeriod) ?? "Last 12 months";
+
+        /// <summary>The dates the period covers, ending today.</summary>
+        public (DateTime From, DateTime To) Range()
+        {
+            var t = DateTime.Today;
+            switch (Period)
+            {
+                case "Last 30 days": return (t.AddDays(-29), t);
+                case "Last 3 months": return (t.AddMonths(-3).AddDays(1), t);
+                case "This year": return (new DateTime(t.Year, 1, 1), t);
+                case "Custom": return (dtpFrom.Value.Date, dtpTo.Value.Date);
+                default: return (t.AddMonths(-12).AddDays(1), t);
+            }
+        }
+
+        public void SelectPeriod(string period) => UiKit.SelectChip(flpPeriod, period);
+
+        private async void dtpRange_CloseUp(object sender, EventArgs e)
+        {
+            if (dtpTo.Value < dtpFrom.Value) dtpTo.Value = dtpFrom.Value;
+            await LoadAsync();
+        }
+
+        /// <summary>Loads the summary for the period and draws every tile and graph.</summary>
+        public async Task LoadAsync()
+        {
+            if (!_ready) return;
+            pnlCustom.Visible = Period == "Custom" || lblLoading.Text.Length > 0;
+            var (from, to) = Range();
+            var ticket = ++_ticket;
+            UseWaitCursor = true;
+            try
+            {
+                var data = await ApiClient.GetAsync<BiSummary>($"tenant/bi/summary?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+                if (ticket != _ticket || IsDisposed) return;
+                _data = data;
+                lblLoading.Text = "";
+                lblSubtitle.Text = $"{data.Store} · {data.From.ToString("MMM d, yyyy", En)} to {data.To.ToString("MMM d, yyyy", En)}";
+                lblCompare.Text = "Compared with " + Previous(Period);
+                ShowKpis(data);
+                ShowNotes(data);
+                DrawGraphs(data);
+            }
+            catch (ApiException ex)
+            {
+                if (ticket != _ticket) return;
+                lblLoading.Text = ex.Message;
+                pnlCustom.Visible = true;
+            }
+            finally
+            {
+                if (ticket == _ticket && !IsDisposed) { UseWaitCursor = false; pnlCustom.Visible = Period == "Custom" || lblLoading.Text.Length > 0; }
+            }
+        }
+
+        // ---------------- the 7 tiles ----------------
+        private void ShowKpis(BiSummary d)
+        {
+            var values = new[] { lblKpi1Value, lblKpi2Value, lblKpi3Value, lblKpi4Value, lblKpi5Value, lblKpi6Value, lblKpi7Value };
+            var changes = new[] { lblKpi1Change, lblKpi2Change, lblKpi3Change, lblKpi4Change, lblKpi5Change, lblKpi6Change, lblKpi7Change };
+            var tips = new ToolTip();
+            for (var i = 0; i < 7 && i < d.Kpis.Count; i++)
+            {
+                var k = d.Kpis[i];
+                values[i].Text = Format(k, k.Value);
+                changes[i].Text = Change(k);
+                // better in green, worse in red (every period KPI is better when higher); "as of today" stays grey
+                var diff = k.AsOfToday || k.Value == null || k.Previous == null ? 0 : k.Value.Value - k.Previous.Value;
+                changes[i].ForeColor = diff > 0 ? Tokens.Good.Fore : diff < 0 ? Tokens.Bad.Fore : Tokens.Muted;
+                tips.SetToolTip(values[i].Parent, k.Definition + (k.AsOfToday ? "" : $" ({k.Numerator:N0} of {k.Denominator:N0})"));
+            }
+        }
+
+        public static string Format(BiKpi k, decimal? v)
+        {
+            if (v == null) return "—";
+            switch (k.Unit)
+            {
+                case "percent": return v.Value.ToString("0.#", En) + "%";
+                case "rating": return v.Value.ToString("0.0", En);
+                default: return v.Value.ToString("N0", En);
+            }
+        }
+
+        /// <summary>"▲ 4.2 pts", "▼ 0.4", "as of today", or "no earlier data" (the period row says what the change compares with).</summary>
+        public static string Change(BiKpi k)
+        {
+            if (k.AsOfToday) return "as of today";
+            if (k.Value == null) return "no data in this period";
+            if (k.Previous == null) return "no earlier data";
+            var diff = k.Value.Value - k.Previous.Value;
+            var arrow = diff > 0 ? "▲" : "▼";
+            var amount = k.Unit == "percent" ? Math.Abs(diff).ToString("0.#", En) + " pts" : Math.Abs(diff).ToString("0.0", En);
+            return diff == 0 ? "no change" : $"{arrow} {amount}";
+        }
+
+        /// <summary>What the tiles' changes compare with, for the period row.</summary>
+        public static string Previous(string period)
+        {
+            switch (period)
+            {
+                case "Last 30 days": return "the previous 30 days";
+                case "Last 3 months": return "the previous 3 months";
+                case "Last 12 months": return "the previous 12 months";
+                default: return "the same number of days before";
+            }
+        }
+
+        // ---------------- the cards' texts (Revisions R3; R5 adds the chart type) ----------------
+        private Label[] Types => new[] { lblChart1Type, lblChart2Type, lblChart3Type, lblChart4Type, lblChart5Type, lblChart6Type };
+
+        /// <summary>A card's chart-type label (for checks): "Stacked area", "Doughnut"…</summary>
+        public string ChartTypeLabel(int graph) => Types[graph - 1].Text;
+
+        private void ShowNotes(BiSummary d)
+        {
+            for (var i = 0; i < 6 && i < d.Graphs.Notes.Count; i++)
+            {
+                var note = d.Graphs.Notes[i];
+                Titles[i].Text = note.Title;
+                Types[i].Text = BiChartKit.TypeLabel(note.ChartType);
+                Descriptions[i].Text = note.Description + "\n" + note.HowToRead;
+                Insights[i].Text = "Insight · " + note.Insight;
+                FitCard(i + 1);
+            }
+        }
+
+        /// <summary>The title (clear of the chart-type pill), the description and the Insight line are as tall as their text (the Insight at most 4 lines).</summary>
+        private void FitCard(int graph)
+        {
+            var i = graph - 1;
+            var desc = Descriptions[i];
+            var insight = Insights[i];
+            var title = Titles[i];
+            var pill = Types[i];
+            const TextFormatFlags wrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+            if (title.Width > 0)
+            {
+                // a narrow card's question wraps onto a second line instead of ending in "…"; it stops short of the pill
+                var clear = pill.Width > 0 ? pill.Width + UiKit.Px(this, Tokens.S2) : 0;
+                title.AutoEllipsis = false;
+                title.Padding = new Padding(0, 0, clear, 0);
+                title.Height = TextRenderer.MeasureText(title.Text, title.Font, new System.Drawing.Size(Math.Max(10, title.Width - clear), 0), wrap).Height + UiKit.Px(this, Tokens.S1);
+                pill.Top = title.Top + UiKit.Px(this, 1);
+                pill.BringToFront();
+            }
+            if (desc.Width > 0)
+                desc.Height = TextRenderer.MeasureText(desc.Text, desc.Font, new System.Drawing.Size(desc.Width, 0), wrap).Height + UiKit.Px(this, Tokens.S2);
+            var room = insight.Width - insight.Padding.Horizontal;
+            if (room <= 0) return;
+            var line = TextRenderer.MeasureText("Ag", insight.Font, new System.Drawing.Size(room, 0), wrap).Height;
+            var text = TextRenderer.MeasureText(insight.Text, insight.Font, new System.Drawing.Size(room, 0), wrap).Height;
+            insight.AutoEllipsis = text > line * 4;
+            Foots[i].Height = Math.Min(text, line * 4) + insight.Padding.Vertical + Foots[i].Padding.Top;
+        }
+
+        // ---------------- the 6 graphs (Revisions R5: six kinds of chart, drawn by Shared\BiChartKit.cs as in the BI PDF) ----------------
+        private List<Slice> _slices = new List<Slice>();
+        private List<Dot> _dots = new List<Dot>();
+        private List<BandStripe> _stripes = new List<BandStripe>();
+
+        private void DrawGraphs(BiSummary d)
+        {
+            var g = d.Graphs;
+            var c = UiKit.ChartPalette;
+
+            // Graph 1, stacked area: returning customers' receipts below (amber), new customers' on top (sand), all receipts as the top edge
+            Reset(plot1);
+            BiChartKit.DrawStackedArea(plot1.Plot, c, g.ReturningVsNew.Select(m => (double)m.Returning).ToArray(), g.ReturningVsNew.Select(m => (double)m.New).ToArray());
+            UiKit.StyleChart(plot1);
+            MonthAxis(plot1, g.ReturningVsNew.Select(m => m.Month));
+            plot1.Refresh();
+
+            // Graph 2, doughnut: at most six slices (the smallest as "Other"), the total in the middle
+            Reset(plot2);
+            _slices = GraphParts.Slices(g);
+            BiChartKit.DrawDoughnut(plot2.Plot, c, _slices, g.InquiryTopics.Sum(t => t.Count).ToString("N0", En), "inquiries");
+            UiKit.StyleChart(plot2, axes: false);
+            plot2.Plot.Axes.Frameless();
+            plot2.Plot.HideGrid();
+            plot2.Refresh();
+
+            // Graph 3, horizontal bar: the only bar chart; largest on top in red, each with its count and share
+            Reset(plot3);
+            var all3 = g.ComplaintTypes.Sum(x => x.Count);
+            var labels3 = g.ComplaintTypes.Select(x => TwoLines(x.Label)).ToList();
+            var texts3 = g.ComplaintTypes.Select(x => $"{x.Count} · {(all3 == 0 ? 0 : Math.Round(100.0 * x.Count / all3)).ToString("0", En)}%").ToList();
+            BiChartKit.DrawHBars(plot3.Plot, c, labels3, g.ComplaintTypes.Select(x => (double)x.Count).ToArray(), texts3, BarRoom(plot3, labels3, texts3));
+            UiKit.StyleChart(plot3);
+            NoGrid(plot3);
+            plot3.Plot.Axes.Bottom.IsVisible = false;
+            plot3.Refresh();
+
+            // Graph 4, heatmap: action types by outcome, each cell shaded by its share of the row; Success on the right
+            Reset(plot4);
+            BiChartKit.DrawHeatmap(plot4.Plot, c, g.RetentionOutcomes.Select(r => TwoLines(r.Label)).ToList(), g.RetentionOutcomes.Select(r => r.Retained).ToArray(),
+                g.RetentionOutcomes.Select(r => r.NoResponse).ToArray(), g.RetentionOutcomes.Select(r => r.Lost).ToArray());
+            UiKit.StyleChart(plot4);
+            NoGrid(plot4);
+            plot4.Plot.Axes.Bottom.IsVisible = false;
+            plot4.Refresh();
+
+            // Graph 5, line: average days per month, the time limit dashed, months over it red
+            Reset(plot5);
+            BiChartKit.DrawLine(plot5.Plot, c, g.ResolutionSpeed.Select(m => m.Average == null ? (double?)null : (double)m.Average.Value).ToArray(),
+                g.ComplaintTimeLimitDays, $"limit {g.ComplaintTimeLimitDays} days");
+            UiKit.StyleChart(plot5);
+            MonthAxis(plot5, g.ResolutionSpeed.Select(m => m.Month));
+            plot5.Refresh();
+
+            // Graph 6, scatter: one dot per customer at risk or lost, by days away and lifetime value, on the value bands' stripes
+            Reset(plot6);
+            _dots = GraphParts.Dots(g);
+            _stripes = GraphParts.Stripes(g);
+            BiChartKit.DrawScatter(plot6.Plot, c, _dots, _stripes);
+            UiKit.StyleChart(plot6);
+            plot6.Refresh();
+        }
+
+        /// <summary>A long label on two lines, split at the space nearest its middle ("Sensor cleaning\nreminder"); short ones stay as they are.</summary>
+        public static string TwoLines(string label, int longest = 16)
+        {
+            if (string.IsNullOrEmpty(label) || label.Length <= longest || label.Contains("\n")) return label;
+            var middle = label.Length / 2;
+            var best = -1;
+            for (var i = 0; i < label.Length; i++)
+                if (label[i] == ' ' && (best < 0 || Math.Abs(i - middle) < Math.Abs(best - middle))) best = i;
+            return best < 0 ? label : label.Substring(0, best) + "\n" + label.Substring(best + 1);
+        }
+
+        /// <summary>How far past the longest bar the axis goes, so its value fits: the value's width against the bars' width (the plot less the row labels).</summary>
+        private static double BarRoom(FormsPlot p, IList<string> labels, IList<string> texts)
+        {
+            var s = p.DeviceDpi / 96.0;
+            var labelChars = labels.Count == 0 ? 0 : labels.Max(l => l.Split('\n').Max(x => x.Length));
+            var bars = Math.Max(60, p.Width - (labelChars * 6.6 + 28) * s);
+            var value = ((texts.Count == 0 ? 0 : texts.Max(t => t.Length)) * 7.2 + 12) * s;
+            return Math.Max(1.12, bars / Math.Max(30, bars - value));
+        }
+
+        private static void Reset(FormsPlot p)
+        {
+            p.Plot.Clear();
+            p.Plot.Axes.Rules.Clear();
+            p.Plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic();
+            p.Plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic();
+            p.Plot.Axes.Bottom.IsVisible = true;
+            p.Plot.Axes.Top.IsVisible = false;
+            p.Plot.Legend.ManualItems.Clear();
+            p.Plot.HideLegend();
+        }
+
+        /// <summary>Bars and cells: no grid lines across the rows.</summary>
+        private static void NoGrid(FormsPlot p)
+        {
+            p.Plot.Grid.YAxisStyle.MajorLineStyle.Width = 0;
+            p.Plot.Grid.XAxisStyle.MajorLineStyle.Width = 0;
+        }
+
+        /// <summary>Month labels: at most about 7, fewer in a narrow card (one per 64 px), evenly spaced from the first month.</summary>
+        private static void MonthAxis(FormsPlot p, IEnumerable<string> months)
+        {
+            var room = Math.Max(3, Math.Min(7, p.Width / Math.Max(1, UiKit.Px(p, 64))));
+            var (positions, labels) = BiChartKit.MonthTicks(months.Select(ShortMonth).ToList(), room);
+            p.Plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(positions, labels);
+        }
+
+        private static string ShortMonth(string yyyyMM)
+        {
+            var d = DateTime.ParseExact(yyyyMM + "-01", "yyyy-MM-dd", En);
+            return d.Month == 1 || d.Month == 12 ? d.ToString("MMM yy", En) : d.ToString("MMM", En);
+        }
+
+        // ---------------- hover: the card with the exact value (Revisions R3; R5: found per chart type) ----------------
+        /// <summary>The part of a graph under a mouse point on its plot, or null.</summary>
+        public GraphPart PartAt(int graph, System.Drawing.Point mouse)
+        {
+            if (_data == null) return null;
+            var p = Plots[graph - 1];
+            var c = ToCoordinates(p, mouse);
+            return c == null ? null : GraphParts.Hit(_data.Graphs, graph, c.Value.X, c.Value.Y, (x, y) => PixelOf(p, x, y),
+                new System.Drawing.PointF(mouse.X, mouse.Y), UiKit.Px(p, 12), UiKit.Px(p, 10));
+        }
+
+        /// <summary>Data units to the control's pixels (the chart's last drawn size against the control's size gives the scale).</summary>
+        private static System.Drawing.PointF PixelOf(FormsPlot p, double x, double y)
+        {
+            var px = p.Plot.GetPixel(new ScottPlot.Coordinates(x, y));
+            var figure = p.Plot.RenderManager.LastRender.FigureRect;
+            var k = figure.Width <= 0 ? 1 : p.Width / figure.Width;
+            return new System.Drawing.PointF((float)(px.X * k), (float)(px.Y * k));
+        }
+
+        /// <summary>Where a part sits on its plot, in mouse pixels: inside its band, slice, bar, cell, marker or dot; for a value band, a spot on its stripe away from every dot (for checks).</summary>
+        public System.Drawing.Point PointOf(GraphPart part)
+        {
+            var g = _data.Graphs;
+            var p = Plots[part.Graph - 1];
+            double x, y;
+            switch (part.Graph)
+            {
+                case 1:
+                {
+                    var i = g.ReturningVsNew.FindIndex(m => part.Key.StartsWith(m.Month + ":"));
+                    var m = g.ReturningVsNew[i];
+                    x = i;
+                    y = part.Key.EndsWith(":new") ? m.Returning + m.New / 2.0 : part.Key.EndsWith(":returning") ? m.Returning / 2.0 : m.Total * 1.06 + 0.5;
+                    break;
+                }
+                case 2:
+                {
+                    var centre = BiChartKit.SliceCentre(_slices, _slices.FindIndex(s => s.Key == part.Key));
+                    x = centre.X;
+                    y = centre.Y;
+                    break;
+                }
+                case 4:
+                {
+                    var row = g.RetentionOutcomes.FindIndex(r => part.Key.StartsWith(r.ActionTypeId.ToString(En) + ":"));
+                    x = Array.IndexOf(BiChartKit.OutcomeColumns, part.Label.Substring(part.Label.LastIndexOf("· ", StringComparison.Ordinal) + 2));
+                    y = g.RetentionOutcomes.Count - 1 - row;
+                    break;
+                }
+                case 5:
+                {
+                    var i = g.ResolutionSpeed.FindIndex(m => m.Month == part.Key);
+                    x = i;
+                    y = (double)(g.ResolutionSpeed[i].Average ?? 0);
+                    break;
+                }
+                case 6 when part.CustomerId > 0:
+                {
+                    var dot = _dots.First(d => d.Id == part.CustomerId);
+                    x = dot.Days;
+                    y = dot.Value;
+                    break;
+                }
+                case 6:
+                {
+                    // the stripe's middle, at the spot furthest from any dot (so the click is the band's, not a customer's)
+                    var stripe = _stripes.First(s => s.Key == part.Key);
+                    var limits = p.Plot.Axes.GetLimits();
+                    var top = Math.Min(stripe.Max, limits.Top);
+                    y = (stripe.Min + top) / 2;
+                    var dots = _dots.Select(d => PixelOf(p, d.Days, d.Value)).ToList();
+                    var bestX = limits.Left;
+                    var bestGap = -1.0;
+                    for (var k = 1; k < 60; k++)
+                    {
+                        var cx = limits.Left + (limits.Right - limits.Left) * k / 60.0;
+                        var at = PixelOf(p, cx, y);
+                        var gap = dots.Count == 0 ? double.MaxValue : dots.Min(d => Math.Sqrt((d.X - at.X) * (d.X - at.X) + (d.Y - at.Y) * (d.Y - at.Y)));
+                        if (gap > bestGap) { bestGap = gap; bestX = cx; }
+                    }
+                    x = bestX;
+                    break;
+                }
+                default:
+                {
+                    var i = g.ComplaintTypes.FindIndex(r => (r.Id ?? 0).ToString(En) == part.Key);
+                    x = g.ComplaintTypes[i].Count / 2.0;
+                    y = g.ComplaintTypes.Count - 1 - i;
+                    break;
+                }
+            }
+            var pixel = PixelOf(p, x, y);
+            return new System.Drawing.Point((int)Math.Round(pixel.X), (int)Math.Round(pixel.Y));
+        }
+
+        private void plot_MouseMove(object sender, MouseEventArgs e)
+        {
+            var p = (FormsPlot)sender;
+            var part = PartAt(Array.IndexOf(Plots, p) + 1, e.Location);
+            p.Cursor = part == null ? Cursors.Default : Cursors.Hand;
+            if (part == null) { UiKit.HideChartTip(p); return; }
+            UiKit.ShowChartTip(p, e.Location, part.Label, part.Value, part.Context, part.Meaning);
+        }
+
+        private void plot_MouseLeave(object sender, EventArgs e) => UiKit.HideChartTip((Control)sender);
+
+        /// <summary>The graph a mouse event belongs to: the FormsPlot itself, or the SKControl inside it (it fills the plot, so its points are the plot's).</summary>
+        private static FormsPlot PlotFrom(object sender) => sender as FormsPlot ?? ((Control)sender).Parent as FormsPlot;
+
+        // ---------------- click: the graph detail panel, or a scatter dot's customer (Revisions R3, R5) ----------------
+        private void plot_MouseClick(object sender, MouseEventArgs e)
+        {
+            if (_data == null || e.Button != MouseButtons.Left) return;
+            var plot = PlotFrom(sender);
+            var graph = Array.IndexOf(Plots, plot) + 1;
+            if (graph == 0) return;
+            var part = PartAt(graph, e.Location);
+            if (part == null) return;
+            UiKit.HideChartTip(plot);
+            if (part.CustomerId > 0) OpenCustomer(part);
+            else OpenDetail(part);
+        }
+
+        /// <summary>Opens the graph detail panel for one part (the click, and checks).</summary>
+        public GraphDetailPanel OpenDetail(GraphPart part)
+        {
+            var shell = MainShellForm.Current;
+            if (shell == null || _data == null) return null;
+            var note = _data.Graphs.Notes.FirstOrDefault(n => n.Number == part.Graph);
+            var panel = new GraphDetailPanel(part, note, _data.From, _data.To);
+            shell.OpenPanel(panel);
+            return panel;
+        }
+
+        /// <summary>A scatter dot opens that customer's panel directly (Revisions R5; the click, and checks).</summary>
+        public CustomerPanel OpenCustomer(GraphPart part)
+        {
+            var shell = MainShellForm.Current;
+            if (shell == null || part.CustomerId <= 0) return null;
+            var panel = new CustomerPanel(part.CustomerId);
+            shell.OpenPanel(panel);
+            return panel;
+        }
+
+        /// <summary>
+        /// A mouse point in data units. The chart's last drawn size against the control's size gives the scale, so this is right
+        /// at any Windows scaling. Null until the chart has been drawn.
+        /// </summary>
+        public static ScottPlot.Coordinates? ToCoordinates(FormsPlot p, System.Drawing.Point mouse)
+        {
+            var figure = p.Plot.RenderManager.LastRender.FigureRect;
+            if (figure.Width <= 0 || figure.Height <= 0) return null;
+            var k = p.Width / figure.Width;
+            return p.Plot.GetCoordinates(new ScottPlot.Pixel(mouse.X / k, mouse.Y / k));
+        }
+
+        private void btnExport_Click(object sender, EventArgs e)
+        {
+            var reports = MainShellForm.Current?.Open(Feature.Reports) as GeneratePdfReportView;
+            reports?.PickBi(Range());
+        }
+    }
+}
