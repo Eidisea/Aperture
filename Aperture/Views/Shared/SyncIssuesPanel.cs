@@ -54,24 +54,12 @@ namespace Aperture_CRM.Views.Shared
                 ? "Everything saved offline is in the cloud."
                 : $"{Plural(issues.Count, "record")} the server refused · {waiting.Count} waiting to upload" +
                   (_controller.IsOffline ? " · you're offline, so they upload when the connection is back" : "");
-            dgvIssues.ShowRows(issues,
-                new Col(nameof(SyncIssueRow.What), "Record", weight: 140),
-                new Col(nameof(SyncIssueRow.Problem), "Reason", weight: 160));
-            EnsureButtons();
+            dgvIssues.ShowRows(issues);   // Fix and Discard end each row
             // the record and the server's reason wrap onto more lines instead of ending in "…" (Revisions R4)
             dgvIssues.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
             foreach (DataGridViewRow r in dgvIssues.Rows) r.MinimumHeight = UiTheme.Px(this, Tokens.HRow);
             dgvIssues.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-            dgvWaiting.ShowRows(waiting,
-                new Col(nameof(SyncIssueRow.Saved), "Saved", weight: 70),
-                new Col(nameof(SyncIssueRow.What), "Record", weight: 200));
-        }
-
-        private void EnsureButtons()
-        {
-            foreach (var name in new[] { "Fix", "Discard" })
-                if (dgvIssues.Columns["col" + name] == null)
-                    dgvIssues.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = name, HeaderText = "", Name = "col" + name, FillWeight = 45, MinimumWidth = 70 });
+            dgvWaiting.ShowRows(waiting);
         }
 
         private void dgvIssues_CellClick(object sender, DataGridViewCellEventArgs e)

@@ -20,6 +20,10 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             this.errReceipt = new System.Windows.Forms.Label();
             this.lblPayment = new System.Windows.Forms.Label();
             this.flpPayment = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipCash = new System.Windows.Forms.RadioButton();
+            this.chipCard = new System.Windows.Forms.RadioButton();
+            this.chipEWallet = new System.Windows.Forms.RadioButton();
+            this.chipBankTransfer = new System.Windows.Forms.RadioButton();
             this.lblSecItems = new System.Windows.Forms.Label();
             this.pnlLineHead = new System.Windows.Forms.Panel();
             this.lblHeadItem = new System.Windows.Forms.Label();
@@ -36,6 +40,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             this.pnlLineHead.SuspendLayout();
             this.pnlWaitlist.SuspendLayout();
             this.pnlTotal.SuspendLayout();
+            this.flpPayment.SuspendLayout();
             this.SuspendLayout();
             // 
             // lblCustomer
@@ -134,11 +139,40 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // 
             // flpPayment
             // 
+            this.flpPayment.Controls.Add(this.chipCash);
+            this.flpPayment.Controls.Add(this.chipCard);
+            this.flpPayment.Controls.Add(this.chipEWallet);
+            this.flpPayment.Controls.Add(this.chipBankTransfer);
             this.flpPayment.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpPayment.Location = new System.Drawing.Point(18, 220);
             this.flpPayment.Size = new System.Drawing.Size(404, 36);
             this.flpPayment.Tag = "chips";
             this.flpPayment.Name = "flpPayment";
+            // 
+            // chipCash
+            // 
+            this.chipCash.AutoSize = true;
+            this.chipCash.Checked = true;
+            this.chipCash.Text = "Cash";
+            this.chipCash.Name = "chipCash";
+            // 
+            // chipCard
+            // 
+            this.chipCard.AutoSize = true;
+            this.chipCard.Text = "Card";
+            this.chipCard.Name = "chipCard";
+            // 
+            // chipEWallet
+            // 
+            this.chipEWallet.AutoSize = true;
+            this.chipEWallet.Text = "E-wallet";
+            this.chipEWallet.Name = "chipEWallet";
+            // 
+            // chipBankTransfer
+            // 
+            this.chipBankTransfer.AutoSize = true;
+            this.chipBankTransfer.Text = "Bank transfer";
+            this.chipBankTransfer.Name = "chipBankTransfer";
             // 
             // lblSecItems
             // 
@@ -288,6 +322,8 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             this.pnlWaitlist.PerformLayout();
             this.pnlTotal.ResumeLayout(false);
             this.pnlTotal.PerformLayout();
+            this.flpPayment.ResumeLayout(false);
+            this.flpPayment.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -306,6 +342,10 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         private System.Windows.Forms.Label errReceipt;
         private System.Windows.Forms.Label lblPayment;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpPayment;
+        private System.Windows.Forms.RadioButton chipCash;
+        private System.Windows.Forms.RadioButton chipCard;
+        private System.Windows.Forms.RadioButton chipEWallet;
+        private System.Windows.Forms.RadioButton chipBankTransfer;
         private System.Windows.Forms.Label lblSecItems;
         private System.Windows.Forms.Panel pnlLineHead;
         private System.Windows.Forms.Label lblHeadItem;

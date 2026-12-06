@@ -17,24 +17,52 @@ namespace Aperture_CRM.Views.Shared
             this.lblComplaintsCount = new System.Windows.Forms.Label();
             this.lblComplaintsHelp = new System.Windows.Forms.Label();
             this.dgvComplaints = new System.Windows.Forms.DataGridView();
+            this.colComplaintsCustomer = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colComplaintsWhat = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colComplaintsStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colComplaintsKind = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colComplaintsAge = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colComplaintsAction1 = new System.Windows.Forms.DataGridViewButtonColumn();
+            this.colComplaintsAction2 = new System.Windows.Forms.DataGridViewButtonColumn();
             this.lblComplaintsFoot = new System.Windows.Forms.Label();
             this.pnlReady = new System.Windows.Forms.Panel();
             this.lblReadyTitle = new System.Windows.Forms.Label();
             this.lblReadyCount = new System.Windows.Forms.Label();
             this.lblReadyHelp = new System.Windows.Forms.Label();
             this.dgvReady = new System.Windows.Forms.DataGridView();
+            this.colReadyCustomer = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colReadyWhat = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colReadyStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colReadyKind = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colReadyAge = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colReadyAction1 = new System.Windows.Forms.DataGridViewButtonColumn();
+            this.colReadyAction2 = new System.Windows.Forms.DataGridViewButtonColumn();
             this.lblReadyFoot = new System.Windows.Forms.Label();
             this.pnlInquiries = new System.Windows.Forms.Panel();
             this.lblInquiriesTitle = new System.Windows.Forms.Label();
             this.lblInquiriesCount = new System.Windows.Forms.Label();
             this.lblInquiriesHelp = new System.Windows.Forms.Label();
             this.dgvInquiries = new System.Windows.Forms.DataGridView();
+            this.colInquiriesCustomer = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colInquiriesWhat = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colInquiriesStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colInquiriesKind = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colInquiriesAge = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colInquiriesAction1 = new System.Windows.Forms.DataGridViewButtonColumn();
+            this.colInquiriesAction2 = new System.Windows.Forms.DataGridViewButtonColumn();
             this.lblInquiriesFoot = new System.Windows.Forms.Label();
             this.pnlRetention = new System.Windows.Forms.Panel();
             this.lblRetentionTitle = new System.Windows.Forms.Label();
             this.lblRetentionCount = new System.Windows.Forms.Label();
             this.lblRetentionHelp = new System.Windows.Forms.Label();
             this.dgvRetention = new System.Windows.Forms.DataGridView();
+            this.colRetentionCustomer = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRetentionWhat = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRetentionStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRetentionKind = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRetentionAge = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRetentionAction1 = new System.Windows.Forms.DataGridViewButtonColumn();
+            this.colRetentionAction2 = new System.Windows.Forms.DataGridViewButtonColumn();
             this.lblRetentionFoot = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.dgvComplaints)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvReady)).BeginInit();
@@ -142,12 +170,80 @@ namespace Aperture_CRM.Views.Shared
             // 
             // dgvComplaints
             // 
+            this.dgvComplaints.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colComplaintsCustomer,
+            this.colComplaintsWhat,
+            this.colComplaintsStatus,
+            this.colComplaintsKind,
+            this.colComplaintsAge,
+            this.colComplaintsAction1,
+            this.colComplaintsAction2});
             this.dgvComplaints.AccessibleDescription = "Nothing here.";
             this.dgvComplaints.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.dgvComplaints.Location = new System.Drawing.Point(12, 44);
             this.dgvComplaints.Size = new System.Drawing.Size(836, 120);
             this.dgvComplaints.Name = "dgvComplaints";
             this.dgvComplaints.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvGroup_CellClick);
+            // 
+            // colComplaintsCustomer
+            // 
+            this.colComplaintsCustomer.DataPropertyName = "CustomerName";
+            this.colComplaintsCustomer.FillWeight = 120F;
+            this.colComplaintsCustomer.HeaderText = "Customer";
+            this.colComplaintsCustomer.MinimumWidth = 120;
+            this.colComplaintsCustomer.Name = "colComplaintsCustomer";
+            this.colComplaintsCustomer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colComplaintsWhat
+            // 
+            this.colComplaintsWhat.DataPropertyName = "What";
+            this.colComplaintsWhat.FillWeight = 170F;
+            this.colComplaintsWhat.HeaderText = "Complaint";
+            this.colComplaintsWhat.MinimumWidth = 140;
+            this.colComplaintsWhat.Name = "colComplaintsWhat";
+            this.colComplaintsWhat.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colComplaintsStatus
+            // 
+            this.colComplaintsStatus.DataPropertyName = "Status";
+            this.colComplaintsStatus.FillWeight = 80F;
+            this.colComplaintsStatus.HeaderText = "Status";
+            this.colComplaintsStatus.MinimumWidth = 90;
+            this.colComplaintsStatus.Name = "colComplaintsStatus";
+            this.colComplaintsStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colComplaintsKind
+            // 
+            this.colComplaintsKind.DataPropertyName = "Kind";
+            this.colComplaintsKind.FillWeight = 100F;
+            this.colComplaintsKind.Name = "colComplaintsKind";
+            this.colComplaintsKind.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colComplaintsKind.Visible = false;
+            // 
+            // colComplaintsAge
+            // 
+            this.colComplaintsAge.DataPropertyName = "Age";
+            this.colComplaintsAge.FillWeight = 60F;
+            this.colComplaintsAge.HeaderText = "Age";
+            this.colComplaintsAge.MinimumWidth = 84;
+            this.colComplaintsAge.Name = "colComplaintsAge";
+            this.colComplaintsAge.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colComplaintsAction1
+            // 
+            this.colComplaintsAction1.DataPropertyName = "Action1";
+            this.colComplaintsAction1.FillWeight = 70F;
+            this.colComplaintsAction1.MinimumWidth = 120;
+            this.colComplaintsAction1.Name = "colComplaintsAction1";
+            this.colComplaintsAction1.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colComplaintsAction2
+            // 
+            this.colComplaintsAction2.DataPropertyName = "Action2";
+            this.colComplaintsAction2.FillWeight = 70F;
+            this.colComplaintsAction2.MinimumWidth = 120;
+            this.colComplaintsAction2.Name = "colComplaintsAction2";
+            this.colComplaintsAction2.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // lblComplaintsFoot
             // 
@@ -197,12 +293,80 @@ namespace Aperture_CRM.Views.Shared
             // 
             // dgvReady
             // 
+            this.dgvReady.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colReadyCustomer,
+            this.colReadyWhat,
+            this.colReadyStatus,
+            this.colReadyKind,
+            this.colReadyAge,
+            this.colReadyAction1,
+            this.colReadyAction2});
             this.dgvReady.AccessibleDescription = "Nothing here.";
             this.dgvReady.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.dgvReady.Location = new System.Drawing.Point(12, 44);
             this.dgvReady.Size = new System.Drawing.Size(836, 120);
             this.dgvReady.Name = "dgvReady";
             this.dgvReady.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvGroup_CellClick);
+            // 
+            // colReadyCustomer
+            // 
+            this.colReadyCustomer.DataPropertyName = "CustomerName";
+            this.colReadyCustomer.FillWeight = 120F;
+            this.colReadyCustomer.HeaderText = "Customer";
+            this.colReadyCustomer.MinimumWidth = 120;
+            this.colReadyCustomer.Name = "colReadyCustomer";
+            this.colReadyCustomer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colReadyWhat
+            // 
+            this.colReadyWhat.DataPropertyName = "What";
+            this.colReadyWhat.FillWeight = 170F;
+            this.colReadyWhat.HeaderText = "Item";
+            this.colReadyWhat.MinimumWidth = 140;
+            this.colReadyWhat.Name = "colReadyWhat";
+            this.colReadyWhat.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colReadyStatus
+            // 
+            this.colReadyStatus.DataPropertyName = "Status";
+            this.colReadyStatus.FillWeight = 80F;
+            this.colReadyStatus.HeaderText = "Status";
+            this.colReadyStatus.MinimumWidth = 90;
+            this.colReadyStatus.Name = "colReadyStatus";
+            this.colReadyStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colReadyKind
+            // 
+            this.colReadyKind.DataPropertyName = "Kind";
+            this.colReadyKind.FillWeight = 100F;
+            this.colReadyKind.Name = "colReadyKind";
+            this.colReadyKind.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colReadyKind.Visible = false;
+            // 
+            // colReadyAge
+            // 
+            this.colReadyAge.DataPropertyName = "Age";
+            this.colReadyAge.FillWeight = 60F;
+            this.colReadyAge.HeaderText = "Age";
+            this.colReadyAge.MinimumWidth = 84;
+            this.colReadyAge.Name = "colReadyAge";
+            this.colReadyAge.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colReadyAction1
+            // 
+            this.colReadyAction1.DataPropertyName = "Action1";
+            this.colReadyAction1.FillWeight = 70F;
+            this.colReadyAction1.MinimumWidth = 120;
+            this.colReadyAction1.Name = "colReadyAction1";
+            this.colReadyAction1.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colReadyAction2
+            // 
+            this.colReadyAction2.DataPropertyName = "Action2";
+            this.colReadyAction2.FillWeight = 70F;
+            this.colReadyAction2.MinimumWidth = 120;
+            this.colReadyAction2.Name = "colReadyAction2";
+            this.colReadyAction2.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // lblReadyFoot
             // 
@@ -252,12 +416,80 @@ namespace Aperture_CRM.Views.Shared
             // 
             // dgvInquiries
             // 
+            this.dgvInquiries.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colInquiriesCustomer,
+            this.colInquiriesWhat,
+            this.colInquiriesStatus,
+            this.colInquiriesKind,
+            this.colInquiriesAge,
+            this.colInquiriesAction1,
+            this.colInquiriesAction2});
             this.dgvInquiries.AccessibleDescription = "Nothing here.";
             this.dgvInquiries.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.dgvInquiries.Location = new System.Drawing.Point(12, 44);
             this.dgvInquiries.Size = new System.Drawing.Size(836, 120);
             this.dgvInquiries.Name = "dgvInquiries";
             this.dgvInquiries.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvGroup_CellClick);
+            // 
+            // colInquiriesCustomer
+            // 
+            this.colInquiriesCustomer.DataPropertyName = "CustomerName";
+            this.colInquiriesCustomer.FillWeight = 120F;
+            this.colInquiriesCustomer.HeaderText = "Customer";
+            this.colInquiriesCustomer.MinimumWidth = 120;
+            this.colInquiriesCustomer.Name = "colInquiriesCustomer";
+            this.colInquiriesCustomer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colInquiriesWhat
+            // 
+            this.colInquiriesWhat.DataPropertyName = "What";
+            this.colInquiriesWhat.FillWeight = 170F;
+            this.colInquiriesWhat.HeaderText = "Subject";
+            this.colInquiriesWhat.MinimumWidth = 140;
+            this.colInquiriesWhat.Name = "colInquiriesWhat";
+            this.colInquiriesWhat.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colInquiriesStatus
+            // 
+            this.colInquiriesStatus.DataPropertyName = "Status";
+            this.colInquiriesStatus.FillWeight = 80F;
+            this.colInquiriesStatus.HeaderText = "Status";
+            this.colInquiriesStatus.MinimumWidth = 90;
+            this.colInquiriesStatus.Name = "colInquiriesStatus";
+            this.colInquiriesStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colInquiriesKind
+            // 
+            this.colInquiriesKind.DataPropertyName = "Kind";
+            this.colInquiriesKind.FillWeight = 100F;
+            this.colInquiriesKind.Name = "colInquiriesKind";
+            this.colInquiriesKind.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colInquiriesKind.Visible = false;
+            // 
+            // colInquiriesAge
+            // 
+            this.colInquiriesAge.DataPropertyName = "Age";
+            this.colInquiriesAge.FillWeight = 60F;
+            this.colInquiriesAge.HeaderText = "Age";
+            this.colInquiriesAge.MinimumWidth = 84;
+            this.colInquiriesAge.Name = "colInquiriesAge";
+            this.colInquiriesAge.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colInquiriesAction1
+            // 
+            this.colInquiriesAction1.DataPropertyName = "Action1";
+            this.colInquiriesAction1.FillWeight = 70F;
+            this.colInquiriesAction1.MinimumWidth = 120;
+            this.colInquiriesAction1.Name = "colInquiriesAction1";
+            this.colInquiriesAction1.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colInquiriesAction2
+            // 
+            this.colInquiriesAction2.DataPropertyName = "Action2";
+            this.colInquiriesAction2.FillWeight = 70F;
+            this.colInquiriesAction2.MinimumWidth = 120;
+            this.colInquiriesAction2.Name = "colInquiriesAction2";
+            this.colInquiriesAction2.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // lblInquiriesFoot
             // 
@@ -307,12 +539,80 @@ namespace Aperture_CRM.Views.Shared
             // 
             // dgvRetention
             // 
+            this.dgvRetention.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colRetentionCustomer,
+            this.colRetentionWhat,
+            this.colRetentionStatus,
+            this.colRetentionKind,
+            this.colRetentionAge,
+            this.colRetentionAction1,
+            this.colRetentionAction2});
             this.dgvRetention.AccessibleDescription = "Nothing here.";
             this.dgvRetention.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.dgvRetention.Location = new System.Drawing.Point(12, 44);
             this.dgvRetention.Size = new System.Drawing.Size(836, 120);
             this.dgvRetention.Name = "dgvRetention";
             this.dgvRetention.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvGroup_CellClick);
+            // 
+            // colRetentionCustomer
+            // 
+            this.colRetentionCustomer.DataPropertyName = "CustomerName";
+            this.colRetentionCustomer.FillWeight = 120F;
+            this.colRetentionCustomer.HeaderText = "Customer";
+            this.colRetentionCustomer.MinimumWidth = 120;
+            this.colRetentionCustomer.Name = "colRetentionCustomer";
+            this.colRetentionCustomer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colRetentionWhat
+            // 
+            this.colRetentionWhat.DataPropertyName = "What";
+            this.colRetentionWhat.FillWeight = 170F;
+            this.colRetentionWhat.HeaderText = "Action";
+            this.colRetentionWhat.MinimumWidth = 140;
+            this.colRetentionWhat.Name = "colRetentionWhat";
+            this.colRetentionWhat.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colRetentionStatus
+            // 
+            this.colRetentionStatus.DataPropertyName = "Status";
+            this.colRetentionStatus.FillWeight = 80F;
+            this.colRetentionStatus.HeaderText = "Status";
+            this.colRetentionStatus.MinimumWidth = 90;
+            this.colRetentionStatus.Name = "colRetentionStatus";
+            this.colRetentionStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colRetentionKind
+            // 
+            this.colRetentionKind.DataPropertyName = "Kind";
+            this.colRetentionKind.FillWeight = 100F;
+            this.colRetentionKind.Name = "colRetentionKind";
+            this.colRetentionKind.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colRetentionKind.Visible = false;
+            // 
+            // colRetentionAge
+            // 
+            this.colRetentionAge.DataPropertyName = "Age";
+            this.colRetentionAge.FillWeight = 60F;
+            this.colRetentionAge.HeaderText = "Age";
+            this.colRetentionAge.MinimumWidth = 84;
+            this.colRetentionAge.Name = "colRetentionAge";
+            this.colRetentionAge.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colRetentionAction1
+            // 
+            this.colRetentionAction1.DataPropertyName = "Action1";
+            this.colRetentionAction1.FillWeight = 70F;
+            this.colRetentionAction1.MinimumWidth = 120;
+            this.colRetentionAction1.Name = "colRetentionAction1";
+            this.colRetentionAction1.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colRetentionAction2
+            // 
+            this.colRetentionAction2.DataPropertyName = "Action2";
+            this.colRetentionAction2.FillWeight = 70F;
+            this.colRetentionAction2.MinimumWidth = 120;
+            this.colRetentionAction2.Name = "colRetentionAction2";
+            this.colRetentionAction2.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // lblRetentionFoot
             // 
@@ -367,24 +667,52 @@ namespace Aperture_CRM.Views.Shared
         private System.Windows.Forms.Label lblComplaintsCount;
         private System.Windows.Forms.Label lblComplaintsHelp;
         private System.Windows.Forms.DataGridView dgvComplaints;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colComplaintsCustomer;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colComplaintsWhat;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colComplaintsStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colComplaintsKind;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colComplaintsAge;
+        private System.Windows.Forms.DataGridViewButtonColumn colComplaintsAction1;
+        private System.Windows.Forms.DataGridViewButtonColumn colComplaintsAction2;
         private System.Windows.Forms.Label lblComplaintsFoot;
         private System.Windows.Forms.Panel pnlReady;
         private System.Windows.Forms.Label lblReadyTitle;
         private System.Windows.Forms.Label lblReadyCount;
         private System.Windows.Forms.Label lblReadyHelp;
         private System.Windows.Forms.DataGridView dgvReady;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colReadyCustomer;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colReadyWhat;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colReadyStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colReadyKind;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colReadyAge;
+        private System.Windows.Forms.DataGridViewButtonColumn colReadyAction1;
+        private System.Windows.Forms.DataGridViewButtonColumn colReadyAction2;
         private System.Windows.Forms.Label lblReadyFoot;
         private System.Windows.Forms.Panel pnlInquiries;
         private System.Windows.Forms.Label lblInquiriesTitle;
         private System.Windows.Forms.Label lblInquiriesCount;
         private System.Windows.Forms.Label lblInquiriesHelp;
         private System.Windows.Forms.DataGridView dgvInquiries;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colInquiriesCustomer;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colInquiriesWhat;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colInquiriesStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colInquiriesKind;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colInquiriesAge;
+        private System.Windows.Forms.DataGridViewButtonColumn colInquiriesAction1;
+        private System.Windows.Forms.DataGridViewButtonColumn colInquiriesAction2;
         private System.Windows.Forms.Label lblInquiriesFoot;
         private System.Windows.Forms.Panel pnlRetention;
         private System.Windows.Forms.Label lblRetentionTitle;
         private System.Windows.Forms.Label lblRetentionCount;
         private System.Windows.Forms.Label lblRetentionHelp;
         private System.Windows.Forms.DataGridView dgvRetention;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRetentionCustomer;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRetentionWhat;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRetentionStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRetentionKind;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRetentionAge;
+        private System.Windows.Forms.DataGridViewButtonColumn colRetentionAction1;
+        private System.Windows.Forms.DataGridViewButtonColumn colRetentionAction2;
         private System.Windows.Forms.Label lblRetentionFoot;
     }
 }

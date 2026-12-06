@@ -9,9 +9,15 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             this.pnlForm = new System.Windows.Forms.Panel();
             this.lblReport = new System.Windows.Forms.Label();
             this.flpReport = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipOperationalReport = new System.Windows.Forms.RadioButton();
+            this.chipBIReport = new System.Windows.Forms.RadioButton();
             this.lblReportHelp = new System.Windows.Forms.Label();
             this.lblPeriod = new System.Windows.Forms.Label();
             this.flpPeriod = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipThisMonth = new System.Windows.Forms.RadioButton();
+            this.chipLastMonth = new System.Windows.Forms.RadioButton();
+            this.chipThisYear = new System.Windows.Forms.RadioButton();
+            this.chipCustom = new System.Windows.Forms.RadioButton();
             this.pnlCustom = new System.Windows.Forms.Panel();
             this.lblFrom = new System.Windows.Forms.Label();
             this.dtpFrom = new System.Windows.Forms.DateTimePicker();
@@ -28,6 +34,8 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             this.pnlForm.SuspendLayout();
             this.pnlCustom.SuspendLayout();
             this.pnlSaved.SuspendLayout();
+            this.flpReport.SuspendLayout();
+            this.flpPeriod.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlForm
@@ -60,10 +68,27 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             // 
             // flpReport
             // 
+            this.flpReport.Controls.Add(this.chipOperationalReport);
+            this.flpReport.Controls.Add(this.chipBIReport);
             this.flpReport.Location = new System.Drawing.Point(24, 44);
             this.flpReport.Size = new System.Drawing.Size(592, 36);
             this.flpReport.Tag = "chips";
             this.flpReport.Name = "flpReport";
+            // 
+            // chipOperationalReport
+            // 
+            this.chipOperationalReport.AutoSize = true;
+            this.chipOperationalReport.Checked = true;
+            this.chipOperationalReport.Text = "Operational report";
+            this.chipOperationalReport.Name = "chipOperationalReport";
+            this.chipOperationalReport.CheckedChanged += new System.EventHandler(this.chip_CheckedChanged);
+            // 
+            // chipBIReport
+            // 
+            this.chipBIReport.AutoSize = true;
+            this.chipBIReport.Text = "BI report";
+            this.chipBIReport.Name = "chipBIReport";
+            this.chipBIReport.CheckedChanged += new System.EventHandler(this.chip_CheckedChanged);
             // 
             // lblReportHelp
             // 
@@ -84,10 +109,43 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             // 
             // flpPeriod
             // 
+            this.flpPeriod.Controls.Add(this.chipThisMonth);
+            this.flpPeriod.Controls.Add(this.chipLastMonth);
+            this.flpPeriod.Controls.Add(this.chipThisYear);
+            this.flpPeriod.Controls.Add(this.chipCustom);
             this.flpPeriod.Location = new System.Drawing.Point(24, 136);
             this.flpPeriod.Size = new System.Drawing.Size(592, 36);
             this.flpPeriod.Tag = "chips";
             this.flpPeriod.Name = "flpPeriod";
+            // 
+            // chipThisMonth
+            // 
+            this.chipThisMonth.AutoSize = true;
+            this.chipThisMonth.Checked = true;
+            this.chipThisMonth.Text = "This month";
+            this.chipThisMonth.Name = "chipThisMonth";
+            this.chipThisMonth.CheckedChanged += new System.EventHandler(this.chip_CheckedChanged);
+            // 
+            // chipLastMonth
+            // 
+            this.chipLastMonth.AutoSize = true;
+            this.chipLastMonth.Text = "Last month";
+            this.chipLastMonth.Name = "chipLastMonth";
+            this.chipLastMonth.CheckedChanged += new System.EventHandler(this.chip_CheckedChanged);
+            // 
+            // chipThisYear
+            // 
+            this.chipThisYear.AutoSize = true;
+            this.chipThisYear.Text = "This year";
+            this.chipThisYear.Name = "chipThisYear";
+            this.chipThisYear.CheckedChanged += new System.EventHandler(this.chip_CheckedChanged);
+            // 
+            // chipCustom
+            // 
+            this.chipCustom.AutoSize = true;
+            this.chipCustom.Text = "Custom";
+            this.chipCustom.Name = "chipCustom";
+            this.chipCustom.CheckedChanged += new System.EventHandler(this.chip_CheckedChanged);
             // 
             // pnlCustom
             // 
@@ -221,6 +279,10 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             this.pnlCustom.PerformLayout();
             this.pnlSaved.ResumeLayout(false);
             this.pnlSaved.PerformLayout();
+            this.flpReport.ResumeLayout(false);
+            this.flpReport.PerformLayout();
+            this.flpPeriod.ResumeLayout(false);
+            this.flpPeriod.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -230,9 +292,15 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
         private System.Windows.Forms.Panel pnlForm;
         private System.Windows.Forms.Label lblReport;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpReport;
+        private System.Windows.Forms.RadioButton chipOperationalReport;
+        private System.Windows.Forms.RadioButton chipBIReport;
         private System.Windows.Forms.Label lblReportHelp;
         private System.Windows.Forms.Label lblPeriod;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpPeriod;
+        private System.Windows.Forms.RadioButton chipThisMonth;
+        private System.Windows.Forms.RadioButton chipLastMonth;
+        private System.Windows.Forms.RadioButton chipThisYear;
+        private System.Windows.Forms.RadioButton chipCustom;
         private System.Windows.Forms.Panel pnlCustom;
         private System.Windows.Forms.Label lblFrom;
         private System.Windows.Forms.DateTimePicker dtpFrom;

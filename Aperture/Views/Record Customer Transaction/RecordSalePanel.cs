@@ -57,7 +57,6 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             btnSave.Text = "Save sale";
             dtpDate.MaxDate = DateTime.Today;
             dtpDate.Value = DateTime.Today;
-            ChipGroup.SetChips(flpPayment, Lookups.Payments.Select(p => p.Label), "Cash");
             newContact.ContactCreated += NewContactCreated;
             newContact.Cancelled += Relayout;
             SearchPicker.BindPicker(cboCustomer, _controller.CustomerPicksAsync, "Add contact", () =>

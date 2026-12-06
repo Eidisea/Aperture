@@ -46,14 +46,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"));
-            dgvMain.ShowRows(rows,
-                new Col(nameof(ItemListRow.ProductName), "Item", weight: 210),
-                new Col(nameof(ItemListRow.CategoryName), "Category", weight: 110),
-                new Col(nameof(ItemListRow.QuantityOnHand), "On hand", weight: 60),
-                new Col(nameof(ItemListRow.Status), "Status", weight: 90),
-                new Col(nameof(ItemListRow.Waiting), "Waiting", weight: 60));
-            foreach (var name in new[] { nameof(ItemListRow.QuantityOnHand), nameof(ItemListRow.Waiting) })
-                if (dgvMain.Columns["col" + name] is DataGridViewColumn c) c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            dgvMain.ShowRows(rows);
             return total;
         }
 

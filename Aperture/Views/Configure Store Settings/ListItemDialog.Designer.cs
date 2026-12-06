@@ -11,7 +11,10 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.errName = new System.Windows.Forms.Label();
             this.lblKind = new System.Windows.Forms.Label();
             this.flpKind = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipProduct = new System.Windows.Forms.RadioButton();
+            this.chipService = new System.Windows.Forms.RadioButton();
             this.lblKindHelp = new System.Windows.Forms.Label();
+            this.flpKind.SuspendLayout();
             this.SuspendLayout();
             // 
             // lblName
@@ -50,10 +53,25 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             // flpKind
             // 
+            this.flpKind.Controls.Add(this.chipProduct);
+            this.flpKind.Controls.Add(this.chipService);
             this.flpKind.Location = new System.Drawing.Point(24, 108);
             this.flpKind.Size = new System.Drawing.Size(472, 36);
             this.flpKind.Tag = "chips";
             this.flpKind.Name = "flpKind";
+            // 
+            // chipProduct
+            // 
+            this.chipProduct.AutoSize = true;
+            this.chipProduct.Checked = true;
+            this.chipProduct.Text = "Product";
+            this.chipProduct.Name = "chipProduct";
+            // 
+            // chipService
+            // 
+            this.chipService.AutoSize = true;
+            this.chipService.Text = "Service";
+            this.chipService.Name = "chipService";
             // 
             // lblKindHelp
             // 
@@ -79,6 +97,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.pnlFields.Controls.Add(this.lblKind);
             this.pnlFields.Controls.Add(this.flpKind);
             this.pnlFields.Controls.Add(this.lblKindHelp);
+            this.flpKind.ResumeLayout(false);
+            this.flpKind.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -90,6 +110,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         private System.Windows.Forms.Label errName;
         private System.Windows.Forms.Label lblKind;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpKind;
+        private System.Windows.Forms.RadioButton chipProduct;
+        private System.Windows.Forms.RadioButton chipService;
         private System.Windows.Forms.Label lblKindHelp;
     }
 }

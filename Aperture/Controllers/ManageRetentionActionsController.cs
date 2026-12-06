@@ -56,8 +56,6 @@ namespace Aperture_CRM.Controllers
         }
 
         // ---------------- an action's panel ----------------
-        public static readonly string[] Outcomes = { "Retained", "No response", "Lost" };
-
         public Task<RetentionActionView> ActionAsync(int actionId) => ApiClient.GetAsync<RetentionActionView>($"tenant/retention/actions/{actionId}");
 
         /// <summary>While Pending, a Manager or the Staff it is assigned to records the outcome; the Admin Client only reads.</summary>

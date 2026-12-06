@@ -33,7 +33,6 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
     {
         private readonly ViewBiDashboardController _controller = new ViewBiDashboardController();
 
-        private static readonly string[] Periods = { "Last 30 days", "Last 3 months", "Last 12 months", "This year", "Custom" };
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private BiSummary _data;
         private bool _ready;
@@ -51,9 +50,6 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
 
         protected override async Task OnFirstShownAsync()
         {
-            ChipGroup.SetChips(flpPeriod, Periods, "Last 12 months");
-            foreach (var rb in flpPeriod.Controls.OfType<RadioButton>())
-                rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await LoadAsync(); };
             dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
             dtpFrom.Value = DateTime.Today.AddMonths(-12).AddDays(1);
             dtpTo.Value = DateTime.Today;
@@ -136,6 +132,11 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         }
 
         /// <summary>Loads the summary for the period and draws every tile and graph.</summary>
+        private async void chipPeriod_CheckedChanged(object sender, EventArgs e)
+        {
+            if (((RadioButton)sender).Checked) await LoadAsync();
+        }
+
         public async Task LoadAsync()
         {
             if (!_ready) return;
@@ -172,7 +173,6 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         {
             var values = new[] { lblKpi1Value, lblKpi2Value, lblKpi3Value, lblKpi4Value, lblKpi5Value, lblKpi6Value, lblKpi7Value };
             var changes = new[] { lblKpi1Change, lblKpi2Change, lblKpi3Change, lblKpi4Change, lblKpi5Change, lblKpi6Change, lblKpi7Change };
-            var tips = new ToolTip();
             for (var i = 0; i < 7 && i < d.Kpis.Count; i++)
             {
                 var k = d.Kpis[i];
@@ -181,7 +181,10 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
                 // better in green, worse in red (every period KPI is better when higher); "as of today" stays grey
                 var diff = k.AsOfToday || k.Value == null || k.Previous == null ? 0 : k.Value.Value - k.Previous.Value;
                 changes[i].ForeColor = diff > 0 ? Tokens.Good.Fore : diff < 0 ? Tokens.Bad.Fore : Tokens.Muted;
-                tips.SetToolTip(values[i].Parent, k.Definition + (k.AsOfToday ? "" : $" ({k.Numerator:N0} of {k.Denominator:N0})"));
+                // the designer's one ToolTip: the definition shows over the whole tile, its caption, value and change alike
+                var tip = k.Definition + (k.AsOfToday ? "" : $" ({k.Numerator:N0} of {k.Denominator:N0})");
+                ttKpi.SetToolTip(values[i].Parent, tip);
+                foreach (Control label in values[i].Parent.Controls) ttKpi.SetToolTip(label, tip);
             }
         }
 

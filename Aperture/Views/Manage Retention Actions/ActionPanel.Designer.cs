@@ -15,11 +15,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.pnlOutcome = new System.Windows.Forms.Panel();
             this.lblSecOutcome = new System.Windows.Forms.Label();
             this.flpOutcome = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipRetained = new System.Windows.Forms.RadioButton();
+            this.chipNoResponse = new System.Windows.Forms.RadioButton();
+            this.chipLost = new System.Windows.Forms.RadioButton();
             this.errOutcome = new System.Windows.Forms.Label();
             this.lblNotes = new System.Windows.Forms.Label();
             this.txtNotes = new System.Windows.Forms.TextBox();
             this.errNotes = new System.Windows.Forms.Label();
             this.pnlOutcome.SuspendLayout();
+            this.flpOutcome.SuspendLayout();
             this.SuspendLayout();
             // 
             // btnCustomer
@@ -98,11 +102,32 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             // 
             // flpOutcome
             // 
+            this.flpOutcome.Controls.Add(this.chipRetained);
+            this.flpOutcome.Controls.Add(this.chipNoResponse);
+            this.flpOutcome.Controls.Add(this.chipLost);
             this.flpOutcome.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpOutcome.Location = new System.Drawing.Point(0, 22);
             this.flpOutcome.Size = new System.Drawing.Size(404, 36);
             this.flpOutcome.Tag = "chips";
             this.flpOutcome.Name = "flpOutcome";
+            // 
+            // chipRetained
+            // 
+            this.chipRetained.AutoSize = true;
+            this.chipRetained.Text = "Retained";
+            this.chipRetained.Name = "chipRetained";
+            // 
+            // chipNoResponse
+            // 
+            this.chipNoResponse.AutoSize = true;
+            this.chipNoResponse.Text = "No response";
+            this.chipNoResponse.Name = "chipNoResponse";
+            // 
+            // chipLost
+            // 
+            this.chipLost.AutoSize = true;
+            this.chipLost.Text = "Lost";
+            this.chipLost.Name = "chipLost";
             // 
             // errOutcome
             // 
@@ -154,6 +179,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.pnlBody.Controls.Add(this.pnlOutcome);
             this.pnlOutcome.ResumeLayout(false);
             this.pnlOutcome.PerformLayout();
+            this.flpOutcome.ResumeLayout(false);
+            this.flpOutcome.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -169,6 +196,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private System.Windows.Forms.Panel pnlOutcome;
         private System.Windows.Forms.Label lblSecOutcome;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpOutcome;
+        private System.Windows.Forms.RadioButton chipRetained;
+        private System.Windows.Forms.RadioButton chipNoResponse;
+        private System.Windows.Forms.RadioButton chipLost;
         private System.Windows.Forms.Label errOutcome;
         private System.Windows.Forms.Label lblNotes;
         private System.Windows.Forms.TextBox txtNotes;

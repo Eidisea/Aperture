@@ -423,7 +423,6 @@ namespace Aperture_CRM.Models
 
         public static string ChipFor(string value) => Graphs.FirstOrDefault(g => g.Value == value).Chip ?? value;
         public static string ValueFor(string chip) => Graphs.FirstOrDefault(g => g.Chip == chip).Value ?? chip;
-        public static IEnumerable<string> Chips => Kpis.Concat(Graphs.Select(g => g.Chip));
     }
 
     public sealed class RiskCounts

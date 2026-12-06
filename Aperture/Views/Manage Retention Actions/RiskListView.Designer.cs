@@ -6,8 +6,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private void InitializeComponent()
         {
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
+            this.colCustomerName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colSegment = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colLifetimeValue = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colLastSale = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colWhy = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colLogAction = new System.Windows.Forms.DataGridViewButtonColumn();
             this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.lblHint = new System.Windows.Forms.Label();
             this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
@@ -34,12 +41,76 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             // 
             // dgvMain
             // 
+            this.dgvMain.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colCustomerName,
+            this.colSegment,
+            this.colLifetimeValue,
+            this.colLastSale,
+            this.colWhy,
+            this.colLogAction});
             this.dgvMain.AccessibleDescription = "Nothing here yet.";
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMain.Location = new System.Drawing.Point(12, 12);
             this.dgvMain.Size = new System.Drawing.Size(600, 300);
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellClick);
+            // 
+            // colCustomerName
+            // 
+            this.colCustomerName.DataPropertyName = "CustomerName";
+            this.colCustomerName.FillWeight = 130F;
+            this.colCustomerName.HeaderText = "Customer";
+            this.colCustomerName.MinimumWidth = 110;
+            this.colCustomerName.Name = "colCustomerName";
+            this.colCustomerName.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colSegment
+            // 
+            this.colSegment.DataPropertyName = "Segment";
+            this.colSegment.FillWeight = 70F;
+            this.colSegment.HeaderText = "Segment";
+            this.colSegment.MinimumWidth = 90;
+            this.colSegment.Name = "colSegment";
+            this.colSegment.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colLifetimeValue
+            // 
+            this.colLifetimeValue.DataPropertyName = "LifetimeValue";
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            dataGridViewCellStyle1.Format = "\u20B1#,##0.00";
+            this.colLifetimeValue.DefaultCellStyle = dataGridViewCellStyle1;
+            this.colLifetimeValue.FillWeight = 95F;
+            this.colLifetimeValue.HeaderText = "Lifetime value";
+            this.colLifetimeValue.MinimumWidth = 112;
+            this.colLifetimeValue.Name = "colLifetimeValue";
+            this.colLifetimeValue.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colLastSale
+            // 
+            this.colLastSale.DataPropertyName = "LastSale";
+            this.colLastSale.FillWeight = 75F;
+            this.colLastSale.HeaderText = "Last sale";
+            this.colLastSale.MinimumWidth = 60;
+            this.colLastSale.Name = "colLastSale";
+            this.colLastSale.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colWhy
+            // 
+            this.colWhy.DataPropertyName = "Why";
+            this.colWhy.FillWeight = 260F;
+            this.colWhy.HeaderText = "Why";
+            this.colWhy.MinimumWidth = 60;
+            this.colWhy.Name = "colWhy";
+            this.colWhy.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colLogAction
+            // 
+            this.colLogAction.DataPropertyName = "LogAction";
+            this.colLogAction.FillWeight = 80F;
+            this.colLogAction.HeaderText = "Action";
+            this.colLogAction.MinimumWidth = 110;
+            this.colLogAction.Name = "colLogAction";
+            this.colLogAction.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // flpPager
             // 
@@ -136,6 +207,12 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCustomerName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSegment;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colLifetimeValue;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colLastSale;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colWhy;
+        private System.Windows.Forms.DataGridViewButtonColumn colLogAction;
         private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private System.Windows.Forms.Label lblHint;
         private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;

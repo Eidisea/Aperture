@@ -40,7 +40,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             {
                 case Category c:
                     txtName.Text = c.Name;
-                    ChipGroup.SetChips(flpKind, Options.CategoryKinds, c.Kind);
+                    ChipGroup.SelectChip(flpKind, c.Kind);
                     break;
                 case ComplaintTypeItem t:
                     txtName.Text = t.Name;
@@ -49,7 +49,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                     txtName.Text = r.Name;
                     break;
                 default:
-                    if (IsCategory) ChipGroup.SetChips(flpKind, Options.CategoryKinds, "Product");
+                    if (IsCategory) ChipGroup.SelectChip(flpKind, "Product");
                     break;
             }
             btnSave.Text = _item == null ? "Add " + noun : "Save";

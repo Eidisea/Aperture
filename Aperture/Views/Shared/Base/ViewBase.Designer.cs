@@ -20,6 +20,7 @@ namespace Aperture_CRM.Views.Shared.Base
             this.pnlTop = new System.Windows.Forms.Panel();
             this.flpActions = new System.Windows.Forms.FlowLayoutPanel();
             this.lblSubtitle = new System.Windows.Forms.Label();
+            this.lblError = new System.Windows.Forms.Label();
             this.lblTitle = new System.Windows.Forms.Label();
             this.pnlTop.SuspendLayout();
             this.SuspendLayout();
@@ -27,6 +28,7 @@ namespace Aperture_CRM.Views.Shared.Base
             // pnlTop
             //
             this.pnlTop.Controls.Add(this.flpActions);
+            this.pnlTop.Controls.Add(this.lblError);
             this.pnlTop.Controls.Add(this.lblSubtitle);
             this.pnlTop.Controls.Add(this.lblTitle);
             this.pnlTop.Dock = System.Windows.Forms.DockStyle.Top;
@@ -58,6 +60,18 @@ namespace Aperture_CRM.Views.Shared.Base
             this.lblSubtitle.Tag = "subtitle";
             this.lblSubtitle.Text = "Subtitle";
             //
+            // lblError
+            //
+            this.lblError.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblError.AutoEllipsis = true;
+            this.lblError.Location = new System.Drawing.Point(2, 46);
+            this.lblError.Name = "lblError";
+            this.lblError.Size = new System.Drawing.Size(440, 20);
+            this.lblError.TabIndex = 3;
+            this.lblError.Tag = "message";
+            this.lblError.Visible = false;
+            //
             // lblTitle
             //
             this.lblTitle.AutoSize = true;
@@ -85,6 +99,7 @@ namespace Aperture_CRM.Views.Shared.Base
         protected System.Windows.Forms.Panel pnlTop;
         protected System.Windows.Forms.FlowLayoutPanel flpActions;
         protected System.Windows.Forms.Label lblSubtitle;
+        protected System.Windows.Forms.Label lblError;
         protected System.Windows.Forms.Label lblTitle;
     }
 }

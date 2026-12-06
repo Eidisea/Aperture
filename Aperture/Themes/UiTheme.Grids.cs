@@ -71,17 +71,9 @@ namespace Aperture_CRM.Themes
             foreach (DataGridViewColumn c in g.Columns) CapsHeader(c);
             if (!FirstTime(g, "grid")) return;
 
-            // columns arrive with minimum widths in logical px (UiBinding); scale them once
-            g.ColumnAdded += (s, e) =>
-            {
-                CapsHeader(e.Column);
-                e.Column.MinimumWidth = Math.Max(2, Px(g, e.Column.MinimumWidth));
-                if (e.Column.DefaultCellStyle.Alignment == DataGridViewContentAlignment.MiddleRight)   // amounts: header over the digits
-                {
-                    e.Column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
-                    e.Column.HeaderCell.Style.Padding = Pad(g, 0, 0, Tokens.S2, 0);
-                }
-            };
+            // columns arrive with minimum widths in logical px (the designer's, or UiBinding's); scale each one once
+            foreach (DataGridViewColumn c in g.Columns) FitColumn(g, c);
+            g.ColumnAdded += (s, e) => FitColumn(g, e.Column);
             var hover = -1;
             g.CellMouseEnter += (s, e) =>
             {
@@ -128,7 +120,30 @@ namespace Aperture_CRM.Themes
                 TextRenderer.DrawText(e.Graphics, text, Body(g), area, Tokens.Muted,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
             };
-            g.DataBindingComplete += (s, e) => { FitPillColumns(g); g.Invalidate(); };
+            g.DataBindingComplete += (s, e) => { FitPillColumns(g); RestoreWeights(g); g.Invalidate(); };
+        }
+
+        /// <summary>A column, once: its fill weight remembered, header in capitals, minimum width scaled, an amount's header over the digits.</summary>
+        private static void FitColumn(DataGridView g, DataGridViewColumn c)
+        {
+            if (!FillWeights.TryGetValue(c, out _)) FillWeights.Add(c, c.FillWeight);
+            CapsHeader(c);
+            c.MinimumWidth = Math.Max(2, Px(g, c.MinimumWidth));
+            if (c.DefaultCellStyle.Alignment == DataGridViewContentAlignment.MiddleRight)
+            {
+                c.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                c.HeaderCell.Style.Padding = Pad(g, 0, 0, Tokens.S2, 0);
+            }
+        }
+
+        // Raising a column's minimum width (pill columns, the DPI scale) makes the grid rebalance the other columns' fill
+        // weights; after each bind they go back to the weights asked for, so a short Date column never ends up wider than the names.
+        private static readonly ConditionalWeakTable<DataGridViewColumn, object> FillWeights = new ConditionalWeakTable<DataGridViewColumn, object>();
+
+        private static void RestoreWeights(DataGridView g)
+        {
+            foreach (DataGridViewColumn c in g.Columns)
+                if (FillWeights.TryGetValue(c, out var w) && Math.Abs(c.FillWeight - (float)w) > 0.5f) c.FillWeight = (float)w;
         }
 
         /// <summary>A status column is at least as wide as its longest pill, so "Waiting for Stock" never ends in "…".</summary>

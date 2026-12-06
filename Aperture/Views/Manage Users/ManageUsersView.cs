@@ -45,12 +45,7 @@ namespace Aperture_CRM.Views.Manage_Users
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("role"));
-            dgvMain.ShowRows(rows,
-                new Col(nameof(UserListRow.FullName), "Name", weight: 170),
-                new Col(nameof(UserListRow.Username), "Username", weight: 130),
-                new Col(nameof(UserListRow.Role), "Role", weight: 90),
-                new Col(nameof(UserListRow.LastSignIn), "Last sign-in", weight: 120),
-                new Col(nameof(UserListRow.Status), "Status", weight: 80));
+            dgvMain.ShowRows(rows);
             return total;
         }
 

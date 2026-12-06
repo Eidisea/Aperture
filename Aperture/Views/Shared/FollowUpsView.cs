@@ -50,8 +50,8 @@ namespace Aperture_CRM.Views.Shared
             _loadingScope = true;
             (_controller.DefaultsToMine ? rbMine : rbEveryone).Checked = true;   // Staff default to their own items
             _loadingScope = false;
-            foreach (var (grid, what) in new[] { (dgvComplaints, "Complaint"), (dgvReady, "Item"), (dgvInquiries, "Subject"), (dgvRetention, "Action") })
-                BuildColumns(grid, what);
+            foreach (var grid in new[] { dgvComplaints, dgvReady, dgvInquiries, dgvRetention })
+                grid.AutoGenerateColumns = false;   // the designer's columns only
             pnlRetention.Visible = _controller.ShowsRetention;   // Lab 2: retention actions due
             pnlStack.Resize += (s, e) => LayoutCards();
             return RefreshAsync();
@@ -62,19 +62,6 @@ namespace Aperture_CRM.Views.Shared
             if (_loadingScope || !((RadioButton)sender).Checked) return;
             await RefreshAsync();
             AppEvents.Raise(AppEvents.FollowUpScope);   // the sidebar badge and Shortcuts switch with the list
-        }
-
-        private static void BuildColumns(DataGridView g, string what)
-        {
-            g.AutoGenerateColumns = false;
-            g.Columns.Clear();
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.CustomerName), HeaderText = "Customer", Name = "colCustomer", FillWeight = 120, MinimumWidth = 120 });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.What), HeaderText = what, Name = "colWhat", FillWeight = 170, MinimumWidth = 140 });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.Status), HeaderText = "Status", Name = "colStatus", FillWeight = 80, MinimumWidth = 90 });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.Kind), Name = "colKind", Visible = false });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.Age), HeaderText = "Age", Name = "colAge", FillWeight = 60, MinimumWidth = 84 });
-            g.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = nameof(FollowUpRow.Action1), HeaderText = "", Name = "colAction1", FillWeight = 70, MinimumWidth = 120 });
-            g.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = nameof(FollowUpRow.Action2), HeaderText = "", Name = "colAction2", FillWeight = 70, MinimumWidth = 120 });
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
@@ -105,10 +92,14 @@ namespace Aperture_CRM.Views.Shared
             return f.Total;
         }
 
+        /// <summary>A card's action column (each card's grid has its own columns, bound to the same row fields).</summary>
+        private static DataGridViewColumn ActionColumn(DataGridView g, string field) =>
+            g.Columns.Cast<DataGridViewColumn>().First(c => c.DataPropertyName == field);
+
         private void Fill(DataGridView g, Label count, List<FollowUpRow> rows, int total)
         {
             g.DataSource = rows;
-            g.Columns["colAction2"].Visible = rows.Any(r => !string.IsNullOrEmpty(r.Action2));   // no empty second action column
+            ActionColumn(g, nameof(FollowUpRow.Action2)).Visible = rows.Any(r => !string.IsNullOrEmpty(r.Action2));   // no empty second action column
             g.ScrollBars = ScrollBars.None;   // the card is as tall as its rows; the page scrolls, never the grid
             g.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;   // share the width again now a column may have appeared
             g.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -158,8 +149,8 @@ namespace Aperture_CRM.Views.Shared
         {
             var grid = (DataGridView)sender;
             if (e.RowIndex < 0 || !(grid.Rows[e.RowIndex].DataBoundItem is FollowUpRow row)) return;
-            var column = grid.Columns[e.ColumnIndex].Name;
-            var action = column == "colAction1" ? row.Action1 : column == "colAction2" ? row.Action2 : null;
+            var column = grid.Columns[e.ColumnIndex].DataPropertyName;
+            var action = column == nameof(FollowUpRow.Action1) ? row.Action1 : column == nameof(FollowUpRow.Action2) ? row.Action2 : null;
             var shell = MainShellForm.Current;
             switch (action)
             {

@@ -22,7 +22,7 @@ namespace Aperture_CRM.Views.Shared
 
     /// <summary>
     /// Reusable data binding for designer controls (DRY): every grid and combo box in
-    /// the app is filled through these helpers. Styling stays in ControlStyler.
+    /// the app is filled through these helpers. Styling stays in UiTheme (Themes folder).
     /// </summary>
     public static class UiBinding
     {
@@ -30,7 +30,17 @@ namespace Aperture_CRM.Views.Shared
         public const string Date = "yyyy-MM-dd";
         public const string DateTime = "yyyy-MM-dd HH:mm";
 
-        /// <summary>Shows rows in a grid with explicit columns (no auto-generated ones).</summary>
+        /// <summary>Shows rows in a grid whose columns the designer declares (no auto-generated ones).</summary>
+        public static void ShowRows<T>(this DataGridView grid, IEnumerable<T> rows)
+        {
+            grid.AutoGenerateColumns = false;
+            grid.DataSource = rows?.ToList() ?? new List<T>();
+        }
+
+        /// <summary>
+        /// Shows rows with columns that change with the grid's mode (Store settings' lists, the graph detail's records):
+        /// the columns are built here when the set changes. Fixed columns belong in the designer.
+        /// </summary>
         public static void ShowRows<T>(this DataGridView grid, IEnumerable<T> rows, params Col[] columns)
         {
             grid.AutoGenerateColumns = false;

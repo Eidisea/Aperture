@@ -2,10 +2,23 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
 {
     partial class ViewBiDashboardView
     {
+        private System.ComponentModel.IContainer components = null;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
         #region Component Designer generated code
 
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
+            this.ttKpi = new System.Windows.Forms.ToolTip(this.components);
             this.btnExport = new System.Windows.Forms.Button();
             this.tlpCharts = new System.Windows.Forms.TableLayoutPanel();
             this.pnlChart1 = new System.Windows.Forms.Panel();
@@ -88,6 +101,11 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             this.pnlPeriod = new System.Windows.Forms.Panel();
             this.lblCompare = new System.Windows.Forms.Label();
             this.flpPeriod = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipLast30Days = new System.Windows.Forms.RadioButton();
+            this.chipLast3Months = new System.Windows.Forms.RadioButton();
+            this.chipLast12Months = new System.Windows.Forms.RadioButton();
+            this.chipThisYear = new System.Windows.Forms.RadioButton();
+            this.chipCustom = new System.Windows.Forms.RadioButton();
             this.tlpCharts.SuspendLayout();
             this.pnlChart1.SuspendLayout();
             this.pnlChart1Foot.SuspendLayout();
@@ -111,6 +129,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             this.pnlKpi7.SuspendLayout();
             this.pnlCustom.SuspendLayout();
             this.pnlPeriod.SuspendLayout();
+            this.flpPeriod.SuspendLayout();
             this.SuspendLayout();
             // 
             // btnExport
@@ -926,11 +945,52 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             // 
             // flpPeriod
             // 
+            this.flpPeriod.Controls.Add(this.chipLast30Days);
+            this.flpPeriod.Controls.Add(this.chipLast3Months);
+            this.flpPeriod.Controls.Add(this.chipLast12Months);
+            this.flpPeriod.Controls.Add(this.chipThisYear);
+            this.flpPeriod.Controls.Add(this.chipCustom);
             this.flpPeriod.Location = new System.Drawing.Point(0, 2);
             this.flpPeriod.Size = new System.Drawing.Size(620, 38);
             this.flpPeriod.Tag = "chips";
             this.flpPeriod.WrapContents = false;
             this.flpPeriod.Name = "flpPeriod";
+            // 
+            // chipLast30Days
+            // 
+            this.chipLast30Days.AutoSize = true;
+            this.chipLast30Days.Text = "Last 30 days";
+            this.chipLast30Days.Name = "chipLast30Days";
+            this.chipLast30Days.CheckedChanged += new System.EventHandler(this.chipPeriod_CheckedChanged);
+            // 
+            // chipLast3Months
+            // 
+            this.chipLast3Months.AutoSize = true;
+            this.chipLast3Months.Text = "Last 3 months";
+            this.chipLast3Months.Name = "chipLast3Months";
+            this.chipLast3Months.CheckedChanged += new System.EventHandler(this.chipPeriod_CheckedChanged);
+            // 
+            // chipLast12Months
+            // 
+            this.chipLast12Months.AutoSize = true;
+            this.chipLast12Months.Checked = true;
+            this.chipLast12Months.Text = "Last 12 months";
+            this.chipLast12Months.Name = "chipLast12Months";
+            this.chipLast12Months.CheckedChanged += new System.EventHandler(this.chipPeriod_CheckedChanged);
+            // 
+            // chipThisYear
+            // 
+            this.chipThisYear.AutoSize = true;
+            this.chipThisYear.Text = "This year";
+            this.chipThisYear.Name = "chipThisYear";
+            this.chipThisYear.CheckedChanged += new System.EventHandler(this.chipPeriod_CheckedChanged);
+            // 
+            // chipCustom
+            // 
+            this.chipCustom.AutoSize = true;
+            this.chipCustom.Text = "Custom";
+            this.chipCustom.Name = "chipCustom";
+            this.chipCustom.CheckedChanged += new System.EventHandler(this.chipPeriod_CheckedChanged);
             // 
             // ViewBiDashboardView
             // 
@@ -989,6 +1049,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             this.pnlCustom.PerformLayout();
             this.pnlPeriod.ResumeLayout(false);
             this.pnlPeriod.PerformLayout();
+            this.flpPeriod.ResumeLayout(false);
+            this.flpPeriod.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -1077,5 +1139,11 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         private System.Windows.Forms.Panel pnlPeriod;
         private System.Windows.Forms.Label lblCompare;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpPeriod;
+        private System.Windows.Forms.RadioButton chipLast30Days;
+        private System.Windows.Forms.RadioButton chipLast3Months;
+        private System.Windows.Forms.RadioButton chipLast12Months;
+        private System.Windows.Forms.RadioButton chipThisYear;
+        private System.Windows.Forms.RadioButton chipCustom;
+        private System.Windows.Forms.ToolTip ttKpi;
     }
 }

@@ -6,6 +6,8 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void InitializeComponent()
         {
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             this.btnVoid = new System.Windows.Forms.Button();
             this.btnCustomer = new System.Windows.Forms.Button();
             this.pnlVoided = new System.Windows.Forms.Panel();
@@ -13,6 +15,9 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             this.pnlInfo = new System.Windows.Forms.Panel();
             this.lblSecItems = new System.Windows.Forms.Label();
             this.dgvLines = new System.Windows.Forms.DataGridView();
+            this.colItem = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colQty = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colAmount = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.pnlTotal = new System.Windows.Forms.Panel();
             this.lblTotalCaption = new System.Windows.Forms.Label();
             this.lblTotal = new System.Windows.Forms.Label();
@@ -75,12 +80,42 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // 
             // dgvLines
             // 
+            this.dgvLines.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colItem,
+            this.colQty,
+            this.colAmount});
             this.dgvLines.AccessibleDescription = "No items on this receipt.";
             this.dgvLines.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.dgvLines.ColumnHeadersVisible = false;
             this.dgvLines.Location = new System.Drawing.Point(18, 126);
             this.dgvLines.Size = new System.Drawing.Size(404, 150);
             this.dgvLines.Name = "dgvLines";
+            // 
+            // colItem
+            // 
+            this.colItem.DataPropertyName = "ItemName";
+            this.colItem.FillWeight = 220F;
+            this.colItem.Name = "colItem";
+            this.colItem.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colQty
+            // 
+            this.colQty.DataPropertyName = "Quantity";
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            this.colQty.DefaultCellStyle = dataGridViewCellStyle1;
+            this.colQty.FillWeight = 40F;
+            this.colQty.Name = "colQty";
+            this.colQty.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colAmount
+            // 
+            this.colAmount.DataPropertyName = "Amount";
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            dataGridViewCellStyle2.Format = "\u20B1#,##0.00";
+            this.colAmount.DefaultCellStyle = dataGridViewCellStyle2;
+            this.colAmount.FillWeight = 90F;
+            this.colAmount.Name = "colAmount";
+            this.colAmount.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // pnlTotal
             // 
@@ -150,6 +185,9 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         private System.Windows.Forms.Panel pnlInfo;
         private System.Windows.Forms.Label lblSecItems;
         private System.Windows.Forms.DataGridView dgvLines;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colItem;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colQty;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colAmount;
         private System.Windows.Forms.Panel pnlTotal;
         private System.Windows.Forms.Label lblTotalCaption;
         private System.Windows.Forms.Label lblTotal;

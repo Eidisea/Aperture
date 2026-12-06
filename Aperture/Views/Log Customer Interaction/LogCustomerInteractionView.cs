@@ -55,13 +55,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue);
-            dgvMain.ShowRows(rows,
-                new Col(nameof(InteractionListRow.Date), "Date", weight: 60),
-                new Col(nameof(InteractionListRow.Type), "Type", weight: 70),
-                new Col(nameof(InteractionListRow.CustomerName), "Customer", weight: 120),
-                new Col(nameof(InteractionListRow.Summary), "Summary", weight: 220),
-                new Col(nameof(InteractionListRow.Status), "Status", weight: 90),
-                new Col(nameof(InteractionListRow.LoggedBy), "Logged by", weight: 90));
+            dgvMain.ShowRows(rows);
             return total;
         }
 

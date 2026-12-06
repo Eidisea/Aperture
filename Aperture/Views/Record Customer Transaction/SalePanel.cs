@@ -38,16 +38,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         protected override async Task OnLoadDataAsync()
         {
             SetViewOnly();
-            dgvLines.AutoGenerateColumns = false;
-            dgvLines.Columns.Clear();
-            dgvLines.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(SaleLineRow.ItemName), Name = "colItem", FillWeight = 220 });
-            var qty = new DataGridViewTextBoxColumn { DataPropertyName = nameof(SaleLineRow.Quantity), Name = "colQty", FillWeight = 40 };
-            qty.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            dgvLines.Columns.Add(qty);
-            var amount = new DataGridViewTextBoxColumn { DataPropertyName = nameof(SaleLineRow.Amount), Name = "colAmount", FillWeight = 90 };
-            amount.DefaultCellStyle.Format = UiBinding.Money;
-            amount.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            dgvLines.Columns.Add(amount);
+            dgvLines.AutoGenerateColumns = false;   // the designer's three columns only
             await LoadSaleAsync();
         }
 

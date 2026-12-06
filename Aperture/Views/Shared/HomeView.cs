@@ -71,20 +71,8 @@ namespace Aperture_CRM.Views.Shared
 
         private void BuildColumns()
         {
-            dgvNeeds.AutoGenerateColumns = false;
-            dgvNeeds.Columns.Clear();
-            dgvNeeds.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HomeNeedRow.CustomerName), HeaderText = IsAdmin ? "Who" : "Customer", Name = "colCustomer", FillWeight = 95, MinimumWidth = 120 });
-            dgvNeeds.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HomeNeedRow.What), HeaderText = "What", Name = "colWhat", FillWeight = 230, MinimumWidth = 180 });
-            dgvNeeds.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HomeNeedRow.Status), HeaderText = "Status", Name = "colStatus", FillWeight = 62, MinimumWidth = 90 });
-            dgvNeeds.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HomeNeedRow.Kind), Name = "colKind", Visible = false });
-            dgvNeeds.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = nameof(HomeNeedRow.Action), HeaderText = "", Name = "colAction", FillWeight = 62, MinimumWidth = 122 });
-            dgvSales.AutoGenerateColumns = false;
-            dgvSales.Columns.Clear();
-            dgvSales.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HomeSaleRow.CustomerName), Name = "colSaleCustomer", FillWeight = 60 });
-            var total = new DataGridViewTextBoxColumn { DataPropertyName = nameof(HomeSaleRow.Total), Name = "colSaleTotal", FillWeight = 40 };
-            total.DefaultCellStyle.Format = UiBinding.Money;
-            total.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            dgvSales.Columns.Add(total);
+            dgvNeeds.AutoGenerateColumns = dgvSales.AutoGenerateColumns = false;   // the designer's columns only
+            colCustomer.HeaderText = IsAdmin ? "WHO" : "CUSTOMER";   // headers show in capitals (UiTheme)
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
@@ -105,7 +93,7 @@ namespace Aperture_CRM.Views.Shared
         private async Task LoadSetupAsync(CancellationToken ct)
         {
             var needs = await _controller.SetupAsync(ct);
-            dgvNeeds.Columns["colStatus"].HeaderText = "STATUS";
+            colStatus.HeaderText = "STATUS";
             ShowNeeds(needs);
         }
 

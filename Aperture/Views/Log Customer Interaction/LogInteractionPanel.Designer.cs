@@ -27,6 +27,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.errSubject = new System.Windows.Forms.Label();
             this.lblChannel = new System.Windows.Forms.Label();
             this.flpChannel = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipWalkIn = new System.Windows.Forms.RadioButton();
+            this.chipPhone = new System.Windows.Forms.RadioButton();
+            this.chipChat = new System.Windows.Forms.RadioButton();
+            this.chipEmail = new System.Windows.Forms.RadioButton();
             this.lblInquiryStatus = new System.Windows.Forms.Label();
             this.cboInquiryStatus = new System.Windows.Forms.ComboBox();
             this.pnlComplaint = new System.Windows.Forms.Panel();
@@ -35,6 +39,9 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.errComplaintType = new System.Windows.Forms.Label();
             this.lblPriority = new System.Windows.Forms.Label();
             this.flpPriority = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipLow = new System.Windows.Forms.RadioButton();
+            this.chipMedium = new System.Windows.Forms.RadioButton();
+            this.chipHigh = new System.Windows.Forms.RadioButton();
             this.lblWhat = new System.Windows.Forms.Label();
             this.txtWhat = new System.Windows.Forms.TextBox();
             this.errWhat = new System.Windows.Forms.Label();
@@ -53,6 +60,8 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.pnlComplaint.SuspendLayout();
             this.pnlComplaintNote.SuspendLayout();
             this.pnlFeedback.SuspendLayout();
+            this.flpChannel.SuspendLayout();
+            this.flpPriority.SuspendLayout();
             this.SuspendLayout();
             // 
             // flpType
@@ -207,11 +216,40 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             // 
             // flpChannel
             // 
+            this.flpChannel.Controls.Add(this.chipWalkIn);
+            this.flpChannel.Controls.Add(this.chipPhone);
+            this.flpChannel.Controls.Add(this.chipChat);
+            this.flpChannel.Controls.Add(this.chipEmail);
             this.flpChannel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpChannel.Location = new System.Drawing.Point(0, 226);
             this.flpChannel.Size = new System.Drawing.Size(404, 36);
             this.flpChannel.Tag = "chips";
             this.flpChannel.Name = "flpChannel";
+            // 
+            // chipWalkIn
+            // 
+            this.chipWalkIn.AutoSize = true;
+            this.chipWalkIn.Checked = true;
+            this.chipWalkIn.Text = "Walk-in";
+            this.chipWalkIn.Name = "chipWalkIn";
+            // 
+            // chipPhone
+            // 
+            this.chipPhone.AutoSize = true;
+            this.chipPhone.Text = "Phone";
+            this.chipPhone.Name = "chipPhone";
+            // 
+            // chipChat
+            // 
+            this.chipChat.AutoSize = true;
+            this.chipChat.Text = "Chat";
+            this.chipChat.Name = "chipChat";
+            // 
+            // chipEmail
+            // 
+            this.chipEmail.AutoSize = true;
+            this.chipEmail.Text = "Email";
+            this.chipEmail.Name = "chipEmail";
             // 
             // lblInquiryStatus
             // 
@@ -286,11 +324,33 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             // 
             // flpPriority
             // 
+            this.flpPriority.Controls.Add(this.chipLow);
+            this.flpPriority.Controls.Add(this.chipMedium);
+            this.flpPriority.Controls.Add(this.chipHigh);
             this.flpPriority.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpPriority.Location = new System.Drawing.Point(0, 98);
             this.flpPriority.Size = new System.Drawing.Size(404, 36);
             this.flpPriority.Tag = "chips";
             this.flpPriority.Name = "flpPriority";
+            // 
+            // chipLow
+            // 
+            this.chipLow.AutoSize = true;
+            this.chipLow.Text = "Low";
+            this.chipLow.Name = "chipLow";
+            // 
+            // chipMedium
+            // 
+            this.chipMedium.AutoSize = true;
+            this.chipMedium.Checked = true;
+            this.chipMedium.Text = "Medium";
+            this.chipMedium.Name = "chipMedium";
+            // 
+            // chipHigh
+            // 
+            this.chipHigh.AutoSize = true;
+            this.chipHigh.Text = "High";
+            this.chipHigh.Name = "chipHigh";
             // 
             // lblWhat
             // 
@@ -432,6 +492,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.pnlComplaintNote.PerformLayout();
             this.pnlFeedback.ResumeLayout(false);
             this.pnlFeedback.PerformLayout();
+            this.flpChannel.ResumeLayout(false);
+            this.flpChannel.PerformLayout();
+            this.flpPriority.ResumeLayout(false);
+            this.flpPriority.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -456,6 +520,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private System.Windows.Forms.Label errSubject;
         private System.Windows.Forms.Label lblChannel;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpChannel;
+        private System.Windows.Forms.RadioButton chipWalkIn;
+        private System.Windows.Forms.RadioButton chipPhone;
+        private System.Windows.Forms.RadioButton chipChat;
+        private System.Windows.Forms.RadioButton chipEmail;
         private System.Windows.Forms.Label lblInquiryStatus;
         private System.Windows.Forms.ComboBox cboInquiryStatus;
         private System.Windows.Forms.Panel pnlComplaint;
@@ -464,6 +532,9 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private System.Windows.Forms.Label errComplaintType;
         private System.Windows.Forms.Label lblPriority;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpPriority;
+        private System.Windows.Forms.RadioButton chipLow;
+        private System.Windows.Forms.RadioButton chipMedium;
+        private System.Windows.Forms.RadioButton chipHigh;
         private System.Windows.Forms.Label lblWhat;
         private System.Windows.Forms.TextBox txtWhat;
         private System.Windows.Forms.Label errWhat;

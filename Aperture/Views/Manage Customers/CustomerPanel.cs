@@ -45,13 +45,12 @@ namespace Aperture_CRM.Views.Manage_Customers
         protected override async Task OnLoadDataAsync()
         {
             SetViewOnly();
-            ChipGroup.SetChips(flpHistoryChips, Chips.Select(h => h.Chip), "All");
+            foreach (var chip in flpHistoryChips.Controls.OfType<RadioButton>())
+                chip.Visible = Chips.Any(h => h.Chip == chip.Text);   // Retention joins on Standard and up
             flpHistoryChips.AutoSize = true;   // six chips wrap onto a second row
             flpHistoryChips.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flpHistoryChips.MaximumSize = new System.Drawing.Size(flpHistoryChips.Width, 0);
             flpHistoryChips.MinimumSize = new System.Drawing.Size(flpHistoryChips.Width, 0);
-            foreach (var chip in flpHistoryChips.Controls.OfType<RadioButton>())
-                chip.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await LoadHistoryAsync(); };
             await Task.WhenAll(LoadRecordAsync(), LoadHistoryAsync());   // the record and its history load together
         }
 
@@ -87,6 +86,11 @@ namespace Aperture_CRM.Views.Manage_Customers
         }
 
         /// <summary>History: newest first, one kind at a time when a chip is chosen.</summary>
+        private async void chipHistory_CheckedChanged(object sender, EventArgs e)
+        {
+            if (((RadioButton)sender).Checked) await LoadHistoryAsync();
+        }
+
         private async Task LoadHistoryAsync()
         {
             var chip = ChipGroup.SelectedChip(flpHistoryChips) ?? "All";

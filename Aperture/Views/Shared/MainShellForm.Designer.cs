@@ -30,7 +30,16 @@ namespace Aperture_CRM.Views.Shared
             this.lblStore = new System.Windows.Forms.Label();
             this.btnCollapse = new System.Windows.Forms.Button();
             this.txtNavSearch = new System.Windows.Forms.TextBox();
-            this.tlpTiles = new System.Windows.Forms.TableLayoutPanel();
+            this.flpTiles = new System.Windows.Forms.FlowLayoutPanel();
+            this.navHome = new System.Windows.Forms.Button();
+            this.navFollowUps = new System.Windows.Forms.Button();
+            this.navCustomers = new System.Windows.Forms.Button();
+            this.navTransactions = new System.Windows.Forms.Button();
+            this.navInteractions = new System.Windows.Forms.Button();
+            this.navItemAvailability = new System.Windows.Forms.Button();
+            this.navUsers = new System.Windows.Forms.Button();
+            this.navStoreSettings = new System.Windows.Forms.Button();
+            this.navPlatform = new System.Windows.Forms.Button();
             this.lblShortcuts = new System.Windows.Forms.Label();
             this.flpShortcuts = new System.Windows.Forms.FlowLayoutPanel();
             this.btnOverdue = new System.Windows.Forms.Button();
@@ -38,6 +47,9 @@ namespace Aperture_CRM.Views.Shared
             this.btnFollowUpInquiries = new System.Windows.Forms.Button();
             this.lblInsights = new System.Windows.Forms.Label();
             this.flpInsights = new System.Windows.Forms.FlowLayoutPanel();
+            this.navBusinessIntelligence = new System.Windows.Forms.Button();
+            this.navRetention = new System.Windows.Forms.Button();
+            this.navReports = new System.Windows.Forms.Button();
             this.pnlPlan = new System.Windows.Forms.Panel();
             this.lblPlanName = new System.Windows.Forms.Label();
             this.lblPlanInfo = new System.Windows.Forms.Label();
@@ -50,7 +62,9 @@ namespace Aperture_CRM.Views.Shared
             this.pnlContent.SuspendLayout();
             this.pnlTopBar.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
+            this.flpTiles.SuspendLayout();
             this.flpShortcuts.SuspendLayout();
+            this.flpInsights.SuspendLayout();
             this.pnlPlan.SuspendLayout();
             this.pnlUser.SuspendLayout();
             this.SuspendLayout();
@@ -128,7 +142,7 @@ namespace Aperture_CRM.Views.Shared
             this.pnlSidebar.Controls.Add(this.lblStore);
             this.pnlSidebar.Controls.Add(this.btnCollapse);
             this.pnlSidebar.Controls.Add(this.txtNavSearch);
-            this.pnlSidebar.Controls.Add(this.tlpTiles);
+            this.pnlSidebar.Controls.Add(this.flpTiles);
             this.pnlSidebar.Controls.Add(this.lblShortcuts);
             this.pnlSidebar.Controls.Add(this.flpShortcuts);
             this.pnlSidebar.Controls.Add(this.lblInsights);
@@ -184,16 +198,102 @@ namespace Aperture_CRM.Views.Shared
             this.txtNavSearch.Name = "txtNavSearch";
             this.txtNavSearch.KeyDown += new System.Windows.Forms.KeyEventHandler(this.txtNavSearch_KeyDown);
             // 
-            // tlpTiles
+            // flpTiles
             // 
-            this.tlpTiles.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpTiles.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpTiles.ColumnCount = 2;
-            this.tlpTiles.Location = new System.Drawing.Point(12, 104);
-            this.tlpTiles.RowCount = 3;
-            this.tlpTiles.Size = new System.Drawing.Size(208, 186);
-            this.tlpTiles.Tag = "nav-tiles";
-            this.tlpTiles.Name = "tlpTiles";
+            this.flpTiles.Controls.Add(this.navHome);
+            this.flpTiles.Controls.Add(this.navFollowUps);
+            this.flpTiles.Controls.Add(this.navCustomers);
+            this.flpTiles.Controls.Add(this.navTransactions);
+            this.flpTiles.Controls.Add(this.navInteractions);
+            this.flpTiles.Controls.Add(this.navItemAvailability);
+            this.flpTiles.Controls.Add(this.navUsers);
+            this.flpTiles.Controls.Add(this.navStoreSettings);
+            this.flpTiles.Controls.Add(this.navPlatform);
+            this.flpTiles.Location = new System.Drawing.Point(12, 104);
+            this.flpTiles.Size = new System.Drawing.Size(208, 186);
+            this.flpTiles.Tag = "nav-tiles";
+            this.flpTiles.Name = "flpTiles";
+            // 
+            // navHome
+            // 
+            this.navHome.Size = new System.Drawing.Size(101, 58);
+            this.navHome.Tag = "nav-tile";
+            this.navHome.Text = "Home";
+            this.navHome.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
+            this.navHome.Name = "navHome";
+            this.navHome.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navFollowUps
+            // 
+            this.navFollowUps.Size = new System.Drawing.Size(101, 58);
+            this.navFollowUps.Tag = "nav-tile";
+            this.navFollowUps.Text = "Follow-ups";
+            this.navFollowUps.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
+            this.navFollowUps.Name = "navFollowUps";
+            this.navFollowUps.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navCustomers
+            // 
+            this.navCustomers.Size = new System.Drawing.Size(101, 58);
+            this.navCustomers.Tag = "nav-tile";
+            this.navCustomers.Text = "Customers";
+            this.navCustomers.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
+            this.navCustomers.Name = "navCustomers";
+            this.navCustomers.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navTransactions
+            // 
+            this.navTransactions.Size = new System.Drawing.Size(101, 58);
+            this.navTransactions.Tag = "nav-tile";
+            this.navTransactions.Text = "Sales";
+            this.navTransactions.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
+            this.navTransactions.Name = "navTransactions";
+            this.navTransactions.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navInteractions
+            // 
+            this.navInteractions.Size = new System.Drawing.Size(101, 58);
+            this.navInteractions.Tag = "nav-tile";
+            this.navInteractions.Text = "Interactions";
+            this.navInteractions.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
+            this.navInteractions.Name = "navInteractions";
+            this.navInteractions.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navItemAvailability
+            // 
+            this.navItemAvailability.Size = new System.Drawing.Size(101, 58);
+            this.navItemAvailability.Tag = "nav-tile";
+            this.navItemAvailability.Text = "Stock";
+            this.navItemAvailability.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
+            this.navItemAvailability.Name = "navItemAvailability";
+            this.navItemAvailability.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navUsers
+            // 
+            this.navUsers.Size = new System.Drawing.Size(101, 58);
+            this.navUsers.Tag = "nav-tile";
+            this.navUsers.Text = "Users";
+            this.navUsers.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
+            this.navUsers.Name = "navUsers";
+            this.navUsers.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navStoreSettings
+            // 
+            this.navStoreSettings.Size = new System.Drawing.Size(101, 58);
+            this.navStoreSettings.Tag = "nav-tile";
+            this.navStoreSettings.Text = "Store settings";
+            this.navStoreSettings.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
+            this.navStoreSettings.Name = "navStoreSettings";
+            this.navStoreSettings.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navPlatform
+            // 
+            this.navPlatform.Size = new System.Drawing.Size(101, 58);
+            this.navPlatform.Tag = "nav-tile";
+            this.navPlatform.Text = "Platform";
+            this.navPlatform.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
+            this.navPlatform.Name = "navPlatform";
+            this.navPlatform.Click += new System.EventHandler(this.nav_Click);
             // 
             // lblShortcuts
             // 
@@ -254,12 +354,42 @@ namespace Aperture_CRM.Views.Shared
             // 
             // flpInsights
             // 
+            this.flpInsights.Controls.Add(this.navBusinessIntelligence);
+            this.flpInsights.Controls.Add(this.navRetention);
+            this.flpInsights.Controls.Add(this.navReports);
             this.flpInsights.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.flpInsights.Location = new System.Drawing.Point(12, 442);
             this.flpInsights.Size = new System.Drawing.Size(208, 40);
             this.flpInsights.Tag = "nav-list";
             this.flpInsights.WrapContents = false;
             this.flpInsights.Name = "flpInsights";
+            // 
+            // navBusinessIntelligence
+            // 
+            this.navBusinessIntelligence.Size = new System.Drawing.Size(208, 32);
+            this.navBusinessIntelligence.Tag = "nav-pill";
+            this.navBusinessIntelligence.Text = "Dashboard";
+            this.navBusinessIntelligence.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
+            this.navBusinessIntelligence.Name = "navBusinessIntelligence";
+            this.navBusinessIntelligence.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navRetention
+            // 
+            this.navRetention.Size = new System.Drawing.Size(208, 32);
+            this.navRetention.Tag = "nav-pill";
+            this.navRetention.Text = "Retention";
+            this.navRetention.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
+            this.navRetention.Name = "navRetention";
+            this.navRetention.Click += new System.EventHandler(this.nav_Click);
+            // 
+            // navReports
+            // 
+            this.navReports.Size = new System.Drawing.Size(208, 32);
+            this.navReports.Tag = "nav-pill";
+            this.navReports.Text = "Reports";
+            this.navReports.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
+            this.navReports.Name = "navReports";
+            this.navReports.Click += new System.EventHandler(this.nav_Click);
             // 
             // pnlPlan
             // 
@@ -364,8 +494,10 @@ namespace Aperture_CRM.Views.Shared
             this.pnlTopBar.PerformLayout();
             this.pnlSidebar.ResumeLayout(false);
             this.pnlSidebar.PerformLayout();
+            this.flpTiles.ResumeLayout(false);
             this.flpShortcuts.ResumeLayout(false);
             this.flpShortcuts.PerformLayout();
+            this.flpInsights.ResumeLayout(false);
             this.pnlPlan.ResumeLayout(false);
             this.pnlPlan.PerformLayout();
             this.pnlUser.ResumeLayout(false);
@@ -389,7 +521,16 @@ namespace Aperture_CRM.Views.Shared
         private System.Windows.Forms.Label lblStore;
         private System.Windows.Forms.Button btnCollapse;
         private System.Windows.Forms.TextBox txtNavSearch;
-        private System.Windows.Forms.TableLayoutPanel tlpTiles;
+        private System.Windows.Forms.FlowLayoutPanel flpTiles;
+        private System.Windows.Forms.Button navHome;
+        private System.Windows.Forms.Button navFollowUps;
+        private System.Windows.Forms.Button navCustomers;
+        private System.Windows.Forms.Button navTransactions;
+        private System.Windows.Forms.Button navInteractions;
+        private System.Windows.Forms.Button navItemAvailability;
+        private System.Windows.Forms.Button navUsers;
+        private System.Windows.Forms.Button navStoreSettings;
+        private System.Windows.Forms.Button navPlatform;
         private System.Windows.Forms.Label lblShortcuts;
         private System.Windows.Forms.FlowLayoutPanel flpShortcuts;
         private System.Windows.Forms.Button btnOverdue;
@@ -397,6 +538,9 @@ namespace Aperture_CRM.Views.Shared
         private System.Windows.Forms.Button btnFollowUpInquiries;
         private System.Windows.Forms.Label lblInsights;
         private System.Windows.Forms.FlowLayoutPanel flpInsights;
+        private System.Windows.Forms.Button navBusinessIntelligence;
+        private System.Windows.Forms.Button navRetention;
+        private System.Windows.Forms.Button navReports;
         private System.Windows.Forms.Panel pnlPlan;
         private System.Windows.Forms.Label lblPlanName;
         private System.Windows.Forms.Label lblPlanInfo;

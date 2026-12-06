@@ -34,8 +34,6 @@ namespace Aperture_CRM.Controllers
         }
 
         // ---------------- a user's panel ----------------
-        public static readonly string[] RoleChips = { "Staff", "Manager" };
-
         /// <summary>The signed-in admin can't disable their own account.</summary>
         public bool IsMe(UserView user) => user.UserId == Session.UserId;
 

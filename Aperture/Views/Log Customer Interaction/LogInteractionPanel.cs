@@ -65,8 +65,6 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             SearchPicker.BindPicker(cboItem, _controller.ItemPicksAsync, null, null);
             cboItem.SelectionChangeCommitted += async (s, e) => { await Task.Yield(); ShowInquiryStatuses(); };
             cboItem.TextChanged += (s, e) => { if (cboItem.Text.Length == 0) ShowInquiryStatuses(); };
-            ChipGroup.SetChips(flpChannel, Options.Channels, "Walk-in");
-            ChipGroup.SetChips(flpPriority, Options.Priorities, "Medium");
             StarRating.OnStarsChanged(pnlStars, () => UiTheme.ShowFieldError(errRating, null));
 
             var categories = await _controller.CategoriesAsync();

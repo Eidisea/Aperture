@@ -17,7 +17,6 @@ namespace Aperture_CRM.Controllers
         public GeneratePdfReportController() { }
 
         public const string Operational = "Operational report", Bi = "BI report";
-        public static readonly string[] Periods = { "This month", "Last month", "This year", "Custom" };
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
 
         /// <summary>The BI report is Lab 2: Standard plan and up.</summary>

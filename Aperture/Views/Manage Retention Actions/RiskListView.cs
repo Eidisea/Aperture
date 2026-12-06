@@ -25,9 +25,22 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         public RiskListView()
         {
             InitializeComponent();
-            AppEvents.Changed += OnChanged;
-            Disposed += (s, e) => AppEvents.Changed -= OnChanged;
         }
+
+        /// <summary>Listens for changes only at run time (the designer never subscribes), and stops when disposed.</summary>
+        protected override void OnLoad(EventArgs e)
+        {
+            if (IsRuntime)
+            {
+                AppEvents.Changed -= OnChanged;
+                AppEvents.Changed += OnChanged;
+                Disposed -= StopListening;
+                Disposed += StopListening;
+            }
+            base.OnLoad(e);
+        }
+
+        private void StopListening(object sender, EventArgs e) => AppEvents.Changed -= OnChanged;
 
         protected override string CountNoun => "customers";
 
@@ -53,24 +66,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             var (rows, total) = await _controller.RiskPageAsync(query, page, size, ct, FilterValue("show") as string);
-            dgvMain.ShowRows(rows,
-                new Col(nameof(RiskListRow.CustomerName), "Customer", weight: 130),
-                new Col(nameof(RiskListRow.Segment), "Segment", weight: 70),
-                new Col(nameof(RiskListRow.LifetimeValue), "Lifetime value", UiBinding.Money, 95),
-                new Col(nameof(RiskListRow.LastSale), "Last sale", weight: 75),
-                new Col(nameof(RiskListRow.Why), "Why", weight: 260));   // the row's button (Log action, or Open action when one is Pending) ends the row
-            EnsureActionColumn();
+            dgvMain.ShowRows(rows);   // the row's button (Log action, or Open action when one is Pending) ends the row
             return total;
-        }
-
-        /// <summary>The row's button: Log action, or Open action when one is Pending.</summary>
-        private void EnsureActionColumn()
-        {
-            if (dgvMain.Columns["colLogAction"] != null) return;
-            dgvMain.Columns.Add(new DataGridViewButtonColumn
-            {
-                DataPropertyName = nameof(RiskListRow.LogAction), HeaderText = "ACTION", Name = "colLogAction", FillWeight = 80, MinimumWidth = 110
-            });
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query) ? $"No one at risk matches \"{Query}\"." : "No one is at risk right now.";

@@ -57,16 +57,8 @@ namespace Aperture_CRM.Views.Manage_Customers
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"), FilterValue("missing"), FilterValue("segment"));
-            var cols = new List<Col>
-            {
-                new Col(nameof(CustomerListRow.CustomerName), "Name", weight: 160),
-                new Col(nameof(CustomerListRow.ContactNumber), "Mobile number", weight: 115),
-                new Col(nameof(CustomerListRow.Status), "Status", weight: 95)
-            };
-            if (_controller.ShowsSegments) cols.Add(new Col(nameof(CustomerListRow.Segment), "Segment", weight: 90));   // Lab 2: not on Basic
-            cols.Add(new Col(nameof(CustomerListRow.LastSale), "Last sale", weight: 90));
-            cols.Add(new Col(nameof(CustomerListRow.LifetimeValue), "Lifetime value", UiBinding.Money, 110));
-            dgvMain.ShowRows(rows, cols.ToArray());
+            colSegment.Visible = _controller.ShowsSegments;   // Lab 2: not on Basic
+            dgvMain.ShowRows(rows);
             return total;
         }
 
