@@ -19,6 +19,8 @@ namespace Aperture_CRM.Views.Manage_Customers
             this.lblEmail = new System.Windows.Forms.Label();
             this.txtEmail = new System.Windows.Forms.TextBox();
             this.errEmail = new System.Windows.Forms.Label();
+            this.chkEmailOptIn = new System.Windows.Forms.CheckBox();
+            this.lblConsent = new System.Windows.Forms.Label();
             this.lblSecMore = new System.Windows.Forms.Label();
             this.pnlCustomFields = new System.Windows.Forms.Panel();
             this.pnlDuplicate.SuspendLayout();
@@ -141,6 +143,25 @@ namespace Aperture_CRM.Views.Manage_Customers
             this.errEmail.Text = "";
             this.errEmail.Name = "errEmail";
             // 
+            // chkEmailOptIn
+            // 
+            this.chkEmailOptIn.Enabled = false;
+            this.chkEmailOptIn.Location = new System.Drawing.Point(18, 256);
+            this.chkEmailOptIn.Size = new System.Drawing.Size(300, 28);
+            this.chkEmailOptIn.Tag = "switch";
+            this.chkEmailOptIn.Text = "OK to send promos by email";
+            this.chkEmailOptIn.AccessibleDescription = "Ask the customer first. Needs an email address.";
+            this.chkEmailOptIn.Name = "chkEmailOptIn";
+            // 
+            // lblConsent
+            // 
+            this.lblConsent.AutoSize = true;
+            this.lblConsent.Location = new System.Drawing.Point(18, 286);
+            this.lblConsent.Size = new System.Drawing.Size(20, 17);
+            this.lblConsent.Tag = "hint";
+            this.lblConsent.Text = "";
+            this.lblConsent.Name = "lblConsent";
+            // 
             // lblSecMore
             // 
             this.lblSecMore.AutoSize = true;
@@ -173,6 +194,8 @@ namespace Aperture_CRM.Views.Manage_Customers
             this.pnlBody.Controls.Add(this.lblEmail);
             this.pnlBody.Controls.Add(this.txtEmail);
             this.pnlBody.Controls.Add(this.errEmail);
+            this.pnlBody.Controls.Add(this.chkEmailOptIn);
+            this.pnlBody.Controls.Add(this.lblConsent);
             this.pnlBody.Controls.Add(this.lblSecMore);
             this.pnlBody.Controls.Add(this.pnlCustomFields);
             this.pnlDuplicate.ResumeLayout(false);
@@ -196,6 +219,8 @@ namespace Aperture_CRM.Views.Manage_Customers
         private System.Windows.Forms.Label lblEmail;
         private System.Windows.Forms.TextBox txtEmail;
         private System.Windows.Forms.Label errEmail;
+        private System.Windows.Forms.CheckBox chkEmailOptIn;
+        private System.Windows.Forms.Label lblConsent;
         private System.Windows.Forms.Label lblSecMore;
         private System.Windows.Forms.Panel pnlCustomFields;
     }

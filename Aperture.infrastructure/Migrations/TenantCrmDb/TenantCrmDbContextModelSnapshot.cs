@@ -267,6 +267,25 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                     b.Property<string>("EmailAddress")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("EmailOptIn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("EmailOptInAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmailOptInBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EmailOptInSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("EmailOptOutAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -276,6 +295,9 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
 
                     b.Property<DateTime?>("SyncedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UnsubscribeToken")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("CustomerId");
 
@@ -287,6 +309,10 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .HasFilter("[ClientRowId] IS NOT NULL");
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UnsubscribeToken")
+                        .IsUnique()
+                        .HasFilter("[UnsubscribeToken] IS NOT NULL");
 
                     b.ToTable("Customers");
                 });

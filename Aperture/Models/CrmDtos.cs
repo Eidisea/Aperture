@@ -112,6 +112,12 @@ namespace Aperture_CRM.Models
         public string Status { get; set; }
         public int SalesCount { get; set; }
         public DateTime? FirstSaleDate { get; set; }
+        // FLD-02 (phase 8): promo-email consent
+        public bool EmailOptIn { get; set; }
+        public DateTime? EmailOptInAt { get; set; }
+        public string EmailOptInSource { get; set; }
+        public string EmailOptInBy { get; set; }
+        public DateTime? EmailOptOutAt { get; set; }
         public int OpenComplaints { get; set; }
         public List<string> MissingRequired { get; set; } = new List<string>();   // Required custom fields with no value
         public string Segment { get; set; }       // New, Active, At risk, Lost (Standard and up; null otherwise)
@@ -140,6 +146,8 @@ namespace Aperture_CRM.Models
         public string Address { get; set; }
         /// <summary>Null when the form has no Additional details (the short "+ Add contact" box), so the store's Required fields don't block it (FLD-01).</summary>
         public Dictionary<int, string> FieldValues { get; set; }
+        /// <summary>FLD-02: null leaves consent as it is (the short "+ Add contact" box doesn't ask).</summary>
+        public bool? EmailOptIn { get; set; }
     }
 
     public sealed class InquiryView

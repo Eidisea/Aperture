@@ -67,6 +67,8 @@ namespace Aperture_CRM.Views.Manage_Customers
                 txtName.Text = _detail.CustomerName;
                 txtMobile.Text = _detail.ContactNumber ?? "";
                 txtEmail.Text = _detail.EmailAddress ?? "";
+                chkEmailOptIn.Checked = _detail.EmailOptIn;
+                lblConsent.Text = ConsentNote(_detail);
                 btnDeactivate.Text = _detail.IsActive ? "Deactivate" : "Reactivate";
                 btnDeactivate.Tag = _detail.IsActive ? "danger" : "secondary";
                 UiTheme.Apply(btnDeactivate);
@@ -83,7 +85,10 @@ namespace Aperture_CRM.Views.Manage_Customers
                 txtName.Text = (string)fix["customerName"] ?? "";
                 txtMobile.Text = (string)fix["contactNumber"] ?? "";
                 txtEmail.Text = (string)fix["emailAddress"] ?? "";
+                chkEmailOptIn.Checked = (bool?)fix["emailOptIn"] ?? false;
             }
+            txtEmail.TextChanged += (s, e) => SyncConsentBox();
+            SyncConsentBox();
             await BuildCustomFieldsAsync(fix?["fieldValues"] as Newtonsoft.Json.Linq.JObject);
             SetHeader(IsEdit ? "Edit contact" : _fix != null ? "Fix contact" : "Add contact", IsEdit ? _detail.Status : _fix != null ? Offline.NotSynced : null,
                 IsEdit ? _detail.CustomerName : _fix != null ? _fix.LastError : "New records start as Contact and become Customer on their first sale.",
@@ -235,7 +240,8 @@ namespace Aperture_CRM.Views.Manage_Customers
             var body = new CustomerSave
             {
                 CustomerName = name, ContactNumber = mobile, EmailAddress = email.Length == 0 ? null : email,
-                Address = _detail?.Address, FieldValues = FieldValues()
+                Address = _detail?.Address, FieldValues = FieldValues(),
+                EmailOptIn = email.Length == 0 ? false : chkEmailOptIn.Checked   // FLD-02: never pre-ticked
             };
             try
             {
@@ -266,6 +272,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             txtName.Clear();
             txtMobile.Clear();
             txtEmail.Clear();
+            chkEmailOptIn.Checked = false;
             ShowDuplicate(null);
             foreach (var input in _fieldInputs.Values)
             {
@@ -306,10 +313,32 @@ namespace Aperture_CRM.Views.Manage_Customers
             lblEmail.Top = y + px(8);
             txtEmail.Top = lblEmail.Bottom + px(10);
             errEmail.Top = txtEmail.Bottom + px(6);
-            y = (string.IsNullOrEmpty(errEmail.Text) ? txtEmail.Bottom : errEmail.Bottom) + px(24);
+            y = (string.IsNullOrEmpty(errEmail.Text) ? txtEmail.Bottom : errEmail.Bottom) + px(10);
+            chkEmailOptIn.Top = y;
+            y = chkEmailOptIn.Bottom;
+            lblConsent.Visible = lblConsent.Text.Length > 0;
+            if (lblConsent.Visible) { lblConsent.Top = y + px(2); y = lblConsent.Bottom; }
+            y += px(24);
             lblSecMore.Top = y;
             pnlCustomFields.Top = lblSecMore.Bottom + px(10);
             pnlBody.Invalidate();
+        }
+
+        /// <summary>FLD-02: the box can be ticked only when an email is filled in; clearing the email unticks it.</summary>
+        private void SyncConsentBox()
+        {
+            var hasEmail = txtEmail.Text.Trim().Length > 0;
+            chkEmailOptIn.Enabled = hasEmail;
+            if (!hasEmail) chkEmailOptIn.Checked = false;
+        }
+
+        /// <summary>"Agreed 7 Dec 2026 at the counter, by Paolo Lim" or "Unsubscribed 9 Dec 2026"; empty when never asked.</summary>
+        private static string ConsentNote(CustomerDetail d)
+        {
+            if (d.EmailOptIn && d.EmailOptInAt != null)
+                return $"Agreed {d.EmailOptInAt:d MMM yyyy} {(d.EmailOptInSource == "Counter" ? "when added" : "on edit")}" +
+                       (string.IsNullOrEmpty(d.EmailOptInBy) ? "" : $", by {d.EmailOptInBy}");
+            return d.EmailOptOutAt != null ? $"Unsubscribed {d.EmailOptOutAt:d MMM yyyy}" : "";
         }
 
         private Control FirstError() =>

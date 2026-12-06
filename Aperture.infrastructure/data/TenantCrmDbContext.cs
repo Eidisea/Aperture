@@ -104,6 +104,11 @@ namespace Aperture.infrastructure.data
                 entity.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId)
                     .OnDelete(DeleteBehavior.Restrict);
                 entity.HasIndex(x => x.CreatedAt);   // PERF-15: new customers by date
+                // FLD-02 (phase 8): promo-email consent
+                entity.Property(x => x.EmailOptIn).HasDefaultValue(false);
+                entity.Property(x => x.EmailOptInSource).HasMaxLength(20);
+                entity.Property(x => x.EmailOptInBy).HasMaxLength(100);
+                entity.HasIndex(x => x.UnsubscribeToken).IsUnique().HasFilter("[UnsubscribeToken] IS NOT NULL");
             });
 
             builder.Entity<Inventory>(entity =>
