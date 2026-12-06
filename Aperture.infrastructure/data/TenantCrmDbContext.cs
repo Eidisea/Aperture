@@ -51,7 +51,11 @@ namespace Aperture.infrastructure.data
         public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
         public DbSet<CustomerRisk> CustomerRisk => Set<CustomerRisk>();
         public DbSet<RetentionActionType> RetentionActionTypes => Set<RetentionActionType>();
-        public DbSet<RetentionAction> RetentionActions => Set<RetentionAction>();   // the view vw_CustomerRisk (Lab 2)
+        public DbSet<RetentionAction> RetentionActions => Set<RetentionAction>();
+        // phase 8 (D7): retention emails
+        public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+        public DbSet<EmailSend> EmailSends => Set<EmailSend>();
+        public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();   // the view vw_CustomerRisk (Lab 2)
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -308,6 +312,8 @@ namespace Aperture.infrastructure.data
                 e.Property(x => x.RatingWindow).HasDefaultValue(3);
                 e.Property(x => x.LowRatingThreshold).HasPrecision(3, 1).HasDefaultValue(2.5m);
                 e.Property(x => x.NewCustomerDays).HasDefaultValue(30);
+                e.Property(x => x.PromoCooldownDays).HasDefaultValue(30);
+                e.Property(x => x.PromoDailyCap).HasDefaultValue(100);
                 e.ToTable(t =>
                 {
                     t.HasCheckConstraint("CK_TenantSettings_RiskMultipliers",
@@ -320,6 +326,7 @@ namespace Aperture.infrastructure.data
                     t.HasCheckConstraint("CK_TenantSettings_FollowUp", "[InquiryFollowUpDays] BETWEEN 1 AND 60");
                     t.HasCheckConstraint("CK_TenantSettings_LowStock", "[LowStockThreshold] BETWEEN 0 AND 1000");
                     t.HasCheckConstraint("CK_TenantSettings_ComplaintLimit", "[ComplaintTimeLimitDays] BETWEEN 1 AND 90");
+                    t.HasCheckConstraint("CK_TenantSettings_Promo", "[PromoCooldownDays] BETWEEN 7 AND 365 AND [PromoDailyCap] BETWEEN 1 AND 400");
                 });
                 e.HasData(new TenantSetting());   // the store starts with the defaults
             });
@@ -329,6 +336,9 @@ namespace Aperture.infrastructure.data
                 e.HasKey(x => x.ActionTypeId);
                 e.Property(x => x.Name).HasMaxLength(60).IsRequired();
                 e.HasIndex(x => x.Name).IsUnique();
+                // phase 8: a fixed code for the types the program relies on ("EMAIL_OFFER"); store-added types have none
+                e.Property(x => x.Code).HasMaxLength(20);
+                e.HasIndex(x => x.Code).IsUnique().HasFilter("[Code] IS NOT NULL");
                 e.HasData(   // the Lab 2 plan's starting list; the store renames or adds its own in Store settings
                     new RetentionActionType { ActionTypeId = 1, Name = "Maintenance voucher", SortOrder = 1 },
                     new RetentionActionType { ActionTypeId = 2, Name = "Sensor cleaning reminder", SortOrder = 2 },
@@ -366,6 +376,52 @@ namespace Aperture.infrastructure.data
                     t.HasCheckConstraint("CK_RetentionActions_Status", "[Status] IN (N'Pending', N'Retained', N'No response', N'Lost')");
                     t.HasCheckConstraint("CK_RetentionActions_Justification", "LEN([Justification]) >= 15");
                     t.HasCheckConstraint("CK_RetentionActions_LostNotes", "[Status] <> N'Lost' OR LEN(ISNULL([OutcomeNotes], N'')) > 0");
+                });
+            });
+
+            // ---------- phase 8 (D7): retention emails ----------
+            builder.Entity<EmailTemplate>(e =>
+            {
+                e.HasKey(x => x.TemplateId);
+                e.Property(x => x.Name).HasMaxLength(60).IsRequired();
+                e.HasIndex(x => x.Name).IsUnique();
+                e.Property(x => x.Subject).HasMaxLength(150).IsRequired();
+                e.Property(x => x.Body).HasMaxLength(4000).IsRequired();
+            });
+
+            builder.Entity<EmailSend>(e =>
+            {
+                e.HasKey(x => x.SendId);
+                e.HasOne(x => x.Action).WithMany().HasForeignKey(x => x.ActionId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => x.ActionId).IsUnique();   // one email per action: a retry updates the row, never a second send
+                e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.CustomerId, x.SentAt });   // the cooldown
+                e.HasIndex(x => new { x.Status, x.SentAt });       // today's count for the daily cap
+                e.Property(x => x.ToAddress).HasMaxLength(256).IsRequired();
+                e.Property(x => x.IntendedAddress).HasMaxLength(256).IsRequired();
+                e.Property(x => x.Subject).HasMaxLength(200).IsRequired();
+                e.Property(x => x.Body).HasMaxLength(6000).IsRequired();
+                e.Property(x => x.GmailMessageId).HasMaxLength(64);
+                e.Property(x => x.Status).HasMaxLength(12).IsRequired();
+                e.Property(x => x.Error).HasMaxLength(300);
+                e.Property(x => x.SentByUserId).HasMaxLength(450).IsRequired();
+                e.Property(x => x.SentByName).HasMaxLength(100).IsRequired();
+                e.ToTable(t => t.HasCheckConstraint("CK_EmailSends_Status", "[Status] IN (N'Sending', N'Sent', N'Failed')"));
+            });
+
+            builder.Entity<GmailConnection>(e =>
+            {
+                e.HasKey(x => x.ConnectionId);
+                e.Property(x => x.ConnectionId).ValueGeneratedNever();
+                e.Property(x => x.RefreshTokenEnc).HasMaxLength(1024).IsRequired();
+                e.Property(x => x.ConnectedByName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.Status).HasMaxLength(12).IsRequired();
+                e.Property(x => x.LastError).HasMaxLength(300);
+                e.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_GmailConnections_SingleRow", "[ConnectionId] = 1");
+                    t.HasCheckConstraint("CK_GmailConnections_Status", "[Status] IN (N'Connected', N'Expired')");
+                    t.HasCheckConstraint("CK_GmailConnections_Encrypted", "[RefreshTokenEnc] LIKE N'v1:%'");
                 });
             });
 

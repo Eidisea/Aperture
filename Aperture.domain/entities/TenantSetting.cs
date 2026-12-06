@@ -46,5 +46,13 @@
 
         /// <summary>A first sale within this many days makes the customer New.</summary>
         public int NewCustomerDays { get; set; } = 30;
+
+        // ---------- Retention emails (phase 8, D7) ----------
+
+        /// <summary>No second offer to the same customer within this many days (7 to 365).</summary>
+        public int PromoCooldownDays { get; set; } = 30;
+
+        /// <summary>At most this many offers a day (1 to 400; Gmail allows about 500 a day for a personal account).</summary>
+        public int PromoDailyCap { get; set; } = 100;
     }
 }

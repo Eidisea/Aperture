@@ -6,6 +6,8 @@ namespace Aperture.domain.entities
     {
         public int ActionTypeId { get; set; }
         public string Name { get; set; } = string.Empty;
+        /// <summary>Phase 8: a fixed code (<see cref="ActionTypeCodes"/>) for types the program relies on; null for the store's own.</summary>
+        public string? Code { get; set; }
         public short SortOrder { get; set; }
         public bool IsActive { get; set; } = true;
     }
