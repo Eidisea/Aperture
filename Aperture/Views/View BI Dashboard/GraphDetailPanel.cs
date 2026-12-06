@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -11,9 +12,9 @@ using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Record_Customer_Transaction;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.View_BI_Dashboard
 {
@@ -240,16 +241,16 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         }
 
         /// <summary>The customers behind the number, in the list's order, each once (every page, not just the one on screen).</summary>
-        public async Task<List<LogActionPanel.CustomerChoice>> CustomersAsync()
+        public async Task<List<CustomerChoice>> CustomersAsync()
         {
             var seen = new HashSet<int>();
-            var choices = new List<LogActionPanel.CustomerChoice>();
+            var choices = new List<CustomerChoice>();
             for (var page = 1; page <= 20; page++)
             {
                 var r = await ApiClient.GetAsync<BiRecordsPage>(
                     $"tenant/bi/graphs/{_part.Graph}/records?key={Uri.EscapeDataString(_part.Key)}&from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}&page={page}&size=100");
                 foreach (var x in r.Items.Where(x => x.CustomerId != null && seen.Add(x.CustomerId.Value)))
-                    choices.Add(new LogActionPanel.CustomerChoice
+                    choices.Add(new CustomerChoice
                     {
                         CustomerId = x.CustomerId.Value,
                         Display = r.Kind == "customer" ? $"{x.CustomerName} · {x.Status} · {GraphParts.Peso(x.Value ?? 0)}" : x.CustomerName

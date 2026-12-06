@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -20,6 +21,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class ActionPanel : SidePanelBase
     {
+        private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
+
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private readonly int _actionId;
         private RetentionActionView _a;
@@ -34,9 +37,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override async Task OnLoadDataAsync()
         {
-            _a = await ApiClient.GetAsync<RetentionActionView>($"tenant/retention/actions/{_actionId}");
-            var canRecord = _a.Status == "Pending" && !Session.IsInRole(Roles.AdminClient)
-                            && (Session.IsInRole(Roles.Manager) || _a.AssignedToUserId == Session.UserId);
+            _a = await _controller.ActionAsync(_actionId);
+            var canRecord = _controller.CanRecordOutcome(_a);
             SetHeader(_a.ActionType, _a.Status, $"{_a.CustomerName} · logged {Formats.ShortDate(_a.CreatedAt)} by {_a.CreatedByName}");
             SetSecondStatus(_a.Overdue ? "Overdue" : null);
             btnCustomer.Text = "Open " + _a.CustomerName;
@@ -60,7 +62,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             pnlOutcome.Visible = canRecord;
             if (canRecord)
             {
-                ChipGroup.SetChips(flpOutcome, new[] { "Retained", "No response", "Lost" }, null);
+                ChipGroup.SetChips(flpOutcome, ManageRetentionActionsController.Outcomes, null);
                 foreach (var rb in flpOutcome.Controls.OfType<RadioButton>()) rb.Checked = false;
                 btnSave.Text = "Record outcome";
             }
@@ -85,13 +87,11 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             UiTheme.ClearFieldErrors(pnlOutcome);
             var outcome = ChipGroup.SelectedChip(flpOutcome);
-            var notes = txtNotes.Text.Trim();
-            if (outcome == null) return Fail("Pick Retained, No response or Lost.", flpOutcome);
-            if (outcome == "Lost" && notes.Length == 0) return Fail("Write what happened before marking this Lost.", txtNotes);
             try
             {
-                _a = await ApiClient.PostAsync<RetentionActionView>($"tenant/retention/actions/{_actionId}/outcome", new { outcome, notes });
+                _a = await _controller.RecordOutcomeAsync(_actionId, outcome, txtNotes.Text);
             }
+            catch (InputException ex) { return Fail(ex.Message, ex.Field == "notes" ? (Control)txtNotes : flpOutcome); }
             catch (ApiException ex) when (ex.Field == "notes") { return Fail(ex.Message, txtNotes); }
             catch (ApiException ex) when (ex.Field == "outcome") { return Fail(ex.Message, flpOutcome); }
             SavedMessage = $"Outcome recorded: {outcome}.";

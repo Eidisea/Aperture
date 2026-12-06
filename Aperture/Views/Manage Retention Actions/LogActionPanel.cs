@@ -2,13 +2,15 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
@@ -22,18 +24,12 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class LogActionPanel : SidePanelBase
     {
-        public const int DefaultDueDays = 7;
+        private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
+
         private RiskRow _risk;
         private readonly string _basedOn;
         private readonly List<CustomerChoice> _choices;
         private readonly string _pickFrom;
-
-        /// <summary>A customer to pick in Log action opened from a graph: "Pia Vergara · Lost · ₱277,120".</summary>
-        public sealed class CustomerChoice
-        {
-            public int CustomerId { get; set; }
-            public string Display { get; set; }
-        }
 
         public LogActionPanel() : this((RiskRow)null, null) { }
 
@@ -85,15 +81,13 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             flpSource.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             flpSource.AutoSize = true;
             dtpDue.MinDate = DateTime.Today;
-            dtpDue.Value = DateTime.Today.AddDays(DefaultDueDays);
+            dtpDue.Value = DateTime.Today.AddDays(ManageRetentionActionsController.DefaultDueDays);
             btnSave.Text = "Log action";
 
-            var types = ApiClient.GetAsync<Paged<RetentionActionType>>("tenant/retention/action-types?page=1&size=100");
-            var people = ApiClient.GetAsync<List<Assignee>>("tenant/retention/assignees");
-            await Task.WhenAll(types, people);
-            cboAction.BindItems(types.Result.Items, nameof(RetentionActionType.Name), nameof(RetentionActionType.ActionTypeId), "Pick an action");
-            cboAssigned.BindItems(people.Result, nameof(Assignee.Display), nameof(Assignee.UserId));
-            cboAssigned.SelectedItem = people.Result.FirstOrDefault(p => p.UserId == Session.UserId) ?? people.Result.FirstOrDefault();
+            var (types, people, me) = await _controller.LogActionChoicesAsync();
+            cboAction.BindItems(types, nameof(RetentionActionType.Name), nameof(RetentionActionType.ActionTypeId), "Pick an action");
+            cboAssigned.BindItems(people, nameof(Assignee.Display), nameof(Assignee.UserId));
+            cboAssigned.SelectedItem = me;
             Relayout();
         }
 
@@ -115,13 +109,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             if (cboCustomer.SelectedItem != choice) cboCustomer.SelectedItem = choice;
             try
             {
-                var c = await Lookups.CustomerAsync(choice.CustomerId);
+                var risk = await _controller.RiskOfAsync(choice.CustomerId);
                 if (IsDisposed || cboCustomer.SelectedItem != choice) return;
-                _risk = new RiskRow
-                {
-                    CustomerId = c.CustomerId, CustomerName = c.CustomerName, Segment = c.Segment, LifetimeValue = c.LifetimeValue,
-                    LastSaleAt = c.LastPurchaseDate ?? DateTime.Today, Reasons = c.RiskReasons
-                };
+                _risk = risk;
                 ShowCustomer();
                 Relayout();
             }
@@ -158,22 +148,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             UiTheme.ClearFieldErrors(pnlBody);
             var type = cboAction.SelectedItem as RetentionActionType;
             var chip = ChipGroup.SelectedChip(flpSource);
-            var why = txtWhy.Text.Trim();
             var who = cboAssigned.SelectedItem as Assignee;
-            var bad = false;
-            if (_risk == null) { UiTheme.SetFieldError(cboCustomer, "Pick a customer."); bad = true; }
-            if (type == null) { UiTheme.SetFieldError(cboAction, "Pick an action."); bad = true; }
-            if (chip == null) { UiTheme.SetFieldError(flpSource, "Pick the KPI or graph this is based on."); bad = true; }
-            if (why.Length < 15) { UiTheme.SetFieldError(txtWhy, "Write why this action fits this customer."); bad = true; }
-            if (who == null) { UiTheme.SetFieldError(cboAssigned, "Pick who will do it."); bad = true; }
-            if (bad) return false;
+            var errors = _controller.ActionErrors(_risk, type, chip, txtWhy.Text, who);
+            foreach (var (field, message) in errors)
+                UiTheme.SetFieldError(field == "customerId" ? cboCustomer : field == "actionTypeId" ? cboAction : field == "insightSource" ? flpSource
+                    : field == "justification" ? txtWhy : (System.Windows.Forms.Control)cboAssigned, message);
+            if (errors.Count > 0) return false;
             try
             {
-                await ApiClient.PostAsync<RetentionActionView>("tenant/retention/actions", new
-                {
-                    customerId = _risk.CustomerId, actionTypeId = type.ActionTypeId, insightSource = InsightSources.ValueFor(chip),
-                    justification = why, assignedToUserId = who.UserId, dueDate = dtpDue.Value.Date
-                });
+                await _controller.LogActionAsync(_risk, type, chip, txtWhy.Text, who, dtpDue.Value);
             }
             catch (ApiException ex) when (ex.Field == "justification") { return Fail(ex.Message, txtWhy); }
             catch (ApiException ex) when (ex.Field == "actionTypeId") { return Fail(ex.Message, cboAction); }
