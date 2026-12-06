@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Components;
@@ -196,6 +197,32 @@ namespace Aperture_CRM.Views.Shared.Base
             }
             else UiTheme.ShowMessage(lblMessage, message, isError: true);
             return false;
+        }
+
+        /// <summary>
+        /// Shows a refused save: an InputException (a client rule) or an ApiException (the server) goes under the field
+        /// its Field names (txtName for "name", cboCategory for "categoryId"; map names any other), else in the footer.
+        /// Returns false, like Fail.
+        /// </summary>
+        protected bool ShowError(Exception ex, params (string Field, Control Control)[] map)
+        {
+            var field = (ex as InputException)?.Field ?? (ex as ApiException)?.Field;
+            var at = string.IsNullOrEmpty(field) ? null : map.FirstOrDefault(m => m.Field == field).Control ?? FieldControl(this, field);
+            return Fail(ex.Message, at);
+        }
+
+        /// <summary>The control for a request field: its name without the type prefix (txt, cbo, nud…) is the field ("categoryId" also matches cboCategory).</summary>
+        private static Control FieldControl(Control root, string field)
+        {
+            var key = field.EndsWith("Id") ? field.Substring(0, field.Length - 2) : field;
+            foreach (Control c in root.Controls)
+            {
+                var bare = System.Text.RegularExpressions.Regex.Replace(c.Name ?? "", "^[a-z]+", "");
+                if (bare.Length > 0 && (bare.Equals(field, StringComparison.OrdinalIgnoreCase) || bare.Equals(key, StringComparison.OrdinalIgnoreCase))) return c;
+                var inner = FieldControl(c, field);
+                if (inner != null) return inner;
+            }
+            return null;
         }
 
         // ---------------- keys: Enter saves, Esc closes ----------------

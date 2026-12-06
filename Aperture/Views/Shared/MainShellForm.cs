@@ -4,9 +4,10 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
-using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
+using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Configure_Store_Settings;
 using Aperture_CRM.Views.Generate_PDF_Report;
@@ -17,9 +18,9 @@ using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Manage_Users;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared.Dialogs;
 using Aperture_CRM.Views.View_BI_Dashboard;
-using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Shared
 {
@@ -31,6 +32,9 @@ namespace Aperture_CRM.Views.Shared
     /// </summary>
     public partial class MainShellForm : Form
     {
+        private readonly SyncController _sync = new SyncController();
+        private readonly HomeController _home = new HomeController();
+
         private enum Slot { Tile, Pill }
 
         private sealed class NavItem
@@ -114,8 +118,8 @@ namespace Aperture_CRM.Views.Shared
             lnkSyncIssues.Click += (s, e2) => OpenPanel(new SyncIssuesPanel());
             lnkSyncIssues.Cursor = Cursors.Hand;
             lblSyncPill.Visible = lnkSyncIssues.Visible = false;
-            Services.Offline.Offline.StateChanged += ShowSyncState;
-            if (Session.Role != Roles.SuperAdmin) Services.Offline.Offline.Start();
+            _sync.StateChanged += ShowSyncState;
+            if (Session.Role != Roles.SuperAdmin) _sync.Start();
         }
 
         /// <summary>
@@ -125,9 +129,9 @@ namespace Aperture_CRM.Views.Shared
         private void ShowSyncState()
         {
             if (IsDisposed) return;
-            var waiting = Services.Offline.Offline.WaitingCount;
-            var issues = Services.Offline.Offline.IssueCount;
-            var offline = Services.Offline.Offline.IsOffline;
+            var waiting = _sync.WaitingCount;
+            var issues = _sync.IssueCount;
+            var offline = _sync.IsOffline;
             // the connection is back: the screen on show reloads, and every other screen reloads when it is next opened,
             // so nothing still says "You're offline" (Revisions R4)
             if (_wasOffline && !offline)
@@ -139,7 +143,7 @@ namespace Aperture_CRM.Views.Shared
             _wasOffline = offline;
             UiTheme.SetStatus(lblSyncPill, offline ? $"Offline · {waiting} waiting to sync" : null);
             lblUpdated.Visible = !offline;
-            if (!offline && Services.Offline.Offline.LastSyncMessage is string done) lblUpdated.Text = "✓ " + done;
+            if (!offline && _sync.LastSyncMessage is string done) lblUpdated.Text = "✓ " + done;
             lnkSyncIssues.Text = issues == 0 ? "" : issues == 1 ? "1 sync issue" : $"{issues} sync issues";
             lnkSyncIssues.Visible = issues > 0;
             // right-aligned where "Updated just now" sits; the issues link to its left
@@ -326,7 +330,7 @@ namespace Aperture_CRM.Views.Shared
             if (!Features.Has(Feature.FollowUps)) return;
             try
             {
-                var f = await ApiClient.GetAsync<FollowUpSummary>("tenant/follow-ups?size=1" + (FollowUpScope != null ? "&scope=" + FollowUpScope : ""));
+                var f = await _home.FollowUpCountsAsync(FollowUpScope);
                 if (IsDisposed) return;
                 if (_buttons.TryGetValue(Feature.FollowUps, out var tile)) UiTheme.SetNavBadge(tile, f.Total > 0 ? f.Total.ToString("N0") : null);
                 NavShell.SetShortcut(btnOverdue, "bad", f.Complaints.Overdue.ToString("N0"));
@@ -351,7 +355,7 @@ namespace Aperture_CRM.Views.Shared
         {
             var minutes = (int)(DateTime.Now - _updatedAt).TotalMinutes;
             lblUpdated.Text = minutes < 1 ? "✓ Updated just now" : $"✓ Updated {minutes} min ago";
-            if (Services.Offline.Offline.IsStarted) ShowSyncState();
+            if (_sync.IsStarted) ShowSyncState();
         }
 
         /// <summary>A shortcut opens Follow-ups at its group (UI Guide "Shell").</summary>
@@ -425,8 +429,8 @@ namespace Aperture_CRM.Views.Shared
         {
             _updatedTimer.Stop();
             _updatedTimer.Dispose();
-            Services.Offline.Offline.StateChanged -= ShowSyncState;
-            Services.Offline.Offline.Stop();
+            _sync.StateChanged -= ShowSyncState;
+            _sync.Stop();
             AppEvents.Changed -= OnDataChanged;
             _userMenu.Dispose();
             Session.End();

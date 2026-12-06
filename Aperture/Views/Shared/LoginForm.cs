@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -15,6 +16,8 @@ namespace Aperture_CRM.Views.Shared
     {
         // Messages exactly as in plan 5.1 (the API sends the other two).
         private const string Unreachable = "Can't reach the server. Check your internet connection.";
+
+        private readonly SessionController _controller = new SessionController();
 
         public LoginForm()
         {
@@ -55,30 +58,17 @@ namespace Aperture_CRM.Views.Shared
         private async void btnSignIn_Click(object sender, EventArgs e)
         {
             UiTheme.ShowMessage(lblError, "", isError: true);
-            if (string.IsNullOrWhiteSpace(txtUsername.Text) || txtPassword.TextLength == 0)
-            {
-                UiTheme.ShowMessage(lblError, "Enter your username and password.", isError: true);
-                (string.IsNullOrWhiteSpace(txtUsername.Text) ? txtUsername : txtPassword).Focus();
-                return;
-            }
-
             btnSignIn.Enabled = false;
             UseWaitCursor = true;
             try
             {
-                var login = await ApiClient.PostAsync<LoginResponse>("auth/login", new LoginRequest
-                {
-                    Username = txtUsername.Text.Trim(),
-                    Password = txtPassword.Text
-                });
-                Session.Start(login);
-                if (login.MustChangePassword)
+                if (await _controller.SignInAsync(txtUsername.Text, txtPassword.Text))
                 {
                     // a temporary password from the admin: the user chooses their own before the app opens (plan 5.11)
                     using (var choose = new Aperture_CRM.Views.Shared.Dialogs.ChangePasswordDialog(txtPassword.Text))
                         if (choose.ShowDialog(this) != DialogResult.OK)
                         {
-                            Session.End();
+                            _controller.SignOut();
                             txtPassword.Clear();
                             UiTheme.ShowMessage(lblError, "Choose your own password to finish signing in.", isError: true);
                             return;
@@ -87,6 +77,11 @@ namespace Aperture_CRM.Views.Shared
                 txtPassword.Clear();
                 DialogResult = DialogResult.OK;
                 Close();
+            }
+            catch (InputException ex)
+            {
+                UiTheme.ShowMessage(lblError, ex.Message, isError: true);
+                (ex.Field == "username" ? txtUsername : txtPassword).Focus();
             }
             catch (ApiException ex)
             {

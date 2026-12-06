@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Properties;
 using Aperture_CRM.Services;
@@ -22,23 +24,12 @@ namespace Aperture_CRM.Views.Shared
     /// </summary>
     public partial class FollowUpsView : ViewBase
     {
-        public const string GroupComplaints = "complaints", GroupReady = "ready", GroupInquiries = "inquiries", GroupRetention = "retention";
-        private const int GroupSize = 50;
+        private readonly HomeController _controller = new HomeController();
+        private readonly LogCustomerInteractionController _interactions = new LogCustomerInteractionController();
+        private readonly RecordCustomerTransactionController _sales = new RecordCustomerTransactionController();
 
-        /// <summary>One row of any group: who, what, a pill, the age, and up to two actions.</summary>
-        private sealed class Row
-        {
-            public string Group;
-            public int RecordId, CustomerId, ProductId;
-            public string WaitlistStatus;
-            public string CustomerName { get; set; }
-            public string What { get; set; }
-            public string Status { get; set; }
-            public string Kind { get; set; }
-            public string Age { get; set; }
-            public string Action1 { get; set; }
-            public string Action2 { get; set; }
-        }
+        public const string GroupComplaints = FollowUpGroups.Complaints, GroupReady = FollowUpGroups.Ready, GroupInquiries = FollowUpGroups.Inquiries,
+                            GroupRetention = FollowUpGroups.Retention;
 
         private bool _loadingScope;
 
@@ -57,11 +48,11 @@ namespace Aperture_CRM.Views.Shared
         protected override Task OnFirstShownAsync()
         {
             _loadingScope = true;
-            (Session.IsInRole(Roles.Staff) ? rbMine : rbEveryone).Checked = true;   // Staff default to their own items
+            (_controller.DefaultsToMine ? rbMine : rbEveryone).Checked = true;   // Staff default to their own items
             _loadingScope = false;
             foreach (var (grid, what) in new[] { (dgvComplaints, "Complaint"), (dgvReady, "Item"), (dgvInquiries, "Subject"), (dgvRetention, "Action") })
                 BuildColumns(grid, what);
-            pnlRetention.Visible = Features.StandardOrUp;   // Lab 2: retention actions due
+            pnlRetention.Visible = _controller.ShowsRetention;   // Lab 2: retention actions due
             pnlStack.Resize += (s, e) => LayoutCards();
             return RefreshAsync();
         }
@@ -77,51 +68,22 @@ namespace Aperture_CRM.Views.Shared
         {
             g.AutoGenerateColumns = false;
             g.Columns.Clear();
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(Row.CustomerName), HeaderText = "Customer", Name = "colCustomer", FillWeight = 120, MinimumWidth = 120 });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(Row.What), HeaderText = what, Name = "colWhat", FillWeight = 170, MinimumWidth = 140 });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(Row.Status), HeaderText = "Status", Name = "colStatus", FillWeight = 80, MinimumWidth = 90 });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(Row.Kind), Name = "colKind", Visible = false });
-            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(Row.Age), HeaderText = "Age", Name = "colAge", FillWeight = 60, MinimumWidth = 84 });
-            g.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = nameof(Row.Action1), HeaderText = "", Name = "colAction1", FillWeight = 70, MinimumWidth = 120 });
-            g.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = nameof(Row.Action2), HeaderText = "", Name = "colAction2", FillWeight = 70, MinimumWidth = 120 });
+            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.CustomerName), HeaderText = "Customer", Name = "colCustomer", FillWeight = 120, MinimumWidth = 120 });
+            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.What), HeaderText = what, Name = "colWhat", FillWeight = 170, MinimumWidth = 140 });
+            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.Status), HeaderText = "Status", Name = "colStatus", FillWeight = 80, MinimumWidth = 90 });
+            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.Kind), Name = "colKind", Visible = false });
+            g.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(FollowUpRow.Age), HeaderText = "Age", Name = "colAge", FillWeight = 60, MinimumWidth = 84 });
+            g.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = nameof(FollowUpRow.Action1), HeaderText = "", Name = "colAction1", FillWeight = 70, MinimumWidth = 120 });
+            g.Columns.Add(new DataGridViewButtonColumn { DataPropertyName = nameof(FollowUpRow.Action2), HeaderText = "", Name = "colAction2", FillWeight = 70, MinimumWidth = 120 });
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             var scope = rbMine.Checked ? "mine" : "everyone";
             if (MainShellForm.Current != null) MainShellForm.Current.FollowUpScope = scope;   // the sidebar shows the same counts
-            var f = await ApiClient.GetAsync<FollowUpPage>($"tenant/follow-ups?scope={scope}&size={GroupSize}", ct);
-            var staff = !Session.IsInRole(Roles.Manager);
-
-            var complaints = f.Complaints.Items.Select(c => new Row
-            {
-                Group = GroupComplaints, RecordId = c.ComplaintId, CustomerId = c.CustomerId, CustomerName = c.CustomerName,
-                What = $"{c.ComplaintType} · {c.Details}", Status = c.Overdue ? "Overdue" : Lookups.StatusLabel(c.Status), Kind = "complaint",
-                Age = Days(c.AgeDays), Action1 = staff && c.Priority == "High" ? (c.Status == "Open" ? "Mark in progress" : "Open") : "Resolve"
-            }).ToList();
-            foreach (var r in complaints) if (r.What.Length > 70) r.What = r.What.Substring(0, 69) + "…";
-            var ready = f.ReadyToCall.Items.Select(r => new Row
-            {
-                Group = GroupReady, RecordId = r.InquiryId, CustomerId = r.CustomerId, ProductId = r.ProductId, WaitlistStatus = r.WaitlistStatus,
-                CustomerName = r.CustomerName, What = $"{r.ItemName} · {r.ContactNumber}", Status = r.WaitlistStatus, Age = Days(r.WaitedDays),
-                Action1 = r.WaitlistStatus == "Waiting" ? "Mark contacted" : "Sold", Action2 = r.WaitlistStatus == "Contacted" ? "Not interested" : null
-            }).ToList();
-            var inquiries = f.Inquiries.Items.Select(i => new Row
-            {
-                Group = GroupInquiries, RecordId = i.InquiryId, CustomerId = i.CustomerId, CustomerName = i.CustomerName,
-                What = string.IsNullOrEmpty(i.ItemName) ? i.Subject : $"{i.Subject} · {i.ItemName}", Status = "Open", Kind = "inquiry",
-                Age = Days(i.AgeDays), Action1 = "Mark converted", Action2 = "Close"
-            }).ToList();
-
-            var en = System.Globalization.CultureInfo.InvariantCulture;
-            var due = f.RetentionDue.Items.Select(a => new Row
-            {
-                Group = GroupRetention, RecordId = a.ActionId, CustomerId = a.CustomerId, CustomerName = a.CustomerName,
-                What = a.ActionType, Status = a.Overdue ? "Overdue" : "Pending", Kind = "retention",
-                // short enough for the Age column: the pill already says Overdue
-                Age = a.Overdue ? Days((DateTime.Today - a.DueDate).Days) : (a.DueDate == DateTime.Today ? "Today" : $"In {Days((a.DueDate - DateTime.Today).Days)}"),
-                Action1 = "Record outcome"
-            }).ToList();
+            var groups = await _controller.FollowUpsAsync(scope, ct);
+            var f = groups.Page;
+            var (complaints, ready, inquiries, due) = (groups.ComplaintRows, groups.ReadyRows, groups.InquiryRows, groups.RetentionRows);
             Fill(dgvRetention, lblRetentionCount, due, f.RetentionDue.Total);
             dgvRetention.AccessibleDescription = "No retention actions due.";
             lblRetentionFoot.Text = More(f.RetentionDue.Total, due.Count) ?? "Record the outcome once you've followed up";
@@ -143,7 +105,7 @@ namespace Aperture_CRM.Views.Shared
             return f.Total;
         }
 
-        private void Fill(DataGridView g, Label count, List<Row> rows, int total)
+        private void Fill(DataGridView g, Label count, List<FollowUpRow> rows, int total)
         {
             g.DataSource = rows;
             g.Columns["colAction2"].Visible = rows.Any(r => !string.IsNullOrEmpty(r.Action2));   // no empty second action column
@@ -155,7 +117,6 @@ namespace Aperture_CRM.Views.Shared
         }
 
         private static string More(int total, int shown) => total > shown ? $"{total - shown} more" : null;
-        private static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
 
         protected override string EmptyText() => "You're all caught up. New follow-ups will appear here.";
 
@@ -196,7 +157,7 @@ namespace Aperture_CRM.Views.Shared
         private async void dgvGroup_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             var grid = (DataGridView)sender;
-            if (e.RowIndex < 0 || !(grid.Rows[e.RowIndex].DataBoundItem is Row row)) return;
+            if (e.RowIndex < 0 || !(grid.Rows[e.RowIndex].DataBoundItem is FollowUpRow row)) return;
             var column = grid.Columns[e.ColumnIndex].Name;
             var action = column == "colAction1" ? row.Action1 : column == "colAction2" ? row.Action2 : null;
             var shell = MainShellForm.Current;
@@ -208,26 +169,26 @@ namespace Aperture_CRM.Views.Shared
                     shell?.OpenPanel(new InteractionPanel(row.Group == GroupComplaints ? InteractionPanel.Complaint : InteractionPanel.Inquiry, row.RecordId));
                     return;
                 case "Mark in progress":
-                    await ChangeAsync(() => ApiClient.PutAsync<ComplaintView>($"tenant/complaints/{row.RecordId}/status", new { status = "In Progress" }));
+                    await ChangeAsync(() => _interactions.SetComplaintStatusAsync(row.RecordId, "In Progress"));
                     return;
                 case "Mark contacted":
-                    await ChangeAsync(() => ApiClient.PostAsync<object>($"tenant/waitlist/{row.RecordId}/status", new { status = "Contacted" }));
+                    await ChangeAsync(() => _interactions.SetWaitlistStatusAsync(row.RecordId, "Contacted"));
                     return;
                 case "Not interested":
-                    await ChangeAsync(() => ApiClient.PostAsync<object>($"tenant/waitlist/{row.RecordId}/status", new { status = "Not interested" }));
+                    await ChangeAsync(() => _interactions.SetWaitlistStatusAsync(row.RecordId, "Not interested"));
                     return;
                 case "Record outcome":
                     shell?.OpenPanel(new ActionPanel(row.RecordId));
                     return;
                 case "Mark converted":
-                    await ChangeAsync(() => ApiClient.PutAsync<InquiryView>($"tenant/inquiries/{row.RecordId}/status", new { status = "Converted" }));
+                    await ChangeAsync(() => _interactions.SetInquiryStatusAsync(row.RecordId, "Converted"));
                     return;
                 case "Close":
-                    await ChangeAsync(() => ApiClient.PutAsync<InquiryView>($"tenant/inquiries/{row.RecordId}/status", new { status = "Closed" }));
+                    await ChangeAsync(() => _interactions.SetInquiryStatusAsync(row.RecordId, "Closed"));
                     return;
                 case "Sold":
                     // Record sale with the customer and the item filled in; saving closes the entry as Sold
-                    var item = (await ApiClient.GetAsync<Paged<AvailabilityView>>($"tenant/availability?productId={row.ProductId}&page=1&size=1")).Items.FirstOrDefault();
+                    var item = await _sales.AvailabilityAsync(row.ProductId);
                     shell?.OpenPanel(new RecordSalePanel(new PickItem(row.CustomerId, row.CustomerName, null, "Contact") { ShowInitials = true }, item));
                     return;
             }
