@@ -1,6 +1,7 @@
 using Aperture.infrastructure.data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -12,6 +13,7 @@ namespace Aperture.infrastructure.services
         private readonly IConfiguration _configuration;
         private readonly ILoggerFactory _loggerFactory;
         private readonly IInterceptor[] _interceptors;
+        private readonly IMemoryCache _cache;
 
         /// <param name="interceptors">The app's singletons (the API's SQL statement counter, PERF-16); the same instances every time,
         /// so EF reuses one internal service provider for every tenant context.</param>
@@ -19,8 +21,10 @@ namespace Aperture.infrastructure.services
             ITenantDatabaseResolver resolver,
             IConfiguration configuration,
             ILoggerFactory loggerFactory,
-            IEnumerable<IInterceptor> interceptors)
+            IEnumerable<IInterceptor> interceptors,
+            IMemoryCache cache)
         {
+            _cache = cache;
             _resolver = resolver;
             _configuration = configuration;
             _loggerFactory = loggerFactory;
@@ -60,7 +64,7 @@ namespace Aperture.infrastructure.services
                 .AddInterceptors(_interceptors)
                 .Options;
 
-            return new TenantCrmDbContext(options);
+            return new TenantCrmDbContext(options) { CompanyId = companyId, Cache = _cache };
         }
     }
 }
