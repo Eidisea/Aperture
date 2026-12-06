@@ -82,12 +82,12 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                                     || ((string)x.s["text"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
                     .Select(x => new Row
                     {
-                        Kind = null, Id = -(int)x.o.Id, Date = CustomerPanel.ShortDate(x.o.CreatedAt), Type = (string)x.s["type"],
+                        Kind = null, Id = -(int)x.o.Id, Date = Formats.ShortDate(x.o.CreatedAt), Type = (string)x.s["type"],
                         CustomerName = (string)x.s["customerName"], Summary = (string)x.s["text"], Status = Services.Offline.Offline.NotSynced, LoggedBy = Session.FullName
                     }).ToList();
             dgvMain.ShowRows(local.Concat(result.Items.Select(r => new Row
                 {
-                    Kind = r.Kind, Id = r.Id, Date = CustomerPanel.ShortDate(r.CreatedAt), Type = r.Kind, CustomerName = r.CustomerName,
+                    Kind = r.Kind, Id = r.Id, Date = Formats.ShortDate(r.CreatedAt), Type = r.Kind, CustomerName = r.CustomerName,
                     Summary = r.Kind == "Complaint" ? $"{r.Details} · {r.Priority}" : r.Kind == "Feedback"
                         ? $"{r.Rating} of 5" + (string.IsNullOrEmpty(r.Details) ? "" : " · " + r.Details) : r.Details,
                     Status = Lookups.StatusLabel(r.Status), LoggedBy = r.CreatedByName

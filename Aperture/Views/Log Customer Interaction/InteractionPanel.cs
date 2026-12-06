@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -65,7 +66,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     info.Add(Pair("Customer", c.CustomerName));
                     info.Add(Pair("Priority", c.Priority));
                     info.Add(Pair("What happened", c.Details));
-                    if (!string.IsNullOrEmpty(c.ReceiptNo)) info.Add(Pair("Related sale", Lookups.ReceiptTitle(c.ReceiptNo)));
+                    if (!string.IsNullOrEmpty(c.ReceiptNo)) info.Add(Pair("Related sale", FieldRules.ReceiptTitle(c.ReceiptNo)));
                     if (!string.IsNullOrEmpty(c.ResolutionNotes)) info.Add(Pair("Resolution notes", c.ResolutionNotes));
                     if (c.ResolvedAt != null) info.Add(Pair("Resolved", $"{c.ResolvedAt:MMM d, yyyy} by {c.ResolvedByName}"));
                     break;

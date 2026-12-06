@@ -5,13 +5,15 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
-using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
+using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
-using Aperture_CRM.Views.Shared.Dialogs;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.Shared.Dialogs;
 
 namespace Aperture_CRM.Views.Manage_Customers
 {
@@ -23,6 +25,8 @@ namespace Aperture_CRM.Views.Manage_Customers
     /// </summary>
     public partial class ContactPanel : SidePanelBase
     {
+        private readonly ManageCustomersController _controller = new ManageCustomersController();
+
         private readonly int? _customerId;
         private CustomerDetail _detail;
         private readonly Dictionary<int, Control> _fieldInputs = new Dictionary<int, Control>();
@@ -58,7 +62,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             btnSave.Text = "Save contact";
             if (IsEdit)
             {
-                _detail = await Lookups.CustomerAsync(_customerId.Value);
+                _detail = await _controller.CustomerAsync(_customerId.Value);
                 SetHeader("Edit contact", _detail.Status, _detail.CustomerName, avatarName: _detail.CustomerName);
                 txtName.Text = _detail.CustomerName;
                 txtMobile.Text = _detail.ContactNumber ?? "";
@@ -92,7 +96,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         // ---------------- custom fields from Store settings ----------------
         private async Task BuildCustomFieldsAsync(Newtonsoft.Json.Linq.JObject fixValues = null)
         {
-            var fields = (await Lookups.CustomFieldsAsync(includeInactive: IsEdit)).OrderBy(f => f.SortOrder).ThenBy(f => f.Label).ToList();
+            var fields = (await _controller.CustomFieldsAsync(includeInactive: IsEdit)).OrderBy(f => f.SortOrder).ThenBy(f => f.Label).ToList();
             var values = _detail?.FieldValues.ToDictionary(v => v.FieldId, v => v.Value)
                 ?? fixValues?.Properties().Where(x => int.TryParse(x.Name, out _)).ToDictionary(x => int.Parse(x.Name), x => (string)x.Value)
                 ?? new Dictionary<int, string>();
@@ -182,17 +186,15 @@ namespace Aperture_CRM.Views.Manage_Customers
         {
             _mobileTimer.Stop();
             ShowDuplicate(null);
-            if (Digits(txtMobile.Text).Length >= 11) _mobileTimer.Start();
+            if (FieldRules.Digits(txtMobile.Text).Length >= 11) _mobileTimer.Start();
         }
 
         private async Task CheckMobileAsync()
         {
-            var digits = Digits(txtMobile.Text);
-            if (digits.Length < 11) return;
+            if (FieldRules.Digits(txtMobile.Text).Length < 11) return;
             var ticket = ++_mobileCheck;
             MobileMatch match;
-            try { match = await ApiClient.GetAsync<MobileMatch>("tenant/customers/by-mobile/" + digits); }
-            catch (ApiException ex) when (ex.IsUnreachable) { match = Offline.FindMobile(digits); }   // offline: this computer's copy only
+            try { match = await _controller.FindMobileAsync(txtMobile.Text); }   // offline: this computer's copy only
             catch (ApiException) { return; }   // the save checks again on the server
             if (ticket != _mobileCheck || IsDisposed) return;
             ShowDuplicate(match != null && match.CustomerId != _customerId ? match : null);
@@ -221,15 +223,11 @@ namespace Aperture_CRM.Views.Manage_Customers
             var name = txtName.Text.Trim();
             var mobile = txtMobile.Text.Trim();
             var email = txtEmail.Text.Trim();
-            var bad = false;
-            if (name.Length == 0) { UiTheme.SetFieldError(txtName, "Enter the full name."); bad = true; }
-            var digits = Digits(mobile);
-            if (digits.Length == 0) { UiTheme.SetFieldError(txtMobile, "Enter the mobile number."); bad = true; }
-            else if (digits.Length != 11 || !digits.StartsWith("09")) { UiTheme.SetFieldError(txtMobile, "Enter the 11-digit mobile number, like 0917 555 0142."); bad = true; }
-            if (email.Length > 0 && !Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) { UiTheme.SetFieldError(txtEmail, "Check the email address, like name@example.com."); bad = true; }
-            var given = FieldValues();
-            foreach (var req in _requiredFields)
-                if (!given.TryGetValue(req.Key, out var v) || string.IsNullOrEmpty(v)) { UiTheme.SetFieldError(_fieldInputs[req.Key], $"Enter {req.Value}."); bad = true; }
+            var errors = _controller.ContactErrors(name, mobile, email, FieldValues(), _requiredFields);
+            foreach (var (field, message) in errors)
+                UiTheme.SetFieldError(field == "customerName" ? txtName : field == "contactNumber" ? txtMobile : field == "emailAddress" ? txtEmail
+                    : _fieldInputs[int.Parse(field)], message);
+            var bad = errors.Count > 0;
             if (_duplicate != null) { Relayout(); txtMobile.Focus(); return false; }   // saving is blocked (plan 5.4)
             Relayout();
             if (bad) { FirstError()?.Focus(); return false; }
@@ -239,18 +237,10 @@ namespace Aperture_CRM.Views.Manage_Customers
                 CustomerName = name, ContactNumber = mobile, EmailAddress = email.Length == 0 ? null : email,
                 Address = _detail?.Address, FieldValues = FieldValues()
             };
-            var summary = new Newtonsoft.Json.Linq.JObject { ["name"] = name, ["mobile"] = mobile, ["email"] = body.EmailAddress };
             try
             {
-                if (IsEdit) await ApiClient.PutAsync<CustomerDetail>($"tenant/customers/{_customerId}", body);
-                else if (_fix != null)
-                {
-                    await Offline.ResendAsync(_fix, ApiClient.ToJObject(body), summary);
-                    SavedMessage = "Sent again. If the server still refuses it, it stays in Sync issues.";
-                }
-                // Revisions R1: offline, the contact is kept on this computer and uploads by itself later
-                else SavedMessage = await Offline.PostOrQueueAsync<CustomerDetail>("tenant/customers", "contact", ApiClient.ToJObject(body), null, summary) == null
-                    ? Offline.SavedOfflineMessage : "Saved";
+                // Revisions R1: offline, a new contact is kept on this computer and uploads by itself later
+                SavedMessage = await _controller.SaveContactAsync(_customerId, _fix, body);
             }
             catch (ApiException ex) when (ex.Field == "contactNumber" && ex.IsConflict)
             {
@@ -299,7 +289,7 @@ namespace Aperture_CRM.Views.Manage_Customers
                     "They'll be hidden from lists and pickers. Their history and lifetime value stay.", "Deactivate"))
                     if (confirm.ShowDialog(FindForm()) != DialogResult.OK) return;
             }
-            try { await ApiClient.PostAsync($"tenant/customers/{_detail.CustomerId}/{(deactivate ? "deactivate" : "reactivate")}", new { }); }
+            try { await _controller.SetActiveAsync(_detail.CustomerId, active: !deactivate); }
             catch (ApiException ex) { Fail(ex.Message); return; }
             AppEvents.Raise(AppEvents.Customers);
             SwitchTo(new CustomerPanel(_detail.CustomerId));
@@ -325,6 +315,5 @@ namespace Aperture_CRM.Views.Manage_Customers
         private Control FirstError() =>
             new Control[] { txtName, txtMobile, txtEmail }.FirstOrDefault(UiTheme.HasFieldError);
 
-        private static string Digits(string s) => new string((s ?? "").Where(char.IsDigit).ToArray());
     }
 }

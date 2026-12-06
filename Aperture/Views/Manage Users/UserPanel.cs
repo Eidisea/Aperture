@@ -4,12 +4,13 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
-using Aperture_CRM.Views.Shared.Dialogs;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.Shared.Dialogs;
 
 namespace Aperture_CRM.Views.Manage_Users
 {
@@ -134,7 +135,7 @@ namespace Aperture_CRM.Views.Manage_Users
             txtName.ReadOnly = txtUsername.ReadOnly = true;
             flpRole.Enabled = false;
             lblPassword.Text = created.TemporaryPassword;
-            lblPasswordHelp.Text = $"Shown once. Give it to {FirstName(name)}; they choose their own password at first sign-in.";
+            lblPasswordHelp.Text = $"Shown once. Give it to {FieldRules.FirstName(name)}; they choose their own password at first sign-in.";
             pnlAdd.Height = lblRoleHelp.Bottom;   // the card goes right under the form, never under it
             pnlPassword.Top = pnlAdd.Bottom + UiTheme.Px(this, 16);
             pnlPassword.Visible = true;
@@ -181,7 +182,6 @@ namespace Aperture_CRM.Views.Manage_Users
             catch (ApiException ex) { Fail(ex.Message); }
         }
 
-        private static string FirstName(string name) => (name ?? "").Split(' ').FirstOrDefault(p => p.Length > 0) ?? name;
         private static KeyValuePair<string, string> Pair(string k, string v) => new KeyValuePair<string, string>(k, v);
     }
 }

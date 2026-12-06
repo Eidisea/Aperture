@@ -4,9 +4,10 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
-using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
+using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
@@ -182,7 +183,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     cboSale.Items.Add(new SaleChoice
                     {
                         ReceiptNo = s.ReceiptNo,
-                        Text = $"{Lookups.ReceiptTitle(s.ReceiptNo)} · {s.SaleDate.ToString("MMM d", CultureInfo.InvariantCulture)} · ₱{s.Total.ToString("#,##0.00", CultureInfo.InvariantCulture)}"
+                        Text = $"{FieldRules.ReceiptTitle(s.ReceiptNo)} · {s.SaleDate.ToString("MMM d", CultureInfo.InvariantCulture)} · ₱{s.Total.ToString("#,##0.00", CultureInfo.InvariantCulture)}"
                     });
             }
             catch (ApiException) { /* optional field: leave it with "No related sale" */ }

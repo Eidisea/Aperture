@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -20,7 +21,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         {
             InitializeComponent();
             _receiptNo = receiptNo;
-            lblTitle.Text = $"Void {Lookups.ReceiptTitle(receiptNo)}?";
+            lblTitle.Text = $"Void {FieldRules.ReceiptTitle(receiptNo)}?";
         }
 
         protected override async Task<bool> SaveAsync()

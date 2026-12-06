@@ -4,12 +4,13 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Record_Customer_Transaction
 {
@@ -57,7 +58,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         {
             _sale = await ApiClient.GetAsync<SaleDetail>("tenant/sales/" + Uri.EscapeDataString(_receiptNo));
             var voided = _sale.Status == "Voided";
-            SetHeader(Lookups.ReceiptTitle(_sale.ReceiptNo), _sale.Status,
+            SetHeader(FieldRules.ReceiptTitle(_sale.ReceiptNo), _sale.Status,
                 $"{_sale.SaleDate.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} · {_sale.CustomerName}");
             btnVoid.Visible = !voided;
             btnCustomer.Text = $"Open {_sale.CustomerName}";
