@@ -287,7 +287,9 @@ namespace Aperture.api.Endpoints.Tenant
             await using var tx = await db.Database.BeginTransactionAsync();
             db.Customers.Add(customer);
             await db.SaveChangesAsync();
-            var fieldError = await SaveFieldValuesAsync(db, customer.CustomerId, body.FieldValues);
+            // An empty map is "not given": the short "+ Add contact" box queued {} before FLD-01 was fixed, and those items still sync
+            var values = body.FieldValues is { Count: 0 } ? null : body.FieldValues;
+            var fieldError = await SaveFieldValuesAsync(db, customer.CustomerId, values);
             if (fieldError != null) { await tx.RollbackAsync(); return BadRequest(fieldError); }
             if (sync != null)   // the contact's field values arrived with it
                 await db.CustomerFieldValues.Where(v => v.CustomerId == customer.CustomerId)

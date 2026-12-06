@@ -94,15 +94,83 @@ static class Program
             StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-6000, -6000),
             Size = new System.Drawing.Size(1600, 950), ShowInTaskbar = false, WindowState = FormWindowState.Normal
         };
+        var fld01 = args.Length > 0 && args[0] == "fld01";   // only the FLD-01 checks: no sale, inquiry or oversell is made
         shell.Shown += async (o, e) =>
         {
-            try { await Run(shell); }
+            try { if (fld01) await RunFld01(shell); else await Run(shell); }
             catch (Exception ex) { _fails++; Console.WriteLine("CRASH " + ex); }
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "r1-ids.json"), Ids.ToString());
             shell.Close();
         };
         Application.Run(shell);
         Console.WriteLine($"{_passes}/{_passes + _fails} passed");
+    }
+
+    // ---------- FLD-01 (revision task 2.3): + Add contact inside Record sale, where Camera system is Required ----------
+    // The contacts are named "Revision test <time> sale online|offline"; database\cleanup\Cleanup_TenantB_RevisionTests.sql removes them.
+    // The sale itself is never saved.
+    static async Task RunFld01(MainShellForm shell)
+    {
+        await WaitFor(() => Offline.CacheRefreshedAt > DateTime.MinValue, 150);
+        var stamp = DateTime.Now.ToString("HHmmss");
+        var rnd = new Random();
+        string Mobile() => "0999" + rnd.Next(1000000, 9999999);
+
+        // 1. online: the box sends no field values, so the store's Required field doesn't block it
+        var name1 = $"Revision test {stamp} sale online";
+        var (pick1, error1) = await AddContactInSale(shell, name1, Mobile());
+        Check($"+ Add contact in Record sale saves online: {(pick1 != null ? $"customer #{pick1.Value} picked" : $"\"{error1}\"")}",
+            pick1 != null && (int)pick1.Value > 0, error1);
+
+        // 2. offline: it waits on this computer, and the upload accepts it when the connection returns
+        SetApi(Bad);
+        try { await ApiClient.GetAsync<JObject>("ping"); } catch (ApiException) { }
+        await WaitFor(() => Offline.IsOffline, 10);
+        var name2 = $"Revision test {stamp} sale offline";
+        var (pick2, error2) = await AddContactInSale(shell, name2, Mobile());
+        var queued = OfflineStore.Rows(OfflineStore.Contacts).LastOrDefault(r => (string)Offline.SummaryOf(r)["name"] == name2);
+        SetApi(Good);
+        await WaitFor(() => !Offline.IsOffline && Offline.WaitingCount == 0, 80);
+        await Task.Delay(1500);
+        var row = queued == null ? null : OfflineStore.AllRows().FirstOrDefault(r => r.ClientRowId == queued.ClientRowId);
+        Check($"offline, + Add contact waits on this computer and the upload accepts it: " +
+              (row == null ? $"nothing queued ({pick2?.Text ?? error2})" : $"Status={row.Status} IsSynced={(row.IsSynced ? 1 : 0)} ServerId={row.ServerId}"),
+            row != null && row.IsSynced && row.ServerId != null, row?.LastError ?? error2);
+        if (row != null && row.Status == "Issue") Offline.Discard(row);   // tidy this computer's file: a refused contact
+
+        // 3. the new contact is marked as missing Camera system, in its panel and in the Details missing filter
+        if (pick1 == null || (int)pick1.Value <= 0) { Check("the new contact shows \"Missing: Camera system\" and is in Details missing", false, "no contact was created online"); return; }
+        var id = (int)pick1.Value;
+        var cp = new CustomerPanel(id);
+        shell.OpenPanel(cp);
+        await WaitFor(() => (Find<Label>(cp, "lblMissing")?.Text ?? "").StartsWith("Missing"), 30);
+        var missing = Find<Label>(cp, "lblMissing")?.Text;
+        cp.ClosePanel();
+        var listed = await ApiClient.GetAsync<JObject>($"tenant/customers?page=1&size=25&detailsMissing=true&search={Uri.EscapeDataString(name1)}");
+        var inFilter = ((JArray)listed["items"]).Any(x => (int)x["customerId"] == id);
+        Check($"the new contact shows \"{missing}\" and the Details missing filter lists it: {inFilter}", missing == "Missing: Camera system" && inFilter, missing);
+    }
+
+    /// <summary>Opens Record sale, opens + Add contact (what the picker's "Add contact" row calls), fills it and saves; the sale is closed unsaved.</summary>
+    static async Task<(PickItem Pick, string Error)> AddContactInSale(MainShellForm shell, string name, string mobile)
+    {
+        var sp = new RecordSalePanel((PickItem)null);
+        shell.OpenPanel(sp);
+        await Task.Delay(2000);
+        sp.GetType().GetMethod("ShowNewContact", Any).Invoke(sp, new object[] { true });
+        var box = Find<NewContactBox>(sp, "newContact");
+        Find<TextBox>(box, "txtNewName").Text = name;
+        Find<TextBox>(box, "txtNewMobile").Text = mobile;
+        var cbo = Find<ComboBox>(sp, "cboCustomer");
+        var err = Find<Label>(box, "errNewContact");
+        Find<Button>(box, "btnNewSave").PerformClick();
+        await WaitFor(() => UiKit.Picked(cbo) != null || (err.Visible && err.Text.Length > 0), 30);
+        var pick = UiKit.Picked(cbo);
+        var error = pick == null ? (err.Visible ? err.Text : "nothing happened") : null;
+        Console.WriteLine($"  {name} · {mobile}: {(pick != null ? $"picked {pick.Text} (#{pick.Value})" : $"\"{error}\"")}");
+        sp.ClosePanel();
+        await Task.Delay(500);
+        return (pick, error);
     }
 
     static async Task Run(MainShellForm shell)
