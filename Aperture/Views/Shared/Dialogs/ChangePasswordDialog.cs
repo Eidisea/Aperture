@@ -1,4 +1,6 @@
 ﻿using System.Threading.Tasks;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
@@ -8,6 +10,8 @@ namespace Aperture_CRM.Views.Shared.Dialogs
     /// <summary>The user card's Change password: current password, new password twice. Errors show under the field.</summary>
     public partial class ChangePasswordDialog : DialogBase
     {
+        private readonly SessionController _controller = new SessionController();
+
         private readonly string _temporary;
 
         public ChangePasswordDialog() : this(null) { }
@@ -35,14 +39,12 @@ namespace Aperture_CRM.Views.Shared.Dialogs
         protected override async Task<bool> SaveAsync()
         {
             UiTheme.ClearFieldErrors(pnlFields);
-            if (txtCurrent.TextLength == 0) return FieldError(txtCurrent, "Enter your current password.");
-            if (txtNew.TextLength == 0) return FieldError(txtNew, "Enter a new password.");
-            if (txtConfirm.Text != txtNew.Text) return FieldError(txtConfirm, "The two new passwords don't match. Type it again.");
             try
             {
-                await ApiClient.PostAsync<object>("auth/change-password", new { currentPassword = txtCurrent.Text, newPassword = txtNew.Text });
+                await _controller.ChangePasswordAsync(txtCurrent.Text, txtNew.Text, txtConfirm.Text);
                 return true;
             }
+            catch (InputException ex) { return FieldError(ex.Field == "currentPassword" ? txtCurrent : ex.Field == "newPassword" ? txtNew : txtConfirm, ex.Message); }
             catch (ApiException ex) when (ex.Field == "currentPassword") { return FieldError(txtCurrent, ex.Message); }
             catch (ApiException ex) when (ex.Field == "newPassword") { return FieldError(txtNew, ex.Message); }
         }
