@@ -103,6 +103,7 @@ namespace Aperture.infrastructure.data
                 entity.Property(x => x.BranchId).HasDefaultValue(Branch.MainBranchId);
                 entity.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId)
                     .OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(x => x.CreatedAt);   // PERF-15: new customers by date
             });
 
             builder.Entity<Inventory>(entity =>
@@ -179,6 +180,7 @@ namespace Aperture.infrastructure.data
                 e.HasIndex(x => new { x.ProductId, x.Status });
                 e.Property(x => x.WaitlistStatus).HasMaxLength(14);
                 e.HasIndex(x => new { x.ProductId, x.WaitlistStatus });
+                e.HasIndex(x => x.CreatedAt);   // PERF-15: date-ranged BI and lists
                 e.ToTable(t =>
                 {
                     t.HasCheckConstraint("CK_Inquiries_WaitlistStatus",
@@ -206,6 +208,7 @@ namespace Aperture.infrastructure.data
                 e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIME()");
                 e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.ComplaintType).WithMany().HasForeignKey(x => x.ComplaintTypeId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => x.CreatedAt);   // PERF-15
                 e.ToTable(t =>
                 {
                     t.HasCheckConstraint("CK_Complaints_Priority", "[Priority] IN ('Low', 'Medium', 'High')");
@@ -243,6 +246,7 @@ namespace Aperture.infrastructure.data
                 e.Property(x => x.BranchId).HasDefaultValue(Branch.MainBranchId);
                 e.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
                 e.Property(x => x.Comment).HasMaxLength(500);
+                e.HasIndex(x => x.CreatedAt);   // PERF-15
                 e.Property(x => x.CreatedBy).HasMaxLength(450).IsRequired();
                 e.Property(x => x.CreatedByName).HasMaxLength(100).IsRequired();
                 e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIME()");
@@ -268,7 +272,8 @@ namespace Aperture.infrastructure.data
                 e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
-                e.HasIndex(x => new { x.CustomerId, x.IsVoided });
+                // PERF-15: the customer list's and the record's per-customer totals read only this index (count, value, last date, sales)
+                e.HasIndex(x => new { x.CustomerId, x.IsVoided }).IncludeProperties(x => new { x.Amount, x.PurchaseDate, x.ReceiptNo });
                 e.HasIndex(x => x.PurchaseDate);
                 e.HasIndex(x => x.ReceiptNo);   // a sale = the Purchases rows sharing one receipt number
                 e.ToTable(t =>
@@ -350,6 +355,7 @@ namespace Aperture.infrastructure.data
                 // only one Pending action per customer
                 e.HasIndex(x => x.CustomerId).IsUnique().HasFilter("[Status] = N'Pending'").HasDatabaseName("UX_RetentionActions_OnePending");
                 e.HasIndex(x => new { x.Status, x.AssignedToUserId, x.DueDate });
+                e.HasIndex(x => x.OutcomeAt);   // PERF-15: retention BI by outcome date
                 e.ToTable(t =>
                 {
                     t.HasCheckConstraint("CK_RetentionActions_Status", "[Status] IN (N'Pending', N'Retained', N'No response', N'Lost')");
