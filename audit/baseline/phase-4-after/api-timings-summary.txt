@@ -1,0 +1,30 @@
+﻿API timings, 2026-12-07 06:24, https://localhost:7199/, user manager2 (tenant from the token), 5 runs; run 1 cold after an API restart
+
+request                                           cold     min  median     max  warm med SQL stmts    SQL ms
+Sign in (POST auth/login)                         3675     787     791    3675       787         2       712
+Home: one request (tenant/home)                   3109    1040    1168    3109      1135         8      3010
+Shell: counts only (follow-ups)                    344     344     389     510       389         1       342
+Home: sales this month (total)                     770     657     709     810       667         2       702
+Home: sales last month (total)                     663     663     687    1684       687         2      1669
+Home: new customers this month                     499     359     474     559       365         2       691
+Home: new customers last month                     488     360     406     717       372         2      1380
+Home: open complaints                              716     666     718    1408       718         2      1404
+Home: waiting for stock                            735     660     735     950       668         2       940
+Home: follow-ups counts (everyone, 1)             1049    1027    1102    1562      1102         5      2695
+Home: needs you today (everyone, 8)                978     978    1064    1479      1064         5      2552
+Home: today's sales                                858     728     858    1183       767         2       925
+Shell: sidebar counts (follow-ups, 1)             1108     978    1047    1108      1034         5      1834
+Offline cache: categories                          631     608     631     790       623         2       776
+Offline cache: complaint types                     711     634     711     792       671         2       743
+Offline cache: custom fields                      1122     632     658    1122       655         2       649
+Offline cache: customers page 1 (100)             1083    1083    1126    1316      1126         2      1153
+Offline cache: customers page 2 (100)             1087    1085    1146    1257      1146         2      1275
+Offline cache: customers page 3 (100)             2130    1830    1993    2260      1890         2       318
+Offline cache: availability (100)                  720     672     720     749       686         2       726
+Dashboard: bi/summary, last 12 months             2215    2015    2215    2374      2102        18      6511
+Customers list page 1 (25)                         537     518     548     615       548         2       915
+Sales list page 1 (25), default This month         720     660     694     728       675         2       687
+Sales list page 1 (25), no period                  720     720     809     963       809         2       861
+Home's 10 requests together (wall time)           6314    2923    3464    6314      3344        29     10593
+
+cold = run 1; min/median/max over all runs; warm med = median of runs 2..N; SQL stmts = statements the API counted for that request in the last run (master and tenant); SQL ms = the sum of their logged durations.

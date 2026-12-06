@@ -1,0 +1,9 @@
+C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Themes\ChartTheme.cs(109,17): warning CS0618: 'FormsPlotBase.Interaction' is obsolete: 'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.' [C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Aperture.csproj]
+
+Build succeeded.
+
+C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Themes\ChartTheme.cs(109,17): warning CS0618: 'FormsPlotBase.Interaction' is obsolete: 'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.' [C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Aperture.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.28
