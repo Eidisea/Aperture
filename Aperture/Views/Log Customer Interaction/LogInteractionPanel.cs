@@ -67,12 +67,16 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             cboItem.TextChanged += (s, e) => { if (cboItem.Text.Length == 0) ShowInquiryStatuses(); };
             StarRating.OnStarsChanged(pnlStars, () => UiTheme.ShowFieldError(errRating, null));
 
-            var categories = await _controller.CategoriesAsync();
+            // both lists at once (PERF-19); offline, both come from this computer's copy as before
+            var categoriesTask = _controller.CategoriesAsync();
+            var typesTask = _controller.ComplaintTypesAsync();
+            await Task.WhenAll(categoriesTask, typesTask);
+            var categories = categoriesTask.Result;
             cboCategory.Items.Clear();
             cboCategory.Items.Add("No category");
             foreach (var c in categories) cboCategory.Items.Add(c);
             cboCategory.SelectedIndex = 0;
-            var types = await _controller.ComplaintTypesAsync();
+            var types = typesTask.Result;
             cboComplaintType.Items.Clear();
             foreach (var t in types) cboComplaintType.Items.Add(t);
             cboComplaintType.DisplayMember = nameof(ComplaintTypeItem.Name);

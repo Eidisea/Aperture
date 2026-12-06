@@ -436,6 +436,16 @@ namespace Aperture_CRM.Models
         public int Overdue { get; set; }
     }
 
+    /// <summary>One person in the offline copy (GET /tenant/customers/picks: every active person, one call).</summary>
+    public sealed class CustomerPick
+    {
+        public int CustomerId { get; set; }
+        public string CustomerName { get; set; }
+        public string ContactNumber { get; set; }
+        public string EmailAddress { get; set; }
+        public string Status { get; set; }
+    }
+
     /// <summary>GET /tenant/customers/by-mobile/{n}: the person who already has this number.</summary>
     public sealed class MobileMatch
     {

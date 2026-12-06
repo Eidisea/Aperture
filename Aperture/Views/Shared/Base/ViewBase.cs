@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture_CRM.Services;
+using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Components;
 
@@ -71,6 +72,7 @@ namespace Aperture_CRM.Views.Shared.Base
             UiTheme.Apply(this);
             try { await OnFirstShownAsync(); }
             catch (ApiException ex) { ShowError(ex.Message); }
+            Offline.ScreenLoaded();   // the offline copy refreshes after the first screen, not beside it (PERF-03)
         }
 
         // ---------------- controls found by role ----------------

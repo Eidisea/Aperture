@@ -27,6 +27,9 @@ namespace Aperture.api.Endpoints.Tenant
     /// Contact or Customer is worked out, never stored (plan 3, 5.4): a person is a Customer once they
     /// have at least one sale that is not voided; Inactive when deactivated.
     /// </summary>
+    /// <summary>One person in the offline copy (GET /tenant/customers/picks).</summary>
+    public sealed record CustomerPick(int CustomerId, string CustomerName, string? ContactNumber, string? EmailAddress, string Status);
+
     public static class PersonStatus
     {
         public const string Contact = "Contact";
@@ -124,6 +127,18 @@ namespace Aperture.api.Endpoints.Tenant
                     .Select(x => new CustomerSummary(x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber,
                         x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last, x.Segment, x.Status, x.Sales))
                     .ToPagedAsync(page, size, ct));
+            });
+
+            // The offline copy's customers (Revisions R1, PERF-03): every active person, lean (no totals), in one call, the same
+            // people and status the default list shows. Not a paged list: the client keeps all of them for offline pickers.
+            tenant.MapGet("/customers/picks", async (ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+            {
+                await using var db = await f.OpenAsync(u);
+                var items = await db.Customers.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.CustomerName)
+                    .Select(c => new CustomerPick(c.CustomerId, c.CustomerName, c.ContactNumber, c.EmailAddress,
+                        db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided) ? PersonStatus.Customer : PersonStatus.Contact))
+                    .ToListAsync(ct);
+                return Results.Ok(new { items, total = items.Count });
             });
 
             // Duplicate mobile check (plan 5.4): the person with this mobile number, or 204 when there is none.

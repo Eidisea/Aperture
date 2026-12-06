@@ -33,10 +33,32 @@ static class Program
     static readonly string ApiLog = @"C:\Users\User\AppData\Local\Temp\aperture-work\revision\api-7199.log";
     static readonly StringBuilder Log = new StringBuilder();
     static MainShellForm _shell;
-    static DateTime _loadedAt;
+    static DateTime _loadedAt, _backdated, _readAtStart;
     static int _fails;
 
     static void Say(string line) { Console.WriteLine(line); Log.AppendLine(line); }
+
+    // request lines as they appear in the API log, with the time each was seen (a background watcher, every 50 ms)
+    static readonly System.Collections.Concurrent.ConcurrentQueue<(DateTime At, string Path, int Ms)> Seen = new System.Collections.Concurrent.ConcurrentQueue<(DateTime, string, int)>();
+
+    static void Watch(int from)
+    {
+        var done = from;
+        Task.Run(async () =>
+        {
+            while (true)
+            {
+                var lines = LogLines();
+                for (var i = done; i < lines.Length - 1; i++)   // the last piece may be a line still being written
+                {
+                    var m = Regex.Match(lines[i], @"^\s*GET (\S+) \d+ (\d+) ms ");
+                    if (m.Success) Seen.Enqueue((DateTime.Now, m.Groups[1].Value, int.Parse(m.Groups[2].Value)));
+                }
+                done = Math.Max(done, lines.Length - 1);
+                await Task.Delay(50);
+            }
+        });
+    }
 
     static void Check(string name, bool ok, string detail)
     {
@@ -61,11 +83,17 @@ static class Program
         Session.Start(ApiClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Username = "manager2", Password = (string)seed["Password"] }).GetAwaiter().GetResult());
         Say($"navbeh: manager2 · {Session.CompanyName} · plan {Session.PlanCode} · {DateTime.Now:yyyy-MM-dd HH:mm}");
 
+        // test setup, on this computer's offline copy only: mark the copy 11 minutes old, so this run's start must refresh it
+        // (a copy refreshed less than 10 minutes ago is not fetched again after a restart)
+        _backdated = DateTime.Now.AddMinutes(-11);
+        Aperture_CRM.Services.Offline.OfflineStore.SetCacheRefreshedAt(_backdated);
         var start = LogLines().Length;
+        Watch(start - 1);
         _shell = new MainShellForm { StartPosition = FormStartPosition.Manual, Location = new Point(0, 0), ShowInTaskbar = false };
         _shell.Load += (o, e) => _loadedAt = DateTime.Now;
         _shell.Shown += async (o, e) =>
         {
+            _readAtStart = Aperture_CRM.Services.Offline.Offline.CacheRefreshedAt;   // Offline.Start ran at the end of OnLoad
             try { await Run(start); }
             catch (Exception ex) { _fails++; Say("CRASH " + ex); }
             _shell.Close();
@@ -125,6 +153,39 @@ static class Program
         var followUps = Requests(start, "/tenant/follow-ups");
         Check("Home loads with one request", homeCalls == 1, $"GET /tenant/home {homeCalls} time(s)");
         Check("no follow-ups call while Home loads", followUps <= Ticks(_loadedAt, DateTime.Now), $"GET /tenant/follow-ups {followUps} time(s)");
+        // task 4.5 (PERF-03): the offline copy refreshes after Home, not beside it, in 2.5 s or less, and remembers when
+        var offline = typeof(Aperture_CRM.Services.Offline.Offline);
+        Check("the shell reads the copy's refresh time from SQLite", Math.Abs((_readAtStart - _backdated).TotalSeconds) < 1,
+            $"read {_readAtStart:HH:mm:ss}, stored {_backdated:HH:mm:ss}");
+        var refreshed = await WaitFor(() => Aperture_CRM.Services.Offline.Offline.CacheRefreshedAt > _loadedAt, 20);
+        await Task.Delay(1000);
+        // each request's start = when its line appeared in the log less its duration (the watcher polls every 50 ms)
+        var seen = Seen.ToArray();
+        var homeEnd = seen.Where(x => x.Path == "/tenant/home").Select(x => x.At).DefaultIfEmpty(DateTime.MaxValue).Min();
+        var offlinePaths = new[] { "/tenant/customers/picks", "/tenant/availability", "/tenant/categories", "/tenant/complaint-types", "/tenant/custom-fields" };
+        var early = seen.Where(x => offlinePaths.Contains(x.Path) && x.At.AddMilliseconds(-x.Ms) < homeEnd).ToList();
+        var firstStart = seen.Where(x => offlinePaths.Contains(x.Path)).Select(x => x.At.AddMilliseconds(-x.Ms)).DefaultIfEmpty(DateTime.MinValue).Min();
+        Check("Home finishes with no offline request in flight", homeEnd != DateTime.MaxValue && early.Count == 0,
+            early.Count == 0 ? $"the first offline request started {(firstStart - homeEnd).TotalMilliseconds:0} ms after Home's request ended"
+                : "started before Home ended: " + string.Join(", ", early.Select(x => x.Path)));
+        var picks = Requests(start, "/tenant/customers/picks");
+        Check("the offline copy refreshes once Home has loaded", refreshed && picks == 1, $"refreshed: {refreshed}; GET /tenant/customers/picks {picks} time(s)");
+        var stored = Aperture_CRM.Services.Offline.OfflineStore.CacheRefreshedAt();
+        Check("the refresh time is kept in SQLite", stored.HasValue && Math.Abs((stored.Value - Aperture_CRM.Services.Offline.Offline.CacheRefreshedAt).TotalSeconds) < 1,
+            $"stored {stored:HH:mm:ss.fff}, in memory {Aperture_CRM.Services.Offline.Offline.CacheRefreshedAt:HH:mm:ss.fff}");
+        var times = new System.Collections.Generic.List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            await Aperture_CRM.Services.Offline.Offline.RefreshCacheAsync();
+            times.Add(sw.ElapsedMilliseconds);
+        }
+        times.Sort();
+        var people = Aperture_CRM.Services.Offline.OfflineStore.Customers().Count;
+        var things = Aperture_CRM.Services.Offline.OfflineStore.Items().Count;
+        Check("the offline refresh takes 2.5 s or less", times[1] <= 2500,
+            $"median {times[1]} ms of {string.Join(", ", times)}; copy has {people} people, {things} items");
+
         // read only: the count each shortcut paints (NavShell keeps it beside the button)
         var look = typeof(Aperture_CRM.Views.Shared.Components.NavShell).GetMethod("NavLookOf", Any).Invoke(null, new object[] { Find<Button>("btnOverdue") });
         var count = look.GetType().GetField("Count", Any)?.GetValue(look) as string;
