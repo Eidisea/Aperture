@@ -32,6 +32,9 @@ namespace Aperture_CRM.Services.Offline
         private static System.Windows.Forms.Timer _timer;
         private static readonly SemaphoreSlim SyncGate = new SemaphoreSlim(1, 1);
         private static DateTime _cacheAt = DateTime.MinValue;
+        private static DateTime _refreshAfter = DateTime.MaxValue;   // the first refresh waits for the first screen (PERF-03)
+        private static int _refreshing;
+        public const int FirstRefreshSeconds = 30;
         private static volatile bool _offline;
 
         /// <summary>Raised on the UI thread when going offline or online, when the queue changes and after an upload.</summary>
@@ -63,6 +66,18 @@ namespace Aperture_CRM.Services.Offline
             _timer = new System.Windows.Forms.Timer { Interval = RetrySeconds * 1000 };
             _timer.Tick += async (s, e) => await TickAsync();
             _timer.Start();
+            // the copy survives a restart: one refreshed in the last 10 minutes is not fetched again (PERF-03)
+            try { _cacheAt = OfflineStore.CacheRefreshedAt() ?? DateTime.MinValue; } catch (Exception) { _cacheAt = DateTime.MinValue; }
+            // the first refresh waits until the first screen has loaded (ScreenLoaded) or 30 s, so it never competes with Home
+            _refreshAfter = DateTime.Now.AddSeconds(FirstRefreshSeconds);
+            _ = TickAsync();   // uploads anything left from last time at once
+        }
+
+        /// <summary>The first screen finished loading: the offline copy may refresh now.</summary>
+        public static void ScreenLoaded()
+        {
+            if (!IsStarted || _refreshAfter <= DateTime.Now) return;
+            _refreshAfter = DateTime.Now;
             _ = TickAsync();
         }
 
@@ -104,7 +119,7 @@ namespace Aperture_CRM.Services.Offline
             if (!_offline)
             {
                 if (WaitingCount > 0) await SyncNowAsync();
-                if (DateTime.Now - _cacheAt > TimeSpan.FromMinutes(10)) await RefreshCacheAsync();
+                if (DateTime.Now >= _refreshAfter && DateTime.Now - _cacheAt > TimeSpan.FromMinutes(10)) await RefreshCacheAsync();
             }
         }
 
@@ -234,38 +249,41 @@ namespace Aperture_CRM.Services.Offline
         public static async Task RefreshCacheAsync()
         {
             if (_offline || !IsStarted) return;
+            if (Interlocked.Exchange(ref _refreshing, 1) == 1) return;   // one refresh at a time (the timer and ScreenLoaded)
             try
             {
-                // the store lists first: they are small, and the offline forms can't be filled in without them
-                await Lookups.CategoriesAsync();
-                await Lookups.ComplaintTypesAsync();
-                await Lookups.CustomFieldsAsync();
-                var customers = new List<CachedCustomer>();
-                for (var page = 1; page <= 50; page++)
+                // all at once (PERF-03): the three store lists (the offline forms can't be filled in without them), every
+                // active person in one lean call, and the items
+                var lists = Task.WhenAll(Lookups.CategoriesAsync(), Lookups.ComplaintTypesAsync(), Lookups.CustomFieldsAsync());
+                var people = ApiClient.GetAsync<Paged<CustomerPick>>("tenant/customers/picks");
+                var stock = ItemsAsync();
+                await Task.WhenAll(lists, people, stock);
+                OfflineStore.ReplaceCustomers(people.Result.Items.Select(c => new CachedCustomer
                 {
-                    var p = await ApiClient.GetAsync<Paged<CustomerSummary>>(Lookups.Url("tenant/customers", null, page, 100));
-                    customers.AddRange(p.Items.Select(c => new CachedCustomer
-                    {
-                        CustomerId = c.CustomerId, Name = c.CustomerName, Mobile = c.ContactNumber, Email = c.EmailAddress, Status = c.Status
-                    }));
-                    if (customers.Count >= p.Total || p.Items.Count == 0) break;
-                }
-                var items = new List<CachedItem>();
-                for (var page = 1; page <= 50; page++)
-                {
-                    var p = await ApiClient.GetAsync<Paged<AvailabilityView>>(Lookups.Url("tenant/availability", null, page, 100, ("includeServices", true)));
-                    items.AddRange(p.Items.Select(a => new CachedItem
-                    {
-                        ProductId = a.ProductId, Name = a.ProductName, Kind = a.Kind, CategoryId = a.CategoryId, CategoryName = a.CategoryName,
-                        OnHand = a.QuantityOnHand, Availability = a.Availability
-                    }));
-                    if (items.Count >= p.Total || p.Items.Count == 0) break;
-                }
-                OfflineStore.ReplaceCustomers(customers);
-                OfflineStore.ReplaceItems(items);
+                    CustomerId = c.CustomerId, Name = c.CustomerName, Mobile = c.ContactNumber, Email = c.EmailAddress, Status = c.Status
+                }));
+                OfflineStore.ReplaceItems(stock.Result);
                 _cacheAt = DateTime.Now;
+                OfflineStore.SetCacheRefreshedAt(_cacheAt);
             }
             catch (ApiException) { /* try again on the next tick */ }
+            finally { Interlocked.Exchange(ref _refreshing, 0); }
+        }
+
+        private static async Task<List<CachedItem>> ItemsAsync()
+        {
+            var items = new List<CachedItem>();
+            for (var page = 1; page <= 50; page++)
+            {
+                var p = await ApiClient.GetAsync<Paged<AvailabilityView>>(Lookups.Url("tenant/availability", null, page, 100, ("includeServices", true)));
+                items.AddRange(p.Items.Select(a => new CachedItem
+                {
+                    ProductId = a.ProductId, Name = a.ProductName, Kind = a.Kind, CategoryId = a.CategoryId, CategoryName = a.CategoryName,
+                    OnHand = a.QuantityOnHand, Availability = a.Availability
+                }));
+                if (items.Count >= p.Total || p.Items.Count == 0) break;
+            }
+            return items;
         }
 
         /// <summary>The GET paths whose last answer is kept for offline forms.</summary>

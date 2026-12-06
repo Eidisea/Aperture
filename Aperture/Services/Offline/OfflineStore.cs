@@ -102,6 +102,8 @@ namespace Aperture_CRM.Services.Offline
                                 Availability TEXT NULL, PRIMARY KEY (CompanyId, UserId, ProductId))");
                         Exec(c, @"CREATE TABLE IF NOT EXISTS CacheResponses (CompanyId INTEGER NOT NULL, UserId TEXT NOT NULL, Path TEXT NOT NULL,
                                 Body TEXT NOT NULL, SavedAt TEXT NOT NULL, PRIMARY KEY (CompanyId, UserId, Path))");
+                        Exec(c, @"CREATE TABLE IF NOT EXISTS CacheState (CompanyId INTEGER NOT NULL, UserId TEXT NOT NULL,
+                                RefreshedAt TEXT NOT NULL, PRIMARY KEY (CompanyId, UserId))");
                     }
                     _ready = true;
                 }
@@ -279,6 +281,24 @@ namespace Aperture_CRM.Services.Offline
                         });
             }
             return list;
+        }
+
+        /// <summary>When this person's copy of the customers and items was last refreshed (PERF-03: kept across app starts).</summary>
+        public static DateTime? CacheRefreshedAt()
+        {
+            using (var c = Open())
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "SELECT RefreshedAt FROM CacheState WHERE CompanyId = @co AND UserId = @u";
+                Bind(cmd, new[] { ("@co", (object)Company), ("@u", (object)User) });
+                return ParseDate(cmd.ExecuteScalar());
+            }
+        }
+
+        public static void SetCacheRefreshedAt(DateTime at)
+        {
+            using (var c = Open())
+                Exec(c, "INSERT OR REPLACE INTO CacheState VALUES (@co, @u, @at)", ("@co", Company), ("@u", User), ("@at", Iso(at)));
         }
 
         /// <summary>The last answer to a GET of the store's lists (categories, complaint types, custom fields), for offline forms.</summary>
