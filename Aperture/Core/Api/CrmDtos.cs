@@ -144,7 +144,8 @@ namespace Aperture_CRM.Core.Api
         public string ContactNumber { get; set; }
         public string EmailAddress { get; set; }
         public string Address { get; set; }
-        public Dictionary<int, string> FieldValues { get; set; } = new Dictionary<int, string>();
+        /// <summary>Null when the form has no Additional details (the short "+ Add contact" box), so the store's Required fields don't block it (FLD-01).</summary>
+        public Dictionary<int, string> FieldValues { get; set; }
     }
 
     public sealed class InquiryView
