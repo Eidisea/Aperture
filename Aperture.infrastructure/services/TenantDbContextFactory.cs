@@ -55,7 +55,10 @@ namespace Aperture.infrastructure.services
                 $"Password={password};" +
                 $"Encrypt=True;" +
                 $"TrustServerCertificate=True;" +
-                $"MultipleActiveResultSets=True;";
+                $"MultipleActiveResultSets=True;" +
+                // PERF-06: the pool keeps three connections open (Home runs three contexts at once), so the first screen after a
+                // start or a quiet spell does not wait for new ones
+                $"Min Pool Size=3;";
 
             // the app's logger and interceptors, so tenant statements are logged and counted like the master's (PERF-16)
             var options = new DbContextOptionsBuilder<TenantCrmDbContext>()

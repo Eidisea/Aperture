@@ -42,6 +42,23 @@ namespace Aperture.api.Auth
             var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var master = scope.ServiceProvider.GetRequiredService<MasterCrmDbContext>();
+            var seedUsers = config.GetSection("SeedUsers").Get<List<SeedUser>>() ?? new();
+
+            // PERF-18: one statement says whether there is anything to do (every role there, no "name@code" username left, every
+            // seed user there), so a normal start skips the 20 or so statements below. Program.cs runs this after the API listens.
+            var roleNames = AppRoles.All.Select(r => roles.NormalizeKey(r)!).ToList();
+            var seedNames = seedUsers.Select(s => users.NormalizeName(ApplicationUser.ToUserName(s.Username))!).Distinct().ToList();
+            var firstRole = roleNames[0];
+            var state = await master.Roles.Where(r => r.NormalizedName == firstRole)
+                .Select(r => new
+                {
+                    Roles = master.Roles.Count(x => roleNames.Contains(x.NormalizedName!)),
+                    Legacy = master.Users.Any(u => u.UserName!.Contains("@")),
+                    Seeded = master.Users.Count(u => seedNames.Contains(u.NormalizedUserName!))
+                })
+                .FirstOrDefaultAsync();
+            if (state != null && state.Roles == roleNames.Count && !state.Legacy && state.Seeded == seedNames.Count)
+                return;
 
             foreach (var role in AppRoles.All)
                 if (!await roles.RoleExistsAsync(role))
@@ -49,7 +66,6 @@ namespace Aperture.api.Auth
 
             await MakeUsernamesGlobalAsync(users, logger);
 
-            var seedUsers = config.GetSection("SeedUsers").Get<List<SeedUser>>() ?? new();
             foreach (var s in seedUsers)
             {
                 int? companyId = null;
