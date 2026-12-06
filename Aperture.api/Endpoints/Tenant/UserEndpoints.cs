@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using Aperture.api.Auth;
+using Aperture.infrastructure.data;
 using Aperture.infrastructure.identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,22 +20,38 @@ namespace Aperture.api.Endpoints.Tenant
     /// <summary>UC-01: the Admin Client manages the users of THEIR OWN company only.</summary>
     public static class UserEndpoints
     {
+        /// <summary>A user with their role (the first one, as GetRolesAsync gave it; users have one).</summary>
+        public sealed class UserWithRole
+        {
+            public ApplicationUser User { get; init; } = null!;
+            public string? Role { get; init; }
+        }
+
+        /// <summary>The users with their roles in the same statement (PERF-10; was one GetRolesAsync per user).</summary>
+        public static IQueryable<UserWithRole> WithRole(MasterCrmDbContext master, IQueryable<ApplicationUser> users) =>
+            users.Select(x => new UserWithRole
+            {
+                User = x,
+                Role = (from ur in master.UserRoles
+                        join r in master.Roles on ur.RoleId equals r.Id
+                        where ur.UserId == x.Id
+                        select r.Name).FirstOrDefault()
+            });
+
         public static void MapUserEndpoints(this RouteGroupBuilder tenant)
         {
             var users = tenant.MapGroup("/users").RequireAuthorization(Policies.AdminClient);
 
             // q: name or username. role: Staff, Manager or AdminClient. A store has few users, so the
-            // page is cut in memory after the roles are read.
-            users.MapGet("", async (string? q, string? role, int? page, int? size, UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
+            // page is cut in memory after the roles are read (one statement with the users, PERF-10).
+            users.MapGet("", async (string? q, string? role, int? page, int? size, MasterCrmDbContext master, ClaimsPrincipal u) =>
             {
                 var companyId = u.RequireCompanyId();
-                var query = um.Users.AsNoTracking().Where(x => x.CompanyId == companyId);
+                var query = master.Users.AsNoTracking().Where(x => x.CompanyId == companyId);
                 if (Clean(q) is string term) query = query.Where(x => x.FullName.Contains(term) || x.UserName!.Contains(term));
-                var list = await query.OrderBy(x => x.FullName).ToListAsync();
-                var views = new List<UserView>();
-                foreach (var x in list)
-                    views.Add(new UserView(x.Id, x.ShortName, x.FullName,
-                        (await um.GetRolesAsync(x)).FirstOrDefault() ?? "", x.IsActive, x.BranchId, x.LastSignInAt));
+                var list = await WithRole(master, query.OrderBy(x => x.FullName)).ToListAsync();
+                var views = list.Select(x => new UserView(x.User.Id, x.User.ShortName, x.User.FullName, x.Role ?? "",
+                    x.User.IsActive, x.User.BranchId, x.User.LastSignInAt)).ToList();
                 if (Clean(role) is string r) views = views.Where(v => v.Role == r).ToList();
                 return Results.Ok(views.ToPaged(page, size));
             });
