@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Aperture.api.Auth;
+using Aperture.api.Services;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
 using Aperture.infrastructure.services;
@@ -88,13 +89,12 @@ namespace Aperture.api.Endpoints.Tenant
 
         public static void MapBiEndpoints(this RouteGroupBuilder tenant)
         {
-            tenant.MapGet("/bi/summary", async (DateTime? from, DateTime? to, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/bi/summary", async (DateTime? from, DateTime? to, BiService bi, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The dashboard comes with the Standard and Premium plans.");
                 var (start, end, error) = Period(from, to);
                 if (error != null) return error;
-                await using var db = await f.OpenAsync(u);
-                return Results.Ok(await BuildAsync(db, u.GetCompanyName(), start, end));
+                return Results.Ok(await bi.BuildAsync(u, start, end, ct));
             }).RequireAuthorization(Policies.ManagerOrAdmin);
 
             // the rows behind one point, bar or slice, with the plain-words rule (Revisions R3)
@@ -119,143 +119,15 @@ namespace Aperture.api.Endpoints.Tenant
             return start > end ? (start, end, BadRequest("The start date must be on or before the end date.")) : (start, end, null);
         }
 
-        /// <summary>The summary for a period (also used by the BI report PDF).</summary>
-        public static async Task<BiSummary> BuildAsync(TenantCrmDbContext db, string store, DateTime start, DateTime end)
-        {
-            var days = (end - start).Days + 1;
-            var prevEnd = start.AddDays(-1);
-            var prevStart = prevEnd.AddDays(-(days - 1));
-            var until = end.AddDays(1);
-            var prevUntil = start;
-            var settings = await SettingsEndpoints.GetAsync(db);
-
-            // ---------- KPIs ----------
-            var segments = await db.CustomerRisk.AsNoTracking().GroupBy(r => r.Segment)
-                .Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);
-            int seg(string s) => segments.TryGetValue(s, out var n) ? n : 0;
-            var activeNow = seg(RiskSegments.New) + seg(RiskSegments.Active);
-            var atRiskNow = seg(RiskSegments.AtRisk);
-
-            async Task<(int repeat, int buyers)> RepeatAsync(DateTime before)
-            {
-                var perCustomer = await SalesEndpoints.SaleRows(db, null, before.AddDays(-1), status: SaleStatus.Recorded)
-                    .GroupBy(r => r.CustomerId).Select(g => g.Count()).ToListAsync();
-                return (perCustomer.Count(n => n >= 2), perCustomer.Count);
-            }
-            var (rep, buyers) = await RepeatAsync(until);
-            var (prevRep, prevBuyers) = await RepeatAsync(prevUntil);
-
-            async Task<(int converted, int all)> ConversionAsync(DateTime a, DateTime b) =>
-                (await db.Inquiries.CountAsync(x => x.CreatedAt >= a && x.CreatedAt < b && x.Status == InquiryStatus.Converted),
-                 await db.Inquiries.CountAsync(x => x.CreatedAt >= a && x.CreatedAt < b));
-            var (conv, inq) = await ConversionAsync(start, until);
-            var (prevConv, prevInq) = await ConversionAsync(prevStart, prevUntil);
-
-            async Task<(int resolved, int all)> ResolutionAsync(DateTime a, DateTime b) =>
-                (await db.Complaints.CountAsync(x => x.CreatedAt >= a && x.CreatedAt < b && x.Status == ComplaintStatus.Resolved),
-                 await db.Complaints.CountAsync(x => x.CreatedAt >= a && x.CreatedAt < b));
-            var (res, cmp) = await ResolutionAsync(start, until);
-            var (prevRes, prevCmp) = await ResolutionAsync(prevStart, prevUntil);
-
-            async Task<(int sum, int count)> RatingAsync(DateTime a, DateTime b)
-            {
-                var r = await db.Feedback.Where(x => x.CreatedAt >= a && x.CreatedAt < b).Select(x => (int)x.Rating).ToListAsync();
-                return (r.Sum(), r.Count);
-            }
-            var (rSum, rCount) = await RatingAsync(start, until);
-            var (prSum, prCount) = await RatingAsync(prevStart, prevUntil);
-
-            async Task<(int retained, int outcomes)> RetentionAsync(DateTime a, DateTime b) =>
-                (await db.RetentionActions.CountAsync(x => x.OutcomeAt >= a && x.OutcomeAt < b && x.Status == RetentionStatus.Retained),
-                 await db.RetentionActions.CountAsync(x => x.OutcomeAt >= a && x.OutcomeAt < b && x.Status != RetentionStatus.Pending));
-            var (ret, outc) = await RetentionAsync(start, until);
-            var (prevRet, prevOutc) = await RetentionAsync(prevStart, prevUntil);
-
-            static decimal? Pct(int n, int d) => d == 0 ? null : Math.Round(100m * n / d, 1);
-            static decimal? Avg(int sum, int n) => n == 0 ? null : Math.Round((decimal)sum / n, 1);
-            var kpis = new List<Kpi>
-            {
-                new("Active customers", "count", activeNow, null, activeNow, null, null, null, true,
-                    "Customers whose segment is New or Active today"),
-                new("Repeat customer rate", "percent", Pct(rep, buyers), Pct(prevRep, prevBuyers), rep, buyers, prevRep, prevBuyers, false,
-                    "Customers with 2+ receipts ÷ customers with 1+ receipt, up to the end of the period"),
-                new("Inquiry conversion", "percent", Pct(conv, inq), Pct(prevConv, prevInq), conv, inq, prevConv, prevInq, false,
-                    "Inquiries created in the period that are Converted ÷ inquiries created in the period"),
-                new("Complaint resolution", "percent", Pct(res, cmp), Pct(prevRes, prevCmp), res, cmp, prevRes, prevCmp, false,
-                    "Complaints created in the period that are Resolved ÷ complaints created in the period"),
-                new("Average rating", "rating", Avg(rSum, rCount), Avg(prSum, prCount), rSum, rCount, prSum, prCount, false,
-                    "Average of the feedback ratings in the period (sum ÷ count)"),
-                new("At-risk customers", "count", atRiskNow, null, atRiskNow, null, null, null, true,
-                    "Customers whose segment is At risk today"),
-                new("Retention success", "percent", Pct(ret, outc), Pct(prevRet, prevOutc), ret, outc, prevRet, prevOutc, false,
-                    "Retained ÷ retention actions given an outcome in the period"),
-            };
-
-            // ---------- graphs ----------
-            var months = new List<DateTime>();
-            for (var m = new DateTime(start.Year, start.Month, 1); m <= end; m = m.AddMonths(1)) months.Add(m);
-
-            // Graph 1: each receipt in the period is New when it falls on the customer's first-ever receipt day, else Returning
-            var receipts = await ReceiptsAsync(db, start, end);
-            var g1 = months.Select(m => new MonthSplit(MonthKey(m),
-                receipts.Count(r => MonthKey(r.Date) == MonthKey(m) && r.IsNew), receipts.Count(r => MonthKey(r.Date) == MonthKey(m) && !r.IsNew))).ToList();
-
-            var g2 = await InquiryTopicsAsync(db, start, until);
-
-            var g3 = await db.Complaints.Where(x => x.CreatedAt >= start && x.CreatedAt < until)
-                .GroupBy(x => new { x.ComplaintTypeId, x.ComplaintType!.Name })
-                .Select(g => new LabelCount(g.Key.Name, g.Count(), g.Key.ComplaintTypeId)).ToListAsync();
-            g3 = g3.OrderByDescending(x => x.Count).ThenBy(x => x.Label).ToList();
-
-            // Graph 4: outcomes recorded in the period, by action type, the best share of Retained first
-            var outcomes = await db.RetentionActions.Where(x => x.OutcomeAt >= start && x.OutcomeAt < until && x.Status != RetentionStatus.Pending)
-                .GroupBy(x => new { x.ActionTypeId, x.ActionType!.Name, x.Status })
-                .Select(g => new { g.Key.ActionTypeId, g.Key.Name, g.Key.Status, N = g.Count() }).ToListAsync();
-            var g4 = outcomes.GroupBy(x => new { x.ActionTypeId, x.Name })
-                .Select(g => new OutcomeRow(g.Key.ActionTypeId, g.Key.Name,
-                    g.Where(x => x.Status == RetentionStatus.Retained).Sum(x => x.N),
-                    g.Where(x => x.Status == RetentionStatus.NoResponse).Sum(x => x.N),
-                    g.Where(x => x.Status == RetentionStatus.Lost).Sum(x => x.N)))
-                .OrderByDescending(r => r.Total == 0 ? 0 : (double)r.Retained / r.Total).ThenByDescending(r => r.Total).ToList();
-
-            var resolved = await db.Complaints.Where(x => x.CreatedAt >= start && x.CreatedAt < until && x.ResolvedAt != null)
-                .Select(x => new { x.CreatedAt, ResolvedAt = x.ResolvedAt!.Value }).ToListAsync();
-            var g5 = months.Select(m =>
-            {
-                var r = resolved.Where(x => MonthKey(x.CreatedAt) == MonthKey(m)).Select(x => (x.ResolvedAt - x.CreatedAt).TotalDays).ToList();
-                return new MonthAverage(MonthKey(m), r.Count == 0 ? null : Math.Round((decimal)r.Average(), 1), r.Count);
-            }).ToList();
-
-            // Graph 6: At risk and Lost today, one dot per customer, and the value bands they fall in
-            var flagged = await (from r in db.CustomerRisk.AsNoTracking()
-                                 join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
-                                 where r.Segment == RiskSegments.AtRisk || r.Segment == RiskSegments.Lost
-                                 orderby r.LifetimeValue descending, c.CustomerName
-                                 select new RiskPoint(r.CustomerId, c.CustomerName, r.DaysSinceLast, r.LifetimeValue, r.Segment, r.ExpectedCycleDays))
-                .ToListAsync();
-            var g6 = Bands.Select(b =>
-            {
-                var inBand = flagged.Where(x => x.LifetimeValue >= b.Min && x.LifetimeValue < b.Max).ToList();
-                return new BandRow(b.Key, b.Label, inBand.Count, inBand.Sum(x => x.LifetimeValue),
-                    inBand.Count(x => x.Segment == RiskSegments.AtRisk), inBand.Count(x => x.Segment == RiskSegments.Lost),
-                    b.Min, b.Max >= NoCeiling ? null : b.Max);
-            }).ToList();
-
-            var graphs = new BiGraphs(g1, g2, g3, g4, g5, settings.ComplaintTimeLimitDays, g6, flagged, GraphTitles, Array.Empty<GraphNote>());
-            var notes = (await BiInsights.NotesAsync(db, graphs, start, end, settings))
-                .Select(n => n with { ChartType = ChartTypes[n.Number - 1] }).ToList();
-            return new BiSummary(store, start, end, prevStart, prevEnd, kpis, graphs with { Notes = notes });
-        }
-
         /// <summary>
         /// Graph 2's data: inquiries logged in the period by category, largest first then by name. The doughnut groups the smallest as
         /// "Other" from this same order (BiChartKit.GroupSlices), so the records behind "Other" are exactly the grouped categories.
         /// </summary>
-        public static async Task<List<LabelCount>> InquiryTopicsAsync(TenantCrmDbContext db, DateTime start, DateTime until)
+        public static async Task<List<LabelCount>> InquiryTopicsAsync(TenantCrmDbContext db, DateTime start, DateTime until, CancellationToken ct = default)
         {
             var rows = await db.Inquiries.Where(x => x.CreatedAt >= start && x.CreatedAt < until)
                 .GroupBy(x => new { x.CategoryId, Name = x.Category != null ? x.Category.Name : "No category" })
-                .Select(g => new LabelCount(g.Key.Name, g.Count(), g.Key.CategoryId)).ToListAsync();
+                .Select(g => new LabelCount(g.Key.Name, g.Count(), g.Key.CategoryId)).ToListAsync(ct);
             return rows.OrderByDescending(x => x.Count).ThenBy(x => x.Label).ToList();
         }
 
@@ -270,13 +142,13 @@ namespace Aperture.api.Endpoints.Tenant
         /// Recorded receipts in the period, each marked New when it falls on the customer's first-ever receipt day (Graph 1 and its
         /// records use this one rule). Voided receipts are left out.
         /// </summary>
-        public static async Task<List<ReceiptRow>> ReceiptsAsync(TenantCrmDbContext db, DateTime start, DateTime end)
+        public static async Task<List<ReceiptRow>> ReceiptsAsync(TenantCrmDbContext db, DateTime start, DateTime end, CancellationToken ct = default)
         {
             var first = await SalesEndpoints.SaleRows(db, null, end, status: SaleStatus.Recorded)
                 .GroupBy(r => r.CustomerId).Select(g => new { CustomerId = g.Key, First = g.Min(r => r.PurchaseDate) })
-                .ToDictionaryAsync(x => x.CustomerId, x => x.First);
+                .ToDictionaryAsync(x => x.CustomerId, x => x.First, ct);
             var rows = await SalesEndpoints.SaleRows(db, start, end, status: SaleStatus.Recorded)
-                .Select(r => new { r.ReceiptNo, r.PurchaseDate, r.CustomerId }).ToListAsync();
+                .Select(r => new { r.ReceiptNo, r.PurchaseDate, r.CustomerId }).ToListAsync(ct);
             return rows.Select(r => new ReceiptRow(r.ReceiptNo, r.PurchaseDate, r.CustomerId,
                 first.TryGetValue(r.CustomerId, out var d) && d.Date == r.PurchaseDate.Date)).ToList();
         }

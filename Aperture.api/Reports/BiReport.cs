@@ -13,7 +13,7 @@ namespace Aperture.api.Reports
     /// UC-05, Lab 2 part (Phase 14): the locked BI report. In order: a cover; the 7 KPIs with the previous period alongside;
     /// the 6 graphs, two per page, each titled with its question and chart type, what it shows, its insight and suggestions (Revisions
     /// R5: drawn with ScottPlot as PNGs, from the same code as the dashboard); the at-risk customers sorted by lifetime value; and the
-    /// retention actions in the period. Every number comes from BiEndpoints.BuildAsync, the same as the dashboard.
+    /// retention actions in the period. Every number comes from BiService, the same as the dashboard.
     /// </summary>
     public static class BiReport
     {
@@ -40,10 +40,10 @@ namespace Aperture.api.Reports
                 .Where(a => (a.CreatedAt >= start && a.CreatedAt < until) || (a.OutcomeAt >= start && a.OutcomeAt < until));
         }
 
-        public static async Task<byte[]> BuildAsync(TenantCrmDbContext db, string store, DateTime start, DateTime end,
+        /// <param name="bi">The period's summary from BiService (the dashboard's numbers).</param>
+        public static async Task<byte[]> BuildAsync(TenantCrmDbContext db, BiSummary bi, string store, DateTime start, DateTime end,
             string generatedBy, string? ownerPassword)
         {
-            var bi = await BiEndpoints.BuildAsync(db, store, start, end);
             var atRisk = await AtRiskAsync(db);
             var actions = await ActionsIn(db, start, end).OrderBy(a => a.CreatedAt)
                 .Select(a => new ActionRow(a.CreatedAt, a.Customer!.CustomerName, a.ActionType!.Name, a.InsightSource, a.Justification,

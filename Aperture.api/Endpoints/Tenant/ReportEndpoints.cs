@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using Aperture.api.Auth;
+using Aperture.api.Services;
 using Aperture.api.Reports;
 using Aperture.infrastructure.services;
 using static Aperture.api.Endpoints.Tenant.TenantApi;
@@ -48,14 +49,16 @@ namespace Aperture.api.Endpoints.Tenant
             }).RequireAuthorization(Policies.ManagerOrAdmin);
 
             // ---------- BI report (UC-05, Lab 2 Phase 14): Standard and up, the same lock as the operational report ----------
-            tenant.MapGet("/reports/bi", async (DateTime? from, DateTime? to, ITenantDbContextFactory f, ClaimsPrincipal u, IConfiguration config) =>
+            tenant.MapGet("/reports/bi", async (DateTime? from, DateTime? to, ITenantDbContextFactory f, BiService bi, ClaimsPrincipal u,
+                IConfiguration config, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The BI report comes with the Standard and Premium plans.");
                 var end = (to ?? DateTime.Today).Date;
                 var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
                 if (start > end) return BadRequest("The start date must be on or before the end date.");
+                var summary = await bi.BuildAsync(u, start, end, ct);
                 await using var db = await f.OpenAsync(u);
-                var pdf = await BiReport.BuildAsync(db, u.GetCompanyName(), start, end, u.GetFullName(), config["Reports:OwnerPassword"]);
+                var pdf = await BiReport.BuildAsync(db, summary, u.GetCompanyName(), start, end, u.GetFullName(), config["Reports:OwnerPassword"]);
                 return Results.File(pdf, "application/pdf", $"BI report {start:yyyy-MM-dd} to {end:yyyy-MM-dd}.pdf");
             }).RequireAuthorization(Policies.ManagerOrAdmin);
 

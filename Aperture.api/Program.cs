@@ -35,6 +35,7 @@ builder.Services.AddDbContext<TenantCrmDbContext>((sp, options) =>
 builder.Services.AddMemoryCache();   // PERF-04: tenant database locations and settings, keyed by company
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
+builder.Services.AddScoped<Aperture.api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
 
 // ---------- Identity (users, roles, PBKDF2 password hashes in the master database) ----------
 builder.Services
