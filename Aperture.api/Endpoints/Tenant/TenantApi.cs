@@ -35,13 +35,13 @@ namespace Aperture.api.Endpoints.Tenant
         /// List contract (UI Guide): every list endpoint takes q, page and size and returns
         /// { items, total }. Page starts at 1; size defaults to 25 and never exceeds 100.
         /// </summary>
-        public static async Task<Paged<T>> ToPagedAsync<T>(this IQueryable<T> query, int? page, int? size)
+        public static async Task<Paged<T>> ToPagedAsync<T>(this IQueryable<T> query, int? page, int? size, CancellationToken ct = default)
         {
             var s = Math.Clamp(size ?? DefaultPageSize, 1, MaxPageSize);
             var p = Math.Max(page ?? 1, 1);
-            var total = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(query);
+            var total = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(query, ct);
             var items = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-                query.Skip((p - 1) * s).Take(s));
+                query.Skip((p - 1) * s).Take(s), ct);
             return new Paged<T>(items, total);
         }
 

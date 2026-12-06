@@ -75,7 +75,8 @@ namespace Aperture.api.Endpoints.Tenant
             // status: Contact, Customer or Inactive ("prospect" is accepted for Contact).
             // addedFrom / addedTo: people added in a period (Home's "New customers").
             tenant.MapGet("/customers", async (string? q, string? search, string? segment, string? status, bool? includeInactive,
-                DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u,
+                CancellationToken ct) =>
             {
                 await using var db = await f.OpenAsync(u);
                 var segments = u.IsStandardOrUp();
@@ -122,7 +123,7 @@ namespace Aperture.api.Endpoints.Tenant
                 return Results.Ok(await rows.OrderBy(r => r.CustomerName)
                     .Select(x => new CustomerSummary(x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber,
                         x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last, x.Segment, x.Status, x.Sales))
-                    .ToPagedAsync(page, size));
+                    .ToPagedAsync(page, size, ct));
             });
 
             // Duplicate mobile check (plan 5.4): the person with this mobile number, or 204 when there is none.
@@ -222,10 +223,10 @@ namespace Aperture.api.Endpoints.Tenant
             });
 
             // Detail: profile, lifetime value, additional details and the full interaction / purchase history.
-            tenant.MapGet("/customers/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/customers/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 await using var db = await f.OpenAsync(u);
-                var c = await db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.CustomerId == id);
+                var c = await db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.CustomerId == id, ct);
                 if (c == null) return NotFound("The customer");
                 return Results.Ok(await BuildDetailAsync(db, c, u.IsStandardOrUp()));
             });
