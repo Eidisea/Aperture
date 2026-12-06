@@ -7,16 +7,17 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Core.Ui;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Base;
-using Aperture_CRM.Forms.Panels;
-using Aperture_CRM.Forms.Views;
-using Aperture_CRM.Models;
 using Newtonsoft.Json.Linq;
 using ScottPlot.WinForms;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Log_Customer_Interaction;
+using Aperture_CRM.Views.Manage_Retention_Actions;
+using Aperture_CRM.Views.Record_Customer_Transaction;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.View_BI_Dashboard;
 
 // Revisions R3 behavior checks on the client, text only: the shell sits off-screen at -6000,-6000 and nothing is captured or
 // looked at (a chart is laid out in memory so mouse points can be computed; that image is thrown away).
@@ -76,22 +77,22 @@ static class Program
 
     static void Invoke(object target, string method, params object[] args) => target.GetType().GetMethod(method, Any).Invoke(target, args);
 
-    static async Task<DashboardView> Dashboard(MainShellForm shell)
+    static async Task<ViewBiDashboardView> Dashboard(MainShellForm shell)
     {
-        var dash = shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        var dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash?.Data != null);
         return dash;
     }
 
     /// <summary>The mouse point over a part, after the chart has been laid out in memory (the image is never saved or looked at).</summary>
-    static System.Drawing.Point PointOf(DashboardView dash, GraphPart part)
+    static System.Drawing.Point PointOf(ViewBiDashboardView dash, GraphPart part)
     {
         var p = dash.PlotOf(part.Graph);
         using (p.Plot.GetImage(p.Width, p.Height)) { }
         return dash.PointOf(part);
     }
 
-    static async Task<GraphDetailPanel> Click(MainShellForm shell, DashboardView dash, GraphPart part)
+    static async Task<GraphDetailPanel> Click(MainShellForm shell, ViewBiDashboardView dash, GraphPart part)
     {
         var at = PointOf(dash, part);
         Invoke(dash, "plot_MouseClick", dash.PlotOf(part.Graph), new MouseEventArgs(MouseButtons.Left, 1, at.X, at.Y, 0));
@@ -197,8 +198,9 @@ static class Program
         InteractionPanel inquiry = null;
         await WaitFor(() => (inquiry = Open<InteractionPanel>(shell)) != null);
         var back = inquiry == null ? null : Find<Button>(inquiry, "btnBack");
-        Check($"a record row opens its own panel (inquiry #{first?.Records.Items[0].Id}, {inquiry?.Width} px) with '{back?.Text}'",
-            inquiry != null && back != null && inquiry.Width == UiTheme.Px(shell, Tokens.WSidePanel));
+        // the Back button is declared in SidePanelBase's designer (revision task 3.5): it exists on every panel, shown only with BackTo
+        Check($"a record row opens its own panel (inquiry #{first?.Records.Items[0].Id}, {inquiry?.Width} px) with '{back?.Text}' shown",
+            inquiry != null && back != null && back.Visible && inquiry.Width == UiTheme.Px(shell, Tokens.WSidePanel));
         back?.PerformClick();
         GraphDetailPanel again = null;
         await WaitFor(() => (again = Open<GraphDetailPanel>(shell)) != null && again.Records != null);
@@ -249,21 +251,21 @@ static class Program
         var top3 = parts.First(p => p.Graph == 3);
         var d3 = await Click(shell, dash, top3);
         Find<Button>(d3, "btnFullList").PerformClick();
-        var list = Content(shell).Controls.OfType<InteractionsView>().FirstOrDefault();
+        var list = Content(shell).Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
         await WaitFor(() => list != null && list.Total > 0 && !list.UseWaitCursor, 90);
         Check($"Graph 3 '{top3.Label}' opens Interactions filtered: {list?.Total} rows = graph {top3.Count}", list != null && list.Total == top3.Count);
         dash = await Dashboard(shell);
         var top2 = GraphParts.All(dash.Data.Graphs, 2).First();
         var d2 = await Click(shell, dash, top2);
         Find<Button>(d2, "btnFullList").PerformClick();
-        list = Content(shell).Controls.OfType<InteractionsView>().FirstOrDefault();
+        list = Content(shell).Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
         await WaitFor(() => list != null && list.Total > 0 && !list.UseWaitCursor, 90);
         Check($"Graph 2 '{top2.Label}' opens Interactions filtered: {list?.Total} rows = graph {top2.Count}", list != null && list.Total == top2.Count);
         dash = await Dashboard(shell);
         var month = GraphParts.All(dash.Data.Graphs, 1).First(p => p.Key.EndsWith(":returning"));
         var d1 = await Click(shell, dash, month);
         Find<Button>(d1, "btnFullList").PerformClick();
-        var sales = Content(shell).Controls.OfType<SalesView>().FirstOrDefault();
+        var sales = Content(shell).Controls.OfType<RecordCustomerTransactionView>().FirstOrDefault();
         await WaitFor(() => sales != null && sales.Total > 0 && !sales.UseWaitCursor, 90);
         var chips = string.Join(" | ", sales?.Controls.Find("flpFilters", true).First().Controls.OfType<Control>().Select(c => c.Text).Where(t => !string.IsNullOrEmpty(t)) ?? new string[0]);
         var m1 = dash.Data.Graphs.ReturningVsNew.First(m => month.Key.StartsWith(m.Month));
@@ -273,7 +275,7 @@ static class Program
         var b6 = GraphParts.All(dash.Data.Graphs, 6).First();
         var d6 = await Click(shell, dash, b6);
         Find<Button>(d6, "btnFullList").PerformClick();
-        var retention = Content(shell).Controls.OfType<RetentionView>().FirstOrDefault();
+        var retention = Content(shell).Controls.OfType<ManageRetentionActionsView>().FirstOrDefault();
         await WaitFor(() => retention != null && retention.AtRisk.Total > 0 && !retention.AtRisk.UseWaitCursor, 90);
         var flagged = dash.Data.Graphs.ValueAtRisk.Sum(x => x.Customers);
         Check($"Graph 6 opens Retention · At risk, at risk and lost: {retention?.AtRisk.Total} customers = all bands {flagged}", retention != null && retention.AtRisk.Total == flagged);

@@ -8,15 +8,16 @@ using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture.Charts;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Core.Ui;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Base;
-using Aperture_CRM.Forms.Panels;
-using Aperture_CRM.Forms.Views;
 using Newtonsoft.Json.Linq;
 using ScottPlot.WinForms;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Manage_Customers;
+using Aperture_CRM.Views.Manage_Retention_Actions;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.View_BI_Dashboard;
 
 // Revisions R5 behavior checks, text only: the shell sits off-screen at -6000,-6000 and nothing is captured or looked at (a chart is
 // laid out in memory so mouse points can be computed; that image is thrown away).
@@ -73,7 +74,7 @@ static class Program
     static T Open<T>(MainShellForm shell) where T : SidePanelBase => Content(shell).Controls.OfType<T>().FirstOrDefault(p => !p.IsDisposed);
     static void Invoke(object target, string method, params object[] args) => target.GetType().GetMethod(method, Any).Invoke(target, args);
 
-    static System.Drawing.Point PointOf(DashboardView dash, GraphPart part)
+    static System.Drawing.Point PointOf(ViewBiDashboardView dash, GraphPart part)
     {
         var p = dash.PlotOf(part.Graph);
         using (p.Plot.GetImage(p.Width, p.Height)) { }
@@ -83,7 +84,7 @@ static class Program
     static async Task Run(MainShellForm shell)
     {
         await Task.Delay(3000);
-        var dash = shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        var dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash?.Data != null);
         Check("the dashboard opens and loads", dash?.Data != null);
         if (dash?.Data == null) return;

@@ -11,16 +11,20 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Core.Offline;
-using Aperture_CRM.Core.Ui;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Base;
-using Aperture_CRM.Forms.Panels;
-using Aperture_CRM.Forms.Views;
 using Newtonsoft.Json.Linq;
 using ScottPlot.WinForms;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Services.Offline;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Log_Customer_Interaction;
+using Aperture_CRM.Views.Manage_Customers;
+using Aperture_CRM.Views.Manage_Retention_Actions;
+using Aperture_CRM.Views.Record_Customer_Transaction;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.View_BI_Dashboard;
 
 // Revisions R4 screenshots. args: mode (100 = a 96 DPI window, 150 = the display's own scale), output folder, [parts: online, offline].
 // Online: the dashboard with its Insight lines, hover cards, the graph detail panel, Log action from a graph (nothing saved).
@@ -108,7 +112,7 @@ static class Program
     // ---------------- the dashboard, hover, detail, Log action ----------------
     static async Task Online(MainShellForm shell, Panel content)
     {
-        var dash = (DashboardView)shell.Open(Feature.BusinessIntelligence);
+        var dash = (ViewBiDashboardView)shell.Open(Feature.BusinessIntelligence);
         await WaitFor(() => dash.Data != null, 120);
         await Task.Delay(1500);
         var g = dash.Data.Graphs;
@@ -175,7 +179,7 @@ static class Program
     /// The window is on the real screen: while a hover is captured the graphs ignore the real mouse (Enabled = false only stops
     /// mouse input; the charts draw the same), so the card shown is the one asked for. They are enabled again after the shot.
     /// </summary>
-    static void Hover(DashboardView dash, GraphPart part)
+    static void Hover(ViewBiDashboardView dash, GraphPart part)
     {
         for (var i = 1; i <= 6; i++) dash.PlotOf(i).Enabled = false;
         var p = dash.PlotOf(part.Graph);

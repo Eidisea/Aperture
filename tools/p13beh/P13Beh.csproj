@@ -5,12 +5,13 @@
     <LangVersion>latest</LangVersion>
     <UseWindowsForms>true</UseWindowsForms>
     <PlatformTarget>AnyCPU</PlatformTarget>
+    <AppBin>C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\bin\Debug\net472</AppBin>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Aperture CRM"><HintPath>..\client\Aperture CRM.exe</HintPath></Reference>
-    <Reference Include="Newtonsoft.Json"><HintPath>..\client\Newtonsoft.Json.dll</HintPath></Reference>
-    <Reference Include="ScottPlot"><HintPath>..\client\ScottPlot.dll</HintPath></Reference>
-    <Reference Include="ScottPlot.WinForms"><HintPath>..\client\ScottPlot.WinForms.dll</HintPath></Reference>
+    <Reference Include="Aperture CRM"><HintPath>$(AppBin)\Aperture CRM.exe</HintPath></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(AppBin)\Newtonsoft.Json.dll</HintPath></Reference>
+    <Reference Include="ScottPlot"><HintPath>$(AppBin)\ScottPlot.dll</HintPath></Reference>
+    <Reference Include="ScottPlot.WinForms"><HintPath>$(AppBin)\ScottPlot.WinForms.dll</HintPath></Reference>
     <Reference Include="System.Net.Http" />
   </ItemGroup>
 </Project>

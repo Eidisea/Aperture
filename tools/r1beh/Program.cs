@@ -7,13 +7,16 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Core.Offline;
-using Aperture_CRM.Core.Ui;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Panels;
 using Newtonsoft.Json.Linq;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Services.Offline;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Log_Customer_Interaction;
+using Aperture_CRM.Views.Manage_Customers;
+using Aperture_CRM.Views.Record_Customer_Transaction;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Components;
 
 // Revisions R1 behavior checks, text only: the shell sits off-screen at -6000,-6000 and nothing is captured or looked at.
 // "Offline" = the client pointed at a URL where nothing listens; "back online" = pointed at the test API again.
