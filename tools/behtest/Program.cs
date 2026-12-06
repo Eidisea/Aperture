@@ -9,11 +9,13 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Base;
 using Newtonsoft.Json.Linq;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Log_Customer_Interaction;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
 
 // Off-screen behavior checks for the UI Guide's shared behaviors (search, chips, pager, pickers).
 // The shell is placed at -6000,-6000: nothing appears on the visible desktop.
@@ -114,7 +116,7 @@ static class Program
         st.SelectedItem = "Waiting for stock"; Invoke(i, "cboStatus_SelectionChangeCommitted", st); await Settle();
         Check("status filter", Chips(i).Contains("Status: Waiting for stock"), $"total={i.Total} chips={Chips(i)}");
         Find<Button>(i, c => c.Name == "btnLog").PerformClick(); await Settle();
-        var panel = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Forms.Panels.LogInteractionPanel>().First();
+        var panel = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel>().First();
         var picker = Find<ComboBox>(panel, c => c.Name == "cboCustomer");
         var pickers = typeof(UiKit).GetField("Pickers", Any).GetValue(null);
         var lookup = new object[] { picker, null };
@@ -152,7 +154,7 @@ static class Program
         while (calm < 3 && DateTime.Now < until)
         {
             var busy = Application.OpenForms.Cast<Form>().SelectMany(f => All<Control>(f))
-                .Any(c => c is Aperture_CRM.Forms.Base.ViewBase vb && vb.Visible && (vb.UseWaitCursor
+                .Any(c => c is Aperture_CRM.Views.Shared.Base.ViewBase vb && vb.Visible && (vb.UseWaitCursor
                     || All<Label>(vb).Any(l => l.Name == "lblCount" && (l.Text.EndsWith("…") || l.Text.EndsWith("...")))));
             calm = busy ? 0 : calm + 1;
             await Task.Delay(200);
