@@ -403,6 +403,124 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                     b.ToView("vw_CustomerRisk", (string)null);
                 });
 
+            modelBuilder.Entity("Aperture.domain.entities.EmailSend", b =>
+                {
+                    b.Property<int>("SendId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SendId"));
+
+                    b.Property<int>("ActionId")
+                        .HasColumnType("int");
+
+                    b.Property<short>("Attempts")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(6000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("GmailMessageId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("IntendedAddress")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SentByName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SentByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("TestMode")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ToAddress")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("SendId");
+
+                    b.HasIndex("ActionId")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId", "SentAt");
+
+                    b.HasIndex("Status", "SentAt");
+
+                    b.ToTable("EmailSends", t =>
+                        {
+                            t.HasCheckConstraint("CK_EmailSends_Status", "[Status] IN (N'Sending', N'Sent', N'Failed')");
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.domain.entities.EmailTemplate", b =>
+                {
+                    b.Property<int>("TemplateId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TemplateId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("TemplateId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("EmailTemplates");
+                });
+
             modelBuilder.Entity("Aperture.domain.entities.Feedback", b =>
                 {
                     b.Property<int>("FeedbackId")
@@ -467,6 +585,48 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                     b.ToTable("Feedback", t =>
                         {
                             t.HasCheckConstraint("CK_Feedback_Rating", "[Rating] BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.domain.entities.GmailConnection", b =>
+                {
+                    b.Property<int>("ConnectionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ConnectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConnectedByName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("LastErrorAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RefreshTokenEnc")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.HasKey("ConnectionId");
+
+                    b.ToTable("GmailConnections", t =>
+                        {
+                            t.HasCheckConstraint("CK_GmailConnections_Encrypted", "[RefreshTokenEnc] LIKE N'v1:%'");
+
+                            t.HasCheckConstraint("CK_GmailConnections_SingleRow", "[ConnectionId] = 1");
+
+                            t.HasCheckConstraint("CK_GmailConnections_Status", "[Status] IN (N'Connected', N'Expired')");
                         });
                 });
 
@@ -935,6 +1095,10 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ActionTypeId"));
 
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -947,6 +1111,10 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .HasColumnType("smallint");
 
                     b.HasKey("ActionTypeId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasFilter("[Code] IS NOT NULL");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -1185,6 +1353,16 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .HasColumnType("int")
                         .HasDefaultValue(30);
 
+                    b.Property<int>("PromoCooldownDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
+                    b.Property<int>("PromoDailyCap")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(100);
+
                     b.Property<int>("RatingWindow")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -1205,6 +1383,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                             t.HasCheckConstraint("CK_TenantSettings_FollowUp", "[InquiryFollowUpDays] BETWEEN 1 AND 60");
 
                             t.HasCheckConstraint("CK_TenantSettings_LowStock", "[LowStockThreshold] BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("CK_TenantSettings_Promo", "[PromoCooldownDays] BETWEEN 7 AND 365 AND [PromoDailyCap] BETWEEN 1 AND 400");
 
                             t.HasCheckConstraint("CK_TenantSettings_RiskCounts", "[MinPurchasesForPersonalCycle] BETWEEN 2 AND 50 AND [RatingWindow] BETWEEN 1 AND 50 AND [LowRatingThreshold] BETWEEN 1.0 AND 5.0");
 
@@ -1229,6 +1409,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                             MinCycleDays = 30,
                             MinPurchasesForPersonalCycle = 3,
                             NewCustomerDays = 30,
+                            PromoCooldownDays = 30,
+                            PromoDailyCap = 100,
                             RatingWindow = 3,
                             RecencyMultiplier = 1.5m
                         });
@@ -1285,6 +1467,23 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                     b.Navigation("Customer");
 
                     b.Navigation("Field");
+                });
+
+            modelBuilder.Entity("Aperture.domain.entities.EmailSend", b =>
+                {
+                    b.HasOne("Aperture.domain.entities.RetentionAction", "Action")
+                        .WithMany()
+                        .HasForeignKey("ActionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.domain.entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Action");
                 });
 
             modelBuilder.Entity("Aperture.domain.entities.Feedback", b =>
