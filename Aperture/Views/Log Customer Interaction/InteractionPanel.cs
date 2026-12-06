@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
+using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -22,15 +24,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
     /// </summary>
     public partial class InteractionPanel : SidePanelBase
     {
-        public const string Inquiry = "Inquiry", Complaint = "Complaint", Feedback = "Feedback";
+        private readonly LogCustomerInteractionController _controller = new LogCustomerInteractionController();
+        private readonly RecordCustomerTransactionController _sales = new RecordCustomerTransactionController();
 
-        /// <summary>A next status: what the list shows, what the button says, the value the API takes.</summary>
-        private sealed class Next
-        {
-            public string Label, Action, Value;
-            public bool Waitlist;   // a waitlist step (POST /waitlist/{id}/status)
-            public override string ToString() => Label;
-        }
+        public const string Inquiry = "Inquiry", Complaint = "Complaint", Feedback = "Feedback";
 
         private readonly string _kind;
         private readonly int _id;
@@ -58,7 +55,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             switch (_kind)
             {
                 case Complaint:
-                    var c = _complaint = await ApiClient.GetAsync<ComplaintView>("tenant/complaints/" + _id);
+                    var c = _complaint = await _controller.ComplaintAsync(_id);
                     _customerId = c.CustomerId; _customerName = c.CustomerName;
                     title = $"Complaint · {c.ComplaintTypeName}";
                     status = Lookups.StatusLabel(c.Status); statusKind = "complaint";
@@ -71,7 +68,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     if (c.ResolvedAt != null) info.Add(Pair("Resolved", $"{c.ResolvedAt:MMM d, yyyy} by {c.ResolvedByName}"));
                     break;
                 case Feedback:
-                    var f = await ApiClient.GetAsync<FeedbackView>("tenant/feedback/" + _id);
+                    var f = await _controller.FeedbackAsync(_id);
                     _customerId = f.CustomerId; _customerName = f.CustomerName;
                     title = $"Feedback · {f.Rating} of 5";
                     status = null;
@@ -81,7 +78,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     info.Add(Pair("Comment", f.Comment));
                     break;
                 default:
-                    var q = _inquiry = await ApiClient.GetAsync<InquiryView>("tenant/inquiries/" + _id);
+                    var q = _inquiry = await _controller.InquiryAsync(_id);
                     _customerId = q.CustomerId; _customerName = q.CustomerName;
                     var onWaitlist = !string.IsNullOrEmpty(q.WaitlistStatus);
                     title = onWaitlist ? $"Waitlist · {q.ProductName}" : "Inquiry";
@@ -101,8 +98,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
             // the history of status changes, oldest first; "Logged" comes from the record itself
             var steps = new List<TimelineEntry>();
-            var changes = _kind == Feedback ? new List<StatusChangeView>()
-                : await ApiClient.GetAsync<List<StatusChangeView>>($"tenant/interactions/{_kind.ToLowerInvariant()}/{_id}/changes");
+            var changes = await _controller.ChangesAsync(_kind, _id);
             var created = changes.FirstOrDefault(ch => ch.FromStatus == null && Math.Abs((ch.ChangedAt - loggedAt).TotalMinutes) < 2);
             steps.Add(new TimelineEntry(_kind == Feedback ? "Feedback recorded" : $"Logged as {Lookups.StatusLabel(created?.ToStatus ?? "Open")}",
                 $"by {loggedBy}", loggedAt.ToString("MMM d", CultureInfo.InvariantCulture), null, TimelineDot.Plain));
@@ -121,36 +117,8 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         /// <summary>Only the next allowed statuses (plan 5.8); Staff on a High complaint get Mark in progress only.</summary>
         private void ShowNextStatuses()
         {
-            var next = new List<Next>();
-            var managerOnly = false;
-            btnRecordSale.Visible = false;
-            if (_complaint != null)
-            {
-                var staffOnHigh = _complaint.Priority == "High" && !Session.IsInRole(Roles.Manager);
-                if (_complaint.Status == "Open") next.Add(new Next { Label = "In progress", Action = "Mark in progress", Value = "In Progress" });
-                if (_complaint.Status != "Resolved")
-                {
-                    if (staffOnHigh) managerOnly = true;
-                    else next.Add(new Next { Label = "Resolved", Action = "Resolve", Value = "Resolved" });
-                }
-            }
-            else if (_inquiry != null)
-            {
-                var w = _inquiry.WaitlistStatus;
-                if (w == "Waiting" || w == "Contacted")
-                {
-                    if (w == "Waiting") next.Add(new Next { Label = "Contacted", Action = "Mark contacted", Value = "Contacted", Waitlist = true });
-                    if (w == "Contacted") next.Add(new Next { Label = "Waiting", Action = "Back to waiting", Value = "Waiting", Waitlist = true });
-                    next.Add(new Next { Label = "Not interested", Action = "Mark not interested", Value = "Not interested", Waitlist = true });
-                    btnRecordSale.Visible = true;   // Sold: record the sale (it closes the entry as Sold)
-                }
-                else if (_inquiry.Status == "Open")
-                {
-                    next.Add(new Next { Label = "Converted", Action = "Mark converted", Value = "Converted" });
-                    next.Add(new Next { Label = "Closed", Action = "Close inquiry", Value = "Closed" });
-                    if (_inquiry.ProductId != null) next.Add(new Next { Label = "Waiting for stock", Action = "Add to the waitlist", Value = "Waiting for Stock" });
-                }
-            }
+            var (next, managerOnly, canRecordSale) = _controller.NextStatuses(_complaint, _inquiry);
+            btnRecordSale.Visible = canRecordSale;
             pnlManagerNote.Visible = managerOnly;
             cboNext.Items.Clear();
             foreach (var n in next) cboNext.Items.Add(n);
@@ -167,7 +135,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         private void UpdateAction()
         {
-            var n = cboNext.SelectedItem as Next;
+            var n = cboNext.SelectedItem as NextStatus;
             btnSave.Text = n?.Action ?? "Change status";
             lblNotes.Text = n?.Value == "Resolved" ? "Resolution notes" : "Notes (optional)";
             UiTheme.SetFieldError(txtNotes, null);
@@ -176,23 +144,17 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         protected override async Task<bool> SaveAsync()
         {
-            if (!(cboNext.SelectedItem is Next n)) return false;
-            var notes = txtNotes.Text.Trim();
-            if (_complaint != null && n.Value == "Resolved" && notes.Length == 0)
+            if (!(cboNext.SelectedItem is NextStatus n)) return false;
+            try
             {
-                UiTheme.SetFieldError(txtNotes, "Enter resolution notes before resolving.");
+                await _controller.ChangeStatusAsync(_complaint != null, _id, n, txtNotes.Text);
+            }
+            catch (InputException ex)
+            {
+                UiTheme.SetFieldError(txtNotes, ex.Message);
                 Relayout();
                 txtNotes.Focus();
                 return false;
-            }
-            try
-            {
-                if (_complaint != null)
-                    await ApiClient.PutAsync<ComplaintView>($"tenant/complaints/{_id}/status", new { status = n.Value, resolutionNotes = notes.Length == 0 ? null : notes });
-                else if (n.Waitlist)
-                    await ApiClient.PostAsync<object>($"tenant/waitlist/{_id}/status", new { status = n.Value });
-                else
-                    await ApiClient.PutAsync<InquiryView>($"tenant/inquiries/{_id}/status", new { status = n.Value, resolutionNotes = notes.Length == 0 ? null : notes });
             }
             catch (ApiException ex) when (ex.IsForbidden)
             {
@@ -223,7 +185,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private async void btnRecordSale_Click(object sender, EventArgs e)
         {
             if (_inquiry?.ProductId == null) return;
-            var item = (await ApiClient.GetAsync<Paged<AvailabilityView>>($"tenant/availability?productId={_inquiry.ProductId}&page=1&size=1")).Items.FirstOrDefault();
+            var item = await _sales.AvailabilityAsync(_inquiry.ProductId.Value);
             SwitchTo(new RecordSalePanel(new PickItem(_customerId, _customerName, null, "Contact") { ShowInitials = true }, item));
         }
 
