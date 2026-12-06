@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -22,9 +23,9 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
     /// </summary>
     public partial class GeneratePdfReportView : ViewBase
     {
-        private const string Operational = "Operational report", Bi = "BI report";
-        private static readonly string[] Periods = { "This month", "Last month", "This year", "Custom" };
-        private static readonly CultureInfo En = CultureInfo.InvariantCulture;
+        private readonly GeneratePdfReportController _controller = new GeneratePdfReportController();
+
+        private const string Operational = GeneratePdfReportController.Operational, Bi = GeneratePdfReportController.Bi;
         private bool _ready;
         private int _previewTicket;
         private string _savedPath;
@@ -37,16 +38,15 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
         }
 
         /// <summary>Where every export goes (plan 5.10).</summary>
-        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Aperture Reports");
+        public static string Folder => GeneratePdfReportController.Folder;
 
         /// <summary>The last exported file (for the Open link, and for checking it).</summary>
         public string SavedPath => _savedPath;
 
         protected override async Task OnFirstShownAsync()
         {
-            var reports = Features.InPlan(Feature.BusinessIntelligence) ? new[] { Operational, Bi } : new[] { Operational };
-            ChipGroup.SetChips(flpReport, reports, Operational);
-            ChipGroup.SetChips(flpPeriod, Periods, "This month");
+            ChipGroup.SetChips(flpReport, _controller.Reports, Operational);
+            ChipGroup.SetChips(flpPeriod, GeneratePdfReportController.Periods, "This month");
             foreach (var rb in flpReport.Controls.OfType<RadioButton>()) rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await ShowPreviewAsync(); };
             foreach (var rb in flpPeriod.Controls.OfType<RadioButton>()) rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await ShowPreviewAsync(); };
             dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
@@ -78,51 +78,29 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
         public string Period => ChipGroup.SelectedChip(flpPeriod) ?? "This month";
 
         /// <summary>The dates the period covers, ending today at the latest.</summary>
-        public (DateTime From, DateTime To) Range()
-        {
-            var today = DateTime.Today;
-            var month = new DateTime(today.Year, today.Month, 1);
-            switch (Period)
-            {
-                case "Last month": return (month.AddMonths(-1), month.AddDays(-1));
-                case "This year": return (new DateTime(today.Year, 1, 1), today);
-                case "Custom": return (dtpFrom.Value.Date, dtpTo.Value.Date);
-                default: return (month, today);
-            }
-        }
+        public (DateTime From, DateTime To) Range() => _controller.Range(Period, dtpFrom.Value, dtpTo.Value);
 
         private async Task ShowPreviewAsync()
         {
             if (!_ready) return;
             pnlCustom.Visible = Period == "Custom";
             Relayout();
-            var bi = Report == Bi;
-            lblReportHelp.Text = bi ? "The 7 KPIs and 6 graphs, at-risk customers and the retention actions in the period."
-                : "Interactions, open complaints and sales with their totals.";
+            lblReportHelp.Text = _controller.ReportHelp(Report);
             var (from, to) = Range();
-            if (from > to)
-            {
-                lblPreview.Text = "";
-                UiTheme.ShowMessage(lblMessage, "The start date must be on or before the end date.", isError: true);
-                return;
-            }
             UiTheme.ShowMessage(lblMessage, "", isError: false);
             var ticket = ++_previewTicket;
             lblPreview.Text = "Counting…";
             try
             {
-                if (bi)
-                {
-                    var b = await ApiClient.GetAsync<BiReportPreview>($"tenant/reports/bi/preview?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
-                    if (ticket != _previewTicket || IsDisposed) return;
-                    lblPreview.Text = $"{b.Kpis} KPIs · {b.Graphs} graphs · {b.AtRisk.ToString("N0", En)} at risk · {b.Lost.ToString("N0", En)} lost · {Plural(b.Actions, "action")}";
-                    lblPreviewHelp.Text = $"{RangeText(from, to)} · at-risk and lost customers as of today";
-                    return;
-                }
-                var p = await ApiClient.GetAsync<ReportPreview>($"tenant/reports/operational/preview?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+                var (line, help) = await _controller.PreviewAsync(Report, from, to);
                 if (ticket != _previewTicket || IsDisposed) return;
-                lblPreview.Text = $"{Plural(p.Interactions, "interaction")} · {Plural(p.Sales, "sale")}{(p.VoidedSales > 0 ? $" ({p.VoidedSales} voided)" : "")} · ₱{p.SalesTotal.ToString("#,##0.00", En)}";
-                lblPreviewHelp.Text = $"{RangeText(from, to)} · {Plural(p.OpenComplaints, "complaint")} open today";
+                lblPreview.Text = line;
+                lblPreviewHelp.Text = help;
+            }
+            catch (InputException ex)   // the start date is after the end date
+            {
+                lblPreview.Text = "";
+                UiTheme.ShowMessage(lblMessage, ex.Message, isError: true);
             }
             catch (ApiException ex)
             {
@@ -145,12 +123,6 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             pnlForm.Height = (pnlSaved.Visible ? pnlSaved.Bottom : btnExport.Bottom) + px(24);
         }
 
-        private static string Plural(int n, string word) => $"{n.ToString("N0", En)} {word}{(n == 1 ? "" : "s")}";
-
-        private static string RangeText(DateTime from, DateTime to) => from.Year == to.Year
-            ? $"{from.ToString("MMM d", En)} to {to.ToString("MMM d, yyyy", En)}"
-            : $"{from.ToString("MMM d, yyyy", En)} to {to.ToString("MMM d, yyyy", En)}";
-
         private async void dtpRange_CloseUp(object sender, EventArgs e)
         {
             if (dtpTo.Value < dtpFrom.Value) dtpTo.Value = dtpFrom.Value;
@@ -166,26 +138,17 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             UiTheme.ShowMessage(lblMessage, "", isError: false);
             pnlSaved.Visible = false;
             var (from, to) = Range();
-            if (from > to) { UiTheme.ShowMessage(lblMessage, "The start date must be on or before the end date.", isError: true); return false; }
-
             btnExport.Enabled = false;
             UiTheme.ShowMessage(lblMessage, "Making the PDF…", isError: false);
             try
             {
-                var bi = Report == Bi;
-                var pdf = await ApiClient.GetBytesAsync($"tenant/reports/{(bi ? "bi" : "operational")}?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
-                Directory.CreateDirectory(Folder);
-                var name = $"{Session.CompanyName} {(bi ? "BI" : "operational")} report {from:yyyy-MM-dd} to {to:yyyy-MM-dd}";
-                name = new string(name.Where(c => !Path.GetInvalidFileNameChars().Contains(c)).ToArray());
-                var path = Path.Combine(Folder, name + ".pdf");
-                for (var n = 2; File.Exists(path); n++) path = Path.Combine(Folder, $"{name} ({n}).pdf");
-                File.WriteAllBytes(path, pdf);
-                _savedPath = path;
+                _savedPath = await _controller.ExportAsync(Report, from, to);
                 UiTheme.ShowMessage(lblMessage, "", isError: false);
                 pnlSaved.Visible = true;
                 Relayout();
                 return true;
             }
+            catch (InputException ex) { UiTheme.ShowMessage(lblMessage, ex.Message, isError: true); return false; }   // the start date is after the end date
             catch (ApiException ex) { UiTheme.ShowMessage(lblMessage, ex.Message, isError: true); return false; }
             catch (IOException ex) { UiTheme.ShowMessage(lblMessage, "Couldn't save the PDF: " + ex.Message, isError: true); return false; }
             catch (UnauthorizedAccessException) { UiTheme.ShowMessage(lblMessage, "Couldn't save to Documents\\Aperture Reports. Check the folder's permissions.", isError: true); return false; }
