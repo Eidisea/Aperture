@@ -32,6 +32,9 @@ builder.Services.AddDbContext<TenantCrmDbContext>((sp, options) =>
         builder.Configuration.GetConnectionString("TenantCrm"))
     .AddInterceptors(sp.GetRequiredService<SqlCommandCounter>()));
 
+// PERF-08: JSON answers go out gzip-compressed when the client asks (the WinForms client does); over HTTPS too, since the API is
+// reached across the internet. Sign-in answers are left uncompressed (they carry the token; see app.UseWhen below).
+builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddMemoryCache();   // PERF-04: tenant database locations and settings, keyed by company
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
@@ -109,6 +112,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseMiddleware<RequestTimingMiddleware>();
+app.UseWhen(c => !c.Request.Path.StartsWithSegments("/auth"), a => a.UseResponseCompression());   // PERF-08 (BREACH: not next to a token)
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
