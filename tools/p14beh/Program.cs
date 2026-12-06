@@ -6,11 +6,14 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Views;
 using Newtonsoft.Json.Linq;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Generate_PDF_Report;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.View_BI_Dashboard;
 
 // Phase 14 behavior checks, text only: the shell sits off-screen at -6000,-6000 and nothing is captured or looked at.
 // arg 0: the user (manager2 = tenant B, Standard; manager = tenant A, Basic).
@@ -67,7 +70,7 @@ static class Program
     static async Task Run(MainShellForm shell)
     {
         await Task.Delay(3000);
-        var rep = shell.Open(Feature.Reports) as ReportsView;
+        var rep = shell.Open(Feature.Reports) as GeneratePdfReportView;
         Check("Reports opens", rep != null);
         if (rep == null) return;
         var preview = Find<Label>(rep, "lblPreview");
@@ -94,7 +97,7 @@ static class Program
         var path = rep.SavedPath;
         var saved = Find<Control>(rep, "pnlSaved");
         Check($"Export PDF saves the BI report: {Path.GetFileName(path)} ({(path != null && File.Exists(path) ? new FileInfo(path).Length : 0):N0} bytes)",
-            ok && path != null && File.Exists(path) && path.StartsWith(ReportsView.Folder) && Path.GetFileName(path).Contains("BI report"), path);
+            ok && path != null && File.Exists(path) && path.StartsWith(GeneratePdfReportView.Folder) && Path.GetFileName(path).Contains("BI report"), path);
         var savedText = string.Join(" ", saved.Controls.OfType<Control>().Select(c => c.Text).Where(t => !string.IsNullOrEmpty(t)));
         Check($"the saved message with Open: '{savedText}'", saved.Visible && savedText.Contains("Editing is locked") && savedText.Contains("Open"), savedText);
         var head = path != null ? File.ReadAllBytes(path).Take(5).ToArray() : new byte[0];
@@ -107,10 +110,10 @@ static class Program
         Check("Operational preview still shows interactions and sales", preview.Text.Contains("interaction") && preview.Text.Contains("sale"));
 
         // the dashboard's Export BI report opens Reports with BI already picked and the dashboard's period
-        var dash = shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        var dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash.Data != null);
-        typeof(DashboardView).GetMethod("btnExport_Click", Any).Invoke(dash, new object[] { null, EventArgs.Empty });
-        var rep2 = shell.Controls.Find("pnlContent", true).First().Controls.OfType<ReportsView>().FirstOrDefault(v => v.Visible);
+        typeof(ViewBiDashboardView).GetMethod("btnExport_Click", Any).Invoke(dash, new object[] { null, EventArgs.Empty });
+        var rep2 = shell.Controls.Find("pnlContent", true).First().Controls.OfType<GeneratePdfReportView>().FirstOrDefault(v => v.Visible);
         await WaitFor(() => rep2 != null && Find<Label>(rep2, "lblPreview").Text.Contains("KPIs"));
         var r = rep2?.Range();
         Console.WriteLine($"  from the dashboard: report '{rep2?.Report}', period '{rep2?.Period}' {r?.From:yyyy-MM-dd} to {r?.To:yyyy-MM-dd} · '{Find<Label>(rep2, "lblPreview").Text}'");

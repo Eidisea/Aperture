@@ -9,14 +9,14 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Core.Ui;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Base;
-using Aperture_CRM.Forms.Panels;
-using Aperture_CRM.Forms.Views;
 using Newtonsoft.Json.Linq;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Manage_Customers;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.View_BI_Dashboard;
 
 // DASH-01 check: a real click on each of the six graphs. The click is posted as WM_LBUTTONDOWN and WM_LBUTTONUP to the chart's own
 // window (the SKControl that fills the FormsPlot), which is how a mouse click arrives; nothing calls the dashboard's handlers.
@@ -105,7 +105,7 @@ static class Program
     static async Task Run()
     {
         await Task.Delay(3000);
-        var dash = _shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        var dash = _shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash?.Data != null, 120);
         if (dash?.Data == null) { Check("the dashboard loads", false, "no data after 120 s"); return; }
         var g = dash.Data.Graphs;

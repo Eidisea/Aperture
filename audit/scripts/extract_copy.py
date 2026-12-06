@@ -2,22 +2,24 @@
 
 Read-only. Sources:
   1. Designer files: .Text, .AccessibleDescription (the cue banner / placeholder) and .HeaderText assignments.
-  2. Code-behind and the shared UI code (Core\\UiKit.cs, Core\\Ui, Core\\Offline, Core\\Api\\ApiClient.cs): string literals on
-     lines that put text on screen (Text =, ShowMessage, SetFieldError, ShowFieldError, SavedMessage, EmptyText, Placeholder,
-     SetToolTip, ConfirmDialog, chart tips, Meaning/Context/Label fields of graph parts, ...).
+  2. Code-behind and the shared UI code (Views\\, Controllers\\, Themes\\, Models\\Rules\\, Models\\Formats.cs, Models\\GraphParts.cs,
+     Services\\Offline\\Offline.cs, Services\\Lookups.cs, Services\\ApiClient.cs; before revision task 3.2 these were Forms\\ and
+     Core\\): string literals on lines that put text on screen (Text =, ShowMessage, SetFieldError, ShowFieldError, SavedMessage,
+     EmptyText, Placeholder, SetToolTip, ConfirmDialog, chart tips, Meaning/Context/Label fields of graph parts, ...).
   3. API messages that the client shows under a field or in a footer (FieldProblem / Problem / BadRequest / Conflict, and the
      validators' "return ...;" messages).
   4. The Dashboard texts the API sends (KPI definitions and the six graph notes), read from audit\\timings\\bi-summary-baseline.json
      and traced to their source line where the text is a constant.
 Classification (class, verdict) is a first pass by rule; audit\\scripts\\copy_overrides.csv then sets the class and verdict of
-the strings reviewed by hand (matched by text). Usage: python audit\\scripts\\extract_copy.py
+the strings reviewed by hand (matched by text). Usage: python audit\\scripts\\extract_copy.py [output.csv]
+(default output: audit\\copy-inventory.csv)
 """
 import csv, json, os, re, sys
 
 APP = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CLIENT = os.path.join(APP, "Aperture")
 API = os.path.join(APP, "Aperture.api")
-OUT = os.path.join(APP, "audit", "copy-inventory.csv")
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(APP, "audit", "copy-inventory.csv")
 OVERRIDES = os.path.join(APP, "audit", "scripts", "copy_overrides.csv")
 
 LIT = re.compile(r'(\$@|@\$|\$|@)?"((?:[^"\\]|\\.)*)"')
@@ -47,7 +49,23 @@ NAMES = {
     "SidePanelBase": "Every side panel (shared)", "UiKit": "Shared (UiKit)", "Offline": "Shared (offline mode)",
     "OfflineStore": "Shared (offline mode)", "GraphParts": "Dashboard hover cards", "Lookups": "Shared (lookups)",
     "ApiClient": "Shared (connection messages)", "Program": "App start",
+    # revision task 3.2: the screens' new class names keep their screen names, so the counts compare with the audit's
+    "ManageCustomersView": "Customers", "RecordCustomerTransactionView": "Sales", "LogCustomerInteractionView": "Interactions",
+    "ManageItemAvailabilityView": "Stock", "ManageUsersView": "Users", "ConfigureStoreSettingsView": "Store settings",
+    "GeneratePdfReportView": "Reports", "ViewBiDashboardView": "Dashboard", "ManageRetentionActionsView": "Retention",
+    # revision task 3.4: each controller's messages count under its screen
+    "ManageCustomersController": "Customers", "RecordCustomerTransactionController": "Sales",
+    "LogCustomerInteractionController": "Interactions", "ManageItemAvailabilityController": "Stock",
+    "ManageUsersController": "Users", "ConfigureStoreSettingsController": "Store settings",
+    "GeneratePdfReportController": "Reports", "ViewBiDashboardController": "Dashboard",
+    "ManageRetentionActionsController": "Retention", "HomeController": "Home", "SessionController": "Sign in",
+    "SyncController": "Shared (offline mode)", "FieldRules": "Shared (input rules)", "Formats": "Shared (formats)",
 }
+
+# revision task 3.3: UiKit was split into Themes\ and Views\Shared\Components\; both still count as "Shared (UiKit)"
+UIKIT_PARTS = (os.sep + "Themes" + os.sep, os.sep + "Components" + os.sep)
+UI_CODE_DIRS = (os.sep + "Views" + os.sep, os.sep + "Controllers" + os.sep, os.sep + "Themes" + os.sep, os.sep + "Rules" + os.sep)
+UI_CODE_FILES = ("GraphParts.cs", "Formats.cs", "Offline.cs", "Lookups.cs", "ApiClient.cs", "Program.cs")
 
 AI_TELLS = ["at a glance", "seamless", "effortless", "powerful", "helps you", "lets you", "so you can", "here's", "here you",
             "everything you need", "in one place", "quickly", "easily", "keep track", "stay on top", "simply", "just ",
@@ -65,6 +83,8 @@ def unescape(s):
 
 def screen_of(path):
     stem = os.path.basename(path).split(".")[0]
+    if stem not in NAMES and any(part in path for part in UIKIT_PARTS):
+        return NAMES["UiKit"]
     return NAMES.get(stem, stem)
 
 
@@ -144,17 +164,21 @@ def scan_client():
                     if m:
                         add(screen, "window title", m.group(2), f"{rel(path)}:{i}", "label")
                 continue
-            in_ui_code = "Forms" in root or f in ("UiKit.cs", "GraphParts.cs", "Offline.cs", "Lookups.cs", "ApiClient.cs", "Program.cs")
+            in_ui_code = any(d in path for d in UI_CODE_DIRS) or f in UI_CODE_FILES
             if not in_ui_code:
                 continue
+            in_controllers = os.sep + "Controllers" + os.sep in path
             for i, line in enumerate(lines, 1):
                 s = line.strip()
                 if s.startswith("//") or s.startswith("///") or s.startswith("[") or "Debug." in s or "Trace." in s:
                     continue
                 code = s.split(" // ")[0]
-                if not any(k in code for k in SINKS) and f != "GraphParts.cs":
+                # a controller hands its texts to the view in rows, results and InputExceptions, so any prose literal counts
+                prose = in_controllers and any(" " in m.group(2) and re.search(r"[A-Za-z]{2}", m.group(2)) for m in LIT.finditer(code))
+                if not any(k in code for k in SINKS) and f != "GraphParts.cs" and not prose:
                     continue
-                kind = "error" if ("FieldError" in code or "isError: true" in code or "Error" in code.split("(")[0]) else \
+                kind = "error" if ("FieldError" in code or "isError: true" in code or "Error" in code.split("(")[0]
+                                   or "InputException(" in code) else \
                        "hover" if f == "GraphParts.cs" else "code"
                 ctrl = re.search(r"(\w+)\.(Text|AccessibleDescription)\s*=", code)
                 ctrl = ctrl.group(1) if ctrl else ("chart hover card" if f == "GraphParts.cs" else "runtime text")

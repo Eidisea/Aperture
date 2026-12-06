@@ -6,13 +6,16 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Base;
-using Aperture_CRM.Forms.Views;
 using Newtonsoft.Json.Linq;
 using ScottPlot.WinForms;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Generate_PDF_Report;
+using Aperture_CRM.Views.Log_Customer_Interaction;
+using Aperture_CRM.Views.Manage_Retention_Actions;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.View_BI_Dashboard;
 
 // Phase 13 behavior checks, text only: the shell sits off-screen at -6000,-6000 and nothing is captured or looked at.
 // arg 0: the user (manager2 = tenant B, Standard; manager = tenant A, Basic).
@@ -89,7 +92,7 @@ static class Program
     {
         await Task.Delay(3000);
         Check("Standard Manager: Dashboard is available", Features.Has(Feature.BusinessIntelligence));
-        var dash = shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        var dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         Check("the Dashboard view opens", dash != null);
         if (dash == null) return;
         await WaitFor(() => dash.Data != null);
@@ -124,39 +127,39 @@ static class Program
         var p3 = Find<FormsPlot>(dash, "plot3");
         var top = dash.Data.Graphs.ComplaintTypes[0];
         var px = BarPoint(p3, top.Count / 2.0, dash.Data.Graphs.ComplaintTypes.Count - 1);
-        typeof(DashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { p3,
+        typeof(ViewBiDashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { p3,
             new MouseEventArgs(MouseButtons.Left, 1, px.X, px.Y, 0) });
-        var list = shell.Controls.Find("pnlContent", true).First().Controls.OfType<InteractionsView>().FirstOrDefault();
+        var list = shell.Controls.Find("pnlContent", true).First().Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
         await WaitFor(() => list != null && list.Total > 0 && !list.UseWaitCursor, 60);
         var chips = string.Join(" | ", list?.Controls.Find("flpFilters", true).First().Controls.OfType<Control>().Select(c => c.Text).Where(t => !string.IsNullOrEmpty(t)) ?? new string[0]);
         Check($"Graph 3 click opens Interactions on '{top.Label}': {list?.Total} rows = bar {top.Count} · chips: {chips}", list != null && list.Total == top.Count);
 
         // Graph 2's top bar -> inquiries in that category
-        dash = shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash.Data != null);
         var p2 = Find<FormsPlot>(dash, "plot2");
         var topic = dash.Data.Graphs.InquiryTopics[0];
         px = BarPoint(p2, topic.Count / 2.0, dash.Data.Graphs.InquiryTopics.Count - 1);
-        typeof(DashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { p2,
+        typeof(ViewBiDashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { p2,
             new MouseEventArgs(MouseButtons.Left, 1, px.X, px.Y, 0) });
-        list = shell.Controls.Find("pnlContent", true).First().Controls.OfType<InteractionsView>().FirstOrDefault();
+        list = shell.Controls.Find("pnlContent", true).First().Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
         await WaitFor(() => list != null && list.Total == topic.Count && !list.UseWaitCursor, 60);
         Check($"Graph 2 click opens Interactions on '{topic.Label}' inquiries: {list?.Total} rows = bar {topic.Count}", list != null && list.Total == topic.Count);
 
         // Graph 6 -> Retention, At risk
-        dash = shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash.Data != null);
-        typeof(DashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { Find<FormsPlot>(dash, "plot6"), new MouseEventArgs(MouseButtons.Left, 1, 50, 50, 0) });
-        var ret = shell.Controls.Find("pnlContent", true).First().Controls.OfType<RetentionView>().FirstOrDefault();
+        typeof(ViewBiDashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { Find<FormsPlot>(dash, "plot6"), new MouseEventArgs(MouseButtons.Left, 1, 50, 50, 0) });
+        var ret = shell.Controls.Find("pnlContent", true).First().Controls.OfType<ManageRetentionActionsView>().FirstOrDefault();
         await WaitFor(() => ret != null && ret.AtRisk.Total > 0, 60);
-        var seg = dash.Data.Graphs.Segments.Where(s => s.Label == "At risk" || s.Label == "Lost").Sum(s => s.Count);
+        var seg = dash.Data.Graphs.ValueAtRisk.Sum(b => b.AtRisk + b.Lost);   // R5: the value bands replaced the doughnut
         Check($"Graph 6 click opens Retention › At risk: {ret?.AtRisk.Total} customers = doughnut's At risk + Lost {seg}", ret != null && ret.AtRisk.Total == seg);
 
         // Export BI report -> Reports
-        dash = shell.Open(Feature.BusinessIntelligence) as DashboardView;
+        dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash.Data != null);
-        typeof(DashboardView).GetMethod("btnExport_Click", Any).Invoke(dash, new object[] { null, EventArgs.Empty });
+        typeof(ViewBiDashboardView).GetMethod("btnExport_Click", Any).Invoke(dash, new object[] { null, EventArgs.Empty });
         await Task.Delay(1500);
-        Check("Export BI report opens Reports", shell.Controls.Find("pnlContent", true).First().Controls.OfType<ReportsView>().Any(v => v.Visible));
+        Check("Export BI report opens Reports", shell.Controls.Find("pnlContent", true).First().Controls.OfType<GeneratePdfReportView>().Any(v => v.Visible));
     }
 }

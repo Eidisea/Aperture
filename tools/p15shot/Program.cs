@@ -11,14 +11,17 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Core.Api;
-using Aperture_CRM.Core.Ui;
-using Aperture_CRM.Forms;
-using Aperture_CRM.Forms.Base;
-using Aperture_CRM.Forms.Panels;
-using Aperture_CRM.Forms.Views;
 using Newtonsoft.Json.Linq;
+using Aperture_CRM.Models;
+using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Configure_Store_Settings;
+using Aperture_CRM.Views.Generate_PDF_Report;
+using Aperture_CRM.Views.Manage_Customers;
+using Aperture_CRM.Views.Manage_Retention_Actions;
+using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.View_BI_Dashboard;
 
 // Phase 15 screenshots (Lab 2). args: mode (100 = a 96 DPI window, 150 = the display's own scale), output folder, user.
 // Read only: nothing is saved (the Log action panel is captured with its justification error, then closed).
@@ -86,13 +89,13 @@ static class Program
         if (_user == "manager2")
         {
             // S7 Dashboard
-            var dash = (DashboardView)shell.Open(Feature.BusinessIntelligence);
+            var dash = (ViewBiDashboardView)shell.Open(Feature.BusinessIntelligence);
             await WaitFor(() => dash.Data != null, 120);
             await Task.Delay(1500);
             Snap(shell, $"{p}-s7-dashboard");
 
             // S8 Retention, At risk, with the Log action panel showing the justification error
-            var ret = (RetentionView)shell.Open(Feature.Retention);
+            var ret = (ManageRetentionActionsView)shell.Open(Feature.Retention);
             ret.ShowTab("At risk");
             var rgrid = Find<DataGridView>(ret.AtRisk, c => c.Name == "dgvMain");
             await WaitFor(() => rgrid.Rows.Count > 0);
@@ -152,7 +155,7 @@ static class Program
             await Task.Delay(600);
 
             // Reports with the BI chip
-            var rep = (ReportsView)shell.Open(Feature.Reports);
+            var rep = (GeneratePdfReportView)shell.Open(Feature.Reports);
             var preview = Find<Label>(rep, c => c.Name == "lblPreview");
             await WaitFor(() => preview.Text.Contains("interaction"));
             ChipGroup.SelectChip(Find<FlowLayoutPanel>(rep, c => c.Name == "flpReport"), "BI report");
@@ -162,7 +165,7 @@ static class Program
         }
         else if (_user == "lenslight.admin")
         {
-            var st = (StoreSettingsView)shell.Open(Feature.StoreSettings);
+            var st = (ConfigureStoreSettingsView)shell.Open(Feature.StoreSettings);
             await Task.Delay(2500);
             st.ShowTab("Thresholds");
             await WaitFor(() => Find<NumericUpDown>(st, c => c.Name == "nudComplaint")?.Value > 1);
