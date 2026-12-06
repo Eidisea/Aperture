@@ -6,9 +6,13 @@ param([int]$Port = 7199, [string]$Source = '')
 . "$PSScriptRoot\Common.ps1"
 if ($Port -eq 7117) { throw "7117 is the user's own API port; use 7199 or 7198" }
 if (-not $Source) { $Source = Join-Path $Scratch 'build\api' }
-$exe = Join-Path $Source 'Aperture.api.exe'
-if (-not (Test-Path $exe)) { throw "No API build at $exe (run Build-All.ps1 first)" }
+if (-not (Test-Path (Join-Path $Source 'Aperture.api.exe'))) { throw "No API build in $Source (run Build-All.ps1 first)" }
 if (Test-Port $Port) { throw "Something already listens on port $Port (Stop-TestApi.ps1 -Port $Port stops a test API)" }
+# run from a copy, so Build-All can rebuild while this API runs
+$run = Join-Path $Scratch "run-$Port"
+Copy-Build $Source $run
+$Source = $run
+$exe = Join-Path $run 'Aperture.api.exe'
 
 $log = Join-Path $Scratch "api-$Port.log"
 $err = Join-Path $Scratch "api-$Port.err.log"
