@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading.Tasks;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -14,6 +15,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
     /// </summary>
     public partial class ConfigureStoreSettingsView : ViewBase
     {
+        private readonly ConfigureStoreSettingsController _controller = new ConfigureStoreSettingsController();
+
         private bool _thresholdsLoaded;
 
         public ConfigureStoreSettingsView()
@@ -23,7 +26,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         protected override Task OnFirstShownAsync()   // each tab loads when first shown
         {
-            if (!Features.StandardOrUp) tabSettings.TabPages.Remove(tabRetentionTypes);   // Retention is Lab 2, Standard and up
+            if (!_controller.ShowsRetention) tabSettings.TabPages.Remove(tabRetentionTypes);   // Retention is Lab 2, Standard and up
             return Task.CompletedTask;
         }
 
@@ -45,7 +48,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         {
             try
             {
-                var t = await ApiClient.GetAsync<StoreThresholds>("tenant/settings");
+                var t = await _controller.ThresholdsAsync();
                 nudFollowUp.Value = Clamp(nudFollowUp, t.InquiryFollowUpDays);
                 nudComplaint.Value = Clamp(nudComplaint, t.ComplaintTimeLimitDays);
                 nudLowStock.Value = Clamp(nudLowStock, t.LowStockThreshold);
@@ -66,7 +69,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private void ShowRiskRules(StoreThresholds t)
         {
-            var on = Features.StandardOrUp;
+            var on = _controller.ShowsRetention;
             foreach (var c in RiskControls) c.Visible = on;
             if (!on) return;
             nudRecency.Value = Math.Max(nudRecency.Minimum, Math.Min(nudRecency.Maximum, t.RecencyMultiplier));
@@ -101,12 +104,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         /// <summary>"With these rules: 9 at risk · 3 lost", from GET /risk (the saved rules).</summary>
         private async Task ShowRiskCountsAsync()
         {
-            try
-            {
-                var r = await ApiClient.GetAsync<RiskPage>("tenant/risk?page=1&size=1");
-                lblRiskLive.Text = $"With these rules: {r.Counts.AtRisk} at risk · {r.Counts.Lost} lost";
-            }
-            catch (ApiException) { lblRiskLive.Text = ""; }
+            lblRiskLive.Text = await _controller.RiskCountsAsync();
         }
 
         private static decimal Clamp(System.Windows.Forms.NumericUpDown n, int v) => Math.Max(n.Minimum, Math.Min(n.Maximum, v));
@@ -117,20 +115,17 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             btnSaveThresholds.Enabled = false;
             try
             {
-                object body = Features.StandardOrUp
-                    ? (object)new
-                    {
-                        inquiryFollowUpDays = (int)nudFollowUp.Value, complaintTimeLimitDays = (int)nudComplaint.Value,
-                        lowStockThreshold = (int)nudLowStock.Value,
-                        recencyMultiplier = nudRecency.Value, lostMultiplier = nudLost.Value,
-                        minPurchasesForPersonalCycle = (int)nudMinPurchases.Value, defaultCycleDays = (int)nudDefaultCycle.Value,
-                        minCycleDays = (int)nudMinCycle.Value, engagementWindowDays = (int)nudEngagement.Value,
-                        ratingWindow = (int)nudRatingWindow.Value, lowRatingThreshold = nudLowRating.Value, newCustomerDays = (int)nudNewDays.Value
-                    }
-                    : new { inquiryFollowUpDays = (int)nudFollowUp.Value, complaintTimeLimitDays = (int)nudComplaint.Value, lowStockThreshold = (int)nudLowStock.Value };
-                await ApiClient.PutAsync<StoreThresholds>("tenant/settings", body);
-                if (Features.StandardOrUp) await ShowRiskCountsAsync();
-                UiTheme.ShowMessage(lblThresholdsMessage, Features.StandardOrUp ? "Saved. Follow-ups, Stock and the at-risk list use the new values now." : "Saved. Follow-ups and Stock use the new values now.", isError: false);
+                var saved = await _controller.SaveThresholdsAsync(new StoreThresholds
+                {
+                    InquiryFollowUpDays = (int)nudFollowUp.Value, ComplaintTimeLimitDays = (int)nudComplaint.Value,
+                    LowStockThreshold = (int)nudLowStock.Value,
+                    RecencyMultiplier = nudRecency.Value, LostMultiplier = nudLost.Value,
+                    MinPurchasesForPersonalCycle = (int)nudMinPurchases.Value, DefaultCycleDays = (int)nudDefaultCycle.Value,
+                    MinCycleDays = (int)nudMinCycle.Value, EngagementWindowDays = (int)nudEngagement.Value,
+                    RatingWindow = (int)nudRatingWindow.Value, LowRatingThreshold = nudLowRating.Value, NewCustomerDays = (int)nudNewDays.Value
+                });
+                if (_controller.ShowsRetention) await ShowRiskCountsAsync();
+                UiTheme.ShowMessage(lblThresholdsMessage, saved, isError: false);
                 AppEvents.Raise(AppEvents.StoreLists);
                 AppEvents.Raise(AppEvents.Interactions);   // Follow-ups and the sidebar counts
             }

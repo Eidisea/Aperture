@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -16,6 +17,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
     /// </summary>
     public partial class CustomFieldPanel : SidePanelBase
     {
+        private readonly ConfigureStoreSettingsController _controller = new ConfigureStoreSettingsController();
+
         private readonly CustomFieldItem _field;
 
         public CustomFieldPanel() : this(null) { }
@@ -40,9 +43,9 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             }
             btnSave.Text = _field == null ? "Add field" : "Save";
             ShowChoices();
-            var inUse = (await Lookups.CustomFieldsAsync()).Count;
-            lblUsage.Text = $"{inUse} of 10 custom fields in use.";
-            if (_field == null && inUse >= 10)
+            var inUse = await _controller.CustomFieldsInUseAsync();
+            lblUsage.Text = $"{inUse} of {ConfigureStoreSettingsController.MaxCustomFields} custom fields in use.";
+            if (_field == null && inUse >= ConfigureStoreSettingsController.MaxCustomFields)
             {
                 btnSave.Enabled = false;   // the API refuses an 11th too
                 UiTheme.ShowMessage(lblMessage, "The store already has 10 custom fields. Deactivate one first.", isError: true);
@@ -63,16 +66,11 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         protected override async Task<bool> SaveAsync()
         {
             var label = txtLabel.Text.Trim();
-            if (label.Length == 0) return Fail("Enter the label.", txtLabel);
-            var type = ChipGroup.SelectedChip(flpType) ?? "Text";
-            var choices = txtChoices.Lines.Select(l => l.Trim()).Where(l => l.Length > 0).Distinct().ToList();
-            if (type == "Choice" && choices.Count == 0) return Fail("Add the choices, one per line.", txtChoices);
-            if (choices.Any(c => c.Contains("|"))) return Fail("A choice can't contain |.", txtChoices);
             try
             {
-                await ListItemDialog.SaveItemAsync(ListEditorMode.CustomFields, _field, _field?.IsActive ?? true, label, type,
-                    string.Join("|", choices), chkRequired.Checked);
+                await _controller.SaveCustomFieldAsync(_field, label, ChipGroup.SelectedChip(flpType), txtChoices.Lines, chkRequired.Checked);
             }
+            catch (InputException ex) { return Fail(ex.Message, ex.Field == "label" ? (Control)txtLabel : txtChoices); }
             catch (ApiException ex) when (ex.Message.StartsWith("A custom field named")) { return Fail(ex.Message, txtLabel); }
             catch (ApiException ex) when (ex.Message.StartsWith("Add the choices")) { return Fail(ex.Message, txtChoices); }
             SavedMessage = _field == null ? $"Field added. {label} now shows on Add contact." : "Saved";

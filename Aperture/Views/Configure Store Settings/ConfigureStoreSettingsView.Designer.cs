@@ -106,7 +106,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editCategories.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editCategories.Location = new System.Drawing.Point(0, 12);
-            this.editCategories.Mode = Aperture_CRM.Views.Configure_Store_Settings.ListEditorMode.Categories;
+            this.editCategories.Mode = Aperture_CRM.Models.ListEditorMode.Categories;
             this.editCategories.Size = new System.Drawing.Size(852, 462);
             this.editCategories.Name = "editCategories";
             // 
@@ -123,7 +123,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editComplaintTypes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editComplaintTypes.Location = new System.Drawing.Point(0, 12);
-            this.editComplaintTypes.Mode = Aperture_CRM.Views.Configure_Store_Settings.ListEditorMode.ComplaintTypes;
+            this.editComplaintTypes.Mode = Aperture_CRM.Models.ListEditorMode.ComplaintTypes;
             this.editComplaintTypes.Size = new System.Drawing.Size(852, 462);
             this.editComplaintTypes.Name = "editComplaintTypes";
             // 
@@ -140,7 +140,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editFields.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editFields.Location = new System.Drawing.Point(0, 12);
-            this.editFields.Mode = Aperture_CRM.Views.Configure_Store_Settings.ListEditorMode.CustomFields;
+            this.editFields.Mode = Aperture_CRM.Models.ListEditorMode.CustomFields;
             this.editFields.Size = new System.Drawing.Size(852, 462);
             this.editFields.Name = "editFields";
             // 
@@ -157,7 +157,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editRetentionTypes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editRetentionTypes.Location = new System.Drawing.Point(0, 12);
-            this.editRetentionTypes.Mode = Aperture_CRM.Views.Configure_Store_Settings.ListEditorMode.RetentionActionTypes;
+            this.editRetentionTypes.Mode = Aperture_CRM.Models.ListEditorMode.RetentionActionTypes;
             this.editRetentionTypes.Size = new System.Drawing.Size(852, 462);
             this.editRetentionTypes.Name = "editRetentionTypes";
             // 
