@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -13,6 +14,8 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
     /// </summary>
     public partial class VoidSaleDialog : DialogBase
     {
+        private readonly RecordCustomerTransactionController _controller = new RecordCustomerTransactionController();
+
         private readonly string _receiptNo;
 
         public VoidSaleDialog() : this("") { }
@@ -27,17 +30,16 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         protected override async Task<bool> SaveAsync()
         {
             UiTheme.ClearFieldErrors(pnlFields);
-            var reason = txtReason.Text.Trim();
-            if (reason.Length == 0)
-            {
-                UiTheme.SetFieldError(txtReason, "Enter why this sale is voided.");
-                txtReason.Focus();
-                return false;
-            }
             try
             {
-                await ApiClient.PostAsync<SaleDetail>($"tenant/sales/{System.Uri.EscapeDataString(_receiptNo)}/void", new { reason });
+                await _controller.VoidSaleAsync(_receiptNo, txtReason.Text);
                 return true;
+            }
+            catch (InputException ex)
+            {
+                UiTheme.SetFieldError(txtReason, ex.Message);
+                txtReason.Focus();
+                return false;
             }
             catch (ApiException ex) when (ex.Field == "reason")
             {

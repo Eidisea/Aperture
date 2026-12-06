@@ -327,5 +327,17 @@ namespace Aperture_CRM.Services.Offline
         public static List<OfflineRow> Unsynced(string table) => IsStarted ? OfflineStore.Rows(table, "Waiting", "Issue") : new List<OfflineRow>();
 
         public static JObject SummaryOf(OfflineRow row) => JObject.Parse(row.Summary);
+
+        /// <summary>
+        /// The customer a queued record points at, for Sync issues → Fix: its customerId, or for a contact made offline,
+        /// that contact's negative picker id.
+        /// </summary>
+        public static PickItem CustomerOf(OfflineRow row)
+        {
+            var id = (int?)JObject.Parse(row.Payload)["customerId"] ?? 0;
+            if (id <= 0 && row.CustomerClientRowId is Guid local)
+                id = -(int)(OfflineStore.Rows(OfflineStore.Contacts).FirstOrDefault(r => r.ClientRowId == local)?.Id ?? 0);
+            return new PickItem(id, (string)SummaryOf(row)["customerName"], null) { ShowInitials = true };
+        }
     }
 }
