@@ -27,6 +27,7 @@ namespace Aperture_CRM.Controllers
         public bool IsOffline => Offline.IsOffline;
         public int WaitingCount => Offline.WaitingCount;
         public int IssueCount => Offline.IssueCount;
+        public (int Waiting, int Issues) Counts() => Offline.Counts();
         public string LastSyncMessage => Offline.LastSyncMessage;
 
         /// <summary>"Sale · Bianca Reyes · Lens pen", "Contact · Ana Cruz · 0917 555 0142".</summary>
