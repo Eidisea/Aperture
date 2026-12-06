@@ -51,7 +51,10 @@ namespace Aperture_CRM.Views.Manage_Customers
             flpHistoryChips.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flpHistoryChips.MaximumSize = new System.Drawing.Size(flpHistoryChips.Width, 0);
             flpHistoryChips.MinimumSize = new System.Drawing.Size(flpHistoryChips.Width, 0);
-            await Task.WhenAll(LoadRecordAsync(), LoadHistoryAsync());   // the record and its history load together
+            // PERF-09: the record brings the history's first page (All); another chip, or an older API, loads its own beside it
+            var all = (ChipGroup.SelectedChip(flpHistoryChips) ?? "All") == "All";
+            await Task.WhenAll(LoadRecordAsync(), all ? Task.CompletedTask : LoadHistoryAsync());
+            if (all && !IsDisposed) { if (_c?.History != null) ShowHistory(_c.History, "All", null); else await LoadHistoryAsync(); }
         }
 
         private async Task LoadRecordAsync()
@@ -97,6 +100,11 @@ namespace Aperture_CRM.Views.Manage_Customers
             var kind = Chips.First(h => h.Chip == chip).Kind;
             var page = await _controller.HistoryAsync(_customerId, kind);
             if (IsDisposed) return;
+            ShowHistory(page, chip, kind);
+        }
+
+        private void ShowHistory(Paged<HistoryEntry> page, string chip, string kind)
+        {
             TimelineView.SetTimeline(pnlHistory, page.Items.Select(ToEntry), OpenEntry,
                 kind == null ? "Nothing here yet. Sales, inquiries and complaints will show up here." : $"No {chip.ToLowerInvariant()} yet.");
             Relayout();

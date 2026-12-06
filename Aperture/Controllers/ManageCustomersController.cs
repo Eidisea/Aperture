@@ -75,12 +75,14 @@ namespace Aperture_CRM.Controllers
 
         /// <summary>
         /// Log action (Lab 2): only a Manager, on Standard and up, for an active customer At risk or Lost. Show is false when
-        /// the button stays hidden; PendingActionId is the action already pending, which the button opens instead.
+        /// the button stays hidden; PendingActionId is the action already pending, which the button opens instead. It comes
+        /// with the record (PERF-09); an older API without it gets the separate call.
         /// </summary>
         public async Task<(bool Show, int? PendingActionId)> LogActionAsync(CustomerDetail c)
         {
             var flagged = c.Segment == "At risk" || c.Segment == "Lost";
             if (!Features.StandardOrUp || !Session.IsInRole(Roles.Manager) || !c.IsActive || !flagged) return (false, null);
+            if (c.History != null) return (true, c.PendingActionId);
             var pending = await ApiClient.GetAsync<Paged<RetentionActionView>>($"tenant/retention/actions?customerId={c.CustomerId}&status=Pending&page=1&size=1");
             return (true, pending.Items.FirstOrDefault()?.ActionId);
         }

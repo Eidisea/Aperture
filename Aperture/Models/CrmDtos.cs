@@ -121,6 +121,8 @@ namespace Aperture_CRM.Models
         public List<InquiryView> Inquiries { get; set; } = new List<InquiryView>();
         public List<ComplaintView> Complaints { get; set; } = new List<ComplaintView>();
         public List<FeedbackView> Feedback { get; set; } = new List<FeedbackView>();
+        public int? PendingActionId { get; set; }          // the pending retention action (Standard and up), PERF-09
+        public Paged<HistoryEntry> History { get; set; }   // the history's first page, All, 50 rows (null from an older API)
 
         /// <summary>The customer as Log action shows them (segment, value, last sale, why at risk), like a row from GET /risk.</summary>
         public RiskRow ToRisk() => new RiskRow

@@ -86,16 +86,18 @@ namespace Aperture.api.Endpoints.Tenant
             }).RequireAuthorization(Policies.AdminClient);
 
             // ---------- who an action can be assigned to: the store's active Staff and Managers ----------
-            tenant.MapGet("/retention/assignees", async (UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
+            tenant.MapGet("/retention/assignees", async (MasterCrmDbContext master, ClaimsPrincipal u) =>
             {
                 if (Gate(u) is IResult no) return no;
                 var companyId = u.RequireCompanyId();
-                var people = await um.Users.AsNoTracking().Where(x => x.CompanyId == companyId && x.IsActive).OrderBy(x => x.FullName).ToListAsync();
+                // the people and their roles in one statement (PERF-10)
+                var people = await UserEndpoints.WithRole(master,
+                    master.Users.AsNoTracking().Where(x => x.CompanyId == companyId && x.IsActive).OrderBy(x => x.FullName)).ToListAsync();
                 var list = new List<Assignee>();
                 foreach (var p in people)
                 {
-                    var role = (await um.GetRolesAsync(p)).FirstOrDefault() ?? "";
-                    if (role is AppRoles.Staff or AppRoles.Manager) list.Add(new Assignee(p.Id, p.FullName, role));
+                    var role = p.Role ?? "";
+                    if (role is AppRoles.Staff or AppRoles.Manager) list.Add(new Assignee(p.User.Id, p.User.FullName, role));
                 }
                 return Results.Ok(list);
             }).RequireAuthorization(Policies.ManagerOrAdmin);

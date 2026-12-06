@@ -1,4 +1,4 @@
-using Aperture.api.Auth;
+﻿using Aperture.api.Auth;
 using System.Linq.Expressions;
 using System.Security.Claims;
 using Aperture.domain.entities;
@@ -66,11 +66,6 @@ namespace Aperture.api.Endpoints.Tenant
     /// <summary>UC-03 customer profiles with lifetime value and the store's custom fields (UC-11).</summary>
     public static class CustomerEndpoints
     {
-        private static readonly Expression<Func<Purchase, PurchaseView>> ToPurchaseView = p => new PurchaseView(
-            p.PurchaseId, p.CustomerId, p.Customer!.CustomerName, p.ReceiptNo, p.ProductId, p.ItemName, p.CategoryId,
-            p.Category!.Name, p.Quantity, p.Amount, p.PaymentMethod, p.PurchaseDate, p.IsVoided, p.VoidReason, p.VoidedAt,
-            p.CreatedByName);
-
         public static void MapCustomerEndpoints(this RouteGroupBuilder tenant)
         {
             // List and search (q: name, code, phone, email, or any custom field value). Segment (Standard and up):
@@ -173,77 +168,24 @@ namespace Aperture.api.Endpoints.Tenant
                 if (k != null && !HistoryKinds.All.Contains(k)) return BadRequest("kind must be Sale, Inquiry, Waitlist, Complaint, Feedback or Retention.");
                 await using var db = await f.OpenAsync(u);
                 if (!await db.Customers.AnyAsync(c => c.CustomerId == id)) return NotFound("The customer");
-                var entries = new List<HistoryEntry>();
+                var sales = k is null or HistoryKinds.Sale ? await SaleLines(db, id).ToListAsync() : null;
+                var inquiries = k is null or HistoryKinds.Inquiry or HistoryKinds.Waitlist
+                    ? await db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.InquiryDto).ToListAsync() : null;
+                var complaints = k is null or HistoryKinds.Complaint
+                    ? await db.Complaints.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.ComplaintDto).ToListAsync() : null;
+                var feedback = k is null or HistoryKinds.Feedback
+                    ? await db.Feedback.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.FeedbackDto).ToListAsync() : null;
+                var retention = (k is null or HistoryKinds.Retention) && u.IsStandardOrUp() ? await RetentionLines(db, id, u).ToListAsync() : null;
+                var entries = HistoryEntries(k, sales, inquiries, complaints, feedback, retention);
 
-                if (k is null or HistoryKinds.Sale)
-                {
-                    var lines = await db.Purchases.AsNoTracking().Where(p => p.CustomerId == id && p.ReceiptNo != null)
-                        .Select(p => new { p.ReceiptNo, p.PurchaseId, p.PurchaseDate, p.CreatedAt, p.ItemName, p.Amount, p.IsVoided, p.CreatedByName })
-                        .ToListAsync();
-                    entries.AddRange(lines.GroupBy(l => l.ReceiptNo!).Select(g =>
-                    {
-                        var first = g.OrderBy(l => l.PurchaseId).First();
-                        var voided = g.All(l => l.IsVoided);
-                        var n = g.Count();
-                        return new HistoryEntry(HistoryKinds.Sale, g.Key, first.PurchaseDate.Date + first.CreatedAt.TimeOfDay,
-                            $"OR {g.Key}", n > 1 ? $"{first.ItemName} + {n - 1} more" : first.ItemName,
-                            voided ? SaleStatus.Voided : SaleStatus.Recorded, g.Sum(l => l.Amount), first.CreatedByName);
-                    }));
-                }
-                if (k is null or HistoryKinds.Inquiry or HistoryKinds.Waitlist)
-                {
-                    var inquiries = await db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id)
-                        .Select(x => new { x.InquiryId, x.Subject, x.Status, x.WaitlistStatus, x.CreatedAt, x.CreatedByName,
-                            Item = x.Product != null ? x.Product.ProductName : null }).ToListAsync();
-                    foreach (var x in inquiries)
-                    {
-                        var onWaitlist = x.WaitlistStatus != null;
-                        if (k == HistoryKinds.Waitlist && !onWaitlist) continue;
-                        if (k == HistoryKinds.Inquiry && onWaitlist) continue;
-                        entries.Add(onWaitlist
-                            ? new HistoryEntry(HistoryKinds.Waitlist, x.InquiryId.ToString(), x.CreatedAt, $"Waiting for {x.Item ?? "an item"}",
-                                x.Subject, x.WaitlistStatus!, null, x.CreatedByName)
-                            : new HistoryEntry(HistoryKinds.Inquiry, x.InquiryId.ToString(), x.CreatedAt, x.Subject,
-                                x.Item ?? "", x.Status, null, x.CreatedByName));
-                    }
-                }
-                if (k is null or HistoryKinds.Complaint)
-                    entries.AddRange((await db.Complaints.AsNoTracking().Where(x => x.CustomerId == id)
-                        .Select(x => new { x.ComplaintId, Type = x.ComplaintType!.Name, x.Priority, x.Details, x.Status, x.CreatedAt, x.CreatedByName, x.ReceiptNo })
-                        .ToListAsync())
-                        .Select(x => new HistoryEntry(HistoryKinds.Complaint, x.ComplaintId.ToString(), x.CreatedAt,
-                            $"{x.Type} · {x.Priority}" + (x.ReceiptNo != null ? $" · OR {x.ReceiptNo}" : ""), x.Details, x.Status, null, x.CreatedByName)));
-                if (k is null or HistoryKinds.Feedback)
-                    entries.AddRange((await db.Feedback.AsNoTracking().Where(x => x.CustomerId == id)
-                        .Select(x => new { x.FeedbackId, x.Rating, x.Comment, x.CreatedAt, x.CreatedByName }).ToListAsync())
-                        .Select(x => new HistoryEntry(HistoryKinds.Feedback, x.FeedbackId.ToString(), x.CreatedAt,
-                            $"Rated {x.Rating} of 5", x.Comment ?? "", "Recorded", null, x.CreatedByName)));
-
-                if ((k is null or HistoryKinds.Retention) && u.IsStandardOrUp())
-                {
-                    var me = u.GetUserId();
-                    var staff = u.IsInRole(Aperture.infrastructure.identity.AppRoles.Staff);
-                    entries.AddRange((await db.RetentionActions.AsNoTracking().Where(a => a.CustomerId == id && (!staff || a.AssignedToUserId == me))
-                        .Select(a => new { a.ActionId, Type = a.ActionType!.Name, a.Justification, a.Status, a.CreatedAt, a.CreatedByName, a.AssignedToName })
-                        .ToListAsync())
-                        .Select(a => new HistoryEntry(HistoryKinds.Retention, a.ActionId.ToString(), a.CreatedAt, $"{a.Type} · for {a.AssignedToName}",
-                            a.Justification, a.Status, null, a.CreatedByName)));
-                }
-
-                IEnumerable<HistoryEntry> rows = entries.OrderByDescending(e => e.At);
-                if (Clean(q) is string term)
-                    rows = rows.Where(e => e.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
-                        || e.Detail.Contains(term, StringComparison.OrdinalIgnoreCase) || e.Ref.Contains(term, StringComparison.OrdinalIgnoreCase));
-                return Results.Ok(rows.ToPaged(page, size));
+                return Results.Ok(HistoryPage(entries, q, page, size));
             });
 
             // Detail: profile, lifetime value, additional details and the full interaction / purchase history.
             tenant.MapGet("/customers/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
-                await using var db = await f.OpenAsync(u);
-                var c = await db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.CustomerId == id, ct);
-                if (c == null) return NotFound("The customer");
-                return Results.Ok(await BuildDetailAsync(db, c, u.IsStandardOrUp()));
+                var detail = await DetailAsync(f, u, id, ct);
+                return detail == null ? NotFound("The customer") : Results.Ok(detail);
             });
 
             tenant.MapPost("/customers", (CustomerSave body, ITenantDbContextFactory f, ClaimsPrincipal u) => SaveCustomerAsync(body, f, u, null));
@@ -268,7 +210,7 @@ namespace Aperture.api.Endpoints.Tenant
                 if (fieldError != null) { await tx.RollbackAsync(); return BadRequest(fieldError); }
                 await tx.CommitAsync();
 
-                return Results.Ok(await BuildDetailAsync(db, customer, u.IsStandardOrUp()));
+                return Results.Ok(await BuildDetailAsync(db, customer, u));
             });
 
             // Deactivate (never delete): history and lifetime value stay intact.
@@ -323,7 +265,7 @@ namespace Aperture.api.Endpoints.Tenant
                     .ExecuteUpdateAsync(x => x.SetProperty(v => v.SyncedAt, sync.SyncedAt));
             await tx.CommitAsync();
 
-            return Results.Created($"/tenant/customers/{customer.CustomerId}", await BuildDetailAsync(db, customer, u.IsStandardOrUp()));
+            return Results.Created($"/tenant/customers/{customer.CustomerId}", await BuildDetailAsync(db, customer, u));
         }
 
         /// <summary>The last 10 digits of a mobile number (63 country code dropped), or null if it has under 7 digits.</summary>
@@ -410,19 +352,180 @@ namespace Aperture.api.Endpoints.Tenant
             return null;
         }
 
-        public static async Task<object> BuildDetailAsync(TenantCrmDbContext db, Customer c, bool segments = false)
+        // ---------------- the customer panel (PERF-09) ----------------
+
+        /// <summary>One purchase line as the record and the timeline need it (CreatedAt gives a sale its time of day).</summary>
+        public sealed class PurchaseRow
+        {
+            public PurchaseView View { get; init; } = null!;
+            public DateTime CreatedAt { get; init; }
+        }
+
+        public sealed class SaleLine
+        {
+            public int PurchaseId { get; init; }
+            public string ReceiptNo { get; init; } = "";
+            public DateTime PurchaseDate { get; init; }
+            public DateTime CreatedAt { get; init; }
+            public string ItemName { get; init; } = "";
+            public decimal Amount { get; init; }
+            public bool IsVoided { get; init; }
+            public string CreatedByName { get; init; } = "";
+        }
+
+        public sealed class RetentionLine
+        {
+            public int ActionId { get; init; }
+            public string Type { get; init; } = "";
+            public string Justification { get; init; } = "";
+            public string Status { get; init; } = "";
+            public DateTime CreatedAt { get; init; }
+            public string CreatedByName { get; init; } = "";
+            public string AssignedToName { get; init; } = "";
+        }
+
+        /// <summary>The customer row with its risk row and the pending retention action, in one statement.</summary>
+        public sealed class DetailHead
+        {
+            public Customer Customer { get; init; } = null!;
+            public RiskBit? Risk { get; init; }
+            public int? PendingActionId { get; init; }
+        }
+
+        public sealed class RiskBit
+        {
+            public string? Segment { get; init; }
+            public string? Reasons { get; init; }
+        }
+
+        public sealed class FieldRow
+        {
+            public CustomField Field { get; init; } = null!;
+            public bool Has { get; init; }
+            public string? Value { get; init; }
+        }
+
+        private static IQueryable<SaleLine> SaleLines(TenantCrmDbContext db, int id) =>
+            db.Purchases.AsNoTracking().Where(p => p.CustomerId == id && p.ReceiptNo != null)
+                .Select(p => new SaleLine { PurchaseId = p.PurchaseId, ReceiptNo = p.ReceiptNo!, PurchaseDate = p.PurchaseDate, CreatedAt = p.CreatedAt,
+                    ItemName = p.ItemName, Amount = p.Amount, IsVoided = p.IsVoided, CreatedByName = p.CreatedByName });
+
+        /// <summary>The customer's retention actions for the timeline; Staff see only their own (as before).</summary>
+        private static IQueryable<RetentionLine> RetentionLines(TenantCrmDbContext db, int id, ClaimsPrincipal u)
+        {
+            var me = u.GetUserId();
+            var staff = u.IsInRole(Aperture.infrastructure.identity.AppRoles.Staff);
+            return db.RetentionActions.AsNoTracking().Where(a => a.CustomerId == id && (!staff || a.AssignedToUserId == me))
+                .Select(a => new RetentionLine { ActionId = a.ActionId, Type = a.ActionType!.Name, Justification = a.Justification, Status = a.Status,
+                    CreatedAt = a.CreatedAt, CreatedByName = a.CreatedByName, AssignedToName = a.AssignedToName });
+        }
+
+        private static Task<DetailHead?> HeadAsync(TenantCrmDbContext db, int id, ClaimsPrincipal u, CancellationToken ct)
+        {
+            var segments = u.IsStandardOrUp();
+            var me = u.GetUserId();
+            var staff = u.IsInRole(Aperture.infrastructure.identity.AppRoles.Staff);
+            // the pending action is GET retention/actions?customerId=&status=Pending&page=1&size=1's first row (newest first;
+            // Staff see only their own), which the panel asked for separately before
+            return db.Customers.AsNoTracking().Where(c => c.CustomerId == id)
+                .Select(c => new DetailHead
+                {
+                    Customer = c,
+                    Risk = db.CustomerRisk.Where(r => r.CustomerId == id && segments && c.IsActive)
+                        .Select(r => new RiskBit { Segment = r.Segment, Reasons = r.Reasons }).FirstOrDefault(),
+                    PendingActionId = segments
+                        ? db.RetentionActions.Where(a => a.CustomerId == id && a.Status == RetentionStatus.Pending && (!staff || a.AssignedToUserId == me))
+                            .OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.ActionId).Select(a => (int?)a.ActionId).FirstOrDefault()
+                        : null
+                })
+                .FirstOrDefaultAsync(ct);
+        }
+
+        private static Task<List<PurchaseRow>> PurchasesAsync(TenantCrmDbContext db, int id, CancellationToken ct) =>
+            db.Purchases.AsNoTracking().Where(p => p.CustomerId == id)
+                .OrderByDescending(p => p.PurchaseDate).ThenByDescending(p => p.PurchaseId)
+                .Select(p => new PurchaseRow
+                {
+                    View = new PurchaseView(p.PurchaseId, p.CustomerId, p.Customer!.CustomerName, p.ReceiptNo, p.ProductId, p.ItemName, p.CategoryId,
+                        p.Category!.Name, p.Quantity, p.Amount, p.PaymentMethod, p.PurchaseDate, p.IsVoided, p.VoidReason, p.VoidedAt, p.CreatedByName),
+                    CreatedAt = p.CreatedAt
+                })
+                .ToListAsync(ct);
+
+        /// <summary>The store's active fields, and any inactive one this record has a value for, with this record's value (one statement).</summary>
+        private static Task<List<FieldRow>> FieldsAsync(TenantCrmDbContext db, int id, CancellationToken ct) =>
+            db.CustomFields.AsNoTracking()
+                .Select(x => new FieldRow
+                {
+                    Field = x,
+                    Has = db.CustomerFieldValues.Any(v => v.CustomerId == id && v.FieldId == x.FieldId),
+                    Value = db.CustomerFieldValues.Where(v => v.CustomerId == id && v.FieldId == x.FieldId).Select(v => v.Value).FirstOrDefault()
+                })
+                .Where(r => r.Field.IsActive || r.Has)
+                .OrderBy(r => r.Field.SortOrder).ThenBy(r => r.Field.Label)
+                .ToListAsync(ct);
+
+        private static Task<List<InquiryView>> InquiriesAsync(TenantCrmDbContext db, int id, CancellationToken ct) =>
+            db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id).OrderByDescending(x => x.CreatedAt).Select(InteractionEndpoints.InquiryDto).ToListAsync(ct);
+
+        private static Task<List<ComplaintView>> ComplaintsAsync(TenantCrmDbContext db, int id, CancellationToken ct) =>
+            db.Complaints.AsNoTracking().Where(x => x.CustomerId == id).OrderByDescending(x => x.CreatedAt).Select(InteractionEndpoints.ComplaintDto).ToListAsync(ct);
+
+        private static Task<List<FeedbackView>> FeedbackAsync(TenantCrmDbContext db, int id, CancellationToken ct) =>
+            db.Feedback.AsNoTracking().Where(x => x.CustomerId == id).OrderByDescending(x => x.CreatedAt).Select(InteractionEndpoints.FeedbackDto).ToListAsync(ct);
+
+        /// <summary>
+        /// GET /customers/{id} (PERF-09): the record, its first history page (All, 50 rows) and the pending retention action, on three
+        /// contexts at once: the head and the purchases; the inquiries and complaints; the fields, the feedback and the retention
+        /// actions. Six or seven statements, two or three on the longest path (was 9 in a row, then 6 for the history and 3 for the
+        /// action). The history is built from the same rows. Null when there is no such customer.
+        /// </summary>
+        public static async Task<object?> DetailAsync(ITenantDbContextFactory f, ClaimsPrincipal u, int id, CancellationToken ct)
+        {
+            var segments = u.IsStandardOrUp();
+            await using var db1 = await f.OpenAsync(u);
+            await using var db2 = await f.OpenAsync(u);
+            await using var db3 = await f.OpenAsync(u);
+            async Task<(DetailHead?, List<PurchaseRow>)> First()
+            {
+                var head = await HeadAsync(db1, id, u, ct);
+                return (head, head == null ? new() : await PurchasesAsync(db1, id, ct));
+            }
+            async Task<(List<InquiryView>, List<ComplaintView>)> Second() => (await InquiriesAsync(db2, id, ct), await ComplaintsAsync(db2, id, ct));
+            async Task<(List<FieldRow>, List<FeedbackView>, List<RetentionLine>?)> Third() =>
+                (await FieldsAsync(db3, id, ct), await FeedbackAsync(db3, id, ct), segments ? await RetentionLines(db3, id, u).ToListAsync(ct) : null);
+            var first = First(); var second = Second(); var third = Third();
+            await Task.WhenAll(first, second, third);
+            var (head, purchases) = await first;
+            if (head == null) return null;
+            var (inquiries, complaints) = await second;
+            var (fields, feedback, retention) = await third;
+            return Compose(head.Customer, head, purchases, fields, inquiries, complaints, feedback, retention);
+        }
+
+        /// <summary>The same answer on one context, in a row: after a save (POST, PUT), where the customer row is at hand.</summary>
+        public static async Task<object> BuildDetailAsync(TenantCrmDbContext db, Customer c, ClaimsPrincipal u)
         {
             var id = c.CustomerId;
-            var risk = segments && c.IsActive ? await db.CustomerRisk.AsNoTracking().FirstOrDefaultAsync(r => r.CustomerId == id) : null;
-            var purchases = await db.Purchases.AsNoTracking().Where(p => p.CustomerId == id)
-                .OrderByDescending(p => p.PurchaseDate).ThenByDescending(p => p.PurchaseId)
-                .Select(ToPurchaseView).ToListAsync();
-            var live = purchases.Where(p => !p.IsVoided).ToList();
+            var head = await HeadAsync(db, id, u, CancellationToken.None);
+            var purchases = await PurchasesAsync(db, id, CancellationToken.None);
+            var fields = await FieldsAsync(db, id, CancellationToken.None);
+            var inquiries = await InquiriesAsync(db, id, CancellationToken.None);
+            var complaints = await ComplaintsAsync(db, id, CancellationToken.None);
+            var feedback = await FeedbackAsync(db, id, CancellationToken.None);
+            var retention = u.IsStandardOrUp() ? await RetentionLines(db, id, u).ToListAsync() : null;
+            return Compose(c, head, purchases, fields, inquiries, complaints, feedback, retention);
+        }
 
-            var values = await db.CustomerFieldValues.AsNoTracking().Where(v => v.CustomerId == id).ToDictionaryAsync(v => v.FieldId, v => v.Value);
-            var fields = await db.CustomFields.AsNoTracking().Where(x => x.IsActive || values.Keys.Contains(x.FieldId))
-                .OrderBy(x => x.SortOrder).ThenBy(x => x.Label).ToListAsync();
-
+        private static object Compose(Customer c, DetailHead? head, List<PurchaseRow> purchases, List<FieldRow> fields,
+            List<InquiryView> inquiries, List<ComplaintView> complaints, List<FeedbackView> feedback, List<RetentionLine>? retention)
+        {
+            var live = purchases.Select(p => p.View).Where(p => !p.IsVoided).ToList();
+            var sales = purchases.Where(p => p.View.ReceiptNo != null).Select(p => new SaleLine
+            {
+                PurchaseId = p.View.PurchaseId, ReceiptNo = p.View.ReceiptNo!, PurchaseDate = p.View.PurchaseDate, CreatedAt = p.CreatedAt,
+                ItemName = p.View.ItemName, Amount = p.View.Amount, IsVoided = p.View.IsVoided, CreatedByName = p.View.CreatedByName
+            }).ToList();
             return new
             {
                 c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.Address,
@@ -430,25 +533,77 @@ namespace Aperture.api.Endpoints.Tenant
                 PurchaseCount = live.Count,
                 SalesCount = live.Select(p => p.ReceiptNo).Distinct().Count(),
                 FirstSaleDate = live.Count == 0 ? (DateTime?)null : live.Min(p => p.PurchaseDate),
-                OpenComplaints = await db.Complaints.CountAsync(x => x.CustomerId == id && x.Status != ComplaintStatus.Resolved),
+                OpenComplaints = complaints.Count(x => x.Status != ComplaintStatus.Resolved),
                 Status = !c.IsActive ? PersonStatus.Inactive : live.Count > 0 ? PersonStatus.Customer : PersonStatus.Contact,
                 LifetimeValue = live.Sum(p => p.Amount),
                 LastPurchaseDate = live.Count == 0 ? (DateTime?)null : live.Max(p => p.PurchaseDate),
                 // Lab 2, Phase 11: the segment and its reasons (Standard and up; null otherwise)
-                Segment = risk?.Segment,
-                RiskReasons = risk?.Reasons,
+                Segment = head?.Risk?.Segment,
+                RiskReasons = head?.Risk?.Reasons,
                 // flag and nudge (Lab 2 plan, Phase 9): active Required fields this record has no value for
-                MissingRequired = fields.Where(x => x.IsActive && x.IsRequired && !values.ContainsKey(x.FieldId)).Select(x => x.Label).ToList(),
-                FieldValues = fields.Select(x => new FieldValueDto(x.FieldId, x.Label, x.FieldType, x.Choices, x.IsActive,
-                    values.TryGetValue(x.FieldId, out var v) ? v : null)).ToList(),
-                Inquiries = await db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id)
-                    .OrderByDescending(x => x.CreatedAt).Select(InteractionEndpoints.InquiryDto).ToListAsync(),
-                Complaints = await db.Complaints.AsNoTracking().Where(x => x.CustomerId == id)
-                    .OrderByDescending(x => x.CreatedAt).Select(InteractionEndpoints.ComplaintDto).ToListAsync(),
-                Feedback = await db.Feedback.AsNoTracking().Where(x => x.CustomerId == id)
-                    .OrderByDescending(x => x.CreatedAt).Select(InteractionEndpoints.FeedbackDto).ToListAsync(),
-                Purchases = purchases
+                MissingRequired = fields.Where(x => x.Field.IsActive && x.Field.IsRequired && !x.Has).Select(x => x.Field.Label).ToList(),
+                FieldValues = fields.Select(x => new FieldValueDto(x.Field.FieldId, x.Field.Label, x.Field.FieldType, x.Field.Choices, x.Field.IsActive,
+                    x.Has ? x.Value : null)).ToList(),
+                Inquiries = inquiries,
+                Complaints = complaints,
+                Feedback = feedback,
+                Purchases = purchases.Select(p => p.View).ToList(),
+                // PERF-09: the panel's pending retention action (Standard and up) and its history's first page (All, 50 rows)
+                PendingActionId = head?.PendingActionId,
+                History = HistoryPage(HistoryEntries(null, sales, inquiries, complaints, feedback, retention), null, 1, 50)
             };
+        }
+
+        /// <summary>
+        /// One timeline (plan 5.4): sales (one per receipt), inquiries, waitlist entries, complaints, feedback and retention actions.
+        /// Each kind in id order before the newest-first sort (the order the rows came from the database before), so ties keep their order.
+        /// </summary>
+        public static List<HistoryEntry> HistoryEntries(string? k, List<SaleLine>? sales, List<InquiryView>? inquiries,
+            List<ComplaintView>? complaints, List<FeedbackView>? feedback, List<RetentionLine>? retention)
+        {
+            var entries = new List<HistoryEntry>();
+            if (sales != null)
+                entries.AddRange(sales.OrderBy(l => l.PurchaseId).GroupBy(l => l.ReceiptNo).Select(g =>
+                {
+                    var first = g.OrderBy(l => l.PurchaseId).First();
+                    var voided = g.All(l => l.IsVoided);
+                    var n = g.Count();
+                    return new HistoryEntry(HistoryKinds.Sale, g.Key, first.PurchaseDate.Date + first.CreatedAt.TimeOfDay,
+                        $"OR {g.Key}", n > 1 ? $"{first.ItemName} + {n - 1} more" : first.ItemName,
+                        voided ? SaleStatus.Voided : SaleStatus.Recorded, g.Sum(l => l.Amount), first.CreatedByName);
+                }));
+            if (inquiries != null)
+                foreach (var x in inquiries.OrderBy(x => x.InquiryId))
+                {
+                    var onWaitlist = x.WaitlistStatus != null;
+                    if (k == HistoryKinds.Waitlist && !onWaitlist) continue;
+                    if (k == HistoryKinds.Inquiry && onWaitlist) continue;
+                    entries.Add(onWaitlist
+                        ? new HistoryEntry(HistoryKinds.Waitlist, x.InquiryId.ToString(), x.CreatedAt, $"Waiting for {x.ProductName ?? "an item"}",
+                            x.Subject, x.WaitlistStatus!, null, x.CreatedByName)
+                        : new HistoryEntry(HistoryKinds.Inquiry, x.InquiryId.ToString(), x.CreatedAt, x.Subject,
+                            x.ProductName ?? "", x.Status, null, x.CreatedByName));
+                }
+            if (complaints != null)
+                entries.AddRange(complaints.OrderBy(x => x.ComplaintId).Select(x => new HistoryEntry(HistoryKinds.Complaint, x.ComplaintId.ToString(), x.CreatedAt,
+                    $"{x.ComplaintTypeName} · {x.Priority}" + (x.ReceiptNo != null ? $" · OR {x.ReceiptNo}" : ""), x.Details, x.Status, null, x.CreatedByName)));
+            if (feedback != null)
+                entries.AddRange(feedback.OrderBy(x => x.FeedbackId).Select(x => new HistoryEntry(HistoryKinds.Feedback, x.FeedbackId.ToString(), x.CreatedAt,
+                    $"Rated {x.Rating} of 5", x.Comment ?? "", "Recorded", null, x.CreatedByName)));
+            if (retention != null)
+                entries.AddRange(retention.OrderBy(a => a.ActionId).Select(a => new HistoryEntry(HistoryKinds.Retention, a.ActionId.ToString(), a.CreatedAt,
+                    $"{a.Type} · for {a.AssignedToName}", a.Justification, a.Status, null, a.CreatedByName)));
+            return entries;
+        }
+
+        /// <summary>Newest first, q searching the title, the detail and the reference, then one page.</summary>
+        public static Paged<HistoryEntry> HistoryPage(List<HistoryEntry> entries, string? q, int? page, int? size)
+        {
+            IEnumerable<HistoryEntry> rows = entries.OrderByDescending(e => e.At);
+            if (Clean(q) is string term)
+                rows = rows.Where(e => e.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || e.Detail.Contains(term, StringComparison.OrdinalIgnoreCase) || e.Ref.Contains(term, StringComparison.OrdinalIgnoreCase));
+            return rows.ToPaged(page, size);
         }
     }
 }
