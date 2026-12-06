@@ -1,0 +1,9 @@
+# Online save answers for bad input, acb8171 vs the working build (same)
+inquiry, no customer: 404 The customer was not found. 
+inquiry, bad category: 400 That category is not in use. 
+inquiry, bad product: 400 That product is not in use. 
+inquiry, no customer + bad product: 404 The customer was not found. 
+complaint, no customer: 404 The customer was not found. 
+complaint, bad type: 400 That complaint type is not in use. 
+complaint, foreign receipt: 400 OR NOPE-1 is not one of this customer's sales. receiptNo
+feedback, no customer: 404 The customer was not found. 

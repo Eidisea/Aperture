@@ -235,14 +235,21 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>The save behind POST /customers, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
         public static async Task<IResult> SaveCustomerAsync(CustomerSave body, ITenantDbContextFactory f, ClaimsPrincipal u, SyncStamp? sync)
         {
+            await using var db = await f.OpenAsync(u);
+            return await SaveCustomerAsync(body, db, u, sync);
+        }
+
+        /// <summary>The same save on a context the caller owns (POST /tenant/sync runs a whole batch on one, PERF-11).</summary>
+        public static async Task<IResult> SaveCustomerAsync(CustomerSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync,
+            CodeSeries? codes = null)
+        {
             var error = Validate(body);
             if (error != null) return error;
-            await using var db = await f.OpenAsync(u);
             if (await DuplicateMobileAsync(db, body.ContactNumber, null) is IResult taken) return taken;
 
             var customer = new Customer
             {
-                CustomerCode = await NextCodeAsync(db),
+                CustomerCode = codes?.Next() ?? await NextCodeAsync(db),
                 CustomerName = body.CustomerName.Trim(),
                 ContactNumber = Clean(body.ContactNumber),
                 EmailAddress = Clean(body.EmailAddress),
@@ -253,19 +260,28 @@ namespace Aperture.api.Endpoints.Tenant
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
             };
 
-            await using var tx = await db.Database.BeginTransactionAsync();
-            db.Customers.Add(customer);
-            await db.SaveChangesAsync();
             // An empty map is "not given": the short "+ Add contact" box queued {} before FLD-01 was fixed, and those items still sync
             var values = body.FieldValues is { Count: 0 } ? null : body.FieldValues;
-            var fieldError = await SaveFieldValuesAsync(db, customer.CustomerId, values);
-            if (fieldError != null) { await tx.RollbackAsync(); return BadRequest(fieldError); }
-            if (sync != null)   // the contact's field values arrived with it
-                await db.CustomerFieldValues.Where(v => v.CustomerId == customer.CustomerId)
-                    .ExecuteUpdateAsync(x => x.SetProperty(v => v.SyncedAt, sync.SyncedAt));
-            await tx.CommitAsync();
+            if (values == null)
+            {
+                // no Additional details: one insert, nothing to keep together in a transaction (PERF-11)
+                db.Customers.Add(customer);
+                await db.SaveChangesAsync();
+            }
+            else
+            {
+                await using var tx = await db.Database.BeginTransactionAsync();
+                db.Customers.Add(customer);
+                await db.SaveChangesAsync();
+                var fieldError = await SaveFieldValuesAsync(db, customer.CustomerId, values);
+                if (fieldError != null) { await tx.RollbackAsync(); return BadRequest(fieldError); }
+                if (sync != null)   // the contact's field values arrived with it
+                    await db.CustomerFieldValues.Where(v => v.CustomerId == customer.CustomerId)
+                        .ExecuteUpdateAsync(x => x.SetProperty(v => v.SyncedAt, sync.SyncedAt));
+                await tx.CommitAsync();
+            }
 
-            return Results.Created($"/tenant/customers/{customer.CustomerId}", await BuildDetailAsync(db, customer, u));
+            return Results.Created($"/tenant/customers/{customer.CustomerId}", sync != null ? null : await BuildDetailAsync(db, customer, u));   // sync reads only the status
         }
 
         /// <summary>The last 10 digits of a mobile number (63 country code dropped), or null if it has under 7 digits.</summary>
@@ -312,11 +328,23 @@ namespace Aperture.api.Endpoints.Tenant
                 new Dictionary<string, object?> { ["customerId"] = other.CustomerId, ["customerName"] = other.CustomerName });
         }
 
-        private static async Task<string> NextCodeAsync(TenantCrmDbContext db)
+        private static async Task<string> NextCodeAsync(TenantCrmDbContext db) => (await CodeSeries.ReadAsync(db)).Next();
+
+        /// <summary>
+        /// The next customer codes (CUST001, CUST002, ...), read once: POST /tenant/sync reads it once per batch and hands out codes
+        /// to the batch's contacts in turn, safely from parallel lanes (PERF-11); a single save reads it and takes one.
+        /// </summary>
+        public sealed class CodeSeries
         {
-            var codes = await db.Customers.Where(c => c.CustomerCode.StartsWith("CUST")).Select(c => c.CustomerCode).ToListAsync();
-            var max = codes.Select(c => int.TryParse(c.Substring(4), out var n) ? n : 0).DefaultIfEmpty(0).Max();
-            return $"CUST{max + 1:000}";
+            private int _last;
+            private CodeSeries(int last) => _last = last;
+            public string Next() => $"CUST{Interlocked.Increment(ref _last):000}";
+
+            public static async Task<CodeSeries> ReadAsync(TenantCrmDbContext db)
+            {
+                var codes = await db.Customers.Where(c => c.CustomerCode.StartsWith("CUST")).Select(c => c.CustomerCode).ToListAsync();
+                return new CodeSeries(codes.Select(c => int.TryParse(c.Substring(4), out var n) ? n : 0).DefaultIfEmpty(0).Max());
+            }
         }
 
         /// <summary>Saves "Additional details". Empty value = remove; only active fields can be filled in.</summary>
