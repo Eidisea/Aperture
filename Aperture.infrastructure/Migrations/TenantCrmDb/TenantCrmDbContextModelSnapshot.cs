@@ -146,6 +146,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
 
                     b.HasIndex("ComplaintTypeId");
 
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("CustomerId");
 
                     b.ToTable("Complaints", t =>
@@ -283,6 +285,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .IsUnique()
                         .HasDatabaseName("UX_Customers_ClientRowId")
                         .HasFilter("[ClientRowId] IS NOT NULL");
+
+                    b.HasIndex("CreatedAt");
 
                     b.ToTable("Customers");
                 });
@@ -430,6 +434,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .HasDatabaseName("UX_Feedback_ClientRowId")
                         .HasFilter("[ClientRowId] IS NOT NULL");
 
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("CustomerId");
 
                     b.ToTable("Feedback", t =>
@@ -519,6 +525,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .IsUnique()
                         .HasDatabaseName("UX_Inquiries_ClientRowId")
                         .HasFilter("[ClientRowId] IS NOT NULL");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("CustomerId");
 
@@ -762,6 +770,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
 
                     b.HasIndex("CustomerId", "IsVoided");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CustomerId", "IsVoided"), new[] { "Amount", "PurchaseDate", "ReceiptNo" });
+
                     b.ToTable("Purchases", t =>
                         {
                             t.HasCheckConstraint("CK_Purchases_Amount", "[Amount] > 0");
@@ -876,6 +886,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .IsUnique()
                         .HasDatabaseName("UX_RetentionActions_OnePending")
                         .HasFilter("[Status] = N'Pending'");
+
+                    b.HasIndex("OutcomeAt");
 
                     b.HasIndex("Status", "AssignedToUserId", "DueDate");
 

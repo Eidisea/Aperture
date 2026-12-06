@@ -1,0 +1,22 @@
+== TenantA_Aperture
+Index Seek(OBJECT:([dbo].[Purchases].[IX_Purchases_CustomerId_IsVoided] AS [p])
+Index Seek(OBJECT:([dbo].[Inquiries].[IX_Inquiries_CreatedAt])
+Index Seek(OBJECT:([dbo].[Complaints].[IX_Complaints_CreatedAt])
+Clustered Index Scan(OBJECT:([dbo].[Feedback].[PK_Feedback])
+Index Seek(OBJECT:([dbo].[Customers].[IX_Customers_CreatedAt])
+Index Seek(OBJECT:([dbo].[RetentionActions].[IX_RetentionActions_OutcomeAt])
+== TenantB_Aperture
+Index Seek(OBJECT:([dbo].[Purchases].[IX_Purchases_CustomerId_IsVoided] AS [p])
+Index Seek(OBJECT:([dbo].[Inquiries].[IX_Inquiries_CreatedAt])
+Index Seek(OBJECT:([dbo].[Complaints].[IX_Complaints_CreatedAt])
+Clustered Index Scan(OBJECT:([dbo].[Feedback].[PK_Feedback])
+Index Seek(OBJECT:([dbo].[Customers].[IX_Customers_CreatedAt])
+Index Seek(OBJECT:([dbo].[RetentionActions].[IX_RetentionActions_OutcomeAt])
+== TenantC_Aperture
+Index Scan(OBJECT:([dbo].[Purchases].[IX_Purchases_ReceiptNo] AS [p])
+Index Seek(OBJECT:([dbo].[Purchases].[PK_Purchases] AS [p])
+Index Seek(OBJECT:([dbo].[Inquiries].[IX_Inquiries_CreatedAt])
+Index Seek(OBJECT:([dbo].[Complaints].[IX_Complaints_CreatedAt])
+Clustered Index Scan(OBJECT:([dbo].[Feedback].[PK_Feedback])
+Index Seek(OBJECT:([dbo].[Customers].[IX_Customers_CreatedAt])
+Index Seek(OBJECT:([dbo].[RetentionActions].[IX_RetentionActions_OutcomeAt])
