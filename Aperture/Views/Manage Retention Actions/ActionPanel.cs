@@ -62,7 +62,6 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             pnlOutcome.Visible = canRecord;
             if (canRecord)
             {
-                ChipGroup.SetChips(flpOutcome, ManageRetentionActionsController.Outcomes, null);
                 foreach (var rb in flpOutcome.Controls.OfType<RadioButton>()) rb.Checked = false;
                 btnSave.Text = "Record outcome";
             }

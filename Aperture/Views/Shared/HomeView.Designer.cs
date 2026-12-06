@@ -6,11 +6,17 @@ namespace Aperture_CRM.Views.Shared
 
         private void InitializeComponent()
         {
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
             this.btnRecordSale = new System.Windows.Forms.Button();
             this.btnLogInteraction = new System.Windows.Forms.Button();
             this.tlpBody = new System.Windows.Forms.TableLayoutPanel();
             this.pnlNeeds = new System.Windows.Forms.Panel();
             this.dgvNeeds = new System.Windows.Forms.DataGridView();
+            this.colCustomer = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colWhat = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colKind = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colAction = new System.Windows.Forms.DataGridViewButtonColumn();
             this.pnlNeedsFoot = new System.Windows.Forms.Panel();
             this.lblNeedsSort = new System.Windows.Forms.Label();
             this.lblNeedsMore = new System.Windows.Forms.Label();
@@ -20,6 +26,8 @@ namespace Aperture_CRM.Views.Shared
             this.lblNeedsLink = new System.Windows.Forms.Label();
             this.pnlSales = new System.Windows.Forms.Panel();
             this.dgvSales = new System.Windows.Forms.DataGridView();
+            this.colSaleCustomer = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colSaleTotal = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.pnlSalesFoot = new System.Windows.Forms.Panel();
             this.lblSalesTotalCaption = new System.Windows.Forms.Label();
             this.lblSalesTotal = new System.Windows.Forms.Label();
@@ -82,12 +90,61 @@ namespace Aperture_CRM.Views.Shared
             // 
             // dgvNeeds
             // 
+            this.dgvNeeds.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colCustomer,
+            this.colWhat,
+            this.colStatus,
+            this.colKind,
+            this.colAction});
             this.dgvNeeds.AccessibleDescription = "You're all caught up. New follow-ups will appear here.";
             this.dgvNeeds.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvNeeds.Location = new System.Drawing.Point(12, 52);
             this.dgvNeeds.Size = new System.Drawing.Size(566, 300);
             this.dgvNeeds.Name = "dgvNeeds";
             this.dgvNeeds.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvNeeds_CellClick);
+            // 
+            // colCustomer
+            // 
+            this.colCustomer.DataPropertyName = "CustomerName";
+            this.colCustomer.FillWeight = 95F;
+            this.colCustomer.HeaderText = "Customer";
+            this.colCustomer.MinimumWidth = 120;
+            this.colCustomer.Name = "colCustomer";
+            this.colCustomer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colWhat
+            // 
+            this.colWhat.DataPropertyName = "What";
+            this.colWhat.FillWeight = 230F;
+            this.colWhat.HeaderText = "What";
+            this.colWhat.MinimumWidth = 180;
+            this.colWhat.Name = "colWhat";
+            this.colWhat.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colStatus
+            // 
+            this.colStatus.DataPropertyName = "Status";
+            this.colStatus.FillWeight = 62F;
+            this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 90;
+            this.colStatus.Name = "colStatus";
+            this.colStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colKind
+            // 
+            this.colKind.DataPropertyName = "Kind";
+            this.colKind.FillWeight = 100F;
+            this.colKind.Name = "colKind";
+            this.colKind.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colKind.Visible = false;
+            // 
+            // colAction
+            // 
+            this.colAction.DataPropertyName = "Action";
+            this.colAction.FillWeight = 62F;
+            this.colAction.MinimumWidth = 122;
+            this.colAction.Name = "colAction";
+            this.colAction.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // pnlNeedsFoot
             // 
@@ -167,6 +224,9 @@ namespace Aperture_CRM.Views.Shared
             // 
             // dgvSales
             // 
+            this.dgvSales.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colSaleCustomer,
+            this.colSaleTotal});
             this.dgvSales.AccessibleDescription = "No sales yet today.";
             this.dgvSales.ColumnHeadersVisible = false;
             this.dgvSales.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -174,6 +234,23 @@ namespace Aperture_CRM.Views.Shared
             this.dgvSales.Size = new System.Drawing.Size(236, 300);
             this.dgvSales.Name = "dgvSales";
             this.dgvSales.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvSales_CellClick);
+            // 
+            // colSaleCustomer
+            // 
+            this.colSaleCustomer.DataPropertyName = "CustomerName";
+            this.colSaleCustomer.FillWeight = 60F;
+            this.colSaleCustomer.Name = "colSaleCustomer";
+            this.colSaleCustomer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colSaleTotal
+            // 
+            this.colSaleTotal.DataPropertyName = "Total";
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            dataGridViewCellStyle1.Format = "\u20B1#,##0.00";
+            this.colSaleTotal.DefaultCellStyle = dataGridViewCellStyle1;
+            this.colSaleTotal.FillWeight = 40F;
+            this.colSaleTotal.Name = "colSaleTotal";
+            this.colSaleTotal.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // pnlSalesFoot
             // 
@@ -288,6 +365,11 @@ namespace Aperture_CRM.Views.Shared
         private System.Windows.Forms.TableLayoutPanel tlpBody;
         private System.Windows.Forms.Panel pnlNeeds;
         private System.Windows.Forms.DataGridView dgvNeeds;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCustomer;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colWhat;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colKind;
+        private System.Windows.Forms.DataGridViewButtonColumn colAction;
         private System.Windows.Forms.Panel pnlNeedsFoot;
         private System.Windows.Forms.Label lblNeedsSort;
         private System.Windows.Forms.Label lblNeedsMore;
@@ -297,6 +379,8 @@ namespace Aperture_CRM.Views.Shared
         private System.Windows.Forms.Label lblNeedsLink;
         private System.Windows.Forms.Panel pnlSales;
         private System.Windows.Forms.DataGridView dgvSales;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSaleCustomer;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSaleTotal;
         private System.Windows.Forms.Panel pnlSalesFoot;
         private System.Windows.Forms.Label lblSalesTotalCaption;
         private System.Windows.Forms.Label lblSalesTotal;

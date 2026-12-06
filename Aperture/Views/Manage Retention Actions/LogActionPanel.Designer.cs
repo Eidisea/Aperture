@@ -18,6 +18,19 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.errAction = new System.Windows.Forms.Label();
             this.lblSource = new System.Windows.Forms.Label();
             this.flpSource = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipActiveCustomers = new System.Windows.Forms.RadioButton();
+            this.chipRepeatCustomerRate = new System.Windows.Forms.RadioButton();
+            this.chipInquiryConversion = new System.Windows.Forms.RadioButton();
+            this.chipComplaintResolution = new System.Windows.Forms.RadioButton();
+            this.chipAverageRating = new System.Windows.Forms.RadioButton();
+            this.chipAtRiskCustomers = new System.Windows.Forms.RadioButton();
+            this.chipRetentionSuccess = new System.Windows.Forms.RadioButton();
+            this.chipReturningVsNew = new System.Windows.Forms.RadioButton();
+            this.chipInquiryTopics = new System.Windows.Forms.RadioButton();
+            this.chipComplaintTypes = new System.Windows.Forms.RadioButton();
+            this.chipRetentionOutcomes = new System.Windows.Forms.RadioButton();
+            this.chipResolutionSpeed = new System.Windows.Forms.RadioButton();
+            this.chipValueAtRisk = new System.Windows.Forms.RadioButton();
             this.errSource = new System.Windows.Forms.Label();
             this.lblWhy = new System.Windows.Forms.Label();
             this.txtWhy = new System.Windows.Forms.TextBox();
@@ -31,6 +44,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.errDue = new System.Windows.Forms.Label();
             this.pnlPick.SuspendLayout();
             this.pnlReasons.SuspendLayout();
+            this.flpSource.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlPick
@@ -135,11 +149,102 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             // 
             // flpSource
             // 
+            this.flpSource.Controls.Add(this.chipActiveCustomers);
+            this.flpSource.Controls.Add(this.chipRepeatCustomerRate);
+            this.flpSource.Controls.Add(this.chipInquiryConversion);
+            this.flpSource.Controls.Add(this.chipComplaintResolution);
+            this.flpSource.Controls.Add(this.chipAverageRating);
+            this.flpSource.Controls.Add(this.chipAtRiskCustomers);
+            this.flpSource.Controls.Add(this.chipRetentionSuccess);
+            this.flpSource.Controls.Add(this.chipReturningVsNew);
+            this.flpSource.Controls.Add(this.chipInquiryTopics);
+            this.flpSource.Controls.Add(this.chipComplaintTypes);
+            this.flpSource.Controls.Add(this.chipRetentionOutcomes);
+            this.flpSource.Controls.Add(this.chipResolutionSpeed);
+            this.flpSource.Controls.Add(this.chipValueAtRisk);
             this.flpSource.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpSource.Location = new System.Drawing.Point(18, 192);
             this.flpSource.Size = new System.Drawing.Size(404, 36);
             this.flpSource.Tag = "chips";
             this.flpSource.Name = "flpSource";
+            // 
+            // chipActiveCustomers
+            // 
+            this.chipActiveCustomers.AutoSize = true;
+            this.chipActiveCustomers.Text = "Active customers";
+            this.chipActiveCustomers.Name = "chipActiveCustomers";
+            // 
+            // chipRepeatCustomerRate
+            // 
+            this.chipRepeatCustomerRate.AutoSize = true;
+            this.chipRepeatCustomerRate.Text = "Repeat customer rate";
+            this.chipRepeatCustomerRate.Name = "chipRepeatCustomerRate";
+            // 
+            // chipInquiryConversion
+            // 
+            this.chipInquiryConversion.AutoSize = true;
+            this.chipInquiryConversion.Text = "Inquiry conversion";
+            this.chipInquiryConversion.Name = "chipInquiryConversion";
+            // 
+            // chipComplaintResolution
+            // 
+            this.chipComplaintResolution.AutoSize = true;
+            this.chipComplaintResolution.Text = "Complaint resolution";
+            this.chipComplaintResolution.Name = "chipComplaintResolution";
+            // 
+            // chipAverageRating
+            // 
+            this.chipAverageRating.AutoSize = true;
+            this.chipAverageRating.Text = "Average rating";
+            this.chipAverageRating.Name = "chipAverageRating";
+            // 
+            // chipAtRiskCustomers
+            // 
+            this.chipAtRiskCustomers.AutoSize = true;
+            this.chipAtRiskCustomers.Text = "At-risk customers";
+            this.chipAtRiskCustomers.Name = "chipAtRiskCustomers";
+            // 
+            // chipRetentionSuccess
+            // 
+            this.chipRetentionSuccess.AutoSize = true;
+            this.chipRetentionSuccess.Text = "Retention success";
+            this.chipRetentionSuccess.Name = "chipRetentionSuccess";
+            // 
+            // chipReturningVsNew
+            // 
+            this.chipReturningVsNew.AutoSize = true;
+            this.chipReturningVsNew.Text = "Returning vs new";
+            this.chipReturningVsNew.Name = "chipReturningVsNew";
+            // 
+            // chipInquiryTopics
+            // 
+            this.chipInquiryTopics.AutoSize = true;
+            this.chipInquiryTopics.Text = "Inquiry topics";
+            this.chipInquiryTopics.Name = "chipInquiryTopics";
+            // 
+            // chipComplaintTypes
+            // 
+            this.chipComplaintTypes.AutoSize = true;
+            this.chipComplaintTypes.Text = "Complaint types";
+            this.chipComplaintTypes.Name = "chipComplaintTypes";
+            // 
+            // chipRetentionOutcomes
+            // 
+            this.chipRetentionOutcomes.AutoSize = true;
+            this.chipRetentionOutcomes.Text = "Retention outcomes";
+            this.chipRetentionOutcomes.Name = "chipRetentionOutcomes";
+            // 
+            // chipResolutionSpeed
+            // 
+            this.chipResolutionSpeed.AutoSize = true;
+            this.chipResolutionSpeed.Text = "Resolution speed";
+            this.chipResolutionSpeed.Name = "chipResolutionSpeed";
+            // 
+            // chipValueAtRisk
+            // 
+            this.chipValueAtRisk.AutoSize = true;
+            this.chipValueAtRisk.Text = "Value at risk";
+            this.chipValueAtRisk.Name = "chipValueAtRisk";
             // 
             // errSource
             // 
@@ -264,6 +369,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.pnlPick.PerformLayout();
             this.pnlReasons.ResumeLayout(false);
             this.pnlReasons.PerformLayout();
+            this.flpSource.ResumeLayout(false);
+            this.flpSource.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -282,6 +389,19 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private System.Windows.Forms.Label errAction;
         private System.Windows.Forms.Label lblSource;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpSource;
+        private System.Windows.Forms.RadioButton chipActiveCustomers;
+        private System.Windows.Forms.RadioButton chipRepeatCustomerRate;
+        private System.Windows.Forms.RadioButton chipInquiryConversion;
+        private System.Windows.Forms.RadioButton chipComplaintResolution;
+        private System.Windows.Forms.RadioButton chipAverageRating;
+        private System.Windows.Forms.RadioButton chipAtRiskCustomers;
+        private System.Windows.Forms.RadioButton chipRetentionSuccess;
+        private System.Windows.Forms.RadioButton chipReturningVsNew;
+        private System.Windows.Forms.RadioButton chipInquiryTopics;
+        private System.Windows.Forms.RadioButton chipComplaintTypes;
+        private System.Windows.Forms.RadioButton chipRetentionOutcomes;
+        private System.Windows.Forms.RadioButton chipResolutionSpeed;
+        private System.Windows.Forms.RadioButton chipValueAtRisk;
         private System.Windows.Forms.Label errSource;
         private System.Windows.Forms.Label lblWhy;
         private System.Windows.Forms.TextBox txtWhy;

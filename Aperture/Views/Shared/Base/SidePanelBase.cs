@@ -62,8 +62,6 @@ namespace Aperture_CRM.Views.Shared.Base
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string BackText { get; set; } = "Back";
 
-        private Button _back;
-
         // ---------------- open and close ----------------
         /// <summary>Opens the panel over host (the shell's content area): veil, then the slide-in from the right.</summary>
         public async void ShowIn(Control host)
@@ -75,7 +73,7 @@ namespace Aperture_CRM.Views.Shared.Base
             _veil = SidePanelLook.ShowVeil(host, width);
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             SetBounds(host.ClientSize.Width, 0, width, host.ClientSize.Height);
-            AddBackButton();
+            ShowBackButton();
             host.Controls.Add(this);
             BringToFront();
             UiTheme.Apply(this);
@@ -107,7 +105,7 @@ namespace Aperture_CRM.Views.Shared.Base
             var width = UiTheme.Px(host, next.PanelWidth);
             next.SetBounds(host.ClientSize.Width - width, 0, width, host.ClientSize.Height);
             SidePanelLook.SetVeilPanelWidth(next._veil, width);
-            next.AddBackButton();
+            next.ShowBackButton();
             host.Controls.Add(next);
             next.BringToFront();
             UiTheme.Apply(next);
@@ -119,18 +117,17 @@ namespace Aperture_CRM.Views.Shared.Base
             await next.LoadAsync();
         }
 
-        /// <summary>The Back button first in the header's actions, when a panel opened this one in its place.</summary>
-        private void AddBackButton()
+        /// <summary>The designer's Back button, first in the header's actions: shown when a panel opened this one in its place.</summary>
+        private void ShowBackButton()
         {
-            if (BackTo == null || _back != null || !IsRuntime) return;
-            _back = new Button
-            {
-                Name = "btnBack", Text = "‹ " + BackText, Tag = "ghost", TabIndex = 0,
-                Size = new System.Drawing.Size(UiTheme.Px(_host ?? (Control)this, 150), UiTheme.Px(_host ?? (Control)this, Tokens.HButton - 2))
-            };
-            _back.Click += (s, e) => { var back = BackTo?.Invoke(); if (back != null) SwitchTo(back); };
-            flpActions.Controls.Add(_back);
-            flpActions.Controls.SetChildIndex(_back, 0);
+            btnBack.Text = "‹ " + BackText;
+            btnBack.Visible = BackTo != null;
+        }
+
+        private void btnBack_Click(object sender, EventArgs e)
+        {
+            var back = BackTo?.Invoke();
+            if (back != null) SwitchTo(back);
         }
 
         /// <summary>The area the panel covers (the shell's content), for opening the next panel from this one.</summary>

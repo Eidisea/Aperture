@@ -106,6 +106,7 @@ namespace Aperture_CRM.Views.Shared.Base
         public async Task RefreshAsync()
         {
             _cts?.Cancel();
+            ClearError();
             var cts = _cts = new CancellationTokenSource();
             var grid = MainGrid;
             UiTheme.SetLoading(grid, true);
@@ -211,9 +212,10 @@ namespace Aperture_CRM.Views.Shared.Base
         }
 
         // ---------------- actions ----------------
-        /// <summary>Runs an action with a wait cursor; API errors (403, 409...) appear as a message.</summary>
-        protected async Task<bool> RunApiAsync(Func<Task> action, string title = "Aperture CRM")
+        /// <summary>Runs an action with a wait cursor; API errors (403, 409...) appear in the top bar.</summary>
+        protected async Task<bool> RunApiAsync(Func<Task> action)
         {
+            ClearError();
             UseWaitCursor = true;
             try
             {
@@ -222,27 +224,43 @@ namespace Aperture_CRM.Views.Shared.Base
             }
             catch (ApiException ex)
             {
-                ShowError(ex.Message, title, ex.IsConflict || ex.IsForbidden);
+                ShowError(ex.Message);
                 return false;
             }
             finally { UseWaitCursor = false; }
         }
 
-        /// <summary>Diagnostics only (test harness): errors go here instead of a message box.</summary>
+        /// <summary>Diagnostics only (test harness): every error shown is also written here.</summary>
         public static Action<string> ErrorSink { get; set; }
 
-        protected void ShowError(string message, string title = "Aperture CRM", bool warning = false)
+        /// <summary>
+        /// Shows an error on the subtitle line of the top bar, in red, until the next load or action (no message box).
+        /// A nested list (its own top bar hidden) shows it in the screen that holds it.
+        /// </summary>
+        protected void ShowError(string message)
         {
-            if (ErrorSink != null) { ErrorSink($"{GetType().Name}: {message}"); return; }
-            MessageBox.Show(FindForm(), message, title, MessageBoxButtons.OK, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
+            ErrorSink?.Invoke($"{GetType().Name}: {message}");
+            var view = MessageHost();
+            view.lblError.Location = view.lblSubtitle.Location;
+            view.lblError.Width = Math.Max(UiTheme.Px(view, 120), view.flpActions.Left - view.lblError.Left - UiTheme.Px(view, 12));
+            view.lblSubtitle.Visible = false;
+            UiTheme.ShowMessage(view.lblError, message, isError: true);
         }
 
-        protected bool Require(bool condition, string message, Control focus = null)
+        /// <summary>Hides the error line and brings the subtitle back.</summary>
+        protected void ClearError()
         {
-            if (condition) return true;
-            ShowError(message, lblTitle.Text, warning: true);
-            focus?.Focus();
-            return false;
+            var view = MessageHost();
+            if (!view.lblError.Visible) return;
+            UiTheme.ShowMessage(view.lblError, "", isError: true);
+            view.lblSubtitle.Visible = true;
+        }
+
+        private ViewBase MessageHost()
+        {
+            for (Control c = this; c != null; c = c.Parent)
+                if (c is ViewBase v && v.pnlTop.Visible) return v;
+            return this;
         }
 
         /// <summary>Opens a dialog over the shell and returns true when it was saved.</summary>

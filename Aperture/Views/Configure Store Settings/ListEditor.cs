@@ -25,9 +25,22 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         public ListEditor()
         {
             InitializeComponent();
-            AppEvents.Changed += OnChanged;
-            Disposed += (s, e) => AppEvents.Changed -= OnChanged;
         }
+
+        /// <summary>Listens for changes only at run time (the designer never subscribes), and stops when disposed.</summary>
+        protected override void OnLoad(EventArgs e)
+        {
+            if (IsRuntime)
+            {
+                AppEvents.Changed -= OnChanged;
+                AppEvents.Changed += OnChanged;
+                Disposed -= StopListening;
+                Disposed += StopListening;
+            }
+            base.OnLoad(e);
+        }
+
+        private void StopListening(object sender, EventArgs e) => AppEvents.Changed -= OnChanged;
 
         [DefaultValue(ListEditorMode.Categories)]
         public ListEditorMode Mode { get; set; } = ListEditorMode.Categories;

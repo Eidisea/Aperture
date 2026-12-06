@@ -8,6 +8,13 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
+            this.colDate = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colCustomerName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colAction = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colBasedOn = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colAssignedTo = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colDue = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.lblHint = new System.Windows.Forms.Label();
             this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
@@ -38,12 +45,83 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             // 
             // dgvMain
             // 
+            this.dgvMain.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colDate,
+            this.colCustomerName,
+            this.colAction,
+            this.colBasedOn,
+            this.colAssignedTo,
+            this.colDue,
+            this.colStatus});
             this.dgvMain.AccessibleDescription = "Nothing here yet.";
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMain.Location = new System.Drawing.Point(12, 12);
             this.dgvMain.Size = new System.Drawing.Size(600, 300);
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellClick);
+            // 
+            // colDate
+            // 
+            this.colDate.DataPropertyName = "Date";
+            this.colDate.FillWeight = 60F;
+            this.colDate.HeaderText = "Date";
+            this.colDate.MinimumWidth = 60;
+            this.colDate.Name = "colDate";
+            this.colDate.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colCustomerName
+            // 
+            this.colCustomerName.DataPropertyName = "CustomerName";
+            this.colCustomerName.FillWeight = 130F;
+            this.colCustomerName.HeaderText = "Customer";
+            this.colCustomerName.MinimumWidth = 110;
+            this.colCustomerName.Name = "colCustomerName";
+            this.colCustomerName.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colAction
+            // 
+            this.colAction.DataPropertyName = "Action";
+            this.colAction.FillWeight = 110F;
+            this.colAction.HeaderText = "Action";
+            this.colAction.MinimumWidth = 60;
+            this.colAction.Name = "colAction";
+            this.colAction.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colBasedOn
+            // 
+            this.colBasedOn.DataPropertyName = "BasedOn";
+            this.colBasedOn.FillWeight = 105F;
+            this.colBasedOn.HeaderText = "Based on";
+            this.colBasedOn.MinimumWidth = 60;
+            this.colBasedOn.Name = "colBasedOn";
+            this.colBasedOn.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colAssignedTo
+            // 
+            this.colAssignedTo.DataPropertyName = "AssignedTo";
+            this.colAssignedTo.FillWeight = 95F;
+            this.colAssignedTo.HeaderText = "Assigned to";
+            this.colAssignedTo.MinimumWidth = 60;
+            this.colAssignedTo.Name = "colAssignedTo";
+            this.colAssignedTo.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colDue
+            // 
+            this.colDue.DataPropertyName = "Due";
+            this.colDue.FillWeight = 120F;
+            this.colDue.HeaderText = "Due";
+            this.colDue.MinimumWidth = 60;
+            this.colDue.Name = "colDue";
+            this.colDue.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colStatus
+            // 
+            this.colStatus.DataPropertyName = "Status";
+            this.colStatus.FillWeight = 80F;
+            this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 90;
+            this.colStatus.Name = "colStatus";
+            this.colStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // flpPager
             // 
@@ -167,6 +245,13 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colDate;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCustomerName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colAction;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colBasedOn;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colAssignedTo;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colDue;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
         private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private System.Windows.Forms.Label lblHint;
         private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;

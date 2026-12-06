@@ -9,6 +9,11 @@ namespace Aperture_CRM.Views.Manage_Users
             this.btnAdd = new System.Windows.Forms.Button();
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
+            this.colFullName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colUsername = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRole = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colLastSignIn = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
             this.pnlTools = new System.Windows.Forms.Panel();
@@ -43,6 +48,12 @@ namespace Aperture_CRM.Views.Manage_Users
             // 
             // dgvMain
             // 
+            this.dgvMain.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colFullName,
+            this.colUsername,
+            this.colRole,
+            this.colLastSignIn,
+            this.colStatus});
             this.dgvMain.AccessibleDescription = "No users match.";
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMain.Location = new System.Drawing.Point(12, 12);
@@ -50,6 +61,51 @@ namespace Aperture_CRM.Views.Manage_Users
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellClick);
             this.dgvMain.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvMain_KeyDown);
+            // 
+            // colFullName
+            // 
+            this.colFullName.DataPropertyName = "FullName";
+            this.colFullName.FillWeight = 170F;
+            this.colFullName.HeaderText = "Name";
+            this.colFullName.MinimumWidth = 110;
+            this.colFullName.Name = "colFullName";
+            this.colFullName.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colUsername
+            // 
+            this.colUsername.DataPropertyName = "Username";
+            this.colUsername.FillWeight = 130F;
+            this.colUsername.HeaderText = "Username";
+            this.colUsername.MinimumWidth = 60;
+            this.colUsername.Name = "colUsername";
+            this.colUsername.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colRole
+            // 
+            this.colRole.DataPropertyName = "Role";
+            this.colRole.FillWeight = 90F;
+            this.colRole.HeaderText = "Role";
+            this.colRole.MinimumWidth = 60;
+            this.colRole.Name = "colRole";
+            this.colRole.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colLastSignIn
+            // 
+            this.colLastSignIn.DataPropertyName = "LastSignIn";
+            this.colLastSignIn.FillWeight = 120F;
+            this.colLastSignIn.HeaderText = "Last sign-in";
+            this.colLastSignIn.MinimumWidth = 60;
+            this.colLastSignIn.Name = "colLastSignIn";
+            this.colLastSignIn.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colStatus
+            // 
+            this.colStatus.DataPropertyName = "Status";
+            this.colStatus.FillWeight = 80F;
+            this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 90;
+            this.colStatus.Name = "colStatus";
+            this.colStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // flpPager
             // 
@@ -149,6 +205,11 @@ namespace Aperture_CRM.Views.Manage_Users
         private System.Windows.Forms.Button btnAdd;
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colFullName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colUsername;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRole;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colLastSignIn;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
         private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;
         private System.Windows.Forms.Panel pnlTools;

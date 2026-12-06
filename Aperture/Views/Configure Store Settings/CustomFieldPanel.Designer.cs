@@ -12,6 +12,10 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.errLabel = new System.Windows.Forms.Label();
             this.lblType = new System.Windows.Forms.Label();
             this.flpType = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipText = new System.Windows.Forms.RadioButton();
+            this.chipNumber = new System.Windows.Forms.RadioButton();
+            this.chipDate = new System.Windows.Forms.RadioButton();
+            this.chipChoice = new System.Windows.Forms.RadioButton();
             this.pnlChoices = new System.Windows.Forms.Panel();
             this.lblChoices = new System.Windows.Forms.Label();
             this.txtChoices = new System.Windows.Forms.TextBox();
@@ -21,6 +25,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.lblRequiredHelp = new System.Windows.Forms.Label();
             this.lblUsage = new System.Windows.Forms.Label();
             this.pnlChoices.SuspendLayout();
+            this.flpType.SuspendLayout();
             this.SuspendLayout();
             // 
             // lblLabel
@@ -68,11 +73,44 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             // flpType
             // 
+            this.flpType.Controls.Add(this.chipText);
+            this.flpType.Controls.Add(this.chipNumber);
+            this.flpType.Controls.Add(this.chipDate);
+            this.flpType.Controls.Add(this.chipChoice);
             this.flpType.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpType.Location = new System.Drawing.Point(18, 136);
             this.flpType.Size = new System.Drawing.Size(404, 36);
             this.flpType.Tag = "chips";
             this.flpType.Name = "flpType";
+            // 
+            // chipText
+            // 
+            this.chipText.AutoSize = true;
+            this.chipText.Checked = true;
+            this.chipText.Text = "Text";
+            this.chipText.Name = "chipText";
+            this.chipText.CheckedChanged += new System.EventHandler(this.chipType_CheckedChanged);
+            // 
+            // chipNumber
+            // 
+            this.chipNumber.AutoSize = true;
+            this.chipNumber.Text = "Number";
+            this.chipNumber.Name = "chipNumber";
+            this.chipNumber.CheckedChanged += new System.EventHandler(this.chipType_CheckedChanged);
+            // 
+            // chipDate
+            // 
+            this.chipDate.AutoSize = true;
+            this.chipDate.Text = "Date";
+            this.chipDate.Name = "chipDate";
+            this.chipDate.CheckedChanged += new System.EventHandler(this.chipType_CheckedChanged);
+            // 
+            // chipChoice
+            // 
+            this.chipChoice.AutoSize = true;
+            this.chipChoice.Text = "Choice";
+            this.chipChoice.Name = "chipChoice";
+            this.chipChoice.CheckedChanged += new System.EventHandler(this.chipType_CheckedChanged);
             // 
             // pnlChoices
             // 
@@ -162,6 +200,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.pnlBody.Controls.Add(this.lblUsage);
             this.pnlChoices.ResumeLayout(false);
             this.pnlChoices.PerformLayout();
+            this.flpType.ResumeLayout(false);
+            this.flpType.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -174,6 +214,10 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         private System.Windows.Forms.Label errLabel;
         private System.Windows.Forms.Label lblType;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpType;
+        private System.Windows.Forms.RadioButton chipText;
+        private System.Windows.Forms.RadioButton chipNumber;
+        private System.Windows.Forms.RadioButton chipDate;
+        private System.Windows.Forms.RadioButton chipChoice;
         private System.Windows.Forms.Panel pnlChoices;
         private System.Windows.Forms.Label lblChoices;
         private System.Windows.Forms.TextBox txtChoices;

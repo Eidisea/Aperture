@@ -6,10 +6,17 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private void InitializeComponent()
         {
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             this.btnCount = new System.Windows.Forms.Button();
             this.btnAddItem = new System.Windows.Forms.Button();
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
+            this.colProductName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colCategoryName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colQuantityOnHand = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colWaiting = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
             this.pnlTools = new System.Windows.Forms.Panel();
@@ -52,6 +59,12 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             // 
             // dgvMain
             // 
+            this.dgvMain.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colProductName,
+            this.colCategoryName,
+            this.colQuantityOnHand,
+            this.colStatus,
+            this.colWaiting});
             this.dgvMain.AccessibleDescription = "No items match.";
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMain.Location = new System.Drawing.Point(12, 12);
@@ -59,6 +72,55 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellClick);
             this.dgvMain.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvMain_KeyDown);
+            // 
+            // colProductName
+            // 
+            this.colProductName.DataPropertyName = "ProductName";
+            this.colProductName.FillWeight = 210F;
+            this.colProductName.HeaderText = "Item";
+            this.colProductName.MinimumWidth = 60;
+            this.colProductName.Name = "colProductName";
+            this.colProductName.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colCategoryName
+            // 
+            this.colCategoryName.DataPropertyName = "CategoryName";
+            this.colCategoryName.FillWeight = 110F;
+            this.colCategoryName.HeaderText = "Category";
+            this.colCategoryName.MinimumWidth = 60;
+            this.colCategoryName.Name = "colCategoryName";
+            this.colCategoryName.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colQuantityOnHand
+            // 
+            this.colQuantityOnHand.DataPropertyName = "QuantityOnHand";
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            this.colQuantityOnHand.DefaultCellStyle = dataGridViewCellStyle1;
+            this.colQuantityOnHand.FillWeight = 60F;
+            this.colQuantityOnHand.HeaderText = "On hand";
+            this.colQuantityOnHand.MinimumWidth = 60;
+            this.colQuantityOnHand.Name = "colQuantityOnHand";
+            this.colQuantityOnHand.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colStatus
+            // 
+            this.colStatus.DataPropertyName = "Status";
+            this.colStatus.FillWeight = 90F;
+            this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 90;
+            this.colStatus.Name = "colStatus";
+            this.colStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colWaiting
+            // 
+            this.colWaiting.DataPropertyName = "Waiting";
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            this.colWaiting.DefaultCellStyle = dataGridViewCellStyle2;
+            this.colWaiting.FillWeight = 60F;
+            this.colWaiting.HeaderText = "Waiting";
+            this.colWaiting.MinimumWidth = 60;
+            this.colWaiting.Name = "colWaiting";
+            this.colWaiting.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // flpPager
             // 
@@ -160,6 +222,11 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         private System.Windows.Forms.Button btnAddItem;
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colProductName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCategoryName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colQuantityOnHand;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colWaiting;
         private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;
         private System.Windows.Forms.Panel pnlTools;

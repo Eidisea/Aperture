@@ -32,8 +32,10 @@ namespace Aperture_CRM.Views.Shared.Base
             this.lblSubtitle = new System.Windows.Forms.Label();
             this.btnClose = new System.Windows.Forms.Button();
             this.flpActions = new System.Windows.Forms.FlowLayoutPanel();
+            this.btnBack = new System.Windows.Forms.Button();
             this.pnlFooter.SuspendLayout();
             this.pnlHeader.SuspendLayout();
+            this.flpActions.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlBody
@@ -178,11 +180,22 @@ namespace Aperture_CRM.Views.Shared.Base
             // 
             // flpActions
             // 
+            this.flpActions.Controls.Add(this.btnBack);
             this.flpActions.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpActions.Location = new System.Drawing.Point(18, 66);
             this.flpActions.Size = new System.Drawing.Size(404, 36);
             this.flpActions.WrapContents = false;
             this.flpActions.Name = "flpActions";
+            // 
+            // btnBack
+            // 
+            this.btnBack.Size = new System.Drawing.Size(150, 32);
+            this.btnBack.TabIndex = 0;
+            this.btnBack.Tag = "ghost";
+            this.btnBack.Text = "‹ Back";
+            this.btnBack.Visible = false;
+            this.btnBack.Name = "btnBack";
+            this.btnBack.Click += new System.EventHandler(this.btnBack_Click);
             // 
             // SidePanelBase
             // 
@@ -196,6 +209,7 @@ namespace Aperture_CRM.Views.Shared.Base
             this.Controls.Add(this.pnlHeader);
             this.pnlFooter.ResumeLayout(false);
             this.pnlFooter.PerformLayout();
+            this.flpActions.ResumeLayout(false);
             this.pnlHeader.ResumeLayout(false);
             this.pnlHeader.PerformLayout();
             this.ResumeLayout(false);
@@ -219,5 +233,6 @@ namespace Aperture_CRM.Views.Shared.Base
         protected System.Windows.Forms.Label lblSubtitle;
         protected System.Windows.Forms.Button btnClose;
         protected System.Windows.Forms.FlowLayoutPanel flpActions;
+        private System.Windows.Forms.Button btnBack;
     }
 }

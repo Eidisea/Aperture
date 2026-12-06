@@ -50,7 +50,6 @@ namespace Aperture_CRM.Views.Manage_Users
             if (IsAdd)
             {
                 SetHeader("Add user", null, "They sign in with a temporary password and choose their own.");
-                ChipGroup.SetChips(flpRole, ManageUsersController.RoleChips, "Staff");
                 btnSave.Text = "Add user";
                 return Task.CompletedTask;
             }

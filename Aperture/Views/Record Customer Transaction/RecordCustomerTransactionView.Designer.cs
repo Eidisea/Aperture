@@ -6,9 +6,17 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void InitializeComponent()
         {
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
             this.btnRecordSale = new System.Windows.Forms.Button();
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
+            this.colDate = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colOrNumber = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colCustomerName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colItems = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colPayment = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colTotal = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
             this.pnlTools = new System.Windows.Forms.Panel();
@@ -47,6 +55,14 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // 
             // dgvMain
             // 
+            this.dgvMain.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colDate,
+            this.colOrNumber,
+            this.colCustomerName,
+            this.colItems,
+            this.colPayment,
+            this.colTotal,
+            this.colStatus});
             this.dgvMain.AccessibleDescription = "No sales match.";
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMain.Location = new System.Drawing.Point(12, 12);
@@ -54,6 +70,72 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellClick);
             this.dgvMain.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvMain_KeyDown);
+            // 
+            // colDate
+            // 
+            this.colDate.DataPropertyName = "Date";
+            this.colDate.FillWeight = 62F;
+            this.colDate.HeaderText = "Date";
+            this.colDate.MinimumWidth = 60;
+            this.colDate.Name = "colDate";
+            this.colDate.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colOrNumber
+            // 
+            this.colOrNumber.DataPropertyName = "OrNumber";
+            this.colOrNumber.FillWeight = 135F;
+            this.colOrNumber.HeaderText = "OR number";
+            this.colOrNumber.MinimumWidth = 60;
+            this.colOrNumber.Name = "colOrNumber";
+            this.colOrNumber.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colCustomerName
+            // 
+            this.colCustomerName.DataPropertyName = "CustomerName";
+            this.colCustomerName.FillWeight = 125F;
+            this.colCustomerName.HeaderText = "Customer";
+            this.colCustomerName.MinimumWidth = 110;
+            this.colCustomerName.Name = "colCustomerName";
+            this.colCustomerName.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colItems
+            // 
+            this.colItems.DataPropertyName = "Items";
+            this.colItems.FillWeight = 177F;
+            this.colItems.HeaderText = "Items";
+            this.colItems.MinimumWidth = 60;
+            this.colItems.Name = "colItems";
+            this.colItems.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colPayment
+            // 
+            this.colPayment.DataPropertyName = "Payment";
+            this.colPayment.FillWeight = 72F;
+            this.colPayment.HeaderText = "Payment";
+            this.colPayment.MinimumWidth = 60;
+            this.colPayment.Name = "colPayment";
+            this.colPayment.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colTotal
+            // 
+            this.colTotal.DataPropertyName = "Total";
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            dataGridViewCellStyle1.Format = "\u20B1#,##0.00";
+            this.colTotal.DefaultCellStyle = dataGridViewCellStyle1;
+            this.colTotal.FillWeight = 100F;
+            this.colTotal.HeaderText = "Total";
+            this.colTotal.MinimumWidth = 112;
+            this.colTotal.Name = "colTotal";
+            this.colTotal.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colStatus
+            // 
+            this.colStatus.DataPropertyName = "Status";
+            this.colStatus.FillWeight = 80F;
+            this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 90;
+            this.colStatus.Name = "colStatus";
+            this.colStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // flpPager
             // 
@@ -194,6 +276,13 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         private System.Windows.Forms.Button btnRecordSale;
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colDate;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colOrNumber;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCustomerName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colItems;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colPayment;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colTotal;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
         private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;
         private System.Windows.Forms.Panel pnlTools;

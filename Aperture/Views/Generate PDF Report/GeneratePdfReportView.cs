@@ -45,10 +45,7 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
 
         protected override async Task OnFirstShownAsync()
         {
-            ChipGroup.SetChips(flpReport, _controller.Reports, Operational);
-            ChipGroup.SetChips(flpPeriod, GeneratePdfReportController.Periods, "This month");
-            foreach (var rb in flpReport.Controls.OfType<RadioButton>()) rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await ShowPreviewAsync(); };
-            foreach (var rb in flpPeriod.Controls.OfType<RadioButton>()) rb.CheckedChanged += async (s, e) => { if (((RadioButton)s).Checked) await ShowPreviewAsync(); };
+            chipBIReport.Visible = _controller.Reports.Contains(Bi);   // the BI report is Lab 2: Standard plan and up
             dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
             dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             dtpTo.Value = DateTime.Today;
@@ -68,7 +65,7 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             dtpFrom.Value = range.From < dtpFrom.MinDate ? dtpFrom.MinDate : range.From;
             dtpTo.Value = range.To > dtpTo.MaxDate ? dtpTo.MaxDate : range.To;
             ChipGroup.SelectChip(flpPeriod, "Custom");
-            if (flpReport.Controls.OfType<RadioButton>().Any(r => r.Text == Bi)) ChipGroup.SelectChip(flpReport, Bi);
+            if (_controller.Reports.Contains(Bi)) ChipGroup.SelectChip(flpReport, Bi);
         }
 
         /// <summary>Nothing to page here: the preview line is the screen's content.</summary>
@@ -79,6 +76,12 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
 
         /// <summary>The dates the period covers, ending today at the latest.</summary>
         public (DateTime From, DateTime To) Range() => _controller.Range(Period, dtpFrom.Value, dtpTo.Value);
+
+        /// <summary>Another report or period refreshes the preview, once the screen has loaded.</summary>
+        private async void chip_CheckedChanged(object sender, EventArgs e)
+        {
+            if (_ready && ((RadioButton)sender).Checked) await ShowPreviewAsync();
+        }
 
         private async Task ShowPreviewAsync()
         {

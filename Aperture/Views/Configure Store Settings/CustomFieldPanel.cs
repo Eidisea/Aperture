@@ -33,8 +33,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         {
             SetHeader(_field == null ? "Add custom field" : "Edit custom field", _field == null ? null : _field.Status,
                 "An extra detail Add contact asks for, like Camera system.");
-            ChipGroup.SetChips(flpType, Options.FieldTypes, _field?.FieldType ?? "Text");
-            foreach (var rb in flpType.Controls.OfType<RadioButton>()) rb.CheckedChanged += (s, e) => ShowChoices();
+            ChipGroup.SelectChip(flpType, _field?.FieldType ?? "Text");
             if (_field != null)
             {
                 txtLabel.Text = _field.Label;
@@ -51,6 +50,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 UiTheme.ShowMessage(lblMessage, "The store already has 10 custom fields. Deactivate one first.", isError: true);
             }
         }
+
+        private void chipType_CheckedChanged(object sender, EventArgs e) => ShowChoices();
 
         private void ShowChoices()
         {

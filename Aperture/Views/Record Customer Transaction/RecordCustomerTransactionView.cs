@@ -56,14 +56,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // Revisions R1: sales saved offline show first, Not synced until they upload; a blank receipt reads "Number on upload"
             var (rows, total) = await _controller.PageAsync(query, page, size, ct,
                 FilterValue("period") as Tuple<DateTime?, DateTime?>, FilterValue("payment") as string);
-            dgvMain.ShowRows(rows,
-                new Col(nameof(SaleListRow.Date), "Date", weight: 62),
-                new Col(nameof(SaleListRow.OrNumber), "OR number", weight: 135),   // wide enough for "Number on upload" (Revisions R1)
-                new Col(nameof(SaleListRow.CustomerName), "Customer", weight: 125),
-                new Col(nameof(SaleListRow.Items), "Items", weight: 177),
-                new Col(nameof(SaleListRow.Payment), "Payment", weight: 72),
-                new Col(nameof(SaleListRow.Total), "Total", UiBinding.Money, 100),
-                new Col(nameof(SaleListRow.Status), "Status", weight: 80));
+            dgvMain.ShowRows(rows);   // the OR number column is wide enough for "Number on upload" (Revisions R1)
             return total;
         }
 

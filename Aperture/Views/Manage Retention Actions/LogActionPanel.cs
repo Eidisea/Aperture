@@ -71,8 +71,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
                 lblReasons.Text = "Pick a customer to see why they're at risk.";
             }
             else ShowCustomer();
-            ChipGroup.SetChips(flpSource, InsightSources.Chips, _basedOn == null ? null : InsightSources.ChipFor(_basedOn));
-            if (_basedOn == null) foreach (var rb in flpSource.Controls.OfType<System.Windows.Forms.RadioButton>()) rb.Checked = false;
+            if (_basedOn != null) ChipGroup.SelectChip(flpSource, InsightSources.ChipFor(_basedOn));
             // the 13 "Based on" chips wrap onto several rows: the box grows to fit them (as the customer panel's history chips)
             // and everything under it moves down by what it grew
             _sourceHeight = flpSource.Height;

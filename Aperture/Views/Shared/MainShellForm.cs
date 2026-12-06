@@ -36,38 +36,36 @@ namespace Aperture_CRM.Views.Shared
         private readonly HomeController _home = new HomeController();
         private readonly SessionController _session = new SessionController();
 
-        private enum Slot { Tile, Pill }
-
         private sealed class NavItem
         {
             public Feature Feature;
-            public string Text;
             public string Group;      // breadcrumb group: Work, Insights, Store, Platform ("" for Home)
             public IconToken Icon;
-            public Slot Slot;
             public Func<ViewBase> Create;   // null = built in a later lab (not shown)
         }
 
-        // Tiles in plan order; the role decides which appear (plan section 4).
+        // Every screen in plan order; the designer declares its tile or Insights pill (the button's text names it),
+        // and the role and plan decide which appear (plan section 4).
         private static readonly NavItem[] Nav =
         {
-            new NavItem { Feature = Feature.Home, Text = "Home", Group = "", Icon = Icons.Home, Create = () => new HomeView() },
-            new NavItem { Feature = Feature.FollowUps, Text = "Follow-ups", Group = "Work", Icon = Icons.Flag, Create = () => new FollowUpsView() },
-            new NavItem { Feature = Feature.Customers, Text = "Customers", Group = "Work", Icon = Icons.Users, Create = () => new ManageCustomersView() },
-            new NavItem { Feature = Feature.Transactions, Text = "Sales", Group = "Work", Icon = Icons.Receipt, Create = () => new RecordCustomerTransactionView() },
-            new NavItem { Feature = Feature.Interactions, Text = "Interactions", Group = "Work", Icon = Icons.Chat, Create = () => new LogCustomerInteractionView() },
-            new NavItem { Feature = Feature.ItemAvailability, Text = "Stock", Group = "Work", Icon = Icons.Box, Create = () => new ManageItemAvailabilityView() },
-            new NavItem { Feature = Feature.Users, Text = "Users", Group = "Store", Icon = Icons.Users, Create = () => new ManageUsersView() },
-            new NavItem { Feature = Feature.StoreSettings, Text = "Store settings", Group = "Store", Icon = Icons.Sliders, Create = () => new ConfigureStoreSettingsView() },
-            new NavItem { Feature = Feature.Platform, Text = "Platform", Group = "Platform", Icon = Icons.Chart, Create = () => new PlatformPlaceholderView() },
-            new NavItem { Feature = Feature.BusinessIntelligence, Text = "Dashboard", Group = "Insights", Icon = Icons.Chart, Slot = Slot.Pill, Create = () => new ViewBiDashboardView() },
-            new NavItem { Feature = Feature.Retention, Text = "Retention", Group = "Insights", Icon = Icons.Users, Slot = Slot.Pill, Create = () => new ManageRetentionActionsView() },
-            new NavItem { Feature = Feature.Reports, Text = "Reports", Group = "Insights", Icon = Icons.Chart, Slot = Slot.Pill, Create = () => new GeneratePdfReportView() },
+            new NavItem { Feature = Feature.Home, Group = "", Icon = Icons.Home, Create = () => new HomeView() },
+            new NavItem { Feature = Feature.FollowUps, Group = "Work", Icon = Icons.Flag, Create = () => new FollowUpsView() },
+            new NavItem { Feature = Feature.Customers, Group = "Work", Icon = Icons.Users, Create = () => new ManageCustomersView() },
+            new NavItem { Feature = Feature.Transactions, Group = "Work", Icon = Icons.Receipt, Create = () => new RecordCustomerTransactionView() },
+            new NavItem { Feature = Feature.Interactions, Group = "Work", Icon = Icons.Chat, Create = () => new LogCustomerInteractionView() },
+            new NavItem { Feature = Feature.ItemAvailability, Group = "Work", Icon = Icons.Box, Create = () => new ManageItemAvailabilityView() },
+            new NavItem { Feature = Feature.Users, Group = "Store", Icon = Icons.Users, Create = () => new ManageUsersView() },
+            new NavItem { Feature = Feature.StoreSettings, Group = "Store", Icon = Icons.Sliders, Create = () => new ConfigureStoreSettingsView() },
+            new NavItem { Feature = Feature.Platform, Group = "Platform", Icon = Icons.Chart, Create = () => new PlatformPlaceholderView() },
+            new NavItem { Feature = Feature.BusinessIntelligence, Group = "Insights", Icon = Icons.Chart, Create = () => new ViewBiDashboardView() },
+            new NavItem { Feature = Feature.Retention, Group = "Insights", Icon = Icons.Users, Create = () => new ManageRetentionActionsView() },
+            new NavItem { Feature = Feature.Reports, Group = "Insights", Icon = Icons.Chart, Create = () => new GeneratePdfReportView() },
         };
 
         private readonly Dictionary<Feature, ViewBase> _views = new Dictionary<Feature, ViewBase>();
-        private readonly Dictionary<Feature, Button> _buttons = new Dictionary<Feature, Button>();
-        private readonly List<Button> _tiles = new List<Button>();
+        private readonly Dictionary<Feature, Button> _buttons;          // the designer's nav button for each screen
+        private readonly List<Button> _tiles = new List<Button>();      // the tiles shown, in order
+        private readonly List<Button> _pills = new List<Button>();      // the Insights pills shown
         private readonly ContextMenuStrip _userMenu = new ContextMenuStrip();
         private readonly Timer _updatedTimer = new Timer { Interval = 30000 };
         private DateTime _updatedAt = DateTime.Now;
@@ -89,6 +87,14 @@ namespace Aperture_CRM.Views.Shared
         {
             InitializeComponent();
             Current = this;
+            _buttons = new Dictionary<Feature, Button>
+            {
+                [Feature.Home] = navHome, [Feature.FollowUps] = navFollowUps, [Feature.Customers] = navCustomers,
+                [Feature.Transactions] = navTransactions, [Feature.Interactions] = navInteractions,
+                [Feature.ItemAvailability] = navItemAvailability, [Feature.Users] = navUsers,
+                [Feature.StoreSettings] = navStoreSettings, [Feature.Platform] = navPlatform,
+                [Feature.BusinessIntelligence] = navBusinessIntelligence, [Feature.Retention] = navRetention, [Feature.Reports] = navReports,
+            };
             _userMenu.Items.Add("Change password", null, (s, e) => ChangePassword());
             _userMenu.Items.Add(new ToolStripSeparator());
             _userMenu.Items.Add("Sign out", null, (s, e) => SignOut());
@@ -108,7 +114,7 @@ namespace Aperture_CRM.Views.Shared
             lblUserName.Text = Session.FullName;
             lblUserRole.Text = platform ? "Super Admin" : $"{RoleName(Session.Role)} · {Formats.BranchName(Session.BranchId)}";
             ShowPlan();
-            BuildNav();
+            ShowNav();
             UiTheme.Apply(this);
             NavShell.StyleMenu(_userMenu, this);
             LayoutSidebar();
@@ -182,29 +188,33 @@ namespace Aperture_CRM.Views.Shared
             NavShell.SetBar(pnlPlanBar, share);
         }
 
-        /// <summary>The role's tiles and Insights pills (plan section 4). Shortcuts only for who has Follow-ups.</summary>
-        private void BuildNav()
+        /// <summary>
+        /// Shows the role's tiles and Insights pills (plan section 4): the designer declares one button per screen and the
+        /// plan hides the rest. Shortcuts only for who has Follow-ups.
+        /// </summary>
+        private void ShowNav()
         {
-            foreach (var item in Nav.Where(n => n.Create != null && Features.Has(n.Feature)))
+            foreach (var item in Nav)
             {
-                var feature = item.Feature;
-                var button = new Button { Text = item.Text, Tag = item.Slot == Slot.Tile ? "nav-tile" : "nav-pill", Name = "nav" + feature };
-                button.Click += (s, e) => Open(feature);
+                var button = _buttons[item.Feature];
+                var shown = item.Create != null && Features.Has(item.Feature);
+                button.Visible = shown;
                 NavShell.SetNavIcon(button, item.Icon);
-                _buttons[feature] = button;
-                if (item.Slot == Slot.Tile) _tiles.Add(button);
-                else flpInsights.Controls.Add(button);
+                if (shown) (button.Parent == flpTiles ? _tiles : _pills).Add(button);
             }
             var work = Features.Has(Feature.FollowUps);
             lblShortcuts.Visible = flpShortcuts.Visible = work;
-            lblInsights.Visible = flpInsights.Visible = flpInsights.Controls.Count > 0;
+            lblInsights.Visible = flpInsights.Visible = _pills.Count > 0;
             NavShell.SetShortcut(btnOverdue, "bad", null);
             NavShell.SetShortcut(btnReadyToCall, "warn", null);
             NavShell.SetShortcut(btnFollowUpInquiries, null, null);
             btnBell.Visible = work;
         }
 
-        /// <summary>Tiles two to a row (one, icon only, when collapsed); the sections below follow them.</summary>
+        /// <summary>
+        /// Tiles two to a row (one, icon only, when collapsed); the sections below follow them. The tiles flow, so a
+        /// tile the plan hides leaves no gap; this only sizes the ones shown.
+        /// </summary>
         private void LayoutSidebar()
         {
             int px(float v) => UiTheme.Px(this, v);
@@ -212,31 +222,24 @@ namespace Aperture_CRM.Views.Shared
             var columns = _collapsed ? 1 : 2;
             var tileH = px(_collapsed ? 40 : Tokens.HTile);
             var rows = (int)Math.Ceiling(_tiles.Count / (double)columns);
+            var side = px(Tokens.SidebarPad);
+            var width = pnlSidebar.ClientSize.Width - side * 2;
+            var tileW = columns == 2 ? (width - gap) / 2 : width;
 
-            tlpTiles.SuspendLayout();
-            tlpTiles.Controls.Clear();
-            tlpTiles.ColumnStyles.Clear();
-            tlpTiles.RowStyles.Clear();
-            tlpTiles.ColumnCount = columns;
-            tlpTiles.RowCount = Math.Max(1, rows);
-            for (var c = 0; c < columns; c++) tlpTiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
-            for (var r = 0; r < rows; r++) tlpTiles.RowStyles.Add(new RowStyle(SizeType.Absolute, tileH + (r < rows - 1 ? gap : 0)));
+            flpTiles.SuspendLayout();
             for (var i = 0; i < _tiles.Count; i++)
             {
                 var tile = _tiles[i];
                 int col = i % columns, row = i / columns;
-                tile.Dock = DockStyle.Fill;
-                tile.Margin = new Padding(0, 0, col < columns - 1 ? gap / 2 : 0, row < rows - 1 ? gap : 0);
-                if (columns == 2 && col == 1) tile.Margin = new Padding(gap / 2, 0, 0, row < rows - 1 ? gap : 0);
+                tile.Size = new Size(tileW, tileH);
+                tile.Margin = new Padding(0, 0, columns == 2 && col == 0 ? gap : 0, row < rows - 1 ? gap : 0);
                 NavShell.SetNavCompact(tile, _collapsed);
-                tlpTiles.Controls.Add(tile, col, row);
             }
-            var side = px(Tokens.SidebarPad);
-            tlpTiles.SetBounds(side, _collapsed ? px(92) : px(104), pnlSidebar.ClientSize.Width - side * 2, rows * tileH + Math.Max(0, rows - 1) * gap);
-            tlpTiles.ResumeLayout(true);
+            flpTiles.SetBounds(side, _collapsed ? px(92) : px(104), width, rows * tileH + Math.Max(0, rows - 1) * gap);
+            flpTiles.ResumeLayout(true);
 
             // Shortcuts and Insights stack under the tiles
-            var y = tlpTiles.Bottom + px(18);
+            var y = flpTiles.Bottom + px(18);
             if (lblShortcuts.Visible)
             {
                 lblShortcuts.Top = y;
@@ -249,13 +252,13 @@ namespace Aperture_CRM.Views.Shared
             {
                 lblInsights.Top = y;
                 flpInsights.Top = lblInsights.Bottom + px(6);
-                foreach (Control b in flpInsights.Controls)
+                foreach (var b in _pills)
                 {
                     b.Width = flpInsights.ClientSize.Width;
                     b.Height = px(Tokens.HNavPill);
                     b.Margin = new Padding(0, 0, 0, px(4));
                 }
-                flpInsights.Height = flpInsights.Controls.Count * (px(Tokens.HNavPill) + px(4));
+                flpInsights.Height = _pills.Count * (px(Tokens.HNavPill) + px(4));
             }
         }
 
@@ -272,7 +275,7 @@ namespace Aperture_CRM.Views.Shared
             foreach (var c in new Control[] { lblWordmark, lblStore, txtNavSearch, lblUserName, lblUserRole, btnUserMenu })
                 c.Visible = !collapsed;
             lblShortcuts.Visible = flpShortcuts.Visible = !collapsed && work;
-            lblInsights.Visible = flpInsights.Visible = !collapsed && flpInsights.Controls.Count > 0;
+            lblInsights.Visible = flpInsights.Visible = !collapsed && _pills.Count > 0;
             pnlPlan.Visible = !collapsed && Session.Role != Roles.SuperAdmin && !string.IsNullOrEmpty(Session.PlanCode);
             picMark.Location = new Point(collapsed ? px(18) : px(14), px(16));
             btnCollapse.Location = collapsed ? new Point(px(19), px(54)) : new Point(pnlSidebar.ClientSize.Width - px(38), px(18));
@@ -302,7 +305,8 @@ namespace Aperture_CRM.Views.Shared
             foreach (var v in _views.Values) v.Visible = ReferenceEquals(v, view);
             view.BringToFront();   // docked last, so it fills the space under the top bar
             _current = feature;
-            lblCrumb.Text = item.Group.Length == 0 ? item.Text : $"{item.Group} / {item.Text}";
+            var name = _buttons[feature].Text;
+            lblCrumb.Text = item.Group.Length == 0 ? name : $"{item.Group} / {name}";
             if (_buttons.TryGetValue(feature, out var button)) UiTheme.SetCurrentNav(button);
             _updatedAt = DateTime.Now;
             ShowUpdated();
@@ -367,6 +371,9 @@ namespace Aperture_CRM.Views.Shared
         }
 
         private void btnBell_Click(object sender, EventArgs e) => Open(Feature.FollowUps);
+
+        /// <summary>A tile or Insights pill opens its screen.</summary>
+        private void nav_Click(object sender, EventArgs e) => Open(_buttons.First(b => ReferenceEquals(b.Value, sender)).Key);
 
         // ---------------- search (Ctrl K) ----------------
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)

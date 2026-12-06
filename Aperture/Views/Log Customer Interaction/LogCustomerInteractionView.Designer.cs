@@ -9,6 +9,12 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.btnLog = new System.Windows.Forms.Button();
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
+            this.colDate = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colType = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colCustomerName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colSummary = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colLoggedBy = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.flpFilters = new Aperture_CRM.Views.Shared.Components.FilterChips();
             this.pnlTools = new System.Windows.Forms.Panel();
@@ -46,6 +52,13 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             // 
             // dgvMain
             // 
+            this.dgvMain.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colDate,
+            this.colType,
+            this.colCustomerName,
+            this.colSummary,
+            this.colStatus,
+            this.colLoggedBy});
             this.dgvMain.AccessibleDescription = "No interactions match.";
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMain.Location = new System.Drawing.Point(12, 12);
@@ -53,6 +66,60 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellClick);
             this.dgvMain.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvMain_KeyDown);
+            // 
+            // colDate
+            // 
+            this.colDate.DataPropertyName = "Date";
+            this.colDate.FillWeight = 60F;
+            this.colDate.HeaderText = "Date";
+            this.colDate.MinimumWidth = 60;
+            this.colDate.Name = "colDate";
+            this.colDate.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colType
+            // 
+            this.colType.DataPropertyName = "Type";
+            this.colType.FillWeight = 70F;
+            this.colType.HeaderText = "Type";
+            this.colType.MinimumWidth = 60;
+            this.colType.Name = "colType";
+            this.colType.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colCustomerName
+            // 
+            this.colCustomerName.DataPropertyName = "CustomerName";
+            this.colCustomerName.FillWeight = 120F;
+            this.colCustomerName.HeaderText = "Customer";
+            this.colCustomerName.MinimumWidth = 110;
+            this.colCustomerName.Name = "colCustomerName";
+            this.colCustomerName.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colSummary
+            // 
+            this.colSummary.DataPropertyName = "Summary";
+            this.colSummary.FillWeight = 220F;
+            this.colSummary.HeaderText = "Summary";
+            this.colSummary.MinimumWidth = 60;
+            this.colSummary.Name = "colSummary";
+            this.colSummary.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colStatus
+            // 
+            this.colStatus.DataPropertyName = "Status";
+            this.colStatus.FillWeight = 90F;
+            this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 90;
+            this.colStatus.Name = "colStatus";
+            this.colStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colLoggedBy
+            // 
+            this.colLoggedBy.DataPropertyName = "LoggedBy";
+            this.colLoggedBy.FillWeight = 90F;
+            this.colLoggedBy.HeaderText = "Logged by";
+            this.colLoggedBy.MinimumWidth = 60;
+            this.colLoggedBy.Name = "colLoggedBy";
+            this.colLoggedBy.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
             // flpPager
             // 
@@ -181,6 +248,12 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private System.Windows.Forms.Button btnLog;
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colDate;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colType;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCustomerName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSummary;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colLoggedBy;
         private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private Aperture_CRM.Views.Shared.Components.FilterChips flpFilters;
         private System.Windows.Forms.Panel pnlTools;

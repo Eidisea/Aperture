@@ -21,8 +21,16 @@ namespace Aperture_CRM.Views.Manage_Customers
             this.pnlMore = new System.Windows.Forms.Panel();
             this.lblSecHistory = new System.Windows.Forms.Label();
             this.flpHistoryChips = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipAll = new System.Windows.Forms.RadioButton();
+            this.chipSales = new System.Windows.Forms.RadioButton();
+            this.chipInquiries = new System.Windows.Forms.RadioButton();
+            this.chipComplaints = new System.Windows.Forms.RadioButton();
+            this.chipWaitlist = new System.Windows.Forms.RadioButton();
+            this.chipFeedback = new System.Windows.Forms.RadioButton();
+            this.chipRetention = new System.Windows.Forms.RadioButton();
             this.pnlHistory = new System.Windows.Forms.Panel();
             this.pnlMissing.SuspendLayout();
+            this.flpHistoryChips.SuspendLayout();
             this.SuspendLayout();
             // 
             // btnRecordSale
@@ -149,11 +157,68 @@ namespace Aperture_CRM.Views.Manage_Customers
             // 
             // flpHistoryChips
             // 
+            this.flpHistoryChips.Controls.Add(this.chipAll);
+            this.flpHistoryChips.Controls.Add(this.chipSales);
+            this.flpHistoryChips.Controls.Add(this.chipInquiries);
+            this.flpHistoryChips.Controls.Add(this.chipComplaints);
+            this.flpHistoryChips.Controls.Add(this.chipWaitlist);
+            this.flpHistoryChips.Controls.Add(this.chipFeedback);
+            this.flpHistoryChips.Controls.Add(this.chipRetention);
             this.flpHistoryChips.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpHistoryChips.Location = new System.Drawing.Point(18, 268);
             this.flpHistoryChips.Size = new System.Drawing.Size(404, 36);
             this.flpHistoryChips.Tag = "chips";
             this.flpHistoryChips.Name = "flpHistoryChips";
+            // 
+            // chipAll
+            // 
+            this.chipAll.AutoSize = true;
+            this.chipAll.Checked = true;
+            this.chipAll.Text = "All";
+            this.chipAll.Name = "chipAll";
+            this.chipAll.CheckedChanged += new System.EventHandler(this.chipHistory_CheckedChanged);
+            // 
+            // chipSales
+            // 
+            this.chipSales.AutoSize = true;
+            this.chipSales.Text = "Sales";
+            this.chipSales.Name = "chipSales";
+            this.chipSales.CheckedChanged += new System.EventHandler(this.chipHistory_CheckedChanged);
+            // 
+            // chipInquiries
+            // 
+            this.chipInquiries.AutoSize = true;
+            this.chipInquiries.Text = "Inquiries";
+            this.chipInquiries.Name = "chipInquiries";
+            this.chipInquiries.CheckedChanged += new System.EventHandler(this.chipHistory_CheckedChanged);
+            // 
+            // chipComplaints
+            // 
+            this.chipComplaints.AutoSize = true;
+            this.chipComplaints.Text = "Complaints";
+            this.chipComplaints.Name = "chipComplaints";
+            this.chipComplaints.CheckedChanged += new System.EventHandler(this.chipHistory_CheckedChanged);
+            // 
+            // chipWaitlist
+            // 
+            this.chipWaitlist.AutoSize = true;
+            this.chipWaitlist.Text = "Waitlist";
+            this.chipWaitlist.Name = "chipWaitlist";
+            this.chipWaitlist.CheckedChanged += new System.EventHandler(this.chipHistory_CheckedChanged);
+            // 
+            // chipFeedback
+            // 
+            this.chipFeedback.AutoSize = true;
+            this.chipFeedback.Text = "Feedback";
+            this.chipFeedback.Name = "chipFeedback";
+            this.chipFeedback.CheckedChanged += new System.EventHandler(this.chipHistory_CheckedChanged);
+            // 
+            // chipRetention
+            // 
+            this.chipRetention.AutoSize = true;
+            this.chipRetention.Text = "Retention";
+            this.chipRetention.Name = "chipRetention";
+            this.chipRetention.CheckedChanged += new System.EventHandler(this.chipHistory_CheckedChanged);
             // 
             // pnlHistory
             // 
@@ -184,6 +249,8 @@ namespace Aperture_CRM.Views.Manage_Customers
             this.pnlBody.Controls.Add(this.pnlHistory);
             this.pnlMissing.ResumeLayout(false);
             this.pnlMissing.PerformLayout();
+            this.flpHistoryChips.ResumeLayout(false);
+            this.flpHistoryChips.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -205,6 +272,13 @@ namespace Aperture_CRM.Views.Manage_Customers
         private System.Windows.Forms.Panel pnlMore;
         private System.Windows.Forms.Label lblSecHistory;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpHistoryChips;
+        private System.Windows.Forms.RadioButton chipAll;
+        private System.Windows.Forms.RadioButton chipSales;
+        private System.Windows.Forms.RadioButton chipInquiries;
+        private System.Windows.Forms.RadioButton chipComplaints;
+        private System.Windows.Forms.RadioButton chipWaitlist;
+        private System.Windows.Forms.RadioButton chipFeedback;
+        private System.Windows.Forms.RadioButton chipRetention;
         private System.Windows.Forms.Panel pnlHistory;
     }
 }

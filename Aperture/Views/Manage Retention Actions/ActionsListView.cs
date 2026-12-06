@@ -28,9 +28,22 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         public ActionsListView()
         {
             InitializeComponent();
-            AppEvents.Changed += OnChanged;
-            Disposed += (s, e) => AppEvents.Changed -= OnChanged;
         }
+
+        /// <summary>Listens for changes only at run time (the designer never subscribes), and stops when disposed.</summary>
+        protected override void OnLoad(EventArgs e)
+        {
+            if (IsRuntime)
+            {
+                AppEvents.Changed -= OnChanged;
+                AppEvents.Changed += OnChanged;
+                Disposed -= StopListening;
+                Disposed += StopListening;
+            }
+            base.OnLoad(e);
+        }
+
+        private void StopListening(object sender, EventArgs e) => AppEvents.Changed -= OnChanged;
 
         protected override string CountNoun => "actions";
 
@@ -53,14 +66,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             var (rows, total) = await _controller.ActionsPageAsync(query, page, size, ct, FilterValue("status"), rbMine.Checked);
-            dgvMain.ShowRows(rows,
-                new Col(nameof(ActionListRow.Date), "Date", weight: 60),
-                new Col(nameof(ActionListRow.CustomerName), "Customer", weight: 130),
-                new Col(nameof(ActionListRow.Action), "Action", weight: 110),
-                new Col(nameof(ActionListRow.BasedOn), "Based on", weight: 105),
-                new Col(nameof(ActionListRow.AssignedTo), "Assigned to", weight: 95),
-                new Col(nameof(ActionListRow.Due), "Due", weight: 120),
-                new Col(nameof(ActionListRow.Status), "Status", weight: 80));
+            dgvMain.ShowRows(rows);
             return total;
         }
 

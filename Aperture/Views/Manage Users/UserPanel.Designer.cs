@@ -18,6 +18,8 @@ namespace Aperture_CRM.Views.Manage_Users
             this.errUsername = new System.Windows.Forms.Label();
             this.lblRole = new System.Windows.Forms.Label();
             this.flpRole = new Aperture_CRM.Views.Shared.Components.ChipGroup();
+            this.chipStaff = new System.Windows.Forms.RadioButton();
+            this.chipManager = new System.Windows.Forms.RadioButton();
             this.lblRoleHelp = new System.Windows.Forms.Label();
             this.pnlPassword = new System.Windows.Forms.Panel();
             this.lblPasswordCaption = new System.Windows.Forms.Label();
@@ -28,6 +30,7 @@ namespace Aperture_CRM.Views.Manage_Users
             this.lblInfoNote = new System.Windows.Forms.Label();
             this.pnlAdd.SuspendLayout();
             this.pnlPassword.SuspendLayout();
+            this.flpRole.SuspendLayout();
             this.SuspendLayout();
             // 
             // btnDisable
@@ -138,11 +141,26 @@ namespace Aperture_CRM.Views.Manage_Users
             // 
             // flpRole
             // 
+            this.flpRole.Controls.Add(this.chipStaff);
+            this.flpRole.Controls.Add(this.chipManager);
             this.flpRole.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.flpRole.Location = new System.Drawing.Point(0, 196);
             this.flpRole.Size = new System.Drawing.Size(404, 36);
             this.flpRole.Tag = "chips";
             this.flpRole.Name = "flpRole";
+            // 
+            // chipStaff
+            // 
+            this.chipStaff.AutoSize = true;
+            this.chipStaff.Checked = true;
+            this.chipStaff.Text = "Staff";
+            this.chipStaff.Name = "chipStaff";
+            // 
+            // chipManager
+            // 
+            this.chipManager.AutoSize = true;
+            this.chipManager.Text = "Manager";
+            this.chipManager.Name = "chipManager";
             // 
             // lblRoleHelp
             // 
@@ -233,6 +251,8 @@ namespace Aperture_CRM.Views.Manage_Users
             this.pnlAdd.PerformLayout();
             this.pnlPassword.ResumeLayout(false);
             this.pnlPassword.PerformLayout();
+            this.flpRole.ResumeLayout(false);
+            this.flpRole.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -251,6 +271,8 @@ namespace Aperture_CRM.Views.Manage_Users
         private System.Windows.Forms.Label errUsername;
         private System.Windows.Forms.Label lblRole;
         private Aperture_CRM.Views.Shared.Components.ChipGroup flpRole;
+        private System.Windows.Forms.RadioButton chipStaff;
+        private System.Windows.Forms.RadioButton chipManager;
         private System.Windows.Forms.Label lblRoleHelp;
         private System.Windows.Forms.Panel pnlPassword;
         private System.Windows.Forms.Label lblPasswordCaption;
