@@ -1,0 +1,85 @@
+preview: {"from": "2025-11-25T00:00:00+08:00", "to": "2026-11-24T00:00:00+08:00", "kpis": 7, "graphs": 6, "atRisk": 10, "lost": 3, "actions": 13}
+PASS BI preview 200 for tenant B Manager
+  preview line: 7 KPIs · 6 graphs · 10 at risk · 3 lost · 13 actions
+PASS BI PDF 200, application/pdf
+  saved: C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\ui-check\phase-14\Lens and Light BI report 2025-11-25 to 2026-11-24.pdf 86144 bytes
+PASS manager: BI PDF 403, preview 403 (want 403)
+PASS ana.lenslight: BI PDF 403, preview 403 (want 403)
+PASS Admin Client: preview 200
+PASS from after to: 400
+encrypted: True
+  decrypt with the empty user password: 1
+/P = 4294965972 (0xFFFFFAD4): print (bit 3) allowed · modify (bit 4) NOT allowed · copy text (bit 5) allowed · annotations (bit 6) NOT allowed · fill forms (bit 9) NOT allowed · assemble (bit 11) NOT allowed · full-quality print (bit 12) allowed
+  /Filter /Standard /V 4 /R 4 · opens without a password (user password empty): True
+PASS Changing the document: Not allowed (modify bit off, owner password set)
+pages: 7
+  page 1: BUSINESS INTELLIGENCE REPORT
+  page 2: 1. Key performance indicators
+  page 3: 2. Graphs | Graph 1. Is interest turning into sales? | Graph 2. What are customers asking about?
+  page 4: Graph 3. Where do we let customers down? | Graph 4. Is satisfaction rising or falling?
+  page 5: Graph 5. Are complaints handled fast enough? | Graph 6. How healthy is our customer base?
+  page 6: 3. At-risk customers (10 at risk, 3 lost, as of today) | 4. Retention actions in the period (13)
+  page 7: 
+PASS every section is in the PDF
+  KPI row: Active customers 47 (today) — Customers whose segment is
+  KPI row: Repeat customer rate 95% 57 ÷ 60 74.4% 29 ÷ 39 Customers with 2+ receipts ÷
+  KPI row: Inquiry conversion 33.3% 27 ÷ 81 34.2% 27 ÷ 79 Inquiries created in the period
+  KPI row: Complaint resolution 85.2% 23 ÷ 27 100% 18 ÷ 18 Complaints created in the
+  KPI row: Average rating 3.8 / 5 249 ÷ 66
+  KPI row: At-risk customers · Retention actions
+  KPI row: Retention success 45.5% 5 ÷ 11 — 0 ÷ 0 Retained ÷ retention actions
+PASS the 7 KPIs are in the table
+  at-risk list order: Bettina Estrella, Toni Nepomuceno, Joyce Agbayani, Vince Legaspi, Edgar Rosales, Rommel Buenaventura, Yna Lagman, Faye Fajardo, Precious Calderon, Wilson Fuentes, Tess Bernal, Gino Bello, Noel Trinidad
+  Bianca in the at-risk list today: False (her new action counts as engagement, so she is Active until it is removed)
+  Bianca's row in the actions section: 2026-11- 24 Bianca Reyes Follow-up call At-risk customers Regular accessory buyer every 40 days, now 76 days since her last purchase; a call to ask what she needs next. Ana Villareal No response 2026-11-24 Called twice and left a message; no reply yet.
+PASS the actions section shows Bianca Reyes's action with its reason and outcome
+10/10 passed
+
+===== Reports screen (off-screen, text only) =====
+
+signed in as manager2 · Lens & Light · plan STANDARD
+PASS Reports opens
+  report chips: Operational report, BI report · period chips: This month, Last month, This year, Custom
+PASS Standard store: the BI chip is there
+  BI, This year: '7 KPIs · 6 graphs · 11 at risk · 3 lost · 12 actions' · 'Jan 1 to Nov 24, 2026 · at-risk and lost customers as of today' · help 'The 7 KPIs and 6 graphs, at-risk customers and the retention actions in the period.'
+PASS BI preview line: 7 KPIs · 6 graphs · … at risk · … actions
+PASS Export PDF is enabled for BI
+PASS Export PDF saves the BI report: Lens & Light BI report 2026-01-01 to 2026-11-24.pdf (85,133 bytes)
+PASS the saved message with Open: 'Saved to Documents\Aperture Reports. Editing is locked. Open'
+PASS the file is a PDF
+  Operational, This year: '120 interactions · 151 sales (2 voided) · ₱3,306,660.00'
+PASS Operational preview still shows interactions and sales
+  from the dashboard: report 'BI report', period 'Custom' 2025-11-25 to 2026-11-24 · '7 KPIs · 6 graphs · 11 at risk · 3 lost · 12 actions'
+PASS Export BI report opens Reports with BI picked and the dashboard's period
+9/9 passed
+
+===== Cleanup_TenantB_Phase14Bianca.sql =====
+RetentionActions: expected 1, deleted 1, ok. RetentionActionsLeft 12, BiancaSegment At risk.
+
+===== Regression (behtest) =====
+
+Inter loaded: True; signed in as staff
+  sync context after shell created: WindowsFormsSynchronizationContext
+  sync context in checks: WindowsFormsSynchronizationContext
+PASS  customers load  -- total=45; info='Showing 1–25 of 45' pills=[1 2] prev=False next=True
+PASS  debounce: nothing sent before 250 ms  -- query after 120 ms=''
+PASS  live search resets to page 1  -- query='be' total=2
+PASS  search shown as a chip  -- Search: “be”  × | Clear all
+  sync context before probe: WindowsFormsSynchronizationContext thread 1
+  probe refresh: no exception
+PASS  removing the search chip clears the box  -- box='' total=45 chips=(none)
+PASS  status filter adds a chip  -- total=4 chips=Status: Contact  × | Clear all
+PASS  search and filter combine  -- total=4 chips=Search: “a”  × | Status: Contact  × | Clear all
+PASS  Clear all resets search, filter and dropdown  -- total=45 status=All
+PASS  no match: empty state and hidden pager  -- empty='No one matches "zzzzzz". Check the spelling or add them as a contact.'
+PASS  Esc clears the search and reloads  -- total=45
+PASS  page 1: Previous disabled  -- info='Showing 1–25 of 221' pills=[1 2 3 … 9] prev=False next=True
+PASS  middle page shows gaps both sides  -- info='Showing 101–125 of 221' pills=[1 … 4 5 6 … 9] prev=True next=True
+PASS  last page: Next disabled  -- info='Showing 201–221 of 221' pills=[1 … 7 8 9] prev=True next=False
+PASS  page size 100 goes back to page 1  -- info='Showing 1–100 of 221' pills=[1 2 3] prev=False next=True
+PASS  date filter (This month)  -- total=5 chips=Period: This month  × | Clear all
+PASS  state kept when switching views  -- Period: This month  × | Clear all
+PASS  status filter  -- total=2 chips=Status: Waiting for stock  × | Clear all
+PASS  customer picker: name · phone, then + Add contact  -- Bea Villanueva · 09728724908 || Add contact · ↑ ↓ choose · Enter select
+PASS  the add-new row is never a picked customer  -- Picked() = null
+ALL PASSED

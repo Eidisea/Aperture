@@ -1,0 +1,29 @@
+match,screen,class,verdict
+Click a name to open the customer,,Filler,Remove: rows already show a hand cursor
+Click a row to open it,,Filler,Remove: rows already show a hand cursor
+Click a sale to see its items,,Filler,Remove: rows already show a hand cursor
+Click an item to see its stock,,Filler,Remove: rows already show a hand cursor
+Click a user to see them,,Filler,Remove: rows already show a hand cursor
+click an action to record its outcome,,Repeats the label,Shorten to 'Newest first'
+click a name to open the customer,,Repeats the label,Shorten to 'Sorted by lifetime value'
+Contacts and customers at Main Branch,,Filler,Remove (also hard-codes Main Branch)
+What is on the shelf at Main Branch,,Filler,Remove (also hard-codes Main Branch)
+Who can sign in to this store,,Repeats the label,Remove
+Things that need someone to act today,,Repeats the label,Remove
+"Customers we may be losing, and what we did about it",,Filler,Remove
+Your own lists. Nothing here is built into the system.,,Belongs in the docs,Remove
+"One row per receipt, newest first",,Helpful,Shorten to 'Newest first'
+"Companies, subscriptions and the master dashboard arrive",,Belongs in the docs,Shorten to 'Coming in the Final Lab'
+Signed in as the Super Admin. Company onboarding,,Belongs in the docs,Remove (task numbers are developer text)
+These items are back in stock,,Repeats the label,Remove
+Mark contacted when you've called; Sold opens Record sale,,Belongs in the docs,Remove: the buttons say it
+Record the outcome once you've followed up,,Filler,Remove
+"Overdue first, then High, then oldest",,Helpful,Move to a sort hint on the column header
+"Back in stock first, then oldest",,Helpful,Move to a sort hint on the column header
+"High complaints past the time limit first, then oldest",,Helpful,Move to a sort hint on the column header
+"Setup first, then people who have not signed in",,Helpful,Move to a sort hint on the column header
+One sentence a manager would accept,,Helpful,Shorten; drop the long example (it assumes 'his')
+You're all caught up. New follow-ups will appear here.,,Filler,Shorten to 'Nothing needs you today.'
+Use the username and password your administrator gave you.,,Repeats the label,Remove: the two labels say it
+"Assigned to you, due within 2 days or past",,Helpful,Keep
+Insight · ,,Required by the prof,Keep as the card's one line; drop the 'Insight ·' prefix

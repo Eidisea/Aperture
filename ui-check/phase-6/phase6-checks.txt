@@ -1,0 +1,29 @@
+Inter loaded: True
+PASS Staff open Follow-ups on 'My items only'
+PASS Inquiries to follow up: 11 rows, all open at least 3 days
+   test record: inquiry #90 (new, open)
+PASS a new open inquiry is not under 'Inquiries to follow up' yet
+PASS admin sets the follow-up time to 60 days
+FAIL with 60 days, fewer inquiries are past the follow-up time (11 -> 11)  -> 
+PASS admin sets it back to 3 days
+PASS back at 3 days the same inquiries return
+PASS Staff see 'Mark in progress' (not Resolve) on a High complaint row
+PASS the High complaint's panel offers nothing and the manager note
+PASS the API refuses Staff resolving it too (403)
+PASS Interactions: Date, Type, Customer, Summary, Status, Logged by
+PASS Log interaction starts on Inquiry, Walk-in
+PASS Complaint: Medium is chosen and the button reads 'Log complaint'
+PASS saved: 'Complaint logged. It's in Follow-ups.'
+PASS 'Waiting for stock' only for an out-of-stock item (in stock: Open; 0 on hand: Open/Waiting for stock)
+   test record: inquiry #91 (Andrea waiting for Kodak Gold 200, in stock)
+PASS the entry is under Ready to call with Mark contacted
+PASS the sidebar badge and the bell follow the same counts
+PASS Mark contacted: the row now offers Sold and Not interested
+PASS Sold opens Record sale with the customer and the item filled in
+   test record: sale S-2026-0010 (Sale saved. OR S-2026-0010 · ₱450.00)
+PASS the waitlist entry closed as Sold (Sold, inquiry Converted)
+PASS its history: Waiting for Stock > Contacted > Sold
+PASS the test sale is voided and the stock is back (30 -> 30)
+PASS Resolve without notes: 'Enter resolution notes before resolving.'
+PASS resolved; history: Open > Resolved
+   test record: complaint #32 (logged and resolved by the test)

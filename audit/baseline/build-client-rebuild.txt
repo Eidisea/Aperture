@@ -1,0 +1,6 @@
+
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Core\UiKit.cs(3927,17): warning CS0618: 'FormsPlotBase.Interaction' is obsolete: 'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.' [C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture\Aperture.csproj]
+  Aperture -> C:\Users\User\AppData\Local\Temp\claude\s\159354276770\scratchpad\clientbuild\Aperture CRM.exe
+client exit 0

@@ -1,0 +1,82 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Windows Forms client (.NET Framework 4.7.2). Talks to Aperture.api over HTTP. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Aperture_CRM</RootNamespace>
+    <AssemblyName>Aperture CRM</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <ProjectGuid>{E21ED42C-143A-40F5-8639-4B810EB670F9}</ProjectGuid>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Aperture.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- The component gallery (Phase 2 test form) is compiled into Debug builds only. -->
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="Forms\Debug\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Deployment" />
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Update="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <None Update="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Inter (SIL Open Font License), loaded by UiKit.LoadFonts() -->
+    <None Update="Fonts\*.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fonts\Inter-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- JetBrains Mono Medium (SIL Open Font License): only the "aperture" wordmark -->
+    <None Update="Fonts\JetBrainsMono-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The Aperture mark as the window and taskbar icon (16 to 256 px, from 01 Documentation\Brand), read by UiKit -->
+    <EmbeddedResource Include="Assets\Aperture.ico" LogicalName="Aperture.ico" />
+    <!-- The Aperture mark (brand files), for light and dark surfaces -->
+    <None Update="Assets\aperture-mark-*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="ScottPlot.WinForms" Version="5.0.47" />
+  </ItemGroup>
+
+  <!-- Revisions R1: SQLite's native library for a 64-bit run. The SDK gives a .NET Framework exe the default runtime win-x86,
+       so only the 32-bit e_sqlite3.dll reaches the output; the app is AnyCPU and runs 64-bit, and SQLitePCL looks in
+       runtimes\win-x64\native first. (The version matches SQLitePCLRaw.lib.e_sqlite3, which Microsoft.Data.Sqlite 8.0.11 uses.) -->
+  <ItemGroup>
+    <None Include="$(NuGetPackageRoot)sqlitepclraw.lib.e_sqlite3\2.1.6\runtimes\win-x64\native\e_sqlite3.dll"
+          Link="runtimes\win-x64\native\e_sqlite3.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Revisions R5: the six charts drawn once, for the dashboard and the BI PDF alike -->
+    <Compile Include="..\Shared\BiChartKit.cs" Link="Core\Ui\BiChartKit.cs" />
+  </ItemGroup>
+
+</Project>

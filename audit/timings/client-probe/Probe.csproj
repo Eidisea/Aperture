@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AppBin>C:\Users\User\AppData\Local\Temp\claude\s\159354276770\scratchpad\clientbuild</AppBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Aperture CRM"><HintPath>$(AppBin)\Aperture CRM.exe</HintPath></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(AppBin)\Newtonsoft.Json.dll</HintPath></Reference>
+    <Reference Include="ScottPlot"><HintPath>$(AppBin)\ScottPlot.dll</HintPath></Reference>
+    <Reference Include="ScottPlot.WinForms"><HintPath>$(AppBin)\ScottPlot.WinForms.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Data.Sqlite"><HintPath>$(AppBin)\Microsoft.Data.Sqlite.dll</HintPath></Reference>
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,106 @@
+PASS sign-in staff (no company code)
+PASS sign-in manager (no company code)
+PASS sign-in admin (no company code)
+PASS sign-in manager2 (no company code)
+PASS sign-in superadmin (no company code)
+PASS wrong password -> 401 'Wrong username or password.'
+PASS old client sending a company code still signs in
+PASS suggest-username Maria Santos -> maria.santos
+PASS username taken in another store -> 409 with a suggestion
+PASS GET /settings (staff) default follow-up days 3
+PASS PUT /settings as staff -> 403
+PASS PUT /settings 99 days -> 400
+PASS PUT /settings as admin -> 200
+PASS GET /products shows Kind = Service
+PASS /availability leaves services out by default
+PASS /availability for a service shows 'Service'
+PASS stock-count on a service -> 400
+PASS by-mobile '09782668951' -> Andrea Lim
+PASS by-mobile '0978 266 8951' -> Andrea Lim
+PASS by-mobile '+63 978-266-8951' -> Andrea Lim
+PASS by-mobile unknown number -> 204
+PASS by-mobile too short -> 400
+PASS Andrea starts as Contact with 0 sales
+PASS POST /sales (product + service, blank receipt) -> 201
+PASS blank receipt gets S-2026-NNNN
+PASS message 'Sale saved. OR ... · ₱2,400.00'
+PASS stock went down for the product only (−2)
+PASS GET /sales: one row for the receipt
+PASS GET /sales row reads 'first item + 1 more' and the total
+PASS GET /sales/{receipt} has both lines, kinds Product and Service
+PASS after the sale Andrea is a Customer (status filter), 1 sale, ₱2,400
+PASS customer detail has Status and SalesCount
+PASS typed receipt already used -> 409 on receiptNo
+PASS sale with no lines -> 400
+PASS oversell on line 2 -> 409 with line=1 and onHand
+PASS oversell saved nothing (no receipt, line 1 stock unchanged)
+PASS void without a reason -> 400
+PASS void -> 200 Voided with the reason
+PASS all stock came back after the void
+PASS second void -> 409
+PASS GET /sales?status=Voided finds it
+PASS with the only sale voided Andrea is a Contact again
+PASS inquiry 'Waiting for Stock' -> waitlist entry Waiting
+PASS GET /items/{id}/waitlist lists her ({items,total})
+PASS out of stock: not in Ready to call yet
+PASS stock-count (usp_SetStockCount) returns who is waiting
+PASS negative stock count -> 400
+PASS back in stock: in Ready to call
+PASS waitlist -> Sold by hand is refused (400)
+PASS waitlist -> Contacted
+PASS sale of the waited item closes 1 waitlist entry
+PASS the entry is Sold and the inquiry Converted
+PASS a Sold entry cannot move -> 409
+PASS waitlist -> Not interested closes the inquiry
+PASS complaint with the customer's receipt -> 201 with receiptNo
+PASS complaint with someone else's / unknown receipt -> 400
+PASS GET /follow-ups as staff defaults to mine
+PASS three groups, each {items,total}, plus a total
+PASS scope=everyone shows at least as much as mine
+PASS complaints to resolve includes the new complaint
+PASS bad scope -> 400
+   follow-ups (everyone): {'complaints': 9, 'readyToCall': 0, 'inquiries': 11} overdue complaints: 6
+PASS history has Sale, Waitlist and Complaint entries
+PASS history is newest first
+PASS history kind=Sale: only sales, one per receipt
+PASS history bad kind -> 400
+PASS void the Ricoh test sale
+PASS Ricoh count back to what it was
+PASS legacy POST /purchases (via usp_RecordPurchase) -> 201 with an S-number
+PASS legacy purchase lowered stock by 1
+PASS legacy void (via usp_VoidPurchase) -> 200 and stock back
+PASS legacy second void -> 409
+PASS legacy oversell -> 409
+PASS /tenant/sales: q, page, size -> {items,total}
+PASS /tenant/purchases: q, page, size -> {items,total}
+PASS /tenant/customers: q, page, size -> {items,total}
+PASS /tenant/products: q, page, size -> {items,total}
+PASS /tenant/availability: q, page, size -> {items,total}
+PASS /tenant/items/9/waitlist: q, page, size -> {items,total}
+PASS /tenant/products/9/waiting: q, page, size -> {items,total}
+PASS /tenant/customers/16/history: q, page, size -> {items,total}
+PASS /tenant/inquiries: q, page, size -> {items,total}
+PASS /tenant/complaints: q, page, size -> {items,total}
+PASS /tenant/feedback: q, page, size -> {items,total}
+PASS /tenant/interactions: q, page, size -> {items,total}
+PASS /tenant/categories: q, page, size -> {items,total}
+PASS /tenant/complaint-types: q, page, size -> {items,total}
+PASS /tenant/custom-fields: q, page, size -> {items,total}
+PASS /tenant/users: q, page, size -> {items,total}
+PASS GET /tenant/reports/operational -> 200
+PASS GET /tenant/customers/4 -> 200
+PASS GET /tenant/settings -> 200
+PASS tenant B (manager2) GET /tenant/sales?size=2 -> 200
+PASS tenant B (manager2) GET /tenant/follow-ups -> 200
+PASS tenant B (manager2) GET /tenant/settings -> 200
+PASS tenant B (manager2) GET /tenant/customers?size=2 -> 200
+
+95/95 passed
+test records: [
+ "Sale S-2026-0005 to Andrea Lim (Kodak Gold 200 ×2 + the test service), later voided",
+ "Inquiry #79: Andrea waiting for Ricoh GR IIIx (ended Sold)",
+ "Inquiry #80: Andrea waiting for Sony FE 50mm (ended Not interested)",
+ "Complaint #30 for Andrea on OR S-2026-0006",
+ "Sale S-2026-0006 to Andrea Lim (Ricoh GR IIIx), voided to put the stock back",
+ "Legacy purchase #235 (S-2026-0007), voided"
+]

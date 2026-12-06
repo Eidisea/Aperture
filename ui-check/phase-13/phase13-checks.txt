@@ -1,0 +1,115 @@
+Phase 13 checks (2026-11-24), text only
+
+== Build: ScottPlot.WinForms 5.0.47 in the client; 0 warnings, 0 errors
+
+== API: GET /bi/summary (p13_check.py)
+== GET /bi/summary, Last 12 months (2025-11-25 to 2026-11-24; previous 2024-11-25 to 2025-11-24)
+  KPI Active customers: 46 (today)
+      = Customers whose segment is New or Active today
+  KPI Repeat customer rate: 95%, previous 74.4%  [57 / 60  vs previous 29 / 39]
+      = Customers with 2+ receipts ÷ customers with 1+ receipt, up to the end of the period
+  KPI Inquiry conversion: 33.3%, previous 34.2%  [27 / 81  vs previous 27 / 79]
+      = Inquiries created in the period that are Converted ÷ inquiries created in the period
+  KPI Complaint resolution: 85.2%, previous 100%  [23 / 27  vs previous 18 / 18]
+      = Complaints created in the period that are Resolved ÷ complaints created in the period
+  KPI Average rating: 3.8 / 5, previous 4.2 / 5  [249 / 66  vs previous 144 / 34]
+      = Average of the feedback ratings in the period (sum ÷ count)
+  KPI At-risk customers: 11 (today)
+      = Customers whose segment is At risk today
+  KPI Retention success: 50%, previous —  [5 / 10  vs previous 0 / 0]
+      = Retained ÷ retention actions given an outcome in the period
+  Graph 1 · Is interest turning into sales? (month: inquiries / receipts): 2025-11: 2/8, 2025-12: 35/50, 2026-01: 5/10, 2026-02: 1/12, 2026-03: 6/8, 2026-04: 3/10, 2026-05: 3/13, 2026-06: 4/16, 2026-07: 6/15, 2026-08: 3/19, 2026-09: 3/22, 2026-10: 2/15, 2026-11: 8/9
+  Graph 2 · What are customers asking about?: Lenses 32, Cameras 18, Accessories 8, Lighting 7, Bags and tripods 6, Sensor cleaning 6, Camera repair 4
+  Graph 3 · Where do we let customers down?: Delay 10, Pricing 6, Staff service 5, Repair quality 4, Product defect 2
+  Graph 4 · Is satisfaction rising or falling? (month: average rating, n): 2025-11: 4 (1), 2025-12: 3.5 (14), 2026-01: 4 (2), 2026-02: 3.25 (4), 2026-03: 3.67 (3), 2026-04: 4.6 (5), 2026-05: 2.6 (5), 2026-06: 2.33 (3), 2026-07: 4.33 (3), 2026-08: 4.67 (3), 2026-09: 4.5 (10), 2026-10: 3.83 (6), 2026-11: 3.71 (7)
+  Graph 5 · Are complaints handled fast enough? (month: average days, n; limit 7 days): 2025-11: None (0), 2025-12: 10.0 (2), 2026-01: 8.2 (6), 2026-02: 1.0 (1), 2026-03: 3.0 (1), 2026-04: 1.4 (3), 2026-05: 7.3 (4), 2026-06: 7.0 (3), 2026-07: None (0), 2026-08: 5.0 (1), 2026-09: 18.0 (1), 2026-10: 5.0 (1), 2026-11: None (0)
+  Graph 6 · How healthy is our customer base? (today): New 3, Active 43, At risk 11, Lost 3
+PASS 7 KPIs and exactly 6 graph titles, each a question
+PASS the December peak shows: Dec 50 receipts / 35 inquiries vs the other months' best 22 / 8
+PASS Lenses lead the inquiries: Lenses
+PASS Delay is a leading complaint type: 10 of 27
+PASS months over the 7-day limit in Graph 5: ['2025-12', '2026-01', '2026-05', '2026-09']
+== The period changes every tile and graph (Graph 6 and the two 'today' tiles are snapshots of today)
+  Last 12 months: Active customers 46 · Repeat customer rate 95% · Inquiry conversion 33.3% · Complaint resolution 85.2% · Average rating 3.8 / 5 · At-risk customers 11 · Retention success 50% | G1 months 13, G2 81 inquiries, G3 27 complaints, G4 66 ratings, G5 23 resolved
+  Last 3 months: Active customers 46 · Repeat customer rate 95% · Inquiry conversion 15.4% · Complaint resolution 42.9% · Average rating 4.2 / 5 · At-risk customers 11 · Retention success 66.7% | G1 months 4, G2 13 inquiries, G3 7 complaints, G4 26 ratings, G5 3 resolved
+  Last 30 days: Active customers 46 · Repeat customer rate 95% · Inquiry conversion 20% · Complaint resolution 0% · Average rating 3.6 / 5 · At-risk customers 11 · Retention success 100% | G1 months 2, G2 10 inquiries, G3 4 complaints, G4 8 ratings, G5 0 resolved
+  This year: Active customers 46 · Repeat customer rate 95% · Inquiry conversion 34.1% · Complaint resolution 84% · Average rating 3.8 / 5 · At-risk customers 11 · Retention success 50% | G1 months 11, G2 44 inquiries, G3 25 complaints, G4 51 ratings, G5 21 resolved
+PASS each period KPI changes with the period: {'Repeat customer rate': True, 'Inquiry conversion': True, 'Complaint resolution': True, 'Average rating': True, 'Retention success': True}
+PASS Graph data 'interestToSales' changes with the period
+PASS Graph data 'inquiryTopics' changes with the period
+PASS Graph data 'complaintTypes' changes with the period
+PASS Graph data 'satisfaction' changes with the period
+PASS Graph data 'resolutionSpeed' changes with the period
+PASS Admin Client (Standard) -> 200
+PASS Staff -> 403
+PASS tenant A Manager (Basic) -> 403
+PASS from after to -> 400
+PASS Graph 2 click (Lenses): Interactions shows 32 inquiries = the bar's 32
+PASS Graph 3 click (Delay): Interactions shows 10 complaints = the bar's 10
+17/17 passed
+
+== Risk view after the tenant B reseed
+Segment n
+------- -
+Active 43
+At risk 11
+Lost 3
+New 3
+CustomerName Segment Reasons
+------------ ------- -------
+Paolo Navarro Active NULL
+Bianca Reyes At risk No purchase in 75 days (usually every 40)
+
+== Dashboard behavior, tenant B Manager (off-screen, text only)
+signed in as manager2 � Lens & Light � plan STANDARD
+PASS Standard Manager: Dashboard is available
+PASS the Dashboard view opens
+PASS 12-month period loaded: 2025-11-25 to 2026-11-24 � subtitle 'Lens & Light � Nov 25, 2025 to Nov 24, 2026'
+  tiles: Active customers: 46 (as of today) | Repeat customer rate: 95% ( 20.6 pts vs previous) | Inquiry conversion: 33.3% ( 0.9 pts vs previous) | Complaint resolution: 85.2% ( 14.8 pts vs previous) | Average rating: 3.8 ( 0.4 vs previous) | At-risk customers: 11 (as of today) | Retention success: 50% (nothing to compare before)
+PASS 7 KPI tiles, all filled
+PASS exactly 6 graphs, each titled with its question: Is interest turning into sales? / What are customers asking about? / Where do we let customers down? / Is satisfaction rising or falling? / Are complaints handled fast enough? / How healthy is our customer base?
+PASS every graph has its series drawn (plottables per graph: 2, 1, 1, 1, 2, 1)
+  graph 1 note: Peak: Dec 25 with 50 receipts and 35 inquiries
+  graph 2 note: Lenses lead with 32 of 81 inquiries
+  graph 3 note: Delay: 10 of 27 complaints
+  graph 4 note: Lowest: Jun at 2.3 of 5
+  graph 5 note: Dashed line: the 7-day limit � 4 months over it
+  graph 6 note: Today � 14 at risk or lost � click to see who
+  tiles (3 months): Active customers: 46 (as of today) | Repeat customer rate: 95% ( 3.8 pts vs previous) | Inquiry conversion: 15.4% ( 23.1 pts vs previous) | Complaint resolution: 42.9% ( 57.1 pts vs previous) | Average rating: 4.2 ( 0.9 vs previous) | At-risk customers: 11 (as of today) | Retention success: 66.7% ( 66.7 pts vs previous)
+PASS Last 3 months reloads: 2026-08-25 to 2026-11-24
+PASS the tiles change with the period
+PASS graphs 1 to 5 change with the period
+PASS Graph 3 click opens Interactions on 'Delay': 10 rows = bar 10 � chips: Type: Complaint  x | Period: Nov 25, 2025 to Nov 24, 2026  x | Complaint type: Delay  x | Clear all
+PASS Graph 2 click opens Interactions on 'Lenses' inquiries: 32 rows = bar 32
+PASS Graph 6 click opens Retention > At risk: 14 customers = doughnut's At risk + Lost 14
+PASS Export BI report opens Reports
+13/13 passed
+
+== Tenant A Manager (Basic)
+signed in as manager � Shutter Corner � plan BASIC
+PASS Basic store: Dashboard is not in the plan
+PASS Basic store: no Dashboard view opens
+PASS Basic store: no Retention view opens
+3/3 passed
+
+== Regression (behtest, 19 checks)
+PASS  customers load
+PASS  debounce: nothing sent before 250 ms
+PASS  live search resets to page 1
+PASS  search shown as a chip
+PASS  removing the search chip clears the box
+PASS  status filter adds a chip
+PASS  search and filter combine
+PASS  Clear all resets search, filter and dropdown
+PASS  no match: empty state and hidden pager
+PASS  Esc clears the search and reloads
+PASS  page 1: Previous disabled
+PASS  middle page shows gaps both sides
+PASS  last page: Next disabled
+PASS  page size 100 goes back to page 1
+PASS  date filter (This month)
+PASS  state kept when switching views
+PASS  status filter
+PASS  customer picker: name � phone, then + Add contact
+PASS  the add-new row is never a picked customer
+ALL PASSED

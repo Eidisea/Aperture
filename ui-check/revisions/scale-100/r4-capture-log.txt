@@ -1,0 +1,33 @@
+manager2 · Lens & Light · STANDARD · mode 100 · 2026-12-02 02:05
+card 1: Are we keeping the customers we win? | Insight · Returning customers brought 640 of 722 receipts (89%); new customers made 82 first purchases, most in Dec 2025 (27).
+card 2: What are customers asking about? | Insight · Lenses lead with 45 of 139 inquiries (32%).
+card 3: Where do we let customers down? | Insight · Delay leads with 44 of 119 complaints (37%).
+card 4: Which retention actions work? | Insight · Maintenance voucher worked best: 21 of 32 retained (66%); follow-up call the least: 5 of 32 (16%).
+card 5: Are complaints handled fast enough? | Insight · 4 of 12 months averaged over the 7-day limit; the slowest was Jun 2026 at 12.7 days.
+card 6: How much customer value is at risk? | Insight · 43 customers worth ₱4,415,970 are at risk or lost (17% of all customer value); the top band (₱150k and up) holds 9 worth ₱1,877,690.
+r4-dashboard-top: 1121x712
+hover 3: Delay | 44 complaints | 37% of all 119 complaints in the period | Delay: repairs or orders that took longer than promised.
+r4-hover-bar-graph3: 1121x712
+r4-dashboard-bottom: 1121x712
+hover 5: June 2026 | 12.7 days on average | 5.7 days over the 7-day limit · ▲ 5.9 days vs May | How long the 17 complaints logged in June took to resolve, on average.
+r4-hover-column-graph5: 1121x712
+detail: Where do we let customers down? / Delay · 44 complaints · 44 records
+r4-graph-detail-source-records: 1121x712
+r4-graph-detail-suggests: 1121x712
+log action: based on Value at risk · 9 customers · picked Yna Lagman
+r4-log-action-from-graph: 1121x712
+manager2 · Lens & Light · STANDARD · mode 100 · 2026-12-02 02:06
+offline: True
+queued offline: contact Nico Santiago b63c7ad6-45f7-4f9a-9a3d-f92cd3426837, inquiry f08cfa22-6480-4db7-b406-99d007fe80b6, sale 13981b4c-2c4a-4a24-8a99-3e3dca112a9b, oversell 610dc8f6-7d02-41a7-8399-c5b03874b57d (Abby Abella · Nikon Z6 III body × 3; the cloud has 1) · waiting 4
+top bar: Offline · 4 waiting to sync
+r4-offline-topbar-waiting: 1121x712
+r4-list-not-synced-customers: 1121x712
+r4-list-not-synced-sales: 1121x712
+r4-sync-issues-waiting: 1121x712
+discarded on this computer before reconnecting: contact, inquiry, sale · waiting 1
+back online · oversell Issue: Only 1 on hand. Lower the quantity or count the stock again.
+home after reconnecting: 8 rows in Needs you today
+top bar: ✓ Updated just now · 1 sync issue
+r4-online-topbar-sync-issue: 1121x712
+r4-sync-issues-refused: 1121x712
+oversell discarded on this computer · issues 0 · waiting 0

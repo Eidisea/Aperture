@@ -1,0 +1,151 @@
+Phase 12 checks (2026-11-23), text only
+
+== Migration Retention
+      Applying migration '20261123152940_Retention'.
+Applying migration '20261123152940_Retention'.
+
+== Tenant B retention seed
+Status Actions
+------ -------
+Lost 1
+No response 4
+Pending 2
+Retained 5
+exit 0
+
+== API (p12_check.py)
+GET /risk?size=5 (trimmed): {
+ "items": [
+  {
+   "customerName": "Paolo Navarro",
+   "segment": "Active",
+   "lifetimeValue": 459960.0,
+   "reasons": null,
+   "pendingAction": null
+  },
+  {
+   "customerName": "Dindo Cortez",
+   "segment": "Active",
+   "lifetimeValue": 450520.0,
+   "reasons": null,
+   "pendingAction": null
+  },
+  {
+   "customerName": "Krizia Yulo",
+   "segment": "Active",
+   "lifetimeValue": 445260.0,
+   "reasons": null,
+   "pendingAction": null
+  },
+  {
+   "customerName": "Hazel Katigbak",
+   "segment": "Active",
+   "lifetimeValue": 384350.0,
+   "reasons": null,
+   "pendingAction": null
+  },
+  {
+   "customerName": "Stella Escobar",
+   "segment": "Active",
+   "lifetimeValue": 341430.0,
+   "reasons": null,
+   "pendingAction": null
+  }
+ ],
+ "total": 60,
+ "counts": {
+  "atRisk": 11,
+  "lost": 3,
+  "new": 3,
+  "active": 43
+ }
+}
+PASS no justification -> 400 field justification: 'Write why this action fits this customer.'
+400 response (trimmed): {"status": 400, "title": "Bad Request", "detail": "Write why this action fits this customer.", "field": "justification"}
+PASS a 9-character justification -> 400
+PASS an unknown 'based on' -> 400
+PASS Staff can't log actions -> 403
+PASS Manager logs a Maintenance voucher for Bianca Reyes -> 201
+PASS it copied her reasons at save time: 'No purchase in 75 days (usually every 40)'
+saved action (trimmed): {
+ "actionId": 13,
+ "customerName": "Bianca Reyes",
+ "actionType": "Maintenance voucher",
+ "insightSource": "Graph 6",
+ "riskReasons": "No purchase in 75 days (usually every 40)",
+ "justification": "Accessory regular, 2x past her usual 40 days; a voucher for a cleaning kit.",
+ "assignedToName": "Ana Villareal",
+ "dueDate": "2026-11-30T00:00:00",
+ "status": "Pending",
+ "overdue": false,
+ "outcomeNotes": null
+}
+PASS a second Pending action for her -> 409: 'Bianca Reyes already has a pending action. Record its outcome first.'
+PASS Ana (Staff) sees only actions assigned to her: 6
+PASS the Manager sees everyone's: 13
+PASS Ana can't record an outcome on the manager's action -> 404
+PASS the Admin Client reads only -> 403
+PASS the Admin Client can read the list -> 200
+PASS Lost without notes -> 400: 'Write what happened before marking this Lost.'
+PASS Ana's Follow-ups has 'Retention actions due': 1
+GET /follow-ups as Ana, retentionDue (trimmed): {
+ "items": [
+  {
+   "actionId": 9,
+   "customerName": "Gino Bello",
+   "actionType": "Follow-up call",
+   "dueDate": "2026-09-26T00:00:00",
+   "status": "Pending",
+   "overdue": true
+  }
+ ],
+ "total": 1,
+ "followUpsTotal": 2
+}
+PASS the manager's has his overdue one (Edgar Rosales): ['Edgar Rosales']
+PASS with an action logged today Bianca is 'Active' (engaged within 60 days), pending 'Maintenance voucher'
+PASS Ana records Retained -> 200, status Retained
+PASS no Pending action left for her
+PASS an outcome can't be changed afterwards -> 409
+PASS her history lists the action: [('Maintenance voucher Â· for Ana Villareal', 'Retained')]
+PASS tenant A GET /tenant/retention/actions -> 403
+PASS tenant A GET /tenant/retention/action-types -> 403
+PASS tenant A GET /tenant/retention/assignees -> 403
+PASS tenant A Follow-ups has no retention actions
+24/24 passed
+
+== Test action removed (Bianca back to At risk)
+ActionsLeft
+-----------
+12
+CustomerName Segment Reasons
+------------ ------- -------
+Bianca Reyes At risk No purchase in 75 days (usually every 40)
+Segment n
+------- -
+Active 43
+At risk 11
+Lost 3
+New 3
+
+== Regression (behtest, 19 checks)
+PASS  customers load
+PASS  debounce: nothing sent before 250 ms
+PASS  live search resets to page 1
+PASS  search shown as a chip
+PASS  removing the search chip clears the box
+PASS  status filter adds a chip
+PASS  search and filter combine
+PASS  Clear all resets search, filter and dropdown
+PASS  no match: empty state and hidden pager
+PASS  Esc clears the search and reloads
+PASS  page 1: Previous disabled
+PASS  middle page shows gaps both sides
+PASS  last page: Next disabled
+PASS  page size 100 goes back to page 1
+PASS  date filter (This month)
+PASS  state kept when switching views
+PASS  status filter
+PASS  customer picker: name ú phone, then + Add contact
+PASS  the add-new row is never a picked customer
+ALL PASSED

@@ -1,0 +1,90 @@
+﻿PASS GET /bi/summary 200 · 2025-12-03 to 2026-12-02
+
+== The six graphs as tenant B returns them
+
+Graph 1. Are we keeping the customers we win?
+  What it shows: Receipts each month: new customers (their first-ever receipt) and returning ones.
+  How to read it: Dark is returning customers, amber is new; a taller amber part means more first-time buyers that month.
+  Insight: Returning customers brought 640 of 722 receipts (89%); new customers made 82 first purchases, most in Dec 2025 (27).
+  - Consider a first-visit offer: 3 of 12 months had 2 or fewer new customers.
+  - Follow up the 7 people who asked in this period but never bought.
+  - Keep the returning customers coming: 33 of them are at risk today (Graph 6).
+
+Graph 2. What are customers asking about?
+  What it shows: Inquiries logged in the period, by product category.
+  How to read it: Longer bars are asked about more; amber marks the most-asked category.
+  Insight: Lenses lead with 45 of 139 inquiries (32%).
+  - Keep the most-asked lenses in stock and watch their waitlists: the Fujifilm XF 23mm f/2 was asked about 7 times.
+  - Follow up the 7 inquiries about lenses still open after 3 days.
+
+Graph 3. Where do we let customers down?
+  What it shows: Complaints logged in the period, by type.
+  How to read it: Longer bars are more common problems; red marks the top one.
+  Insight: Delay leads with 44 of 119 complaints (37%).
+  - Review repair turnaround first, and consider Priority service for the 40 customers a delay affected.
+  - Resolve the 1 complaint open past the 7-day limit.
+
+Graph 4. Which retention actions work?
+  What it shows: Retention actions given an outcome in the period, by action type.
+  How to read it: Green is Retained, grey No response, red Lost; the best share of Retained is at the top.
+  Insight: Maintenance voucher worked best: 21 of 32 retained (66%); follow-up call the least: 5 of 32 (16%).
+  - Start with a maintenance voucher for the customers at risk now.
+  - Consider replacing follow-up calls with a maintenance voucher or priority service.
+  - Record the outcome of the 6 actions past their due date.
+
+Graph 5. Are complaints handled fast enough?
+  What it shows: Average days from logging to resolving a complaint, by the month it was logged.
+  How to read it: Columns above the dashed line took longer than the 7-day limit; red marks them.
+  Insight: 4 of 12 months averaged over the 7-day limit; the slowest was Jun 2026 at 12.7 days.
+  - All 43 complaints that took longer than 7 days were Delay: consider reviewing that work first.
+  - Resolve the 1 complaint open past the limit first.
+
+Graph 6. How much customer value is at risk?
+  What it shows: Customers At risk or Lost today, grouped by how much they have spent with the store.
+  How to read it: Longer bars are more value at stake; start with the top band.
+  Insight: 43 customers worth ₱4,415,970 are at risk or lost (17% of all customer value); the top band (₱150k and up) holds 9 worth ₱1,877,690.
+  - Start with the top band: log actions for Pia Vergara, Cheska Medina, Jerome Pineda and the others.
+  - 6 of them already have a pending action: record its outcome before logging another.
+  - Consider a win-back offer for the 10 lost customers (worth ₱952,680).
+PASS exactly 6 graphs, each with a non-empty insight and 1 to 3 suggestions
+
+== Graph data (last 12 months)
+  1 returning/new: 25-12:147/27 26-01:26/7 26-02:29/9 26-03:35/7 26-04:35/11 26-05:49/8 26-06:47/3 26-07:45/3 26-08:67/0 26-09:68/0 26-10:53/0 26-11:39/7 26-12:0/0
+  2 inquiries: Lenses 45, Cameras 28, Accessories 19, Camera repair 18, Lighting 15, Sensor cleaning 9, Bags and tripods 5
+  3 complaints: Delay 44, Product defect 20, Repair quality 20, Staff service 18, Pricing 17
+  4 outcomes (R/NR/L): Maintenance voucher 21/9/2, Priority service 19/11/2, Loyalty discount 16/11/4, Sensor cleaning reminder 12/19/1, Personal offer 8/19/3, Follow-up call 5/22/5
+  5 days to resolve: 25-12:5.7(10) 26-01:10.8(18) 26-02:8.9(11) 26-03:2.5(10) 26-04:6.2(5) 26-05:6.8(7) 26-06:12.7(17) 26-07:8.5(10) 26-08:2.3(9) 26-09:5.3(4) 26-10:1.5(9) 26-11:5.3(4) 26-12:None(0)
+  6 value at risk: ₱150k and up: 9 worth P1,877,690, ₱75k to 150k: 15 worth P1,650,460, ₱30k to 75k: 15 worth P815,590, Under ₱30k: 4 worth P72,230
+
+== Count pairs: the graph's number vs the records behind it
+PASS Graph 1 · 2025-12 returning: graph 147 = records 147 (rows returned 100)
+PASS Graph 1 · 2025-12 new: graph 27 = records 27 (rows returned 27)
+PASS Graph 2 · Lenses: graph 45 = records 45 (rows returned 45)
+PASS Graph 2 · Cameras: graph 28 = records 28 (rows returned 28)
+PASS Graph 3 · Delay: graph 44 = records 44 (rows returned 44)
+PASS Graph 3 · Product defect: graph 20 = records 20 (rows returned 20)
+PASS Graph 4 · Maintenance voucher · Retained: graph 21 = records 21 (rows returned 21)
+PASS Graph 4 · Follow-up call · No response: graph 22 = records 22 (rows returned 22)
+PASS Graph 5 · 2026-06 (12.7 days avg): graph 17 = records 17 (rows returned 17)
+PASS Graph 5 · 2026-01 (10.8 days avg): graph 18 = records 18 (rows returned 18)
+PASS Graph 6 · ₱150k and up: graph 9 = records 9 (rows returned 9)
+PASS Graph 6 · ₱75k to 150k: graph 15 = records 15 (rows returned 15)
+
+== One sourceText per graph
+  Graph 1 (sale) · December 2025 · returning customers: Receipts dated in December 2025 (between Dec 3, 2025 and Dec 2, 2026) that were not the customer's first-ever receipt (a returning customer); voided receipts are left out. Source: Purchases table, one row per receipt.
+      first record: {"id": 858, "ref": "1523", "date": "2025-12-31T00:00:00", "customerId": 141, "customerName": "Divina Abella", "detail": "SanDisk Extreme Pro 128GB SD", "value": 4980.0, "status": "Recorded"}
+  Graph 2 (inquiry) · Lenses: Inquiries logged between Dec 3, 2025 and Dec 2, 2026 whose category is Lenses, any status. Source: Inquiries table.
+      first record: {"id": 155, "ref": "Viltrox 75mm f/1.2 Pro", "date": "2026-11-30T18:33:00", "customerId": 111, "customerName": "Joyce Ortega", "detail": "Trade-in value toward the Viltrox 75mm f/1.2 Pro", "value": null, "status": "Open"}
+  Graph 3 (complaint) · Delay: Complaints logged between Dec 3, 2025 and Dec 2, 2026 whose type is Delay, any status. Source: Complaints table.
+      first record: {"id": 206, "ref": "High", "date": "2026-11-19T09:18:00", "customerId": 20, "customerName": "Ivan Ignacio", "detail": "Repair took twice as long as quoted.", "value": null, "status": "Open"}
+  Graph 4 (action) · Maintenance voucher · Retained: Retention actions of type Maintenance voucher whose outcome, Retained, was recorded between Dec 3, 2025 and Dec 2, 2026. Source: RetentionActions table.
+      first record: {"id": 219, "ref": "Maintenance voucher", "date": "2026-11-15T16:00:00", "customerId": 48, "customerName": "Ariel Vergara", "detail": "Ariel is past the usual 172-day gap; a free maintenance check brings the body in for a look.", "value": null, "status": "Retained"}
+  Graph 5 (complaint) · June 2026 · 12.7 days on average: Complaints logged in June 2026 (between Dec 3, 2025 and Dec 2, 2026) that have been resolved; days to resolve = resolved minus logged. The graph shows their average: 12.7 days. Source: Complaints table.
+      first record: {"id": 133, "ref": "Delay", "date": "2026-06-23T15:17:00", "customerId": 67, "customerName": "Elmer Ortega", "detail": "Repair took twice as long as quoted.", "value": 20, "status": "Resolved"}
+  Graph 6 (customer) · ₱150k and up: Customers whose segment is At risk or Lost today and whose lifetime value is ₱150,000 or more. Lifetime value = their recorded (not voided) sales; the segment comes from the at-risk rules in Store settings. Source: vw_CustomerRisk (Purchases, Complaints, Feedback, RetentionActions).
+      first record: {"id": 25, "ref": null, "date": "2026-03-25T00:00:00", "customerId": 25, "customerName": "Yna Lagman", "detail": "No purchase in 251 days (usually every 60)", "value": 277120.0, "status": "Lost"}
+PASS a part that isn't on the graph: 400
+PASS a graph that doesn't exist: 404
+PASS Basic store (Shutter Corner): 403
+
+17/17 passed

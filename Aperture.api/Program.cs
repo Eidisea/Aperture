@@ -1,0 +1,116 @@
+using System.Text.Json.Serialization;
+using Aperture.api.Auth;
+using Aperture.api.Endpoints;
+using Aperture.api.Endpoints.Tenant;
+using Aperture.infrastructure.data;
+using Aperture.infrastructure.identity;
+using Aperture.infrastructure.services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Databases ----------
+builder.Services.AddDbContext<MasterCrmDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("MasterCrm"),
+        sql => sql.EnableRetryOnFailure(3)));
+
+builder.Services.AddDbContext<TenantCrmDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("TenantCrm")));
+
+builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
+builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
+
+// ---------- Identity (users, roles, PBKDF2 password hashes in the master database) ----------
+builder.Services
+    .AddIdentityCore<ApplicationUser>(o =>
+    {
+        o.Password.RequiredLength = 8;
+        o.Lockout.MaxFailedAccessAttempts = 5;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        o.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyz0123456789-._@";
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<MasterCrmDbContext>();
+
+// ---------- JWT ----------
+var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+if (jwt.Key.Length < 32) throw new InvalidOperationException("Jwt:Key must be at least 32 characters.");
+builder.Services.AddSingleton(jwt);
+builder.Services.AddSingleton<TokenService>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = jwt.SigningKey(),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+            NameClaimType = AppClaims.UserName
+        };
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    // Every endpoint needs a valid token unless it says AllowAnonymous.
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(Policies.SuperAdmin, p => p.RequireRole(AppRoles.SuperAdmin))
+    .AddPolicy(Policies.TenantUser, p => p
+        .RequireClaim(AppClaims.CompanyId)
+        .RequireRole(AppRoles.TenantRoles))
+    .AddPolicy(Policies.ManagerOrAdmin, p => p
+        .RequireClaim(AppClaims.CompanyId)
+        .RequireRole(AppRoles.Manager, AppRoles.AdminClient))
+    .AddPolicy(Policies.AdminClient, p => p
+        .RequireClaim(AppClaims.CompanyId)
+        .RequireRole(AppRoles.AdminClient));
+
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
+
+builder.Services.AddControllers();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+    // Swagger UI at /swagger, reading the document above. Authorize with the token from POST /auth/login.
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "Aperture CRM API");
+        o.DocumentTitle = "Aperture CRM API";
+        o.EnablePersistAuthorization();
+    });
+}
+
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+// Revisions R1: the client's "is the API back?" check while offline. Anonymous, no data.
+app.MapGet("/ping", () => Results.Ok(new { ok = true })).AllowAnonymous();
+// Revisions R5, temporary: does ScottPlot draw on this host? (sample numbers only; see DiagnosticsEndpoints)
+app.MapDiagnosticsEndpoints();
+app.MapAuthEndpoints();
+app.MapFoundationEndpoints();
+app.MapTenantEndpoints();
+
+await IdentitySeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
+
+app.Run();

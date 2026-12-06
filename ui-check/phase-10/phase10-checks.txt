@@ -1,0 +1,139 @@
+Phase 10 checks (2026-11-23), text only
+
+== Seed run (tools\Seed-TenantB.ps1)
+wrote C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\database\seed\Seed_TenantB_LensLight.sql
+receipts 310 (+6 voided), purchase lines 506 non-voided of 514; December receipts 92; inquiries 160; complaints 45; feedback 100
+inquiries by category: {'Lenses': 57, 'Cameras': 32, 'Accessories': 24, 'Bags and tripods': 14, 'Lighting': 13, 'Sensor cleaning': 12, 'Camera repair': 8}
+receipts/inquiries per month: 20-08:1/0 22-07:1/0 24-06:1/0 24-12:42/26 25-01:6/1 25-02:2/6 25-03:4/4 25-04:2/3 25-05:5/5 25-06:7/3 25-07:6/1 25-08:5/2 25-09:4/5 25-10:3/4 25-11:22/21 25-12:50/35 26-01:10/5 26-02:12/1 26-03:8/6 26-04:10/3 26-05:13/3 26-06:16/4 26-07:15/6 26-08:19/3 26-09:22/3 26-10:15/2 26-11:9/8
+predicted segments: {'Active': 43, 'At risk': 11, 'Lost': 3, 'New': 3}
+  At risk: ('Bianca Reyes', 'bianca', 40, 'Personal', 75)
+  At risk: ('Bettina Estrella', 'at risk', 110, 'Personal', 240)
+  At risk: ('Yna Lagman', 'at risk', 60, 'Personal', 141)
+  At risk: ('Edgar Rosales', 'at risk', 60, 'Personal', 117)
+  At risk: ('Tess Bernal', 'at risk', 50, 'Personal', 119)
+  At risk: ('Faye Fajardo', 'at risk', 45, 'Personal', 80)
+  At risk: ('Vince Legaspi', 'at risk', 35, 'Personal', 81)
+  At risk: ('Toni Nepomuceno', 'active', 31, 'Personal', 36)
+  At risk: ('Noel Trinidad', 'active', 202, 'Personal', 170)
+  At risk: ('Joyce Agbayani', 'at risk', 75, 'Personal', 154)
+  At risk: ('Gino Bello', 'at risk', 35, 'Personal', 82)
+  Lost: ('Rommel Buenaventura', 'lost', 60, 'Personal', 227)
+  Lost: ('Precious Calderon', 'lost', 50, 'Personal', 202)
+  Lost: ('Wilson Fuentes', 'lost', 75, 'Personal', 290)
+   Paolo Navarro ('Active', ('Paolo Navarro', 'paolo', 700, 'Personal', 200))
+   Bianca Reyes ('At risk', ('Bianca Reyes', 'bianca', 40, 'Personal', 75))
+Customers Items Receipts NonVoidedPurchases VoidedLines Inquiries Complaints Feedback
+--------- ----- -------- ------------------ ----------- --------- ---------- --------
+65 38 310 506 8 160 45 100
+Tenant B seed finished.
+
+== SQL
+NonVoidedPurchases
+------------------
+506
+t n
+- -
+Customers 65
+Customers with sales 60
+Contacts only 5
+Receipts (non-voided) 310
+Voided lines 8
+Products (items) 38
+Inventories 33
+ProductCategories 7
+ComplaintTypes 5
+CustomFields 1
+CustomerFieldValues 57
+Inquiries 160
+Complaints 45
+Feedback 100
+CustomerName receipts days_ago_per_line category
+------------ -------- ----------------- --------
+Bianca Reyes 8 75,75,115,155,155,195,235,235,275,315,315,355 Accessories
+Paolo Navarro 4 200,900,1600,2300 Cameras
+t n
+- -
+Bianca: days since last interaction 103
+Name inquiries
+---- ---------
+Lenses 57
+Cameras 32
+Accessories 24
+Bags and tripods 14
+Lighting 13
+Sensor cleaning 12
+Camera repair 8
+Name n avg_days_to_resolve
+---- - -------------------
+Delay 11 14.3
+Repair quality 10 2.5
+Product defect 9 2.9
+Staff service 8 2.0
+Pricing 7 2.7
+month receipts
+----- --------
+2024-12 42
+2025-01 6
+2025-11 22
+2025-12 50
+2026-01 10
+2026-11 9
+
+== API
+PASS sign-in lenslight.admin: 200 Rhea Domingo · AdminClient · Lens & Light · plan STANDARD
+PASS sign-in manager2: 200 Paolo Lim · Manager · Lens & Light · plan STANDARD
+PASS sign-in ana.lenslight: 200 Ana Villareal · Staff · Lens & Light · plan STANDARD
+PASS sign-in jun.lenslight: 200 Jun Pascual · Staff · Lens & Light · plan STANDARD
+PASS Manager's Customers: 200 total 65
+PASS Manager's Sales: 200 total 316 receipts, totalAmount 8,162,450.00
+PASS Manager's Interactions: 200 total 305
+GET /tenant/sales?size=5 (trimmed): {
+ "items": [
+  {
+   "receiptNo": "1316",
+   "saleDate": "2026-11-18T00:00:00",
+   "customerName": "Ronald Dantes",
+   "items": "Ulanzi travel tripod",
+   "paymentMethod": "Cash",
+   "total": 3990.0,
+   "status": "Recorded"
+  },
+  {
+   "receiptNo": "1315",
+   "saleDate": "2026-11-14T00:00:00",
+   "customerName": "Migs Baluyot",
+   "items": "Lens calibration",
+   "paymentMethod": "Card",
+   "total": 2500.0,
+   "status": "Recorded"
+  },
+  {
+   "receiptNo": "1314",
+   "saleDate": "2026-11-10T00:00:00",
+   "customerName": "Stella Escobar",
+   "items": "Lens pen",
+   "paymentMethod": "Bank Transfer",
+   "total": 1180.0,
+   "status": "Recorded"
+  },
+  {
+   "receiptNo": "1313",
+   "saleDate": "2026-11-10T00:00:00",
+   "customerName": "Aira Samonte",
+   "items": "Tamron 28-75mm f/2.8 G2",
+   "paymentMethod": "E-Wallet",
+   "total": 54990.0,
+   "status": "Recorded"
+  },
+  {
+   "receiptNo": "1312",
+   "saleDate": "2026-11-09T00:00:00",
+   "customerName": "Rochelle Corpuz",
+   "items": "SanDisk Extreme Pro 128GB SD + 1 more",
+   "paymentMethod": "Card",
+   "total": 3670.0,
+   "status": "Recorded"
+  }
+ ],
+ "total": 316
+}

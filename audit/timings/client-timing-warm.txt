@@ -1,0 +1,90 @@
+      174 | phase  UiKit.LoadFonts: 40 ms
+      477 | timing run · manager2 · DPI 1920x1080 · 2026-12-06 01:30:19
+     2309 | phase  sign in (POST auth/login): 1831 ms · Lens & Light · STANDARD · Manager
+     2403 | phase  new MainShellForm (InitializeComponent): 92 ms
+     3001 | phase  shell.Show() (OnLoad: nav, UiKit.Apply, Open(Home), offline start): 598 ms
+     6153 | phase  SIGN IN CLICK -> HOME SHOWING DATA: 5464 ms
+    12484 | phase  offline cache refreshed at +12007 ms after the sign-in click
+    14000 | ---- sign in + shell + Home + offline cache: 18 requests (times relative to 477) ----
+    14000 |    req       135 ->     1776  (  1641 ms)  200 POST /auth/login  956 B 
+    14000 |    req      2203 ->     3385  (  1182 ms)  200 GET /tenant/sales?page=1&size=1&from=2026-12-01&status=Recorded  41 B 
+    14000 |    req      2203 ->     3413  (  1210 ms)  200 GET /tenant/sales?page=1&size=1&from=2026-11-01&to=2026-11-30&status=Recorded  284 B 
+    14000 |    req      2203 ->     3102  (   898 ms)  200 GET /tenant/customers?page=1&size=1&addedFrom=2026-12-01&includeInactive=true  22 B 
+    14000 |    req      2204 ->     3091  (   888 ms)  200 GET /tenant/customers?page=1&size=1&addedFrom=2026-11-01&addedTo=2026-11-30&includeInactive=true  321 B 
+    14000 |    req      2204 ->     3114  (   910 ms)  200 GET /tenant/complaints?page=1&size=1&openOnly=true  375 B 
+    14000 |    req      2205 ->     3093  (   888 ms)  200 GET /tenant/inquiries?page=1&size=1&status=Waiting%20for%20Stock  361 B 
+    14000 |    req      2205 ->     5303  (  3098 ms)  200 GET /tenant/follow-ups?scope=everyone&size=1  1409 B 
+    14000 |    req      2215 ->     5369  (  3155 ms)  200 GET /tenant/follow-ups?scope=everyone&size=8  5066 B 
+    14000 |    req      2217 ->     4578  (  2362 ms)  200 GET /tenant/sales?page=1&size=8&from=2026-12-06&to=2026-12-06&status=Recorded  41 B 
+    14000 |    req      2230 ->     6631  (  4401 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+    14000 |    req      2487 ->     4377  (  1890 ms)  200 GET /tenant/categories?page=1&size=100&includeInactive=false  615 B 
+    14000 |    req      4411 ->     5236  (   824 ms)  200 GET /tenant/complaint-types?page=1&size=100&includeInactive=false  384 B 
+    14000 |    req      5270 ->     6123  (   853 ms)  200 GET /tenant/custom-fields?page=1&size=100&includeInactive=false  172 B 
+    14000 |    req      6155 ->     7434  (  1279 ms)  200 GET /tenant/customers?page=1&size=100  30231 B 
+    14000 |    req      7441 ->     9161  (  1719 ms)  200 GET /tenant/customers?page=2&size=100  30181 B 
+    14000 |    req      9162 ->    10770  (  1608 ms)  200 GET /tenant/customers?page=3&size=100  4261 B 
+    14000 |    req     10772 ->    11934  (  1161 ms)  200 GET /tenant/availability?page=1&size=100&includeServices=true  7903 B 
+    14002 |    sum of request durations 29969 ms; wall time with a request in flight 11360 ms; first start 135, last end 11934
+    14002 | phase  one UiKit.Apply(HomeView) pass: 0 ms
+    15232 | phase  shell.Open(Dashboard) synchronous part (ctor, InitializeComponent, 2x UiKit.Apply, layout): 416 ms
+    86989 | phase  DASHBOARD OPENED -> CHARTS DRAWN: 72173 ms (summary arrived at +11838 ms; tiles, notes, DrawGraphs and first paints took 60334 ms after it)
+    86995 |    plot 1: last ScottPlot render 46.5 ms; renders so far 2
+    86995 |    plot 2: last ScottPlot render 10.6 ms; renders so far 2
+    86995 |    plot 3: last ScottPlot render 3.6 ms; renders so far 2
+    86995 |    plot 4: last ScottPlot render 0.0 ms; renders so far 0
+    86995 |    plot 5: last ScottPlot render 0.0 ms; renders so far 0
+    86995 |    plot 6: last ScottPlot render 0.0 ms; renders so far 0
+    86995 | ---- Dashboard: 2 requests (times relative to 14816) ----
+    86995 |    req       354 ->    11649  ( 11294 ms)  200 GET /tenant/bi/summary?from=2025-12-07&to=2026-12-06  13998 B 
+    86995 |    req       416 ->     3529  (  3113 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+    86995 |    sum of request durations 14408 ms; wall time with a request in flight 11294 ms; first start 354, last end 11649
+    87011 | phase  one UiKit.Apply(DashboardView) pass: 15 ms
+    87432 | phase  DrawGraphs from memory: 6 ms to build the six plots; renders after: 1.4, 3.6, 0.5, 0.0, 0.0, 0.0
+    91327 | phase  Open(Customers) until idle: 1186 ms
+    91327 | ---- Open Customers: 2 requests (times relative to 88941) ----
+    91327 |    req       134 -> (still running) GET /tenant/follow-ups?size=1
+    91327 |    req       121 ->     1077  (   957 ms)  200 GET /tenant/customers?page=1&size=25  7590 B 
+    91327 |    sum of request durations 957 ms; wall time with a request in flight 957 ms; first start 121, last end 1077
+    95335 | phase  Open(Transactions) until idle: 1306 ms
+    95335 | ---- Open Transactions: 2 requests (times relative to 92829) ----
+    95335 |    req       126 -> (still running) GET /tenant/follow-ups?size=1
+    95335 |    req       109 ->     1269  (  1160 ms)  200 GET /tenant/sales?page=1&size=25&from=2026-12-01&to=2026-12-06  41 B 
+    95335 |    sum of request durations 1160 ms; wall time with a request in flight 1160 ms; first start 109, last end 1269
+    98053 | phase  Open(Home) until idle: 12 ms
+    98053 | ---- Open Home: 1 requests (times relative to 96841) ----
+    98053 |    req         7 -> (still running) GET /tenant/follow-ups?size=1
+   100777 | phase  Open(BusinessIntelligence) until idle: 24 ms
+   100777 | ---- Open BusinessIntelligence: 1 requests (times relative to 99554) ----
+   100777 |    req        20 -> (still running) GET /tenant/follow-ups?size=1
+   103503 | phase  Open(Customers) until idle: 22 ms
+   103503 | ---- Open Customers: 1 requests (times relative to 102281) ----
+   103503 |    req        15 -> (still running) GET /tenant/follow-ups?size=1
+   109507 | ---- ALL REQUESTS OF THE RUN: 27 requests (times relative to 477) ----
+   109507 |    req       135 ->     1776  (  1641 ms)  200 POST /auth/login  956 B 
+   109507 |    req      2203 ->     3385  (  1182 ms)  200 GET /tenant/sales?page=1&size=1&from=2026-12-01&status=Recorded  41 B 
+   109507 |    req      2203 ->     3413  (  1210 ms)  200 GET /tenant/sales?page=1&size=1&from=2026-11-01&to=2026-11-30&status=Recorded  284 B 
+   109507 |    req      2203 ->     3102  (   898 ms)  200 GET /tenant/customers?page=1&size=1&addedFrom=2026-12-01&includeInactive=true  22 B 
+   109507 |    req      2204 ->     3091  (   888 ms)  200 GET /tenant/customers?page=1&size=1&addedFrom=2026-11-01&addedTo=2026-11-30&includeInactive=true  321 B 
+   109507 |    req      2204 ->     3114  (   910 ms)  200 GET /tenant/complaints?page=1&size=1&openOnly=true  375 B 
+   109507 |    req      2205 ->     3093  (   888 ms)  200 GET /tenant/inquiries?page=1&size=1&status=Waiting%20for%20Stock  361 B 
+   109507 |    req      2205 ->     5303  (  3098 ms)  200 GET /tenant/follow-ups?scope=everyone&size=1  1409 B 
+   109507 |    req      2215 ->     5369  (  3155 ms)  200 GET /tenant/follow-ups?scope=everyone&size=8  5066 B 
+   109507 |    req      2217 ->     4578  (  2362 ms)  200 GET /tenant/sales?page=1&size=8&from=2026-12-06&to=2026-12-06&status=Recorded  41 B 
+   109507 |    req      2230 ->     6631  (  4401 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   109507 |    req      2487 ->     4377  (  1890 ms)  200 GET /tenant/categories?page=1&size=100&includeInactive=false  615 B 
+   109507 |    req      4411 ->     5236  (   824 ms)  200 GET /tenant/complaint-types?page=1&size=100&includeInactive=false  384 B 
+   109507 |    req      5270 ->     6123  (   853 ms)  200 GET /tenant/custom-fields?page=1&size=100&includeInactive=false  172 B 
+   109508 |    req      6155 ->     7434  (  1279 ms)  200 GET /tenant/customers?page=1&size=100  30231 B 
+   109508 |    req      7441 ->     9161  (  1719 ms)  200 GET /tenant/customers?page=2&size=100  30181 B 
+   109508 |    req      9162 ->    10770  (  1608 ms)  200 GET /tenant/customers?page=3&size=100  4261 B 
+   109508 |    req     10772 ->    11934  (  1161 ms)  200 GET /tenant/availability?page=1&size=100&includeServices=true  7903 B 
+   109508 |    req     14693 ->    25988  ( 11294 ms)  200 GET /tenant/bi/summary?from=2025-12-07&to=2026-12-06  13998 B 
+   109508 |    req     14755 ->    17868  (  3113 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   109508 |    req     88584 ->    89541  (   957 ms)  200 GET /tenant/customers?page=1&size=25  7590 B 
+   109508 |    req     88598 ->    91718  (  3121 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   109508 |    req     92460 ->    93620  (  1160 ms)  200 GET /tenant/sales?page=1&size=25&from=2026-12-01&to=2026-12-06  41 B 
+   109508 |    req     92478 ->    95596  (  3118 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   109508 |    req     96370 ->    99514  (  3143 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   109508 |    req     99097 ->   102206  (  3110 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   109508 |    req    101819 ->   104925  (  3105 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   109508 |    sum of request durations 62090 ms; wall time with a request in flight 37478 ms; first start 135, last end 104925

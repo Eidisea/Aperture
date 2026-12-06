@@ -1,0 +1,58 @@
+NOT USED FOR THE NUMBERS: during this first run an outside click on the visible window opened the Dashboard at +31 s (bi/summary fired before the probe opened it), and the probe's Home wait condition was wrong (it timed out at 120 s). Its request list is still valid evidence of what the client sends.
+       62 | phase  UiKit.LoadFonts: 42 ms
+      157 | timing run · manager2 · DPI 1920x1080 · 2026-12-06 01:18:44
+     3232 | phase  sign in (POST auth/login): 3074 ms · Lens & Light · STANDARD · Manager
+     3322 | phase  new MainShellForm (InitializeComponent): 89 ms
+     4183 | phase  shell.Show() (OnLoad: nav, UiKit.Apply, Open(Home), offline start): 861 ms
+   124465 | phase  SIGN IN CLICK -> HOME SHOWING DATA: 124101 ms
+   124467 | phase  offline cache refreshed at +124310 ms after the sign-in click
+   125977 | ---- sign in + shell + Home + offline cache: 20 requests (times relative to 157) ----
+   125977 |    req       157 ->     3014  (  2857 ms)  200 POST /auth/login  956 B 
+   125977 |    req      3647 ->     6507  (  2860 ms)  200 GET /tenant/sales?page=1&size=1&from=2026-12-01&status=Recorded  41 B 
+   125977 |    req      3647 ->     7471  (  3823 ms)  200 GET /tenant/sales?page=1&size=1&from=2026-11-01&to=2026-11-30&status=Recorded  284 B 
+   125977 |    req      3648 ->    12272  (  8625 ms)  200 GET /tenant/customers?page=1&size=1&addedFrom=2026-12-01&includeInactive=true  22 B 
+   125977 |    req      3648 ->    10125  (  6477 ms)  200 GET /tenant/customers?page=1&size=1&addedFrom=2026-11-01&addedTo=2026-11-30&includeInactive=true  321 B 
+   125977 |    req      3648 ->    12512  (  8864 ms)  200 GET /tenant/complaints?page=1&size=1&openOnly=true  375 B 
+   125977 |    req      3649 ->    11255  (  7606 ms)  200 GET /tenant/inquiries?page=1&size=1&status=Waiting%20for%20Stock  361 B 
+   125977 |    req      3650 ->    10837  (  7187 ms)  200 GET /tenant/follow-ups?scope=everyone&size=1  1409 B 
+   125977 |    req      3658 ->    13486  (  9829 ms)  200 GET /tenant/follow-ups?scope=everyone&size=8  5066 B 
+   125977 |    req      3659 ->    11503  (  7843 ms)  200 GET /tenant/sales?page=1&size=8&from=2026-12-06&to=2026-12-06&status=Recorded  41 B 
+   125977 |    req      3690 ->    10768  (  7078 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   125977 |    req      3972 ->     7331  (  3359 ms)  200 GET /tenant/categories?page=1&size=100&includeInactive=false  615 B 
+   125977 |    req      7344 ->     8207  (   863 ms)  200 GET /tenant/complaint-types?page=1&size=100&includeInactive=false  384 B 
+   125977 |    req      8218 ->     9072  (   854 ms)  200 GET /tenant/custom-fields?page=1&size=100&includeInactive=false  172 B 
+   125977 |    req      9079 ->    10525  (  1446 ms)  200 GET /tenant/customers?page=1&size=100  30231 B 
+   125977 |    req     10526 ->    12298  (  1772 ms)  200 GET /tenant/customers?page=2&size=100  30181 B 
+   125977 |    req     12299 ->    13936  (  1637 ms)  200 GET /tenant/customers?page=3&size=100  4261 B 
+   125977 |    req     13937 ->    15115  (  1178 ms)  200 GET /tenant/availability?page=1&size=100&includeServices=true  7903 B 
+   125977 |    req     31139 ->    43810  ( 12671 ms)  200 GET /tenant/bi/summary?from=2025-12-07&to=2026-12-06  13998 B 
+   125977 |    req     31216 ->    34386  (  3170 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   125978 |    sum of request durations 99999 ms; wall time with a request in flight 26995 ms; first start 157, last end 43810
+   125978 | phase  one UiKit.Apply(HomeView) pass: 0 ms
+   126795 | phase  shell.Open(Dashboard) synchronous part (ctor, InitializeComponent, 2x UiKit.Apply, layout): 2 ms
+   187138 | phase  DASHBOARD OPENED -> CHARTS DRAWN: 60345 ms (summary arrived at +3 ms; tiles, notes, DrawGraphs and first paints took 60342 ms after it)
+   187145 |    plot 1: last ScottPlot render -1.0 ms; renders so far 35
+   187145 |    plot 2: last ScottPlot render -1.0 ms; renders so far 5
+   187145 |    plot 3: last ScottPlot render -1.0 ms; renders so far 8
+   187145 |    plot 4: last ScottPlot render -1.0 ms; renders so far 9
+   187145 |    plot 5: last ScottPlot render -1.0 ms; renders so far 43
+   187145 |    plot 6: last ScottPlot render -1.0 ms; renders so far 52
+   187145 | ---- Dashboard: 1 requests (times relative to 126793) ----
+   187145 |    req         2 ->     3142  (  3139 ms)  200 GET /tenant/follow-ups?size=1  1409 B 
+   187146 |    sum of request durations 3139 ms; wall time with a request in flight 3139 ms; first start 2, last end 3142
+   187194 | phase  one UiKit.Apply(DashboardView) pass: 47 ms
+   187610 | phase  DrawGraphs from memory: 5 ms to build the six plots; renders after: -1.0, -1.0, -1.0, -1.0, -1.0, -1.0
+   191549 | phase  Open(Customers) until idle: 1230 ms
+   191549 | ---- Open Customers: 1 requests (times relative to 189119) ----
+   191549 |    req       146 ->     1139  (   993 ms)  200 GET /tenant/customers?page=1&size=25  7590 B 
+   191549 |    sum of request durations 993 ms; wall time with a request in flight 993 ms; first start 146, last end 1139
+   195604 | phase  Open(Transactions) until idle: 1352 ms
+   195605 | ---- Open Transactions: 1 requests (times relative to 193052) ----
+   195605 |    req        83 ->     1304  (  1221 ms)  200 GET /tenant/sales?page=1&size=25&from=2026-12-01&to=2026-12-06  41 B 
+   195605 |    sum of request durations 1221 ms; wall time with a request in flight 1221 ms; first start 83, last end 1304
+   198368 | phase  Open(Home) until idle: 49 ms
+   198368 | ---- Open Home: 0 requests (times relative to 197118) ----
+   201116 | phase  Open(BusinessIntelligence) until idle: 33 ms
+   201116 | ---- Open BusinessIntelligence: 0 requests (times relative to 199883) ----
+   203863 | phase  Open(Customers) until idle: 32 ms
+   203863 | ---- Open Customers: 0 requests (times relative to 202631) ----

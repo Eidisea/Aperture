@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Aperture.domain -> C:\Users\User\AppData\Local\Temp\claude\s\159354276770\scratchpad\domainbuild\Aperture.domain.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.86
+domain exit 0
