@@ -1,0 +1,6 @@
+
+Build succeeded.
+API on https://localhost:7198 (pid 9332), log C:\Users\User\AppData\Local\Temp\aperture-work\revision\api-7198.log
+V-numbers: 0 differences between 6af1de2 and the working build (report C:\Users\User\AppData\Local\Temp\aperture-work\revision\v-numbers-p3\diff.txt)
+
+
