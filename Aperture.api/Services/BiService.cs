@@ -256,10 +256,10 @@ namespace Aperture.api.Services
                 && db.Inquiries.Any(i => i.CustomerId == c.CustomerId && i.CreatedAt >= start && i.CreatedAt < until)
                 && !db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided), ct);
 
-            var overdueBefore = DateTime.Now.AddDays(-settings.ComplaintTimeLimitDays);
+            var overdueBefore = StoreClock.Now.AddDays(-settings.ComplaintTimeLimitDays);
             var pastLimit = await db.Complaints.CountAsync(c => c.Status != ComplaintStatus.Resolved && c.CreatedAt < overdueBefore, ct);
 
-            var today = DateTime.Today;
+            var today = StoreClock.Today;
             var duePast = await db.RetentionActions.CountAsync(a => a.Status == RetentionStatus.Pending && a.DueDate < today, ct);
 
             return new RiskParts(rows, resolved, askedNeverBought, pastLimit, duePast);
@@ -278,7 +278,7 @@ namespace Aperture.api.Services
 
         private static Task<int> OpenInCategoryAsync(TenantCrmDbContext db, int? categoryId, TenantSetting settings, CancellationToken ct)
         {
-            var stale = DateTime.Now.AddDays(-settings.InquiryFollowUpDays);
+            var stale = StoreClock.Now.AddDays(-settings.InquiryFollowUpDays);
             return db.Inquiries.CountAsync(i => i.CategoryId == categoryId && i.Status == InquiryStatus.Open && i.CreatedAt < stale, ct);
         }
 

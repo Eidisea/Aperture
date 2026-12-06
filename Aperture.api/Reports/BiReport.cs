@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using static Aperture.api.Reports.OperationalReport;
+using Aperture.infrastructure.services;
 
 namespace Aperture.api.Reports
 {
@@ -49,7 +50,7 @@ namespace Aperture.api.Reports
                 .Select(a => new ActionRow(a.CreatedAt, a.Customer!.CustomerName, a.ActionType!.Name, a.InsightSource, a.Justification,
                     a.AssignedToName, a.Status, a.OutcomeNotes, a.OutcomeAt))
                 .ToListAsync();
-            var now = DateTime.Now;
+            var now = StoreClock.Now;
 
             var doc = new Document();
             doc.Info.Title = $"{store} BI report";

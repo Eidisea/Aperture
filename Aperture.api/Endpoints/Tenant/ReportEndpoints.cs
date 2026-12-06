@@ -16,7 +16,7 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapGet("/reports/operational", async (DateTime? from, DateTime? to, ITenantDbContextFactory f,
                 ClaimsPrincipal u, IConfiguration config) =>
             {
-                var end = (to ?? DateTime.Today).Date;
+                var end = (to ?? StoreClock.Today).Date;
                 var start = (from ?? end.AddDays(-30)).Date;
                 if (start > end) return BadRequest("The start date must be on or before the end date.");
 
@@ -30,7 +30,7 @@ namespace Aperture.api.Endpoints.Tenant
             // The Reports preview line (plan 5.10): "42 interactions · 27 sales · ₱318,400.00" for the period.
             tenant.MapGet("/reports/operational/preview", async (DateTime? from, DateTime? to, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
-                var end = (to ?? DateTime.Today).Date;
+                var end = (to ?? StoreClock.Today).Date;
                 var start = (from ?? end.AddDays(-30)).Date;
                 if (start > end) return BadRequest("The start date must be on or before the end date.");
                 var until = end.AddDays(1);
@@ -53,7 +53,7 @@ namespace Aperture.api.Endpoints.Tenant
                 IConfiguration config, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The BI report comes with the Standard and Premium plans.");
-                var end = (to ?? DateTime.Today).Date;
+                var end = (to ?? StoreClock.Today).Date;
                 var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
                 if (start > end) return BadRequest("The start date must be on or before the end date.");
                 var summary = await bi.BuildAsync(u, start, end, ct);
@@ -66,7 +66,7 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapGet("/reports/bi/preview", async (DateTime? from, DateTime? to, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The BI report comes with the Standard and Premium plans.");
-                var end = (to ?? DateTime.Today).Date;
+                var end = (to ?? StoreClock.Today).Date;
                 var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
                 if (start > end) return BadRequest("The start date must be on or before the end date.");
                 await using var db = await f.OpenAsync(u);

@@ -117,7 +117,7 @@ namespace Aperture.api.Endpoints.Tenant
                 if (customerId != null) query = query.Where(a => a.CustomerId == customerId);
                 if (Clean(q) is string term)
                     query = query.Where(a => a.Customer!.CustomerName.Contains(term) || a.ActionType!.Name.Contains(term) || a.Justification.Contains(term));
-                return Results.Ok(await Views(query.OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.ActionId), DateTime.Today)
+                return Results.Ok(await Views(query.OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.ActionId), StoreClock.Today)
                     .ToPagedAsync(page, size));
             });
 
@@ -125,7 +125,7 @@ namespace Aperture.api.Endpoints.Tenant
             {
                 if (Gate(u) is IResult no) return no;
                 await using var db = await f.OpenAsync(u);
-                var a = await Views(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == id), DateTime.Today).FirstOrDefaultAsync();
+                var a = await Views(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == id), StoreClock.Today).FirstOrDefaultAsync();
                 if (a == null || (u.IsInRole(AppRoles.Staff) && a.AssignedToUserId != u.GetUserId())) return NotFound("The retention action");
                 return Results.Ok(a);
             });
@@ -141,7 +141,7 @@ namespace Aperture.api.Endpoints.Tenant
                 var source = Clean(body.InsightSource);
                 if (source == null || !InsightSources.All.Contains(source)) return Field("Pick the KPI or graph this is based on.", "insightSource");
                 if (body.DueDate == null) return Field("Pick a due date.", "dueDate");
-                if (body.DueDate.Value.Date < DateTime.Today) return Field("The due date can't be in the past.", "dueDate");
+                if (body.DueDate.Value.Date < StoreClock.Today) return Field("The due date can't be in the past.", "dueDate");
 
                 await using var db = await f.OpenAsync(u);
                 var customer = await db.Customers.FirstOrDefaultAsync(c => c.CustomerId == body.CustomerId && c.IsActive);
@@ -161,7 +161,7 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     CustomerId = customer.CustomerId, ActionTypeId = type.ActionTypeId, InsightSource = source, RiskReasons = reasons,
                     Justification = why, AssignedToUserId = assignee.Id, AssignedToName = assignee.FullName, DueDate = body.DueDate.Value.Date,
-                    Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedByName = actor.Name, CreatedAt = DateTime.Now,
+                    Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedByName = actor.Name, CreatedAt = StoreClock.Now,
                     BranchId = actor.BranchId
                 };
                 db.RetentionActions.Add(row);
@@ -170,7 +170,7 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     return Field($"{customer.CustomerName} already has a pending action. Record its outcome first.", "customerId", 409);
                 }
-                var view = await Views(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == row.ActionId), DateTime.Today).FirstAsync();
+                var view = await Views(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == row.ActionId), StoreClock.Today).FirstAsync();
                 return Results.Created($"/tenant/retention/actions/{row.ActionId}", view);
             });
 
@@ -191,16 +191,16 @@ namespace Aperture.api.Endpoints.Tenant
                 if (row.Status != RetentionStatus.Pending) return Conflict($"This action already has its outcome: {row.Status}.");
                 row.Status = outcome;
                 row.OutcomeNotes = notes;
-                row.OutcomeAt = DateTime.Now;
+                row.OutcomeAt = StoreClock.Now;
                 row.OutcomeByName = actor.Name;
                 await db.SaveChangesAsync();
-                return Results.Ok(await Views(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == id), DateTime.Today).FirstAsync());
+                return Results.Ok(await Views(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == id), StoreClock.Today).FirstAsync());
             });
         }
 
         /// <summary>Pending actions assigned to the user, due within DueSoonDays or past (Follow-ups, the sidebar badge).</summary>
         public static IQueryable<RetentionAction> DueFor(TenantCrmDbContext db, string userId) =>
             db.RetentionActions.AsNoTracking().Where(a => a.Status == RetentionStatus.Pending && a.AssignedToUserId == userId
-                && a.DueDate <= DateTime.Today.AddDays(DueSoonDays));
+                && a.DueDate <= StoreClock.Today.AddDays(DueSoonDays));
     }
 }

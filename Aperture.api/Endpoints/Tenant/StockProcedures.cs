@@ -2,6 +2,7 @@
 using Aperture.infrastructure.data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Aperture.infrastructure.services;
 
 namespace Aperture.api.Endpoints.Tenant
 {
@@ -43,13 +44,13 @@ namespace Aperture.api.Endpoints.Tenant
             var rows = await db.Database.SqlQuery<RecordResult>($@"EXEC dbo.usp_RecordPurchase
                 @BranchId = {a.BranchId}, @CustomerId = {customerId}, @ReceiptNo = {receiptNo}, @ProductId = {productId},
                 @Quantity = {quantity}, @Amount = {amount}, @PaymentMethod = {paymentMethod}, @PurchaseDate = {saleDate.Date},
-                @CreatedBy = {a.UserId}, @CreatedByName = {a.Name}, @Now = {DateTime.Now}").ToListAsync();
+                @CreatedBy = {a.UserId}, @CreatedByName = {a.Name}, @Now = {StoreClock.Now}").ToListAsync();
             return rows.Single();
         }
 
         /// <summary>usp_VoidPurchase: voids one line and puts a product's quantity back on the shelf.</summary>
         public static Task VoidPurchaseAsync(TenantCrmDbContext db, int purchaseId, string reason, string userId) =>
-            db.Database.ExecuteSqlAsync($"EXEC dbo.usp_VoidPurchase @PurchaseId = {purchaseId}, @VoidReason = {reason}, @VoidedBy = {userId}, @Now = {DateTime.Now}");
+            db.Database.ExecuteSqlAsync($"EXEC dbo.usp_VoidPurchase @PurchaseId = {purchaseId}, @VoidReason = {reason}, @VoidedBy = {userId}, @Now = {StoreClock.Now}");
 
         /// <summary>usp_SetStockCount: sets the counted quantity and returns who is waiting for the item now.</summary>
         public static Task<List<WaitlistRow>> SetStockCountAsync(TenantCrmDbContext db, int productId, int branchId, int quantityOnHand) =>
