@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Linq;
 using System.Windows.Forms;
-using Aperture_CRM.Core;
-using Aperture_CRM.Forms;
+using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM
 {
@@ -22,7 +22,7 @@ namespace Aperture_CRM
             // Debug builds only: the Phase 2 component gallery ("Aperture CRM.exe --gallery").
             if (Environment.GetCommandLineArgs().Contains("--gallery"))
             {
-                Application.Run(new Forms.Debug.ComponentGallery());
+                Application.Run(new Views.Shared.Debug.ComponentGallery());
                 return;
             }
 #endif

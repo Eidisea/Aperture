@@ -18,7 +18,7 @@
 
   <!-- The component gallery (Phase 2 test form) is compiled into Debug builds only. -->
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
-    <Compile Remove="Forms\Debug\**" />
+    <Compile Remove="Views\Shared\Debug\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -76,7 +76,7 @@
 
   <ItemGroup>
     <!-- Revisions R5: the six charts drawn once, for the dashboard and the BI PDF alike -->
-    <Compile Include="..\Shared\BiChartKit.cs" Link="Core\Ui\BiChartKit.cs" />
+    <Compile Include="..\Shared\BiChartKit.cs" Link="Themes\BiChartKit.cs" />
   </ItemGroup>
 
 </Project>
