@@ -25,7 +25,7 @@ namespace Aperture.api.Services
             var numbers = !u.IsInRole(AppRoles.Staff);   // Manager and Admin Client
             var lists = !admin;                          // Needs you today and today's sales
             var scope = FollowUpAsk.DefaultScope(u);
-            var now = DateTime.Now;
+            var now = StoreClock.Now;
             var today = now.Date;
             var monthStart = new DateTime(today.Year, today.Month, 1);
 

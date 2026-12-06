@@ -114,7 +114,7 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>The period both routes take: the last 12 months by default; the start never after the end.</summary>
         public static (DateTime Start, DateTime End, IResult? Error) Period(DateTime? from, DateTime? to)
         {
-            var end = (to ?? DateTime.Today).Date;
+            var end = (to ?? StoreClock.Today).Date;
             var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
             return start > end ? (start, end, BadRequest("The start date must be on or before the end date.")) : (start, end, null);
         }

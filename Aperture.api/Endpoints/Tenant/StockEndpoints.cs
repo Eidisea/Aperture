@@ -112,7 +112,7 @@ namespace Aperture.api.Endpoints.Tenant
                     return Conflict($"This entry is already {row.WaitlistStatus}.");
                 var from = row.WaitlistStatus;
                 row.WaitlistStatus = to;
-                row.WaitlistUpdatedAt = DateTime.Now;
+                row.WaitlistUpdatedAt = StoreClock.Now;
                 row.Status = to == WaitlistStatus.NotInterested ? InquiryStatus.Closed : InquiryStatus.WaitingForStock;
                 await db.SaveChangesAsync();
                 await InteractionEndpoints.RecordChangeAsync(db, StatusChangeKinds.Inquiry, row.InquiryId, from, to!, null, u.Actor());
@@ -158,7 +158,7 @@ namespace Aperture.api.Endpoints.Tenant
             db.StockCountLogs.Add(new StockCountLog
             {
                 ProductId = productId, BranchId = actor.BranchId, CountedQty = counted, PreviousQty = previous,
-                IsStartingCount = starting, CountedAt = DateTime.Now, CountedBy = actor.UserId, CountedByName = actor.Name
+                IsStartingCount = starting, CountedAt = StoreClock.Now, CountedBy = actor.UserId, CountedByName = actor.Name
             });
             await db.SaveChangesAsync();
         }
@@ -219,7 +219,7 @@ namespace Aperture.api.Endpoints.Tenant
                 if (await db.Products.AnyAsync(p => p.IsActive && p.ProductName == name))
                     return Field($"There is already an item named {name}.", "name", 409);
 
-                var product = new Product { ProductName = name, CategoryId = category.CategoryId, ProductCode = "ITM-" + DateTime.Now.ToString("yyMMddHHmmssfff") };
+                var product = new Product { ProductName = name, CategoryId = category.CategoryId, ProductCode = "ITM-" + StoreClock.Now.ToString("yyMMddHHmmssfff") };
                 db.Products.Add(product);
                 await db.SaveChangesAsync();
                 if (category.Kind != CategoryKinds.Service)

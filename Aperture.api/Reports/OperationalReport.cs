@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
+using Aperture.infrastructure.services;
 
 namespace Aperture.api.Reports
 {
@@ -67,7 +68,7 @@ namespace Aperture.api.Reports
 
             var footer = section.Footers.Primary.AddParagraph();
             footer.Format.Font.Size = 7;
-            footer.AddText($"Aperture CRM · {storeName} · generated {DateTime.Now:yyyy-MM-dd HH:mm} by {generatedBy} · page ");
+            footer.AddText($"Aperture CRM · {storeName} · generated {StoreClock.Now:yyyy-MM-dd HH:mm} by {generatedBy} · page ");
             footer.AddPageField();
             footer.AddText(" of ");
             footer.AddNumPagesField();

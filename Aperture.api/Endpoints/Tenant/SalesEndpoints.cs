@@ -92,7 +92,7 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapGet("/sales/next-receipt", async (DateTime? date, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
                 await using var db = await f.OpenAsync(u);
-                return Results.Ok(new { receiptNo = await NextReceiptNoAsync(db, (date ?? DateTime.Today).Year) });
+                return Results.Ok(new { receiptNo = await NextReceiptNoAsync(db, (date ?? StoreClock.Today).Year) });
             });
 
             // ----- One sale with its lines -----
@@ -127,7 +127,7 @@ namespace Aperture.api.Endpoints.Tenant
                         else
                             await db.Purchases.Where(p => p.PurchaseId == line.PurchaseId && !p.IsVoided)
                                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsVoided, true).SetProperty(p => p.VoidReason, reason)
-                                    .SetProperty(p => p.VoidedAt, DateTime.Now).SetProperty(p => p.VoidedBy, a.UserId));
+                                    .SetProperty(p => p.VoidedAt, StoreClock.Now).SetProperty(p => p.VoidedBy, a.UserId));
                     }
                     await tx.CommitAsync();
                 }
@@ -245,8 +245,8 @@ namespace Aperture.api.Endpoints.Tenant
         public static async Task<IResult> SaveSaleAsync(SaleSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync,
             SemaphoreSlim? gate = null)
         {
-            var date = (body.SaleDate ?? DateTime.Today).Date;
-            if (date > DateTime.Today) return BadRequest("The date cannot be in the future.");
+            var date = (body.SaleDate ?? StoreClock.Today).Date;
+            if (date > StoreClock.Today) return BadRequest("The date cannot be in the future.");
             if (!PaymentMethods.All.Contains(body.PaymentMethod)) return BadRequest("Choose how the customer paid.");
             if (body.Lines == null || body.Lines.Count == 0) return BadRequest("Add at least one item.");
             if (body.Lines.Count > MaxLines) return BadRequest($"A sale can have up to {MaxLines} items.");
@@ -315,7 +315,7 @@ namespace Aperture.api.Endpoints.Tenant
                         BranchId = a.BranchId, CustomerId = body.CustomerId, ReceiptNo = receiptNo, ProductId = line.ProductId,
                         ItemName = item.ProductName.Length > 100 ? item.ProductName[..100] : item.ProductName,
                         CategoryId = item.CategoryId!.Value, Quantity = line.Quantity, Amount = line.Amount,
-                        PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = DateTime.Now,
+                        PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = StoreClock.Now,
                         CreatedBy = a.UserId, CreatedByName = a.Name
                     };
                     db.Purchases.Add(row);

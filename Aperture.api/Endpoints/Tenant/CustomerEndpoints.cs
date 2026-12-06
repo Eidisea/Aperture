@@ -256,7 +256,7 @@ namespace Aperture.api.Endpoints.Tenant
                 Address = Clean(body.Address),
                 BranchId = u.Actor().BranchId,
                 IsActive = true,
-                CreatedAt = sync?.CreatedAt ?? DateTime.Now,
+                CreatedAt = sync?.CreatedAt ?? StoreClock.Now,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
             };
 

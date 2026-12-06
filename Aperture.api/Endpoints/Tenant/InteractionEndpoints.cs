@@ -71,7 +71,7 @@ namespace Aperture.api.Endpoints.Tenant
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, CategoryId = body.CategoryId, ProductId = body.ProductId,
                 Subject = body.Subject.Trim(), Channel = body.Channel, Status = status,
-                CreatedAt = sync?.CreatedAt ?? DateTime.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
             };
             if (status == InquiryStatus.WaitingForStock)   // goes on the item's waitlist
@@ -118,7 +118,7 @@ namespace Aperture.api.Endpoints.Tenant
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, ComplaintTypeId = body.ComplaintTypeId,
                 Priority = body.Priority, Details = body.Details.Trim(), Status = ComplaintStatus.Open, ReceiptNo = receiptNo,
-                CreatedAt = sync?.CreatedAt ?? DateTime.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
             };
             db.Complaints.Add(row);
@@ -145,7 +145,7 @@ namespace Aperture.api.Endpoints.Tenant
             var row = new Feedback
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, Rating = body.Rating, Comment = Clean(body.Comment),
-                CreatedAt = sync?.CreatedAt ?? DateTime.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
             };
             db.Feedback.Add(row);
@@ -171,7 +171,7 @@ namespace Aperture.api.Endpoints.Tenant
             db.StatusChanges.Add(new Aperture.domain.entities.StatusChange
             {
                 RecordKind = kind, RecordId = id, FromStatus = from, ToStatus = to, Notes = notes,
-                ChangedAt = sync?.CreatedAt ?? DateTime.Now, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt
+                ChangedAt = sync?.CreatedAt ?? StoreClock.Now, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt
             });
 
         public static readonly Expression<Func<Inquiry, InquiryView>> InquiryDto = x => new InquiryView(
@@ -205,7 +205,7 @@ namespace Aperture.api.Endpoints.Tenant
                 ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
                 await using var db = await f.OpenAsync(u);
-                var overdueBefore = DateTime.Now.AddDays(-(await SettingsEndpoints.GetAsync(db)).ComplaintTimeLimitDays);
+                var overdueBefore = StoreClock.Now.AddDays(-(await SettingsEndpoints.GetAsync(db)).ComplaintTimeLimitDays);
                 // Same anonymous shape in all three, so EF can UNION them in SQL.
                 var inquiries = db.Inquiries.AsNoTracking().Select(x => new
                 {
@@ -288,12 +288,12 @@ namespace Aperture.api.Endpoints.Tenant
                 if (body.Status == InquiryStatus.WaitingForStock && row.WaitlistStatus is null or WaitlistStatus.NotInterested)
                 {
                     row.WaitlistStatus = WaitlistStatus.Waiting;
-                    row.WaitlistUpdatedAt = DateTime.Now;
+                    row.WaitlistUpdatedAt = StoreClock.Now;
                 }
                 else if (body.Status != InquiryStatus.WaitingForStock && row.WaitlistStatus is WaitlistStatus.Waiting or WaitlistStatus.Contacted)
                 {
                     row.WaitlistStatus = body.Status == InquiryStatus.Converted ? WaitlistStatus.Sold : WaitlistStatus.NotInterested;
-                    row.WaitlistUpdatedAt = DateTime.Now;
+                    row.WaitlistUpdatedAt = StoreClock.Now;
                 }
                 await db.SaveChangesAsync();
                 await RecordChangeAsync(db, StatusChangeKinds.Inquiry, id, previous, body.Status, Clean(body.ResolutionNotes), u.Actor());
@@ -349,7 +349,7 @@ namespace Aperture.api.Endpoints.Tenant
                     if (string.IsNullOrWhiteSpace(body.ResolutionNotes))
                         return BadRequest("Enter resolution notes before resolving.");
                     var a = u.Actor();
-                    row.ResolvedAt = DateTime.Now;
+                    row.ResolvedAt = StoreClock.Now;
                     row.ResolvedBy = a.UserId;
                     row.ResolvedByName = a.Name;
                 }

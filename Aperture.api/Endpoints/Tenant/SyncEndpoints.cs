@@ -244,7 +244,7 @@ namespace Aperture.api.Endpoints.Tenant
                     if (customerId == null) return Rejected("The contact this was for hasn't uploaded yet. Fix or resend the contact first.", "customer");
                 }
 
-                var stamp = new SyncStamp(item.ClientRowId, DateTime.Now, item.CreatedAt ?? DateTime.Now);
+                var stamp = new SyncStamp(item.ClientRowId, StoreClock.Now, item.CreatedAt ?? StoreClock.Now);
                 IResult result;
                 switch (item.Kind)
                 {
