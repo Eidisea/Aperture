@@ -14,11 +14,6 @@ namespace Aperture_CRM.Models
         public int Total { get; set; }
     }
 
-    public sealed class PurchasePage : Paged<PurchaseView>
-    {
-        public decimal TotalAmount { get; set; }
-    }
-
     /// <summary>One row of the combined interaction history.</summary>
     public sealed class InteractionRow
     {
@@ -71,16 +66,6 @@ namespace Aperture_CRM.Models
         public string Status => IsActive ? "Active" : "Inactive";
         public string Required => IsRequired ? "Required" : "Optional";
         public string ChoiceList => FieldType == "Choice" ? string.Join(", ", (Choices ?? "").Split('|')) : "";
-    }
-
-    public sealed class ProductItem
-    {
-        public int ProductId { get; set; }
-        public string ProductCode { get; set; }
-        public string ProductName { get; set; }
-        public int? CategoryId { get; set; }
-        public string CategoryName { get; set; }
-        public string Display => $"{ProductName}  [{ProductCode}]";
     }
 
     public sealed class CustomerSummary
@@ -136,7 +121,6 @@ namespace Aperture_CRM.Models
         public List<InquiryView> Inquiries { get; set; } = new List<InquiryView>();
         public List<ComplaintView> Complaints { get; set; } = new List<ComplaintView>();
         public List<FeedbackView> Feedback { get; set; } = new List<FeedbackView>();
-        public List<PurchaseView> Purchases { get; set; } = new List<PurchaseView>();
 
         /// <summary>The customer as Log action shows them (segment, value, last sale, why at risk), like a row from GET /risk.</summary>
         public RiskRow ToRisk() => new RiskRow
@@ -203,33 +187,6 @@ namespace Aperture_CRM.Models
         public DateTime CreatedAt { get; set; }
         public string CreatedByName { get; set; }
         public string Stars => new string('★', Rating) + new string('☆', 5 - Rating);
-    }
-
-    public sealed class PurchaseView
-    {
-        public int PurchaseId { get; set; }
-        public int CustomerId { get; set; }
-        public string CustomerName { get; set; }
-        public string ReceiptNo { get; set; }
-        public int? ProductId { get; set; }
-        public string ItemName { get; set; }
-        public int CategoryId { get; set; }
-        public string CategoryName { get; set; }
-        public short Quantity { get; set; }
-        public decimal Amount { get; set; }
-        public string PaymentMethod { get; set; }
-        public DateTime PurchaseDate { get; set; }
-        public bool IsVoided { get; set; }
-        public string VoidReason { get; set; }
-        public DateTime? VoidedAt { get; set; }
-        public string CreatedByName { get; set; }
-        public string Status => IsVoided ? "Voided" : "Recorded";
-    }
-
-    public sealed class PurchaseResult
-    {
-        public PurchaseView Purchase { get; set; }
-        public int ConvertedInquiries { get; set; }
     }
 
     public sealed class AvailabilityView

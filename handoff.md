@@ -50,6 +50,10 @@ Evidence for each phase is in `ui-check\phase-N\`:
     - The pager's page pills. The pager's own parts are built by the `Pager` Toolbox control.
     - Grid columns that change with the mode: the four Store settings lists (`ListEditor`) and the graph detail's records (`GraphDetailPanel`), through `UiBinding.ShowRows(rows, columns)`.
   - Painted, not controls: big numbers, stars, summaries and the chart hover card. The Debug-only component gallery still fills its chips in code.
+- **Two things kept as they are, on purpose (revision task 3.6, STR-13 and STR-14):**
+  - The offline check uses `System.Windows.Forms.Timer` (`Services\Offline`). Its Tick runs on the UI thread, so the banner, the waiting count and the screens' refresh can be updated directly. A `System.Threading.Timer` would tick on a pool thread, and every update would need an `Invoke`.
+  - The client's DTOs (`Models\CrmDtos.cs` and the rows) are written by hand, not shared with the API. The client is .NET Framework 4.7.2 and the API is .NET 10, so sharing them would need a fifth, netstandard project for little gain. The harnesses check that the client reads what the API sends.
+- **API template and test leftovers removed (revision task 3.6, STR-07 and STR-12):** the WeatherForecast controller (with `AddControllers` and `MapControllers`), the two `Class1.cs`, the temporary `/diag/chart-check`, the old single-line `/tenant/purchases` routes, `GET /tenant/products` and the `/products/{id}/waiting` alias. The client called none of them. Every route left has a caller in the client or a UC note in its code. `Aperture.api\Aperture.api.http` lists the current routes with `{{host}}` and password placeholders, and is tracked: type a demo password from `SeedUsers` into your copy only, and never commit it.
 - **Bases the client uses:**
   - `ViewBase`: lists, through `LoadPageAsync(query, page, size)`, a 250 ms search, filter chips and the pager.
   - `SidePanelBase`: 440 px panels over a dimmed list; Enter saves, Esc closes. Methods: `SwitchTo`, `SetViewOnly`, `ResumeEditing`.
@@ -325,7 +329,7 @@ The earlier migrations, from before Phase 0 (`InitialMasterCrm` … `AddApplicat
 - **Auth (`/auth`):**
   - `POST /login`: no company code. Returns the subscription dates and `mustChangePassword`.
   - `POST /change-password`: clears `mustChangePassword`.
-  - `GET /me`
+  - `GET /me`: who a token belongs to (UC-01). The client reads the same values from `/login`; this one is for checking a token by hand.
 - **Customers:**
   - `GET /customers`: status, added-date, `segment` (Standard and up) and `detailsMissing` filters; rows carry `segment` (null on Basic)
   - `GET /customers/{id}`: detail with first sale, open complaints, `segment`, `riskReasons` and `missingRequired`
@@ -338,7 +342,6 @@ The earlier migrations, from before Phase 0 (`InitialMasterCrm` … `AddApplicat
   - `GET /sales`, `GET /sales/{receiptNo}`, `GET /sales/next-receipt`
   - `POST /sales`: a sale to a waiting customer marks their entry Sold
   - `POST /sales/{receiptNo}/void`
-  - Older line-level routes still exist: `/purchases`, `/purchases/{id}/void`.
 - **Interactions:**
   - `GET` and `POST` `/inquiries`, `/complaints`, `/feedback`, plus `GET /{kind}/{id}`
   - `PUT /inquiries/{id}/status` and `PUT /complaints/{id}/status`: Staff can't resolve High
@@ -346,9 +349,8 @@ The earlier migrations, from before Phase 0 (`InitialMasterCrm` … `AddApplicat
   - `GET /interactions/{kind}/{id}/changes`
 - **Follow-ups:** `GET /follow-ups?scope=mine|everyone` returns the groups (including `retentionDue` on Standard and up) and the settings.
 - **Stock:**
-  - `GET /products` (with Kind)
   - `GET /availability`: services excluded unless `includeServices`
-  - `GET /items/{id}`, `GET /items/{id}/history`, `GET /items/{id}/waitlist?status=All` (alias `/products/{id}/waiting`)
+  - `GET /items/{id}`, `GET /items/{id}/history`, `GET /items/{id}/waitlist?status=All`
   - `POST /items` (Manager only), `POST /stock-count`, `POST /waitlist/{id}/status`
 - **Store lists** (read by everyone, changed by Admin Client): `GET`, `POST` and `PUT` on `/categories`, `/complaint-types` and `/custom-fields`.
 - **Settings:** `GET /settings`, and `PUT /settings` (Admin Client): the original three settings and the nine risk settings (multipliers 1.0 to 10, days 1 to 3650, Lost after Overdue).
@@ -364,7 +366,7 @@ The earlier migrations, from before Phase 0 (`InitialMasterCrm` … `AddApplicat
 - **Reports (Manager and Admin Client):**
   - `GET /reports/operational` and `/reports/operational/preview`
   - `GET /reports/bi` and `/reports/bi/preview` (Standard and up)
-- **Master (Super Admin only):** `/companies`, `/company-databases`.
+- **Master (Super Admin only):** `POST /companies`, `POST /company-databases`, for UC-09 Manage Tenants and Subscriptions (Final Lab). No screen calls them yet.
 
 ---
 

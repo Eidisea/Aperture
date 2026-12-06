@@ -13,6 +13,9 @@ namespace Aperture.api.Endpoints.Tenant
     /// <summary>One receipt: the customer, an optional receipt number, the date, the payment and its lines.</summary>
     public sealed record SaleSave(int CustomerId, string? ReceiptNo, DateTime? SaleDate, string PaymentMethod, List<SaleLineSave> Lines);
 
+    /// <summary>Void a receipt: the reason is required (200 characters or fewer).</summary>
+    public sealed record VoidRequest(string Reason);
+
     public sealed record SaleSummary(string ReceiptNo, DateTime SaleDate, int CustomerId, string CustomerName, string Items,
         int LineCount, string PaymentMethod, decimal Total, string Status, string RecordedBy);
 

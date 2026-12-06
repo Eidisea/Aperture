@@ -1,4 +1,5 @@
 using Aperture.api.Auth;
+using System.Linq.Expressions;
 using System.Security.Claims;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
@@ -16,6 +17,11 @@ namespace Aperture.api.Endpoints.Tenant
         int CustomerId, string CustomerCode, string CustomerName, string? ContactNumber, string? EmailAddress,
         bool IsActive, int PurchaseCount, decimal LifetimeValue, DateTime? LastPurchaseDate, string Segment,
         string Status, int SalesCount);
+
+    /// <summary>One sale line in a customer's detail (its Purchases list, and the totals worked out from it).</summary>
+    public sealed record PurchaseView(int PurchaseId, int CustomerId, string CustomerName, string? ReceiptNo, int? ProductId,
+        string ItemName, int CategoryId, string CategoryName, short Quantity, decimal Amount, string PaymentMethod,
+        DateTime PurchaseDate, bool IsVoided, string? VoidReason, DateTime? VoidedAt, string CreatedByName);
 
     /// <summary>
     /// Contact or Customer is worked out, never stored (plan 3, 5.4): a person is a Customer once they
@@ -57,6 +63,11 @@ namespace Aperture.api.Endpoints.Tenant
     /// <summary>UC-03 customer profiles with lifetime value and the store's custom fields (UC-11).</summary>
     public static class CustomerEndpoints
     {
+        private static readonly Expression<Func<Purchase, PurchaseView>> ToPurchaseView = p => new PurchaseView(
+            p.PurchaseId, p.CustomerId, p.Customer!.CustomerName, p.ReceiptNo, p.ProductId, p.ItemName, p.CategoryId,
+            p.Category!.Name, p.Quantity, p.Amount, p.PaymentMethod, p.PurchaseDate, p.IsVoided, p.VoidReason, p.VoidedAt,
+            p.CreatedByName);
+
         public static void MapCustomerEndpoints(this RouteGroupBuilder tenant)
         {
             // List and search (q: name, code, phone, email, or any custom field value). Segment (Standard and up):
@@ -389,7 +400,7 @@ namespace Aperture.api.Endpoints.Tenant
             var risk = segments && c.IsActive ? await db.CustomerRisk.AsNoTracking().FirstOrDefaultAsync(r => r.CustomerId == id) : null;
             var purchases = await db.Purchases.AsNoTracking().Where(p => p.CustomerId == id)
                 .OrderByDescending(p => p.PurchaseDate).ThenByDescending(p => p.PurchaseId)
-                .Select(PurchaseEndpoints.ToDto).ToListAsync();
+                .Select(ToPurchaseView).ToListAsync();
             var live = purchases.Where(p => !p.IsVoided).ToList();
 
             var values = await db.CustomerFieldValues.AsNoTracking().Where(v => v.CustomerId == id).ToDictionaryAsync(v => v.FieldId, v => v.Value);

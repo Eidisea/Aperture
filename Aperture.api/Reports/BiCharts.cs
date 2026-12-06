@@ -157,15 +157,5 @@ namespace Aperture.api.Reports
 
         /// <summary>A graph as PNG for the BI PDF.</summary>
         public static byte[] GraphPng(BiGraphs g, int number, int width = 760, int height = 300) => Png(Graph(g, number), width, height);
-
-        /// <summary>Graph 1 from sample numbers (the temporary host check, DiagnosticsEndpoints).</summary>
-        public static Plot ReturningVsNew(IReadOnlyList<(string Month, int New, int Returning)> months)
-        {
-            var plot = new Plot();
-            BiChartKit.DrawStackedArea(plot, Colors, months.Select(m => (double)m.Returning).ToArray(), months.Select(m => (double)m.New).ToArray());
-            Style(plot);
-            MonthAxis(plot, months.Select(m => m.Month));
-            return plot;
-        }
     }
 }

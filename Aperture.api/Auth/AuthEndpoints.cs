@@ -106,7 +106,8 @@ namespace Aperture.api.Auth
                 return Results.NoContent();
             }).RequireAuthorization();
 
-            // Who am I? Handy for testing a token.
+            // UC-01 Manage Users: who a token belongs to (role, company, plan, branch). The client reads the same values
+            // from the sign-in response; this route is for checking a token by hand (Aperture.api.http).
             auth.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(new
             {
                 userId = user.GetUserId(),
