@@ -22,6 +22,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     public partial class ActionPanel : SidePanelBase
     {
         private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
+        private readonly RetentionEmailController _email = new RetentionEmailController();
 
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private readonly int _actionId;
@@ -54,6 +55,19 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             {
                 rows.Add(Pair("Outcome", $"{_a.Status} · {_a.OutcomeAt?.ToString("MMM d, yyyy", En)} by {_a.OutcomeByName}"));
                 if (!string.IsNullOrEmpty(_a.OutcomeNotes)) rows.Add(Pair("Notes", _a.OutcomeNotes));
+            }
+            if (_email.ShowsEmail && _email.IsOnline)   // phase 8: an Email offer action shows the email it sent
+            {
+                try
+                {
+                    foreach (var m in await _email.SendsForActionAsync(_actionId))
+                    {
+                        rows.Add(Pair("Email", $"{m.Status} · {m.SentAt.ToString("MMM d, yyyy h:mm tt", En)} · to {m.ToAddress}" + (m.TestMode ? $" (test; customer: {m.IntendedAddress})" : "")));
+                        rows.Add(Pair("Subject", m.Subject));
+                        if (m.Status == "Failed" && !string.IsNullOrEmpty(m.Error)) rows.Add(Pair("Email error", m.Error));
+                    }
+                }
+                catch (ApiException) { }
             }
             UiTheme.SetKeyValues(pnlInfo, rows);
             lblRisk.Text = string.IsNullOrEmpty(_a.RiskReasons) ? "Not flagged by the at-risk rules when this was logged." : _a.RiskReasons;

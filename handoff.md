@@ -569,6 +569,15 @@ The 7 KPIs are defined in `DEVELOPMENT.md` §10.1, and each tile's tooltip shows
 
 This is the Lab 2 requirement "actions based on BI, documented with reason" (L2-R4), with the evidence next to the action.
 
+**Isn't the Email offer a campaign tool? DESIGN-JUSTIFICATION §2.2 left email campaigns out.** (revision phase 8)
+- It is one documented retention action per at-risk customer, inside UC-07, not a campaign. There are no mailing lists, no blasts to everyone and no open or click tracking.
+- The manager ticks at most 20 customers on Retention › At risk. Only customers who agreed at the counter ("OK to send promos by email"), have an email, haven't unsubscribed and have no Pending action can be ticked. The others show why ("No consent", "No email", "Emailed 12 days ago (wait 18)").
+- Each email is saved as an "Email offer" action with the same evidence as any other action: Based on (a KPI or graph), why (15+ characters), who follows up, the due date and the at-risk reasons of that day. Its outcome (Retained, No response, Lost) feeds Retention success and Graph 4 like the others.
+- Limits that keep it from becoming a campaign: by default no second offer to the same customer within 30 days and at most 100 a day per store (Store settings › Email), and an unsubscribe link in every email that the API honours at once (RA 10173 consent and opt-out).
+- Test mode is on by default and only the person running the API can turn it off. In test mode nothing reaches a customer's address. All seeded customers use `example.com`.
+- Security: the store connects its own Gmail with Google's sign-in (OAuth with PKCE, permission to send only). The client secret stays in the API's user secrets. The refresh token is stored encrypted (AES-256-GCM) and never reaches the laptop. Setup: `docs\GMAIL-SETUP.md`.
+- Before the demo: reconnect Gmail in Store settings › Email (Google ends Testing connections after 7 days).
+
 ### Data state after the revisions
 - **Tenant B (Lens & Light)** was reseeded in R3: 214 customers, 1,066 receipts, 240 inquiries, 210 complaints, 240 feedback and 210 retention actions. Segments today: Active 156, At risk 33, Lost 10, New 7. Paolo is not flagged at 200 days (his cycle is 700); Bianca is flagged at 75 days ("usually every 40"). Neither has an action.
 - R1's test rows were removed. The R3 and R4 checks saved nothing to the cloud.

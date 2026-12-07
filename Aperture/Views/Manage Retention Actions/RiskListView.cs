@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,6 +22,10 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     public partial class RiskListView : ViewBase
     {
         private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
+        private readonly RetentionEmailController _email = new RetentionEmailController();
+        /// <summary>Phase 8: the rows ticked for Email offer (kept across pages), and why each row on this page can't be emailed.</summary>
+        private readonly Dictionary<int, RiskRow> _picked = new Dictionary<int, RiskRow>();
+        private Dictionary<int, EmailRecipient> _recipients = new Dictionary<int, EmailRecipient>();
 
         public RiskListView()
         {
@@ -48,6 +53,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             cboSegment.BindStrings(ManageRetentionActionsController.Shows, "Both");
             lblHint.Text = "Sorted by lifetime value · click a name to open the customer";
+            colPick.Visible = colEmail.Visible = btnEmailOffer.Visible = _email.ShowsEmail;   // Standard and up, Manager or Admin Client
+            if (_email.ShowsEmail) lblHint.Text += " · tick customers to email an offer";
             return RefreshAsync();
         }
 
@@ -67,6 +74,13 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             var (rows, total) = await _controller.RiskPageAsync(query, page, size, ct, FilterValue("show") as string);
             dgvMain.ShowRows(rows);   // the row's button (Log action, or Open action when one is Pending) ends the row
+            if (_email.ShowsEmail && _email.IsOnline)
+            {
+                try { _recipients = await _email.RecipientsAsync(rows.Select(r => r.CustomerId), ct); }
+                catch (ApiException) { _recipients = new Dictionary<int, EmailRecipient>(); }
+                FillEmailCells();
+            }
+            UpdateEmailButton();
             return total;
         }
 
@@ -83,9 +97,46 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             if (key == "show") cboSegment.SelectedItem = "Both";
         }
 
+        /// <summary>The tick and the "Can't email" reason of each row on this page (unbound cells: filled after each page loads).</summary>
+        private void FillEmailCells()
+        {
+            foreach (DataGridViewRow gr in dgvMain.Rows)
+            {
+                if (!(gr.DataBoundItem is RiskListRow row)) continue;
+                _recipients.TryGetValue(row.CustomerId, out var r);
+                gr.Cells[colPick.Index].Value = _picked.ContainsKey(row.CustomerId);
+                gr.Cells[colEmail.Index].Value = r == null || r.CanEmail ? "" : r.Reason;
+            }
+        }
+
+        private void UpdateEmailButton()
+        {
+            btnEmailOffer.Text = _picked.Count == 0 ? "Email offer" : $"Email offer ({_picked.Count})";
+            btnEmailOffer.Enabled = _picked.Count > 0 && _email.IsOnline;
+        }
+
+        private void TogglePick(DataGridViewRow gr, RiskListRow row)
+        {
+            if (_picked.Remove(row.CustomerId)) { }
+            else if (!_recipients.TryGetValue(row.CustomerId, out var r) || !r.CanEmail) { lblHint.Text = r == null ? "Email offers need the connection." : $"{row.CustomerName} can't be emailed: {r.Reason}."; return; }
+            else if (_picked.Count >= RetentionEmailController.MaxPerSend) { lblHint.Text = $"Up to {RetentionEmailController.MaxPerSend} customers at a time."; return; }
+            else _picked[row.CustomerId] = row.Risk;
+            gr.Cells[colPick.Index].Value = _picked.ContainsKey(row.CustomerId);
+            UpdateEmailButton();
+        }
+
+        private void btnEmailOffer_Click(object sender, EventArgs e)
+        {
+            if (_picked.Count == 0) return;
+            var panel = new EmailOfferPanel(_picked.Values.ToList());
+            panel.Saved += (s, a) => { _picked.Clear(); UpdateEmailButton(); };
+            MainShellForm.Current?.OpenPanel(panel);
+        }
+
         private void dgvMain_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0 || !(dgvMain.Rows[e.RowIndex].DataBoundItem is RiskListRow row)) return;
+            if (e.ColumnIndex == colPick.Index) { TogglePick(dgvMain.Rows[e.RowIndex], row); return; }
             var shell = MainShellForm.Current;
             if (dgvMain.Columns[e.ColumnIndex].Name == "colLogAction")
             {
