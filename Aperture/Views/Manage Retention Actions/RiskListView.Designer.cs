@@ -9,11 +9,13 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
             this.pnlGrid = new System.Windows.Forms.Panel();
             this.dgvMain = new System.Windows.Forms.DataGridView();
+            this.colPick = new System.Windows.Forms.DataGridViewCheckBoxColumn();
             this.colCustomerName = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colSegment = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colLifetimeValue = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colLastSale = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colWhy = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colEmail = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colLogAction = new System.Windows.Forms.DataGridViewButtonColumn();
             this.flpPager = new Aperture_CRM.Views.Shared.Components.Pager();
             this.lblHint = new System.Windows.Forms.Label();
@@ -23,6 +25,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.lblShow = new System.Windows.Forms.Label();
             this.cboSegment = new System.Windows.Forms.ComboBox();
             this.lblCount = new System.Windows.Forms.Label();
+            this.btnEmailOffer = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dgvMain)).BeginInit();
             this.pnlGrid.SuspendLayout();
             this.flpPager.SuspendLayout();
@@ -42,11 +45,13 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             // dgvMain
             // 
             this.dgvMain.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colPick,
             this.colCustomerName,
             this.colSegment,
             this.colLifetimeValue,
             this.colLastSale,
             this.colWhy,
+            this.colEmail,
             this.colLogAction});
             this.dgvMain.AccessibleDescription = "Nothing here yet.";
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -54,6 +59,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.dgvMain.Size = new System.Drawing.Size(600, 300);
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMain_CellClick);
+            // 
+            // colPick
+            // 
+            this.colPick.FillWeight = 24F;
+            this.colPick.HeaderText = "";
+            this.colPick.MinimumWidth = 32;
+            this.colPick.Name = "colPick";
+            this.colPick.ToolTipText = "Tick to email an offer";
+            this.colPick.Visible = false;
             // 
             // colCustomerName
             // 
@@ -103,6 +117,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.colWhy.Name = "colWhy";
             this.colWhy.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             // 
+            // colEmail
+            // 
+            this.colEmail.FillWeight = 90F;
+            this.colEmail.HeaderText = "Can't email";
+            this.colEmail.MinimumWidth = 90;
+            this.colEmail.Name = "colEmail";
+            this.colEmail.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colEmail.Visible = false;
+            // 
             // colLogAction
             // 
             this.colLogAction.DataPropertyName = "LogAction";
@@ -144,6 +167,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.pnlTools.Controls.Add(this.lblShow);
             this.pnlTools.Controls.Add(this.cboSegment);
             this.pnlTools.Controls.Add(this.lblCount);
+            this.pnlTools.Controls.Add(this.btnEmailOffer);
             this.pnlTools.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlTools.Location = new System.Drawing.Point(0, 0);
             this.pnlTools.Size = new System.Drawing.Size(900, 46);
@@ -182,6 +206,18 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             this.lblCount.Text = "";
             this.lblCount.Name = "lblCount";
             // 
+            // btnEmailOffer
+            // 
+            this.btnEmailOffer.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnEmailOffer.Enabled = false;
+            this.btnEmailOffer.Location = new System.Drawing.Point(740, 6);
+            this.btnEmailOffer.Size = new System.Drawing.Size(150, 32);
+            this.btnEmailOffer.Tag = "secondary";
+            this.btnEmailOffer.Text = "Email offer";
+            this.btnEmailOffer.Visible = false;
+            this.btnEmailOffer.Name = "btnEmailOffer";
+            this.btnEmailOffer.Click += new System.EventHandler(this.btnEmailOffer_Click);
+            // 
             // RiskListView
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
@@ -207,11 +243,13 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvMain;
+        private System.Windows.Forms.DataGridViewCheckBoxColumn colPick;
         private System.Windows.Forms.DataGridViewTextBoxColumn colCustomerName;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSegment;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLifetimeValue;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLastSale;
         private System.Windows.Forms.DataGridViewTextBoxColumn colWhy;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colEmail;
         private System.Windows.Forms.DataGridViewButtonColumn colLogAction;
         private Aperture_CRM.Views.Shared.Components.Pager flpPager;
         private System.Windows.Forms.Label lblHint;
@@ -221,5 +259,6 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private System.Windows.Forms.Label lblShow;
         private System.Windows.Forms.ComboBox cboSegment;
         private System.Windows.Forms.Label lblCount;
+        private System.Windows.Forms.Button btnEmailOffer;
     }
 }

@@ -366,6 +366,8 @@ namespace Aperture_CRM.Models
         public string Name { get; set; }
         public short SortOrder { get; set; }
         public bool IsActive { get; set; }
+        /// <summary>Phase 8: set on a type the program uses (EMAIL_OFFER); such a type can't be picked in Log action.</summary>
+        public string Code { get; set; }
         public string Status => IsActive ? "Active" : "Inactive";
     }
 

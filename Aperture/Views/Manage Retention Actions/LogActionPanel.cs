@@ -84,6 +84,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             btnSave.Text = "Log action";
 
             var (types, people, me) = await _controller.LogActionChoicesAsync();
+            types = types.Where(t => t.Code == null).ToList();   // phase 8: an Email offer is logged by sending it (At risk › Email offer)
             cboAction.BindItems(types, nameof(RetentionActionType.Name), nameof(RetentionActionType.ActionTypeId), "Pick an action");
             cboAssigned.BindItems(people, nameof(Assignee.Display), nameof(Assignee.UserId));
             cboAssigned.SelectedItem = me;
