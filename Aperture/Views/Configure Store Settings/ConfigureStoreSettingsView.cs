@@ -27,6 +27,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         protected override Task OnFirstShownAsync()   // each tab loads when first shown
         {
             if (!_controller.ShowsRetention) tabSettings.TabPages.Remove(tabRetentionTypes);   // Retention is Lab 2, Standard and up
+            if (!new RetentionEmailController().CanManage) tabSettings.TabPages.Remove(tabEmail);   // phase 8: Standard and up, Admin Client
             return Task.CompletedTask;
         }
 
@@ -37,8 +38,11 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 if (page.Text == text) tabSettings.SelectedTab = page;
         }
 
+        private bool _emailLoaded;
+
         private async void tabSettings_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (tabSettings.SelectedTab == tabEmail && !_emailLoaded) { _emailLoaded = true; await pnlEmail.LoadAsync(); return; }
             if (tabSettings.SelectedTab != tabThresholds || _thresholdsLoaded) return;
             _thresholdsLoaded = true;
             await LoadThresholdsAsync();

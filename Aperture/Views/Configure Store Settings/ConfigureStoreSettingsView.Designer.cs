@@ -16,6 +16,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.tabRetentionTypes = new System.Windows.Forms.TabPage();
             this.editRetentionTypes = new Aperture_CRM.Views.Configure_Store_Settings.ListEditor();
             this.tabThresholds = new System.Windows.Forms.TabPage();
+            this.tabEmail = new System.Windows.Forms.TabPage();
+            this.pnlEmail = new Aperture_CRM.Views.Configure_Store_Settings.EmailSettingsPanel();
             this.pnlThresholds = new System.Windows.Forms.Panel();
             this.lblSecFollowUps = new System.Windows.Forms.Label();
             this.lblFollowUp = new System.Windows.Forms.Label();
@@ -77,6 +79,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.tabFields.SuspendLayout();
             this.tabRetentionTypes.SuspendLayout();
             this.tabThresholds.SuspendLayout();
+            this.tabEmail.SuspendLayout();
             this.pnlThresholds.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -87,6 +90,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.tabSettings.Controls.Add(this.tabFields);
             this.tabSettings.Controls.Add(this.tabRetentionTypes);
             this.tabSettings.Controls.Add(this.tabThresholds);
+            this.tabSettings.Controls.Add(this.tabEmail);
             this.tabSettings.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabSettings.Location = new System.Drawing.Point(20, 76);
             this.tabSettings.Size = new System.Drawing.Size(860, 504);
@@ -170,6 +174,22 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.tabThresholds.Text = "Thresholds";
             this.tabThresholds.AutoScroll = true;
             this.tabThresholds.Name = "tabThresholds";
+            // 
+            // tabEmail
+            // 
+            this.tabEmail.Controls.Add(this.pnlEmail);
+            this.tabEmail.Location = new System.Drawing.Point(4, 26);
+            this.tabEmail.Padding = new System.Windows.Forms.Padding(0, 12, 0, 0);
+            this.tabEmail.Size = new System.Drawing.Size(852, 474);
+            this.tabEmail.Text = "Email";
+            this.tabEmail.Name = "tabEmail";
+            // 
+            // pnlEmail
+            // 
+            this.pnlEmail.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlEmail.Location = new System.Drawing.Point(0, 12);
+            this.pnlEmail.Size = new System.Drawing.Size(852, 462);
+            this.pnlEmail.Name = "pnlEmail";
             // 
             // pnlThresholds
             // 
@@ -609,6 +629,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             this.tabRetentionTypes.ResumeLayout(false);
             this.tabRetentionTypes.PerformLayout();
             this.tabThresholds.ResumeLayout(false);
+            this.tabEmail.ResumeLayout(false);
             this.tabThresholds.PerformLayout();
             this.pnlThresholds.ResumeLayout(false);
             this.pnlThresholds.PerformLayout();
@@ -628,6 +649,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         private System.Windows.Forms.TabPage tabRetentionTypes;
         private Aperture_CRM.Views.Configure_Store_Settings.ListEditor editRetentionTypes;
         private System.Windows.Forms.TabPage tabThresholds;
+        private System.Windows.Forms.TabPage tabEmail;
+        private Aperture_CRM.Views.Configure_Store_Settings.EmailSettingsPanel pnlEmail;
         private System.Windows.Forms.Panel pnlThresholds;
         private System.Windows.Forms.Label lblSecFollowUps;
         private System.Windows.Forms.Label lblFollowUp;
