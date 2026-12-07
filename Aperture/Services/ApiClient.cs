@@ -61,6 +61,8 @@ namespace Aperture_CRM.Services
 
         public static Task PutAsync(string path, object body) => SendAsync<object>(HttpMethod.Put, path, body);
 
+        public static Task<T> DeleteAsync<T>(string path) => SendAsync<T>(HttpMethod.Delete, path, null);
+
         /// <summary>Downloads a file (e.g. the locked PDF report).</summary>
         public static async Task<byte[]> GetBytesAsync(string path)
         {
