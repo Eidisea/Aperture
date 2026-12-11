@@ -100,7 +100,8 @@ namespace Aperture_CRM.Controllers
                 {
                     Item = Offline.Item((int)line["productId"]),
                     Quantity = ((int)line["quantity"]).ToString(CultureInfo.InvariantCulture),
-                    Amount = ((decimal)line["amount"]).ToString("0.00", CultureInfo.InvariantCulture)
+                    Amount = ((decimal)line["amount"]).ToString("0.00", CultureInfo.InvariantCulture),
+                    SerialNo = (string)line["serialNo"]
                 });
             return result;
         }
@@ -126,6 +127,17 @@ namespace Aperture_CRM.Controllers
 
         private static string OnHandMessage(int onHand) =>
             onHand <= 0 ? "None on hand. Lower the quantity or count the stock again." : $"Only {onHand} on hand. Lower the quantity or count the stock again.";
+
+        // the API's limits (Phase 7), checked here first so the message shows before a request
+        public const int MaxQuantity = 999, MaxSerial = 40, MaxVoidNote = 200;
+        public const decimal MaxAmount = 1000000m;
+        public static DateTime EarliestSaleDate => DateTime.Today.AddYears(-1);
+
+        /// <summary>A serial number goes with a product line only; blank is none.</summary>
+        public static bool TakesSerial(AvailabilityView item) => item != null && item.Kind != "Service";
+
+        private static string SerialOf(SaleLineInput l) =>
+            TakesSerial(l.Item) && !string.IsNullOrWhiteSpace(l.SerialNo) ? l.SerialNo.Trim() : null;
 
         /// <summary>The total row: the lines with an item, and the sum of their amounts.</summary>
         public (int Lines, decimal Total) Totals(IEnumerable<SaleLineInput> lines)
@@ -170,6 +182,7 @@ namespace Aperture_CRM.Controllers
         {
             if (customer == null) throw new InputException("customerId", "Choose the customer. Type their name or mobile number.");
             if (date.Date > DateTime.Today) throw new InputException("saleDate", "The date can't be in the future.");
+            if (date.Date < EarliestSaleDate) throw new InputException("saleDate", "The date can't be more than a year ago.");
             var filled = Enumerable.Range(0, lines.Count).Where(i => lines[i].Item != null || (lines[i].Amount ?? "").Trim().Length > 0).ToList();
             if (filled.Count == 0) throw new LineInputException(0, "productId", "Add at least one item.");
             foreach (var i in filled)
@@ -177,8 +190,11 @@ namespace Aperture_CRM.Controllers
                 var l = lines[i];
                 if (l.Item == null) throw new LineInputException(i, "productId", "Choose the item for each line.");
                 if (!int.TryParse((l.Quantity ?? "").Trim(), out var q) || q < 1) throw new LineInputException(i, "quantity", "Quantity must be at least 1.");
+                if (q > MaxQuantity) throw new LineInputException(i, "quantity", "Quantity can't be more than 999.");
                 if (OnHandError(l) is string onHand) throw new LineInputException(i, "quantity", onHand);
                 if (!(Money(l.Amount) is decimal a) || a <= 0) throw new LineInputException(i, "amount", "Enter the amount for each line.");
+                if (a > MaxAmount) throw new LineInputException(i, "amount", "One line can't be more than ₱1,000,000.");
+                if (SerialOf(l) is string serial && serial.Length > MaxSerial) throw new LineInputException(i, "serialNo", "Serial number: 40 characters or fewer.");
             }
 
             var chosen = filled.Select(i => lines[i]).ToList();
@@ -188,7 +204,7 @@ namespace Aperture_CRM.Controllers
                 receiptNo = string.IsNullOrWhiteSpace(receiptNo) ? null : receiptNo.Trim(),
                 saleDate = date.Date,
                 paymentMethod = Lookups.PaymentValue(paymentLabel ?? "Cash"),
-                lines = chosen.Select(l => new { productId = l.Item.ProductId, quantity = short.Parse(l.Quantity.Trim()), amount = Money(l.Amount).Value }).ToList()
+                lines = chosen.Select(l => new { productId = l.Item.ProductId, quantity = short.Parse(l.Quantity.Trim()), amount = Money(l.Amount).Value, serialNo = SerialOf(l) }).ToList()
             };
             var json = ApiClient.ToJObject(body);
             var total = chosen.Sum(l => Money(l.Amount) ?? 0m);
@@ -210,11 +226,11 @@ namespace Aperture_CRM.Controllers
             }
             catch (ApiException ex) when (ex.Field != "receiptNo" && ex.Extra("line") is int index && index < filled.Count)
             {
-                // the server's own stock check (someone else sold the last one) or a line rule
+                // the server's own stock check (someone else sold the last one) or a line rule (errors.qty, amount, serialNo)
                 var onHand = ex.Extra("onHand");
-                throw onHand != null
-                    ? new LineInputException(filled[index], "quantity", OnHandMessage(onHand.Value))
-                    : new LineInputException(filled[index], "productId", ex.Message);
+                if (onHand != null) throw new LineInputException(filled[index], "quantity", OnHandMessage(onHand.Value));
+                var field = ex.Field == "qty" ? "quantity" : ex.Field == "amount" || ex.Field == "serialNo" ? ex.Field : "productId";
+                throw new LineInputException(filled[index], field, ex.Message);
             }
             return saved == null
                 ? new SaleOutcome { Message = $"{Offline.SavedOfflineMessage} · ₱{total.ToString("#,##0.00", CultureInfo.InvariantCulture)}", Queued = true }
@@ -224,20 +240,42 @@ namespace Aperture_CRM.Controllers
         // ---------------- a sale's panel and Void sale ----------------
         public Task<SaleDetail> SaleAsync(string receiptNo) => ApiClient.GetAsync<SaleDetail>("tenant/sales/" + Uri.EscapeDataString(receiptNo));
 
-        /// <summary>The sale panel's item lines: "XF 23mm · service", "× 2", the amount.</summary>
+        /// <summary>The sale panel's item lines: "XF 23mm · service", "Sony A6700 body · SN 4821…", "× 2", the amount.</summary>
         public List<SaleLineRow> LineRows(SaleDetail sale) => sale.Lines.Select(l => new SaleLineRow
         {
-            ItemName = l.Kind == "Service" ? $"{l.ItemName} · service" : l.ItemName,
+            ItemName = l.Kind == "Service" ? $"{l.ItemName} · service" : string.IsNullOrEmpty(l.SerialNo) ? l.ItemName : $"{l.ItemName} · SN {l.SerialNo}",
             Quantity = "× " + l.Quantity,
             Amount = l.Amount
         }).ToList();
 
-        /// <summary>POST /tenant/sales/{receiptNo}/void with the required reason; the stock comes back.</summary>
-        public async Task VoidSaleAsync(string receiptNo, string reason)
+        /// <summary>The API's VoidReasons.All, in its order: one is picked, the note is optional.</summary>
+        public static readonly string[] VoidReasons = { "Wrong item", "Wrong amount", "Customer returned it", "Duplicate entry", "Other" };
+
+        /// <summary>POST /tenant/sales/{receiptNo}/void with a reason from the list and an optional note; the stock comes back.</summary>
+        public async Task VoidSaleAsync(string receiptNo, string reason, string note = null)
         {
-            reason = (reason ?? "").Trim();
-            if (reason.Length == 0) throw new InputException("reason", "Enter why this sale is voided.");
-            await ApiClient.PostAsync<SaleDetail>($"tenant/sales/{Uri.EscapeDataString(receiptNo)}/void", new { reason });
+            if (string.IsNullOrEmpty(reason) || !VoidReasons.Contains(reason)) throw new InputException("reason", "Choose why this sale is voided.");
+            note = (note ?? "").Trim();
+            if (note.Length > MaxVoidNote) throw new InputException("voidNote", "Note: 200 characters or fewer.");
+            await ApiClient.PostAsync<SaleDetail>($"tenant/sales/{Uri.EscapeDataString(receiptNo)}/void",
+                new { reason, voidNote = note.Length == 0 ? null : note });
         }
+
+        /// <summary>"Voided Dec 11, 2026 · Wrong item · scratched on arrival".</summary>
+        public static string VoidLine(SaleDetail sale) =>
+            $"Voided {sale.VoidedAt?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} · {sale.VoidReason}"
+            + (string.IsNullOrEmpty(sale.VoidNote) ? "" : " · " + sale.VoidNote);
+
+        // ---------------- an inquiry's sale (Mark converted) ----------------
+        /// <summary>The customer's recorded (not voided) receipts, newest first: what an inquiry may be linked to.</summary>
+        public async Task<List<SaleSummary>> ReceiptsOfAsync(int customerId)
+        {
+            var page = await ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, 20, ("customerId", customerId), ("status", "Recorded")));
+            return page.Items.Where(x => x.Status != "Voided").ToList();
+        }
+
+        /// <summary>"OR S-2026-0043 · Dec 11 · ₱84,990".</summary>
+        public static string ReceiptText(SaleSummary s) =>
+            $"{FieldRules.ReceiptTitle(s.ReceiptNo)} · {s.SaleDate.ToString("MMM d", CultureInfo.InvariantCulture)} · ₱{s.Total.ToString("#,##0", CultureInfo.InvariantCulture)}";
     }
 }

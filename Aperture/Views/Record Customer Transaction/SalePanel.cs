@@ -58,9 +58,12 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
                 Pair("Recorded by", _sale.RecordedBy),
             });
             pnlVoided.Visible = voided;
-            lblVoided.Text = voided ? $"Voided {_sale.VoidedAt?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} · {_sale.VoidReason}" : "";
+            lblVoided.Text = voided ? RecordCustomerTransactionController.VoidLine(_sale) : "";
 
             dgvLines.DataSource = _controller.LineRows(_sale);
+            dgvLines.RowTemplate.MinimumHeight = UiTheme.Px(this, Tokens.HRow);
+            colItem.DefaultCellStyle.WrapMode = DataGridViewTriState.True;   // a long serial wraps under the item instead of cutting
+            dgvLines.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             dgvLines.ClearSelection();   // a read-only list: no row is chosen
             lblTotalCaption.Text = _sale.Lines.Count == 1 ? "Total · 1 line" : $"Total · {_sale.Lines.Count} lines";
             lblTotal.Text = "₱" + _sale.Total.ToString("#,##0.00", CultureInfo.InvariantCulture);
@@ -73,11 +76,19 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         {
             int px(float v) => UiTheme.Px(this, v);
             var y = px(16);
-            if (pnlVoided.Visible) { pnlVoided.Top = y; y = pnlVoided.Bottom + px(16); }
+            if (pnlVoided.Visible)
+            {
+                // the reason and its note can run to a few lines
+                var text = TextRenderer.MeasureText(lblVoided.Text, lblVoided.Font, new System.Drawing.Size(lblVoided.Width, int.MaxValue), TextFormatFlags.WordBreak);
+                lblVoided.Height = Math.Max(px(32), text.Height + px(4));
+                pnlVoided.Height = lblVoided.Height + px(8);
+                pnlVoided.Top = y; y = pnlVoided.Bottom + px(16);
+            }
             pnlInfo.Top = y;
             lblSecItems.Top = pnlInfo.Bottom + px(20);
             dgvLines.Top = lblSecItems.Bottom + px(8);
-            dgvLines.Height = Math.Max(1, _sale?.Lines.Count ?? 1) * px(Tokens.HRow) + 2;
+            var rows = dgvLines.Rows.Cast<DataGridViewRow>().Sum(r => Math.Max(r.Height, px(Tokens.HRow)));
+            dgvLines.Height = Math.Max(px(Tokens.HRow), rows) + 2;
             pnlTotal.Top = dgvLines.Bottom + px(8);
             lblRecorded.Top = pnlTotal.Bottom + px(12);
         }

@@ -56,6 +56,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             SetHeader("Record sale", null, $"{_controller.BranchName} · one receipt, one line per item");
             btnSave.Text = "Save sale";
             dtpDate.MaxDate = DateTime.Today;
+            dtpDate.MinDate = RecordCustomerTransactionController.EarliestSaleDate;   // the API takes a year back at most
             dtpDate.Value = DateTime.Today;
             newContact.ContactCreated += NewContactCreated;
             newContact.Cancelled += Relayout;
@@ -96,6 +97,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
                 line.Qty.Text = fix.Lines[i].Quantity;
                 line.Amount.Text = fix.Lines[i].Amount;
                 LineChanged(line);
+                line.Serial.Text = fix.Lines[i].SerialNo ?? "";
             }
             SetHeader("Fix sale", Offline.NotSynced, fix.LastError);
             btnSave.Text = "Send again";
@@ -117,11 +119,13 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             {
                 Row = row,
                 Item = new ComboBox { Tag = "picker", AccessibleDescription = "Search items", Location = new Point(px(1), px(8)), Width = px(226) },
-                Qty = new TextBox { Text = "1", TextAlign = HorizontalAlignment.Right, Location = new Point(px(246), px(10)), Width = px(30) },
+                Qty = new TextBox { Text = "1", MaxLength = 3, TextAlign = HorizontalAlignment.Right, Location = new Point(px(246), px(10)), Width = px(30) },
                 Amount = new TextBox { AccessibleDescription = "₱0.00", TextAlign = HorizontalAlignment.Right, Location = new Point(px(300), px(10)), Width = px(76) },
+                Serial = new TextBox { AccessibleDescription = "Serial no. (optional)", MaxLength = RecordCustomerTransactionController.MaxSerial,
+                    Location = new Point(px(9), px(46)), Width = px(210), Visible = false },
                 Remove = new Button { Tag = "close", Text = "Remove line", Location = new Point(px(384), px(10)), Size = new Size(px(20), px(22)), TabStop = false },
             };
-            row.Controls.AddRange(new Control[] { line.Item, line.Qty, line.Amount, line.Remove });
+            row.Controls.AddRange(new Control[] { line.Item, line.Qty, line.Amount, line.Remove, line.Serial });
             pnlLines.Controls.Add(row);
             UiTheme.Apply(row);
             line.Item.DropDownWidth = px(380);
@@ -129,6 +133,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             line.Item.SelectionChangeCommitted += async (s, e) => { await Task.Yield(); LineChanged(line); };
             line.Qty.TextChanged += (s, e) => LineChanged(line);
             line.Amount.TextChanged += (s, e) => LineChanged(line);
+            line.Serial.TextChanged += (s, e) => UiTheme.ShowFieldError(errLines, null, line.Serial);
             line.Remove.Click += (s, e) => RemoveLine(line);
             _lines.Add(line);
             return line;
@@ -136,7 +141,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void RemoveLine(SaleLine line)
         {
-            if (_lines.Count == 1) { SearchPicker.SetPicked(line.Item, null); line.Qty.Text = "1"; line.Amount.Text = ""; LineChanged(line); return; }
+            if (_lines.Count == 1) { SearchPicker.SetPicked(line.Item, null); line.Qty.Text = "1"; line.Amount.Text = ""; line.Serial.Text = ""; LineChanged(line); return; }
             _lines.Remove(line);
             pnlLines.Controls.Remove(line.Row);
             line.Row.Dispose();
@@ -148,11 +153,22 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         /// <summary>Clears the line's error, then shows "Only 2 on hand…" at once when the quantity is more than the stock (plan 5.5).</summary>
         private void LineChanged(SaleLine line)
         {
-            UiTheme.ShowFieldError(errLines, null, line.Qty, line.Amount, line.Item);
+            ShowSerial(line);
+            UiTheme.ShowFieldError(errLines, null, line.Qty, line.Amount, line.Item, line.Serial);
             if (_controller.OnHandError(line.Input) is string stock) UiTheme.ShowFieldError(errLines, stock, line.Qty);
             UpdateTotal();
             UpdateWaitlistNote();
             Relayout();
+        }
+
+        /// <summary>A product line gets a Serial no. box under its item; a service line, or no item yet, doesn't (Phase 7).</summary>
+        private void ShowSerial(SaleLine line)
+        {
+            var show = RecordCustomerTransactionController.TakesSerial(line.Picked);
+            if (line.SerialShown == show) return;
+            line.SerialShown = line.Serial.Visible = show;
+            if (!show) line.Serial.Text = "";
+            line.Row.Height = UiTheme.Px(this, show ? 78 : 40);
         }
 
         private void UpdateTotal()
@@ -209,7 +225,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             {
                 // a line rule, or the server's own stock check (someone else sold the last one)
                 var line = _lines[ex.Line];
-                var at = ex.Field == "quantity" ? line.Qty : ex.Field == "amount" ? line.Amount : (Control)line.Item;
+                var at = ex.Field == "quantity" ? line.Qty : ex.Field == "amount" ? line.Amount : ex.Field == "serialNo" ? line.Serial : (Control)line.Item;
                 UiTheme.ShowFieldError(errLines, ex.Message, at);
                 Relayout();
                 at.Focus();
@@ -244,6 +260,8 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             SearchPicker.SetPicked(_lines[0].Item, null);
             _lines[0].Qty.Text = "1";
             _lines[0].Amount.Text = "";
+            _lines[0].Serial.Text = "";
+            ShowSerial(_lines[0]);
             txtReceipt.Clear();
             if (_fixedCustomer == null) { SearchPicker.SetPicked(cboCustomer, null); _waiting.Clear(); }
             UiTheme.ShowFieldError(errLines, null);
@@ -273,8 +291,9 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             lblHeadQty.Left = px(226); lblHeadQty.Width = px(58);
             lblHeadAmount.Left = px(290); lblHeadAmount.Width = px(94);
             pnlLines.Top = pnlLineHead.Bottom;
-            for (var i = 0; i < _lines.Count; i++) _lines[i].Row.Top = i * px(40);
-            pnlLines.Height = Math.Max(1, _lines.Count) * px(40);
+            var top = 0;
+            foreach (var l in _lines) { l.Row.Top = top; top += l.Row.Height; }   // a product line is taller: its serial box
+            pnlLines.Height = Math.Max(px(40), top);
             y = pnlLines.Bottom + px(4);
             if (!string.IsNullOrEmpty(errLines.Text)) { errLines.Top = y; y = errLines.Bottom + px(6); }
             lnkAddItem.Top = y + px(2);

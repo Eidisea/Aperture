@@ -14,6 +14,7 @@ using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Log_Customer_Interaction
 {
@@ -90,6 +91,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     if (!string.IsNullOrEmpty(q.CategoryName)) info.Add(Pair("Category", q.CategoryName));
                     info.Add(Pair("Channel", q.Channel));
                     if (onWaitlist) info.Add(Pair("Inquiry status", Lookups.StatusLabel(q.Status)));
+                    if (!string.IsNullOrEmpty(q.ConvertedReceiptNo)) info.Add(Pair("The sale it became", FieldRules.ReceiptTitle(q.ConvertedReceiptNo)));
                     break;
             }
             SetHeader(title, status, $"{_customerName} · logged {loggedAt.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} by {loggedBy}", statusKind);
@@ -133,21 +135,65 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         private void cboNext_SelectionChangeCommitted(object sender, EventArgs e) => UpdateAction();
 
-        private void UpdateAction()
+        private async void UpdateAction()
         {
             var n = cboNext.SelectedItem as NextStatus;
+            var converting = IsConverting(n);
+            lblConvertedReceiptNo.Visible = cboConvertedReceiptNo.Visible = lblReceiptHelp.Visible = converting;
+            UiTheme.SetFieldError(cboConvertedReceiptNo, null);
+            if (converting) await LoadReceiptsAsync();
             btnSave.Text = n?.Action ?? "Change status";
             lblNotes.Text = n?.Value == "Resolved" ? "Resolution notes" : "Notes (optional)";
             UiTheme.SetFieldError(txtNotes, null);
             Relayout();
         }
 
+        // ---------------- Mark converted: the sale it became (Phase 7) ----------------
+        private List<SaleSummary> _receipts;
+        private const string NoReceipt = "No receipt";
+
+        private bool IsConverting(NextStatus n) => _inquiry != null && n != null && !n.Waitlist && n.Value == "Converted";
+
+        /// <summary>The customer's recorded receipts, newest first, once per panel; "No receipt" stays first and picked.</summary>
+        private async Task LoadReceiptsAsync()
+        {
+            if (_receipts == null)
+            {
+                lblReceiptHelp.Text = "Loading their receipts…";
+                try { _receipts = await _sales.ReceiptsOfAsync(_customerId); }
+                catch (ApiException) { _receipts = new List<SaleSummary>(); }
+                if (IsDisposed) return;
+            }
+            var picked = cboConvertedReceiptNo.SelectedItem as string;
+            cboConvertedReceiptNo.BindStrings(new[] { NoReceipt }.Concat(_receipts.Select(RecordCustomerTransactionController.ReceiptText)), picked ?? NoReceipt);
+            cboConvertedReceiptNo.Enabled = _receipts.Count > 0;
+            lblReceiptHelp.Text = _receipts.Count == 0
+                ? $"{FieldRules.FirstName(_customerName ?? "")} has no recorded sales yet. Mark it converted now, or record the sale first."
+                : "Link the receipt so the sale counts toward this inquiry.";
+            Relayout();
+        }
+
+        private string PickedReceiptNo()
+        {
+            var i = cboConvertedReceiptNo.SelectedIndex - 1;   // 0 is "No receipt"
+            return _receipts != null && i >= 0 && i < _receipts.Count ? _receipts[i].ReceiptNo : null;
+        }
+
+        private void cboConvertedReceiptNo_SelectionChangeCommitted(object sender, EventArgs e) => UiTheme.SetFieldError(cboConvertedReceiptNo, null);
+
         protected override async Task<bool> SaveAsync()
         {
             if (!(cboNext.SelectedItem is NextStatus n)) return false;
             try
             {
-                await _controller.ChangeStatusAsync(_complaint != null, _id, n, txtNotes.Text);
+                await _controller.ChangeStatusAsync(_complaint != null, _id, n, txtNotes.Text, IsConverting(n) ? PickedReceiptNo() : null);
+            }
+            catch (ApiException ex) when (ex.Field == "convertedReceiptNo" || (ex.Errors.ContainsKey("convertedReceiptNo")))
+            {
+                UiTheme.SetFieldError(cboConvertedReceiptNo, ex.Errors.TryGetValue("convertedReceiptNo", out var m) ? m : ex.Message);
+                Relayout();
+                cboConvertedReceiptNo.Focus();
+                return false;
             }
             catch (InputException ex)
             {
@@ -169,7 +215,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             {
                 try
                 {
-                    _complaint = null; _inquiry = null;
+                    _complaint = null; _inquiry = null; _receipts = null;
                     await LoadRecordAsync();
                     if (cboNext.Items.Count > 0) ResumeEditing($"Changed to {n.Label}.");
                 }
@@ -200,7 +246,17 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             if (pnlManagerNote.Visible) { pnlManagerNote.Top = y; y = pnlManagerNote.Bottom + px(12); }
             lblNext.Top = y;
             cboNext.Top = lblNext.Bottom + px(6);
-            lblNotes.Top = cboNext.Bottom + px(14);
+            var below = cboNext.Bottom;
+            if (cboConvertedReceiptNo.Visible)
+            {
+                lblConvertedReceiptNo.Top = cboNext.Bottom + px(14);
+                cboConvertedReceiptNo.Top = lblConvertedReceiptNo.Bottom + px(6);
+                below = cboConvertedReceiptNo.Bottom + px(4);
+                if (errConvertedReceiptNo.Text.Length > 0) { errConvertedReceiptNo.Top = below; below = errConvertedReceiptNo.Bottom + px(2); }
+                lblReceiptHelp.Top = below + px(4);
+                below = lblReceiptHelp.Bottom;
+            }
+            lblNotes.Top = below + px(14);
             txtNotes.Top = lblNotes.Bottom + px(10);
             errNotes.Top = txtNotes.Bottom + px(8);
             pnlBody.Invalidate(true);

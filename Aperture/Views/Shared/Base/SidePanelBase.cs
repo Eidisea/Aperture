@@ -28,6 +28,7 @@ namespace Aperture_CRM.Views.Shared.Base
             lblStatus2.Visible = false;   // the second pill shows only when a panel sets it
             lblMessage.VisibleChanged += (s, e) => SyncFooter();
             lblMessage.TextChanged += (s, e) => SyncFooter();
+            btnSave.TextChanged += (s, e) => FitSave();
         }
 
         protected bool IsRuntime => !DesignMode && LicenseManager.UsageMode != LicenseUsageMode.Designtime;
@@ -368,6 +369,18 @@ namespace Aperture_CRM.Views.Shared.Base
             btnCancel.Text = "Cancel";
             PlaceCancel();
             FocusFirstField();
+        }
+
+        /// <summary>A long action ("Mark converted", "Send again") widens Save to the left instead of cutting its text.</summary>
+        private void FitSave()
+        {
+            if (!IsRuntime) return;
+            var right = btnSave.Right;
+            var width = Math.Max(UiTheme.Px(this, 96), TextRenderer.MeasureText(btnSave.Text, btnSave.Font).Width + UiTheme.Px(this, 32));
+            if (width == btnSave.Width) return;
+            btnSave.Width = width;
+            btnSave.Left = right - width;
+            PlaceCancel();
         }
 
         /// <summary>Cancel (or Close) sits just left of the footer's right button: Save, or Record another after a save.</summary>
