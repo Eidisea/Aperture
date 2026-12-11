@@ -49,13 +49,16 @@ namespace Aperture_CRM.Themes
         public static readonly Color EspressoLine = Hex(T.EspressoDarkBrown);     // #484340 espresso 20%: lines on dark
         public static readonly Color OnDark = Hex(P.TextOnDark);                  // #F5EDE3 latte foam: text on espresso
         public static readonly Color OnDarkMuted = Hex(T.EspressoLightWarmGray);  // #BAB9B7 espresso 70%: secondary text on espresso
-        public static readonly Color Page = Hex(P.BackgroundPage);                // #FAFAF9 window background behind cards
-        public static readonly Color Surface = Hex(P.BackgroundPrimary);          // #FFFFFF cards, inputs, dialogs
+        public static readonly Color Page = Hex(P.BackgroundPage);                // #F2EFE9 window background behind cards (D3)
+        public static readonly Color Surface = Hex(P.BackgroundPrimary);          // #FBFAF7 cards, inputs, dialogs, panels, grid rows, sidebar, top bar (D3)
         public static readonly Color Tile = Hex(P.BackgroundSecondary);           // #E8E8E7 espresso 90%: segmented control, avatars
         public static readonly Color Line = Hex(P.BorderPrimary);                 // #D1D0CF espresso 80%: edges, dividers, input borders
         public static readonly Color Selected = Hex(T.AmberIvory);                // #FDF6EC amber 90%: selected row
         public static readonly Color Text = Hex(P.TextPrimary);                   // #17120E
-        public static readonly Color Muted = Hex(T.EspressoTaupeGray);            // #767270 espresso 40%: subtitles, column headers
+        public static readonly Color Muted = Hex(P.TextMuted);                    // #66625E subtitles, column headers (D3: 5.3:1 on the Page)
+        public static readonly Color InputBorder = Hex(P.BorderInput);            // #8A857F input, picker and chip edges (D3: 3.2:1 on the Page)
+        public static readonly Color AmberText = Hex(P.AmberText);                // #8A5A12 amber used as text (D3: 5.2:1)
+        public static readonly Color FocusRingColor = Hex(P.FocusRing);           // #B07419 the 2 px focus ring; AmberSoft is its halo (D3)
         public static readonly Color LineStrong = Hex(P.BorderSecondary);         // #BAB9B7 espresso 70%: chip and picker edges, plain timeline dot
         public static readonly Color TextLabel = Hex(P.TextLabel);                // #3A3532 field labels, chips, neutral pill text
 
@@ -67,7 +70,7 @@ namespace Aperture_CRM.Themes
         public static readonly Color Danger = Hex(P.Error);                       // #B42318 destructive buttons (same red as Error)
 
         // ---------------- Planned screens (UI Guide) ----------------
-        public static readonly Color SidebarLight = Hex(P.BackgroundSidebarLight); // #F3F2F0 the light sidebar
+        public static readonly Color SidebarLight = Hex(P.BackgroundSidebarLight); // #FBFAF7 the light sidebar = the Surface (D3)
         public static readonly Color Error = Hex(P.Error);                         // #B42318 error text under a field
         public static readonly Color ErrorLine = Hex(P.ErrorLine);                 // #D9534F border of a field with an error
         // ---------------- Chart colours (Revisions R5, UI Guide S7) ----------------
@@ -138,7 +141,8 @@ namespace Aperture_CRM.Themes
         // ---------------- Sizes (logical px at 96 DPI; UiKit multiplies by DeviceDpi / 96) ----------------
         public const int WSidebar = 196, HTop = 60, HInput = 30, HRow = 36;
         public const int PadInput = 8;                        // text inset inside a painted input frame
-        public const int FocusRing = 3;                       // amber-soft ring outside a focused input
+        public const int FocusRing = 3;                       // amber-soft halo outside a focused input (the 2 px FocusRingColor edge is inside it)
+        public const int FocusEdge = 2;                       // the focus ring's own width (D3)
         public const int HButton = 34, HPagerButton = 28, HChip = 28, HFilterChip = 26, HPill = 22, Avatar = 24;
         public const int ChipGap = 6;                         // space between quick-select chips (UI Guide .chips gap)
         public const int Check = 16;                          // painted check box and radio dot

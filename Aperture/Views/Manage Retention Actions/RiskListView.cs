@@ -54,6 +54,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             cboSegment.BindStrings(ManageRetentionActionsController.Shows, "Both");
             lblHint.Text = "Sorted by lifetime value · click a name to open the customer";
             colPick.Visible = colEmail.Visible = btnEmailOffer.Visible = _email.ShowsEmail;   // Standard and up, Manager or Admin Client
+            btnEmailOffer.BringToFront();   // the count label's box reaches under it (visible since the Page and Surface differ, D3)
             if (_email.ShowsEmail) lblHint.Text += " · tick customers to email an offer";
             return RefreshAsync();
         }

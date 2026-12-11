@@ -314,7 +314,7 @@ namespace Aperture_CRM.Themes
                 {
                     using (var path = Rounded(Half(new Rectangle(bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1)), radius))
                     using (var fill = new SolidBrush(c.Enabled ? Tokens.Surface : Tokens.Page))
-                    using (var pen = new Pen(bad ? Tokens.ErrorLine : c.ContainsFocus ? Tokens.Amber : Tokens.Line))
+                    using (var pen = new Pen(bad ? Tokens.ErrorLine : c.ContainsFocus ? Tokens.FocusRingColor : Tokens.InputBorder, c.ContainsFocus && !bad ? Px(c, Tokens.FocusEdge) : 1))
                     {
                         g.FillPath(fill, path);
                         g.DrawPath(pen, path);

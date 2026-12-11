@@ -1,0 +1,6 @@
+
+Build succeeded.
+  FAIL  date filter (This month)  -- total=0 chips=Period: This month  × | Clear all
+Regression: 18 of 19 passed (log C:\Users\User\AppData\Local\Temp\aperture-work\revision\regression.txt)
+
+
