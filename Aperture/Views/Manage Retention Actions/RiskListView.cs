@@ -67,6 +67,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         /// <summary>Filters the list the way the dashboard's Graph 6 click asks for.</summary>
         public void ShowSegment(string segment)
         {
+            if (cboSegment.Items.Count == 0) cboSegment.BindStrings(ManageRetentionActionsController.Shows, "Both");
+            ResetFilters();
             cboSegment.SelectedItem = ManageRetentionActionsController.Shows.Contains(segment) ? segment : "Both";
             cboSegment_SelectionChangeCommitted(cboSegment, EventArgs.Empty);
         }

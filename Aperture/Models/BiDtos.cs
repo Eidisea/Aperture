@@ -37,6 +37,9 @@ namespace Aperture_CRM.Models
         public int? Denominator { get; set; }
         public bool AsOfToday { get; set; }
         public string Definition { get; set; }
+        /// <summary>The previous period's denominator; under 30 the change isn't shown (Phase 7, Task 7.2).</summary>
+        public int? PreviousBase { get; set; }
+        public bool ChangeShown { get; set; } = true;
     }
 
     /// <summary>The final six graphs (Revisions R2), each with its note (Revisions R3).</summary>

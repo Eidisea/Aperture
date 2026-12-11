@@ -62,7 +62,8 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"), FilterValue("missing"), FilterValue("segment"), Sort);
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"), FilterValue("missing"), FilterValue("segment"), Sort,
+                FilterValue("repeat") as Tuple<DateTime, DateTime>);
             colSegment.Visible = _controller.ShowsSegments;   // Lab 2: not on Basic
             dgvMain.ShowRows(rows);
             return total;
@@ -71,6 +72,29 @@ namespace Aperture_CRM.Views.Manage_Customers
         protected override string EmptyText() => string.IsNullOrEmpty(Query)
             ? (FilterValue("status") == null ? "No one here yet. Add a contact from the button above." : "No one with this status. Remove the filter to see everyone.")
             : $"No one matches \"{Query}\". Check the spelling or add them as a contact.";
+
+        // ---------------- opened from a dashboard tile (Phase 7, Task 7.1) ----------------
+        /// <summary>Active customers: segment=New,Active, as one chip ("Segment: New or Active").</summary>
+        public void ShowSegments(string segments, string chip)
+        {
+            Prepare();
+            SetFilterSilently("segment", "Segment: " + chip, segments);
+            _ = RefreshAsync();
+        }
+
+        /// <summary>Repeat customer rate: the period's buyers with 2+ receipts by its end (repeatFrom, repeatTo).</summary>
+        public void ShowRepeatBuyers(DateTime from, DateTime to)
+        {
+            Prepare();
+            SetFilterSilently("repeat", $"Repeat buyers: {Formats.Period(from, to)}", Tuple.Create(from.Date, to.Date));
+            _ = RefreshAsync();
+        }
+
+        private void Prepare()
+        {
+            if (cboStatus.Items.Count == 0) { cboStatus.BindStrings(Statuses); cboSegment.BindStrings(Segments, "All"); }
+            ResetFilters();
+        }
 
         private void cboStatus_SelectionChangeCommitted(object sender, EventArgs e)
         {

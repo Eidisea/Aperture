@@ -72,7 +72,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.ActionsPageAsync(query, page, size, ct, FilterValue("status"), rbMine.Checked, Sort);
+            var (rows, total) = await _controller.ActionsPageAsync(query, page, size, ct, FilterValue("status"), rbMine.Checked, Sort,
+                FilterValue("outcome") as Tuple<DateTime, DateTime>);
             dgvMain.ShowRows(rows);
             return total;
         }
@@ -101,6 +102,19 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             cboStatus.SelectedItem = status;
             SetFilterSilently("status", "Status: " + status, status);
             txtSearch.Text = actionType;   // the search box runs the search, as when typed
+        }
+
+        /// <summary>
+        /// Opens from the dashboard's Retention success tile (Phase 7, Task 7.1): everyone's actions given an outcome in the
+        /// period (outcomeFrom, outcomeTo), as one removable chip.
+        /// </summary>
+        public void ShowOutcomes(DateTime from, DateTime to)
+        {
+            if (cboStatus.Items.Count == 0) cboStatus.BindStrings(ManageRetentionActionsController.Statuses, "All");
+            ResetFilters();
+            if (!_controller.StartsOnMine) { _loadingWhose = true; rbMine.Checked = false; rbEveryone.Checked = true; _loadingWhose = false; }
+            SetFilterSilently("outcome", "Outcome given: " + Formats.Period(from, to), Tuple.Create(from.Date, to.Date));
+            _ = RefreshAsync();
         }
 
         private async void rbWhose_CheckedChanged(object sender, EventArgs e)

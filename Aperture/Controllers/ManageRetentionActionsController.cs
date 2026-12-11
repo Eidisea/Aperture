@@ -41,10 +41,11 @@ namespace Aperture_CRM.Controllers
         public bool StartsOnMine => Session.IsInRole(Roles.Staff);
 
         public async Task<(List<ActionListRow> Rows, int Total)> ActionsPageAsync(string query, int page, int size, CancellationToken ct,
-            object status, bool mine, ListSort sort = null)
+            object status, bool mine, ListSort sort = null, Tuple<DateTime, DateTime> outcome = null)
         {
             var r = await ApiClient.GetAsync<Paged<RetentionActionView>>(Lookups.Url("tenant/retention/actions", query, page, size,
-                ("status", status), ("assigned", mine ? "mine" : "everyone"), ("sortBy", sort?.By), ("sortDir", sort?.Dir)), ct);
+                ("status", status), ("assigned", mine ? "mine" : "everyone"), ("outcomeFrom", outcome?.Item1), ("outcomeTo", outcome?.Item2),
+                ("sortBy", sort?.By), ("sortDir", sort?.Dir)), ct);
             var en = CultureInfo.InvariantCulture;
             return (r.Items.Select(a => new ActionListRow
             {

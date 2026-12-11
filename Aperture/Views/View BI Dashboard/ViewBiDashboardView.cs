@@ -64,6 +64,12 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
                     p.Controls[0].MouseLeave += plot_MouseLeave;
                 }
             }
+            // a tile opens the list behind its number (Phase 7, Task 7.1): the whole tile, its caption, value and change alike
+            foreach (var tile in Tiles)
+            {
+                tile.Click += kpi_Click;
+                foreach (Control c in tile.Controls) c.Click += kpi_Click;
+            }
             // the cards need room for their texts and a readable graph: below this height the page scrolls
             AutoScroll = true;
             AutoScrollMinSize = new System.Drawing.Size(0, UiTheme.Px(this, MinPageHeight));
@@ -182,7 +188,13 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
                 var diff = k.AsOfToday || k.Value == null || k.Previous == null ? 0 : k.Value.Value - k.Previous.Value;
                 changes[i].ForeColor = diff > 0 ? Tokens.Good.Fore : diff < 0 ? Tokens.Bad.Fore : Tokens.Muted;
                 // the designer's one ToolTip: the definition shows over the whole tile, its caption, value and change alike
-                var tip = k.Definition + (k.AsOfToday ? "" : $" ({k.Numerator:N0} of {k.Denominator:N0})");
+                var tip = k.Definition + (k.AsOfToday ? "" : $" ({k.Numerator:N0} of {k.Denominator:N0})")
+                    + (SmallBase(k) ? $". Only {k.PreviousBase:N0} in the earlier period, too few to compare." : ".")
+                    + (CanOpen(k.Name) ? "\nClick to see " + ListName(k.Name) + "." : "");
+                // a hand only where the list is this role's to open (an Admin Client has no Customers, Interactions or Retention)
+                var cursor = CanOpen(k.Name) ? Cursors.Hand : Cursors.Default;
+                values[i].Parent.Cursor = cursor;
+                foreach (Control label in values[i].Parent.Controls) label.Cursor = cursor;
                 ttKpi.SetToolTip(values[i].Parent, tip);
                 foreach (Control label in values[i].Parent.Controls) ttKpi.SetToolTip(label, tip);
             }
@@ -199,16 +211,103 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             }
         }
 
-        /// <summary>"▲ 4.2 pts", "▼ 0.4", "as of today", or "no earlier data" (the period row says what the change compares with).</summary>
+        /// <summary>
+        /// "▲ 4.2 pts", "▼ 0.4", "as of today", "no earlier data", or "n = 23" with no arrow when the earlier period had
+        /// under 30 records (Phase 7, Task 7.2). The period row says what the change compares with.
+        /// </summary>
         public static string Change(BiKpi k)
         {
             if (k.AsOfToday) return "as of today";
             if (k.Value == null) return "no data in this period";
+            if (SmallBase(k)) return $"n = {k.PreviousBase:N0}";
             if (k.Previous == null) return "no earlier data";
             var diff = k.Value.Value - k.Previous.Value;
             var arrow = diff > 0 ? "▲" : "▼";
             var amount = k.Unit == "percent" ? Math.Abs(diff).ToString("0.#", En) + " pts" : Math.Abs(diff).ToString("0.0", En);
             return diff == 0 ? "no change" : $"{arrow} {amount}";
+        }
+
+        /// <summary>The earlier period is too small to compare: the tile shows its size, not a trend.</summary>
+        public static bool SmallBase(BiKpi k) => !k.AsOfToday && !k.ChangeShown && k.PreviousBase != null;
+
+        // ---------------- a tile opens its list (Phase 7, Task 7.1) ----------------
+        private System.Windows.Forms.Panel[] Tiles => new[] { pnlKpi1, pnlKpi2, pnlKpi3, pnlKpi4, pnlKpi5, pnlKpi6, pnlKpi7 };
+
+        /// <summary>The screen a tile's list is on.</summary>
+        public static Feature? FeatureOf(string kpi)
+        {
+            switch (kpi)
+            {
+                case "Active customers": case "Repeat customer rate": return Feature.Customers;
+                case "Inquiry conversion": case "Complaint resolution": case "Average rating": return Feature.Interactions;
+                case "At-risk customers": case "Retention success": return Feature.Retention;
+                default: return null;
+            }
+        }
+
+        /// <summary>The signed-in role and plan have the tile's list.</summary>
+        public static bool CanOpen(string kpi) => FeatureOf(kpi) is Feature f && Features.Has(f);
+
+        /// <summary>What the tile's tooltip says a click shows.</summary>
+        public static string ListName(string kpi)
+        {
+            switch (kpi)
+            {
+                case "Active customers": return "these customers";
+                case "Repeat customer rate": return "the repeat buyers";
+                case "Inquiry conversion": return "the converted inquiries";
+                case "Complaint resolution": return "the period's complaints, open first";
+                case "Average rating": return "the period's feedback, lowest rating first";
+                case "At-risk customers": return "who is at risk";
+                case "Retention success": return "the actions given an outcome";
+                default: return "the list";
+            }
+        }
+
+        private void kpi_Click(object sender, EventArgs e)
+        {
+            var tile = sender as System.Windows.Forms.Panel ?? ((Control)sender).Parent as System.Windows.Forms.Panel;
+            var i = Array.IndexOf(Tiles, tile);
+            if (i >= 0 && _data != null && i < _data.Kpis.Count) OpenKpi(_data.Kpis[i].Name);
+        }
+
+        /// <summary>
+        /// Opens the list behind a tile with the period on screen (the click, and checks): customers in New or Active, the
+        /// period's repeat buyers, Converted inquiries, complaints open first, feedback lowest first, the At risk list, or
+        /// the actions given an outcome. Returns the list shown, or null when this role or plan has none.
+        /// </summary>
+        public ViewBase OpenKpi(string kpi)
+        {
+            var shell = MainShellForm.Current;
+            if (shell == null || _data == null || !CanOpen(kpi)) return null;
+            var from = _data.From.Date;
+            var to = _data.To.Date;
+            switch (kpi)
+            {
+                case "Active customers":
+                case "Repeat customer rate":
+                    var customers = shell.Open(Feature.Customers) as Manage_Customers.ManageCustomersView;
+                    if (kpi == "Active customers") customers?.ShowSegments("New,Active", "New or Active");
+                    else customers?.ShowRepeatBuyers(from, to);
+                    return customers;
+                case "Inquiry conversion":
+                case "Complaint resolution":
+                case "Average rating":
+                    var log = shell.Open(Feature.Interactions) as Log_Customer_Interaction.LogCustomerInteractionView;
+                    if (kpi == "Inquiry conversion") log?.ShowKpi("Inquiry", "Converted", from, to);
+                    else if (kpi == "Complaint resolution") log?.ShowKpi("Complaint", null, from, to, "status", "asc");   // In progress, Open, then Resolved
+                    else log?.ShowKpi("Feedback", null, from, to, "rating", "asc");
+                    return log;
+                case "At-risk customers":
+                case "Retention success":
+                    var retention = shell.Open(Feature.Retention) as Manage_Retention_Actions.ManageRetentionActionsView;
+                    if (retention == null) return null;
+                    if (kpi == "At-risk customers") { retention.ShowTab("At risk"); retention.AtRisk.ShowSegment("At risk"); return retention.AtRisk; }
+                    retention.ShowTab("Actions");
+                    retention.Actions.ShowOutcomes(from, to);
+                    return retention.Actions;
+                default: return null;
+            }
         }
 
         /// <summary>What the tiles' changes compare with, for the period row.</summary>

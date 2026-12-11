@@ -25,13 +25,14 @@ namespace Aperture_CRM.Controllers
 
         // ---------------- the list ----------------
         public async Task<(List<CustomerListRow> Rows, int Total)> PageAsync(string query, int page, int size, CancellationToken ct,
-            object status, object missing, object segment, ListSort sort = null)
+            object status, object missing, object segment, ListSort sort = null, Tuple<DateTime, DateTime> repeat = null)
         {
             Paged<CustomerSummary> result;
             try
             {
                 result = await Lookups.PageAsync<CustomerSummary>("tenant/customers", query, page, size, ct, ("status", status),
-                    ("detailsMissing", missing), ("segment", segment), ("sortBy", sort?.By), ("sortDir", sort?.Dir));
+                    ("detailsMissing", missing), ("segment", segment), ("repeatFrom", repeat?.Item1), ("repeatTo", repeat?.Item2),
+                    ("sortBy", sort?.By), ("sortDir", sort?.Dir));
             }
             catch (ApiException ex) when (ex.IsUnreachable) { result = new Paged<CustomerSummary>(); }   // offline: only this computer's rows
             var rows = result.Items.ConvertAll(c => new CustomerListRow
@@ -40,7 +41,7 @@ namespace Aperture_CRM.Controllers
                 Segment = c.Segment, LastSale = Formats.ShortDate(c.LastPurchaseDate), LifetimeValue = c.LifetimeValue
             });
             // Revisions R1: contacts saved offline, with a grey Not synced pill until they upload (first page, no filters)
-            var local = page != 1 || status != null || segment != null || missing != null
+            var local = page != 1 || status != null || segment != null || missing != null || repeat != null
                 ? new List<CustomerListRow>()
                 : Offline.Unsynced(OfflineStore.Contacts).Select(o => (o, s: Offline.SummaryOf(o)))
                     .Where(x => string.IsNullOrEmpty(query) || ((string)x.s["name"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0

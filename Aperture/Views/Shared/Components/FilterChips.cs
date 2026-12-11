@@ -72,6 +72,8 @@ namespace Aperture_CRM.Views.Shared.Components
                 clear.Font = UiTheme.Font(Tokens.Caption, flp);
             }
             flp.Visible = list.Count > 0;
+            // a row docked to the top (the Retention tabs) is drawn 6 px high in the designer: give it the chips' height
+            if (flp.Dock == DockStyle.Top && list.Count > 0) flp.Height = h + Px(flp, Tokens.S1) + flp.Padding.Vertical;
             flp.ResumeLayout(true);
         }
     }
