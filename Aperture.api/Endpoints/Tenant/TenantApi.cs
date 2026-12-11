@@ -196,7 +196,9 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>Registers every First Lab tenant endpoint under /tenant (company from the token).</summary>
         public static void MapTenantEndpoints(this IEndpointRouteBuilder app)
         {
-            var tenant = app.MapGroup("/tenant").RequireAuthorization(Policies.TenantUser);
+            var tenant = app.MapGroup("/tenant")
+                .RequireAuthorization(Policies.TenantUser)
+                .AddEndpointFilterFactory(Services.TenantStatusGuard.Filter);
 
             tenant.MapStoreListEndpoints();
             tenant.MapBranchEndpoints();
