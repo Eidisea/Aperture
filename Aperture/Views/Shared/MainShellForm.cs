@@ -147,12 +147,60 @@ namespace Aperture_CRM.Views.Shared
         {
             try
             {
-                var page = await ApiClient.GetAsync<Paged<BranchView>>("tenant/branches?page=1&size=50");
-                Session.SetBranches(page?.Items);
-                if (!IsDisposed) lblUserRole.Text = $"{RoleName(Session.Role)} · {Session.BranchName}";
+                await ManageUsersController.ReloadBranchesAsync();
+                if (IsDisposed) return;
+                ShowBranches();
                 BranchesLoaded?.Invoke();
             }
             catch (ApiException) { /* offline or an older API: the role line keeps "Main Branch" */ }
+        }
+
+        // ---------------- the branch shown (FRONTEND-HANDOFF §6.1) ----------------
+        private const string AllBranches = "All branches";
+
+        /// <summary>
+        /// The top bar's branch: the Admin Client on Premium picks All branches or one branch, and every screen follows; a Manager or
+        /// Staff member on Premium sees their own branch as a quiet pill. One-branch plans show neither.
+        /// </summary>
+        private void ShowBranches()
+        {
+            lblUserRole.Text = $"{RoleName(Session.Role)} · {Session.BranchName}";
+            var premium = Session.PlanCode == "PREMIUM";
+            cboBranchSwitch.Visible = Session.CanSwitchBranch;
+            if (Session.CanSwitchBranch)
+            {
+                // a branch closed since it was picked: back to All branches
+                if (Session.ActiveBranchId is int id && Session.Branches.All(b => b.BranchId != id)) Session.SetActiveBranch(null);
+                cboBranchSwitch.BindStrings(new[] { AllBranches }.Concat(Session.Branches.Select(b => b.BranchName)),
+                    Session.ActiveBranchId is int shown ? Session.NameOfBranch(shown) : AllBranches);
+            }
+            UiTheme.SetStatus(lblBranchPill, premium && !Session.CanSwitchBranch ? Session.BranchName : null);
+            LayoutBranchControls();
+        }
+
+        /// <summary>The switcher or the pill sits left of the bell; "Updated just now" moves left of it.</summary>
+        private void LayoutBranchControls()
+        {
+            var gap = UiTheme.Px(this, 16);
+            Control shown = cboBranchSwitch.Visible ? cboBranchSwitch : lblBranchPill.Visible ? (Control)lblBranchPill : null;
+            var right = btnBell.Left - gap;
+            if (shown != null)
+            {
+                if (shown == lblBranchPill) lblBranchPill.Width = UiTheme.PillWidth(lblBranchPill.Text, lblBranchPill);
+                else cboBranchSwitch.Width = UiTheme.Px(this, 190);
+                shown.Left = right - shown.Width;
+                shown.Top = (pnlTopBar.Height - shown.Height) / 2;
+                right = shown.Left - gap;
+            }
+            lblUpdated.TextAlign = ContentAlignment.TopRight;
+            lblUpdated.Left = right - lblUpdated.Width;
+            ShowSyncState();
+        }
+
+        private void cboBranchSwitch_SelectionChangeCommitted(object sender, EventArgs e)
+        {
+            var name = (string)cboBranchSwitch.SelectedItem;
+            Session.SetActiveBranch(Session.Branches.FirstOrDefault(b => b.BranchName == name)?.BranchId);
         }
 
         /// <summary>Raised once the branch list arrives (the top bar's switcher fills itself from it).</summary>
@@ -410,6 +458,7 @@ namespace Aperture_CRM.Views.Shared
         private void OnDataChanged(string what)
         {
             if (IsDisposed) return;
+            if (what == AppEvents.Branches) ShowBranches();   // the saving panel has reloaded Session.Branches
             _updatedAt = DateTime.Now;
             ShowUpdated();
             _countsSoon.Stop();   // restart: several saves in a row (a sync) ask once

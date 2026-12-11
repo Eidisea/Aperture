@@ -9,6 +9,7 @@ using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
+using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared.Dialogs;
@@ -19,6 +20,7 @@ namespace Aperture_CRM.Views.Manage_Users
     /// Add user (plan 5.11): Full name · Username (suggested from the name; unique across all stores, a number is added
     /// when taken) · Role (chips: Staff, Manager). Saving shows the temporary password once, with Copy; the user picks
     /// their own at first sign-in. For an existing user: their details, and Disable user (with its dialog) or Enable user.
+    /// On Premium (FRONTEND-HANDOFF §6.1) a new user gets a Branch, and an existing user's Branch picker moves them at once.
     /// </summary>
     public partial class UserPanel : SidePanelBase
     {
@@ -47,10 +49,19 @@ namespace Aperture_CRM.Views.Manage_Users
             pnlInfo.Visible = lblInfoNote.Visible = !IsAdd;
             btnDisable.Visible = !IsAdd && _controller.CanDisable(_user);
             btnEnable.Visible = !IsAdd && !_user.IsActive;
+            var branches = ManageUsersController.ShowsBranches;
             if (IsAdd)
             {
                 SetHeader("Add user", null, "They sign in with a temporary password and choose their own.");
                 btnSave.Text = "Add user";
+                lblBranch.Visible = cboBranch.Visible = branches;
+                if (branches)
+                {
+                    // the branch the top bar shows, else Main Branch
+                    var start = Session.ActiveBranchId is int id ? Session.NameOfBranch(id) : Session.Branches.FirstOrDefault()?.BranchName;
+                    cboBranch.BindStrings(Session.Branches.Select(b => b.BranchName), start);
+                }
+                else pnlAdd.Height = lblRoleHelp.Bottom;
                 return Task.CompletedTask;
             }
             ShowUser(_user);
@@ -61,17 +72,70 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             SetViewOnly();
             SetHeader(u.FullName, u.Status, $"{u.Username} · {u.RoleName}", avatarName: u.FullName);
-            UiTheme.SetKeyValues(pnlInfo, new[]
-            {
-                Pair("Username", u.Username),
-                Pair("Role", u.RoleName),
-                Pair("Last sign-in", Formats.SignedIn(u.LastSignInAt)),
-                Pair("Status", u.Status),
-            });
+            var branches = ManageUsersController.ShowsBranches;
+            var rows = new List<KeyValuePair<string, string>> { Pair("Username", u.Username), Pair("Role", u.RoleName) };
+            if (branches) rows.Add(Pair("Branch", ManageUsersController.BranchOf(u)));
+            rows.Add(Pair("Last sign-in", Formats.SignedIn(u.LastSignInAt)));
+            rows.Add(Pair("Status", u.Status));
+            UiTheme.SetKeyValues(pnlInfo, rows.ToArray());
             lblInfoNote.Top = pnlInfo.Bottom + UiTheme.Px(this, 12);
+            lblMoveBranch.Visible = cboMoveBranch.Visible = branches;
+            if (branches)
+            {
+                lblMoveBranch.Top = lblInfoNote.Bottom + UiTheme.Px(this, 16);
+                cboMoveBranch.Top = lblMoveBranch.Bottom + UiTheme.Px(this, 8);
+                errMoveBranch.Top = cboMoveBranch.Bottom + UiTheme.Px(this, 4);
+                var current = ManageUsersController.BranchOf(u);
+                var names = Session.Branches.Select(b => b.BranchName).ToList();
+                if (!names.Contains(current)) names.Insert(0, current);   // a closed branch still shows where they are
+                cboMoveBranch.BindStrings(names, current);
+            }
             lblInfoNote.Text = _controller.IsMe(u) ? "This is you. Another admin would have to disable your account."
                 : u.IsActive ? "Disabling stops them signing in. Everything they recorded stays."
                 : "Disabled: they can't sign in. Enable them to let them back in with their old password.";
+        }
+
+        // ---------------- moving a user (Premium) ----------------
+        /// <summary>An arrow key on the closed picker opens it rather than moving the user at every press; Enter in the list moves them.</summary>
+        private void cboMoveBranch_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (cboMoveBranch.DroppedDown) return;
+            if (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down || e.KeyCode == Keys.PageUp || e.KeyCode == Keys.PageDown
+                || e.KeyCode == Keys.Home || e.KeyCode == Keys.End)
+            {
+                e.Handled = e.SuppressKeyPress = true;
+                cboMoveBranch.DroppedDown = true;
+            }
+            else if (e.KeyCode >= Keys.A && e.KeyCode <= Keys.Z && !e.Control && !e.Alt) cboMoveBranch.DroppedDown = true;   // typing a name opens the list first
+        }
+
+        private async void cboMoveBranch_SelectionChangeCommitted(object sender, EventArgs e)
+        {
+            var current = ManageUsersController.BranchOf(_user);
+            var target = Session.Branches.FirstOrDefault(b => b.BranchName == (string)cboMoveBranch.SelectedItem);
+            if (target == null || target.BranchName == current) return;
+            UiTheme.SetFieldError(cboMoveBranch, null);
+            cboMoveBranch.Enabled = false;
+            UseWaitCursor = true;
+            try
+            {
+                var saved = await _controller.MoveUserAsync(_user, target.BranchId);
+                _user.BranchId = saved?.BranchId ?? target.BranchId;
+                _user.BranchName = saved?.BranchName ?? target.BranchName;
+                ShowUser(_user);
+                UiTheme.ShowMessage(lblMessage, $"{FieldRules.FirstName(_user.FullName)} now works at {_user.BranchName}.", isError: false);
+                AppEvents.Raise(AppEvents.Users);
+            }
+            catch (ApiException ex)
+            {
+                cboMoveBranch.SelectedItem = current;
+                Fail(ex.Message, cboMoveBranch);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+                if (!IsDisposed) cboMoveBranch.Enabled = true;
+            }
         }
 
         // ---------------- the username suggestion ----------------
@@ -114,7 +178,8 @@ namespace Aperture_CRM.Views.Manage_Users
             UserCreated created;
             try
             {
-                created = await _controller.AddUserAsync(txtName.Text, txtUsername.Text, ChipGroup.SelectedChip(flpRole));
+                var branch = cboBranch.Visible ? Session.Branches.FirstOrDefault(b => b.BranchName == (string)cboBranch.SelectedItem) : null;
+                created = await _controller.AddUserAsync(txtName.Text, txtUsername.Text, ChipGroup.SelectedChip(flpRole), branch?.BranchId);
             }
             catch (InputException ex) { return Fail(ex.Message, ex.Field == "fullName" ? (Control)txtName : txtUsername); }
             catch (ApiException ex) when (ex.Field == "username" && ex.ExtraText("suggestion") is string free)
@@ -125,16 +190,18 @@ namespace Aperture_CRM.Views.Manage_Users
             }
             catch (ApiException ex) when (ex.Field == "fullName") { return Fail(ex.Message, txtName); }
             catch (ApiException ex) when (ex.Field == "username") { return Fail(ex.Message, txtUsername); }
+            catch (ApiException ex) when (ex.Field == "branchId") { return Fail(ex.Message, cboBranch); }
 
             txtName.ReadOnly = txtUsername.ReadOnly = true;
-            flpRole.Enabled = false;
+            flpRole.Enabled = cboBranch.Enabled = false;
             lblPassword.Text = created.TemporaryPassword;
             lblPasswordHelp.Text = $"Shown once. Give it to {FieldRules.FirstName(name)}; they choose their own password at first sign-in.";
-            pnlAdd.Height = lblRoleHelp.Bottom;   // the card goes right under the form, never under it
+            pnlAdd.Height = cboBranch.Visible ? cboBranch.Bottom : lblRoleHelp.Bottom;   // the card goes right under the form, never under it
             pnlPassword.Top = pnlAdd.Bottom + UiTheme.Px(this, 16);
             pnlPassword.Visible = true;
             pnlPassword.BringToFront();
-            SetHeader(name, "Active", $"{created.User.Username} · {created.User.RoleName}", avatarName: name);
+            SetHeader(name, "Active", cboBranch.Visible ? $"{created.User.Username} · {created.User.RoleName} · {ManageUsersController.BranchOf(created.User)}"
+                : $"{created.User.Username} · {created.User.RoleName}", avatarName: name);
             SavedMessage = $"User added. {created.User.Username} can sign in now.";
             AppEvents.Raise(AppEvents.Users);
             return true;

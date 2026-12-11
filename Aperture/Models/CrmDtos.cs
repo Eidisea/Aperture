@@ -297,6 +297,7 @@ namespace Aperture_CRM.Models
         public bool IsActive { get; set; }
         public int BranchId { get; set; }
         public DateTime? LastSignInAt { get; set; }
+        public string BranchName { get; set; }
         public string Status => IsActive ? "Active" : "Disabled";
         public string RoleName => Role == "AdminClient" ? "Admin Client" : Role;
     }

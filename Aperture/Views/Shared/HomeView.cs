@@ -50,7 +50,12 @@ namespace Aperture_CRM.Views.Shared
             var hour = DateTime.Now.Hour;
             var part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
             lblTitle.Text = $"Good {part}, {_controller.FirstName}";
-            lblSubtitle.Text = $"It's {DateTime.Today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture)} · {_controller.BranchName}";
+            ShowDateLine();
+            if (MainShellForm.Current is MainShellForm shell)
+            {
+                shell.BranchesLoaded += ShowDateLine;   // the branch names arrive just after sign-in
+                Disposed += (s, e) => shell.BranchesLoaded -= ShowDateLine;
+            }
             lblSubtitle.Top = lblTitle.Bottom + UiTheme.Px(this, 4);   // the large greeting needs more room above its date line
             pnlTop.Height = lblSubtitle.Bottom + UiTheme.Px(this, Tokens.S4);
             btnRecordSale.Visible = btnLogInteraction.Visible = !IsAdmin;   // the Admin Client does not record sales
@@ -76,8 +81,16 @@ namespace Aperture_CRM.Views.Shared
         }
 
         /// <summary>One request for the numbers, Needs you today and today's sales (plus the Admin Client's setup call).</summary>
+        /// <summary>"It's Saturday, 12 December 2026 · IT Park Branch": the date and the branch the numbers are for.</summary>
+        private void ShowDateLine()
+        {
+            if (IsDisposed) return;
+            lblSubtitle.Text = $"It's {DateTime.Today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture)} · {_controller.BranchName}";
+        }
+
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
+            ShowDateLine();   // the top-bar branch may have changed
             var home = _controller.HomeAsync(ct);
             var setup = IsAdmin ? LoadSetupAsync(ct) : Task.CompletedTask;
             await Task.WhenAll(home, setup);

@@ -1,0 +1,67 @@
+
+signed in as aperture.admin · Aperture Digital Cameras · plan PREMIUM · role AdminClient · branch 1
+== top bar
+PASS the switcher shows for the Admin Client on Premium
+PASS its items: All branches, then the 3 active branches
+PASS it starts on All branches
+PASS no pill for the Admin Client
+PASS Home's date line says All branches
+PASS the switcher sits left of the bell, Updated left of it
+
+== Users & Branches
+PASS the title reads Users & Branches
+PASS two tabs: Users and Branches
+PASS the button reads Add user on the Users tab
+PASS a Branch column with branch names
+PASS a Branch filter
+PASS the Branch header sorts by branchId
+PASS the Branch filter asks branchId=2 and lists only IT Park Branch
+PASS the Branches tab asks for inactive branches too
+PASS the button reads Add branch on the Branches tab
+  branches: Main Branch (3, Active), IT Park Branch (2, Active), SM Seaside Branch (2, Active)
+PASS each branch shows its user count and status
+
+== branch panel
+PASS Main Branch: Open can't be turned off
+PASS Main Branch: See its users shows
+PASS Add branch: the title and button
+PASS an empty name: the message under Branch name, nothing sent
+PASS a taken name: 409 and its message under Branch name
+PASS Edit branch: the fields hold the branch
+PASS Save branch: PUT 200 and Branch saved.
+PASS the Branches tab shows the new address
+PASS See its users is offered after saving
+PASS See its users: the Users tab, filtered to the branch
+PASS the IT Park address is put back
+
+== a user's branch
+PASS the user panel offers a Branch picker on their branch
+PASS an arrow key on the closed picker opens it and moves nobody
+PASS picking IT Park moves them at once (PUT 200) and says so
+PASS the API has them at IT Park
+PASS staff.seaside is back at their own branch
+PASS Add user: a Branch picker with the 3 branches, Main first
+
+== switcher
+PASS a pick sets the branch shown
+PASS Home then asks for that branch
+PASS and its date line names it
+PASS Add user starts on the branch shown
+PASS All branches: no branchId again
+
+signed in as manager.itpark · Aperture Digital Cameras · plan PREMIUM · role Manager · branch 2
+PASS no switcher for a Manager
+PASS a read-only pill with their branch
+PASS Home's date line names their branch, not a number
+PASS the pill sits left of the bell
+
+signed in as admin · Shutter Corner · plan BASIC · role AdminClient · branch 1
+PASS Basic: no switcher and no pill
+PASS Basic: plain Users, no tab bar
+PASS Basic: no Branch column and no Branch filter
+PASS Basic: the list has no gutter of its own (it lines up as before)
+PASS Basic: the list fills the screen under the header
+PASS Basic: Add user has no Branch picker
+
+48/48 passed
+exit 0 in 59s
