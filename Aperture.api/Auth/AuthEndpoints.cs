@@ -1,9 +1,12 @@
 ﻿using System.Security.Claims;
+using Aperture.api.Services;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
 using Aperture.infrastructure.identity;
+using Aperture.infrastructure.services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Aperture.api.Auth
 {
@@ -35,6 +38,7 @@ namespace Aperture.api.Auth
                 UserManager<ApplicationUser> users,
                 MasterCrmDbContext master,
                 TokenService tokens,
+                IMemoryCache cache,
                 IServiceScopeFactory scopes) =>
             {
                 if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrEmpty(request.Password))
@@ -81,8 +85,9 @@ namespace Aperture.api.Auth
                 if (company != null)
                 {
                     if (!company.IsActive || company.Status != CompanyStatus.Active
-                        || company.SubscriptionEnd.Date < DateTime.UtcNow.Date)
+                        || company.SubscriptionEnd.Date < StoreClock.Today)
                         return Results.Problem(SubscriptionEnded, statusCode: 401);
+                    TenantStatusGuard.MarkActive(cache, company.CompanyId);
                 }
 
                 var role = found!.Role ?? "";

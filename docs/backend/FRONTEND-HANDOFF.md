@@ -7,7 +7,7 @@ Updated at every backend phase so it always reflects the live API at the latest 
 
 ## 1. State
 
-- **Latest tag:** `backend-phase-4`
+- **Latest tag:** `backend-phase-5`
 - **Date:** 2026-12-11
 - **Phases completed:**
   - Phase 0 (`backend-phase-0`): Baseline timings, payload sizes, MonsterASP hosting probe (`Mode B`), DB counts, 89-route audit.
@@ -15,7 +15,8 @@ Updated at every backend phase so it always reflects the live API at the latest 
   - Phase 2 (`backend-phase-2`): Shared `ListQuery` + whitelisted `sortBy`/`sortDir` across 10 list endpoints; `.AsNoTracking()` on reads; DTO projections for StoreList/RetentionActionTypes/EmailTemplates; parallelized/collapsed previews, item detail, risk, sales, interactions, customer/item history, and Graph 1 drill-down; `Check-ListQuery.ps1` (40/40).
   - Phase 3 (`backend-phase-3`): `-Only <DatabaseName>` on `Update-AllDatabases.ps1`; Tenant C (`COMP003`, Premium) seeded with 3 active branches, 100 customers, 671 non-voided purchase lines (416 receipts), 240 inquiries, 70 complaints (Branch 3 slower), 150 feedback, 90 retention actions, 18 cross-branch buyers; `SeedUser.BranchId` in `IdentitySeeder.cs` + 7 Tenant C demo users; idempotent `Seed-DemoUntil.ps1` for Tenant B (`demo-seed`).
   - Phase 4 (`backend-phase-4`): `AppClaims.IsPremium`; `GET/POST/PUT /tenant/branches` (zero schema changes); `BranchId`/`BranchName` on user create/list + `PUT /tenant/users/{id}`; branch scope enforcement (`403` for Manager/Staff on other `branchId`, `400` for unknown `branchId`) and `?branchId=` filter across lists, `home`, `follow-ups`, `bi/summary`, `bi/graphs/{n}/records`, and both PDFs (with branch header); store-wide LTV/risk invariant; optional `GET /tenant/inquiries/board`; `Check-Branches.ps1` (30/30).
-- **Phases remaining:** 5 (Master panel & BI), 6 (Master credentials, Mode B onboarding & isolation), 7 (Revision backend items 6.1–7.2), 8 (Service extraction & cleanup), 9 (Close).
+  - Phase 5 (`backend-phase-5`): Master Admin Panel (`/master/plans`, `/master/tenants/*`, `/master/dashboard` reading MasterCrm only); 60-second cached `TenantStatusGuard` on `/tenant/*` (returns `401` on suspended/expired stores, immediately evicted on suspend/reactivate/subscription edit); hardened `POST /companies` and `POST /company-databases` against mass assignment; `Check-Master.ps1` (17/17) & `Check-TenantCache.ps1`.
+- **Phases remaining:** 6 (Master credentials, Mode B onboarding & isolation), 7 (Revision backend items 6.1–7.2), 8 (Service extraction & cleanup), 9 (Close).
 
 ---
 
@@ -24,9 +25,10 @@ Updated at every backend phase so it always reflects the live API at the latest 
 - **User's Visual Studio API port:** `https://localhost:7117` (untouched).
 - **Test API ports:** `https://localhost:7199` (new build), `https://localhost:7198` (reference build).
 - **Build (scratch only):** `powershell -ExecutionPolicy Bypass -File tools\checks\Build-All.ps1`
-- **Scripts added / updated through Phase 4:**
+- **Scripts added / updated through Phase 5:**
   - `powershell -ExecutionPolicy Bypass -File tools\checks\Check-ListQuery.ps1` (verifies all 10 sorted lists: whitelisted keys, descending order across page 1 & 2, 400 with `errors.sortBy` and `errors.sortDir`).
   - `powershell -ExecutionPolicy Bypass -File tools\checks\Check-Branches.ps1` (verifies Premium plan gating, branch CRUD, Main Branch guard, user branch assignment/edit, 14-endpoint Manager/Staff 403 scoping, distinct BI per branch, slow Branch 3, constant cross-branch LTV, `inquiries/board`, and branch-filtered PDFs).
+  - `powershell -ExecutionPolicy Bypass -File tools\checks\Check-Master.ps1` (verifies SuperAdmin-only `/master/*`, Master dashboard against `MasterCrm` SQL ground truth, DTO validation, and optional live suspend/401/reactivate test on a disposable tenant).
   - `powershell -ExecutionPolicy Bypass -File tools\Update-AllDatabases.ps1 [-Only MasterCrm|TenantA_Aperture|TenantB_Aperture|TenantC_Aperture]` (updates all DBs by default, or one named DB).
   - `powershell -ExecutionPolicy Bypass -File tools\Seed-TenantCUsers.ps1` (adds the 7 Tenant C demo users to git-ignored `appsettings.Development.json` with generated passwords; never prints passwords).
   - `powershell -ExecutionPolicy Bypass -File tools\Seed-TenantC.ps1` (regenerates and runs Tenant C's 3-branch seed + retention actions; use `database\seed\Reset_TenantC_Seed.sql` to reset first).
@@ -42,7 +44,7 @@ Updated at every backend phase so it always reflects the live API at the latest 
 
 ---
 
-## 3. Endpoint Catalog (Added / Changed Through Phase 4)
+## 3. Endpoint Catalog (Added / Changed Through Phase 5)
 
 Every list endpoint keeps `{ "items": [...], "total": n }`, `q`, `page` (1-based), `size` (default 25, max 100), and existing default ordering when `sortBy` is omitted. Passing an invalid `sortBy` or `sortDir` returns HTTP `400` ProblemDetails with `detail`, `field`, and `errors: { "sortBy" | "sortDir": ["..."] }`.
 Every branch-scoped endpoint accepts optional `branchId`: `AdminClient` sees all branches when omitted or filters to `branchId` (`400` `errors.branchId` if unknown); `Manager` and `Staff` are locked to their own `BranchId` (`403` if passing another branch's `branchId`).
@@ -75,6 +77,16 @@ Every branch-scoped endpoint accepts optional `branchId`: `AdminClient` sees all
 | `GET` | `/tenant/reports/operational/preview` | `ManagerOrAdmin` | Any | `from`, `to`, `branchId` | Preview JSON | 400, 403 other branch |
 | `GET` | `/tenant/reports/bi` | `ManagerOrAdmin` | `Standard+` | `from`, `to`, `branchId` | Locked PDF *(cover prints branch label)* | 400, 403 Basic / other branch |
 | `GET` | `/tenant/reports/bi/preview` | `ManagerOrAdmin` | `Standard+` | `from`, `to`, `branchId` | Preview JSON | 400, 403 Basic / other branch |
+| `GET` | `/master/plans` | `SuperAdmin` | Master | — | `List<PlanView>` | 403 non-SuperAdmin |
+| `GET` | `/master/tenants` | `SuperAdmin` | Master | `q`, `plan`, `status`, `expiringWithinDays`, `sortBy` (`companyName`, `companyCode`, `planCode`, `status`, `subscriptionEnd`, `daysRemaining`, `createdAt`), `sortDir`, `page`, `size` | `Paged<TenantSummary>` | 400 `errors.sortBy`/`expiringWithinDays`, 403 |
+| `GET` | `/master/tenants/{id}` | `SuperAdmin` | Master | — | `TenantDetail` | 403, 404 |
+| `PUT` | `/master/tenants/{id}/plan` | `SuperAdmin` | Master | Body: `TenantPlanChange(planCode)` | `TenantDetail` | 400 `errors.planCode`, 403, 404 |
+| `PUT` | `/master/tenants/{id}/subscription` | `SuperAdmin` | Master | Body: `TenantSubscriptionChange(subscriptionStart, subscriptionEnd)` | `TenantDetail` | 400 `errors.subscriptionStart`/`subscriptionEnd`, 403, 404 |
+| `POST` | `/master/tenants/{id}/suspend` | `SuperAdmin` | Master | — | `TenantDetail` | 403, 404 |
+| `POST` | `/master/tenants/{id}/reactivate` | `SuperAdmin` | Master | — | `TenantDetail` | 403, 404 |
+| `GET` | `/master/dashboard` | `SuperAdmin` | Master | — *(reads `MasterCrm` only; 0 tenant DB connections)* | `MasterDashboard` | 403 |
+| `POST` | `/companies` | `SuperAdmin` | Master | Body: `CompanyCreateRequest` *(DTO replaces raw entity)* | `201` `CompanyView` | 400, 403, 409 duplicate code |
+| `POST` | `/company-databases` | `SuperAdmin` | Master | Body: `CompanyDatabaseCreateRequest` *(DTO replaces raw entity)* | `201` `CompanyDatabaseView` | 400, 403, 404 unknown company |
 
 *(Endpoints optimized internally in Phase 2 with unchanged routes and JSON: `/tenant/reports/operational/preview`, `/tenant/reports/bi/preview`, `/tenant/items/{id}`, `/tenant/items/{id}/history`, `/tenant/customers/{id}/history`, `/tenant/bi/graphs/1/records`, `/tenant/categories`, `/tenant/complaint-types`, `/tenant/custom-fields`, `/tenant/retention/action-types`, `/tenant/email/templates`.)*
 
@@ -109,6 +121,33 @@ public sealed record InquiryBoardResponse(int? BranchId, DateTime? From, DateTim
 { "branchId": 1, "branchName": "Main Branch", "address": "Ayala Center Cebu, Cebu City", "isActive": true, "userCount": 3, "isMain": true }
 ```
 
+```csharp
+// Phase 5 — Master Panel & Master BI (SuperAdmin only)
+public sealed record PlanView(string PlanCode, string PlanName, decimal MonthlyFee);
+public sealed record TenantSummary(int CompanyId, string CompanyCode, string CompanyName, string PlanCode, string PlanName, decimal MonthlyFee, string Status, bool IsActive, DateTime SubscriptionStart, DateTime SubscriptionEnd, int DaysRemaining, bool IsExpired, bool IsExpiringSoon, int UserCount, DateTime CreatedAt);
+public sealed record TenantDatabaseView(int CompanyDatabaseId, int CompanyId, string ServerName, string DatabaseName, bool IsActive, string CredentialKey, bool HasEncryptedCredentials, string? SqlUserId);
+public sealed record TenantDetail(TenantSummary Tenant, TenantDatabaseView? Database, int ActiveUsers, int DisabledUsers);
+public sealed record TenantPlanChange(string? PlanCode);
+public sealed record TenantSubscriptionChange(DateTime? SubscriptionStart, DateTime? SubscriptionEnd);
+public sealed record PlanBreakdown(string PlanCode, string PlanName, decimal MonthlyFee, int TenantCount, int ActiveCount, decimal MonthlyRevenue);
+public sealed record MonthlyRevenuePoint(string Month, decimal Revenue, int ActiveTenants);
+public sealed record MasterDashboard(DateTime AsOf, int TotalTenants, int ActiveTenants, int ExpiringWithin30Days, int ExpiredOrSuspended, decimal MonthlySubscriptionRevenue, IReadOnlyList<PlanBreakdown> ByPlan, IReadOnlyList<MonthlyRevenuePoint> RevenueLast12Months);
+```
+
+**Master Dashboard JSON example (`GET /master/dashboard`):**
+```json
+{
+  "asOf": "2026-12-11T00:00:00", "totalTenants": 3, "activeTenants": 3, "expiringWithin30Days": 0,
+  "expiredOrSuspended": 0, "monthlySubscriptionRevenue": 10497.00,
+  "byPlan": [
+    { "planCode": "BASIC", "planName": "Basic", "monthlyFee": 1499.00, "tenantCount": 1, "activeCount": 1, "monthlyRevenue": 1499.00 },
+    { "planCode": "STANDARD", "planName": "Standard", "monthlyFee": 2999.00, "tenantCount": 1, "activeCount": 1, "monthlyRevenue": 2999.00 },
+    { "planCode": "PREMIUM", "planName": "Premium", "monthlyFee": 5999.00, "tenantCount": 1, "activeCount": 1, "monthlyRevenue": 5999.00 }
+  ],
+  "revenueLast12Months": [ { "month": "2026-12", "revenue": 10497.00, "activeTenants": 3 } ]
+}
+```
+
 **Error shape (new `errors` map alongside existing `detail` and `field`):**
 ```json
 {
@@ -133,7 +172,9 @@ public sealed record InquiryBoardResponse(int? BranchId, DateTime? From, DateTim
   - Only `AdminClient` on `PREMIUM` can create/edit branches (`POST/PUT /tenant/branches`); hide Manage Branches on `BASIC`/`STANDARD` (`Features.Has`). Main Branch (`isMain == true`) cannot be deactivated.
   - **Store-wide customer lookup & LTV invariant:** Pickers (`customers/picks`), duplicate mobile checks (`by-mobile`), and customer detail (`customers/{id}`) stay store-wide so any branch can serve any customer. A customer's `LifetimeValue` and `vw_CustomerRisk` segment/recency NEVER change under `?branchId=X`.
   - **BI KPIs & Graphs under `?branchId=X`:** Active customers, At-risk customers, and Graph 6 filter customers by home `Customers.BranchId == X` while keeping each customer's store-wide `LifetimeValue` and `Segment`. Repeat rate, Inquiry conversion, Complaint resolution, Average rating, Retention success, and Graphs 1–5 filter records by `BranchId == X` (Graph 1 still checks store-wide first-ever receipt for New vs Returning). Both PDFs print the branch label in the header/cover.
-- *(KPI `previousBase`/`changeShown`, suspended messages, onboarding temporary password, and mobile/consent rules will be added as Phases 5–7 land.)*
+- **Suspended / expired store behavior (Phase 5 — LF-R6):** Both `POST /auth/login` and every `/tenant/*` route return HTTP `401` with `detail = "This store's subscription has ended. Ask your administrator."` when a store is inactive, suspended, or past `SubscriptionEnd` (`StoreClock.Today`). If a signed-in user receives `401` on a `/tenant/*` call, the WinForms client should clear the session, return to the sign-in screen, and show the `detail` message.
+- **Super Admin shell routing (Phase 5 — LF-R4, LF-R5):** `SuperAdmin` signs in with `companyId == null` and `planCode == null` and only accesses `/master/*` screens (Master Dashboard, Tenants & Subscriptions, Onboarding).
+- *(KPI `previousBase`/`changeShown`, onboarding temporary password, and mobile/consent rules will be added as Phases 6–7 land.)*
 
 ---
 
@@ -158,7 +199,10 @@ Ordered backlog (items ready in the API are marked **API Ready**):
    - What/Why: Show branch dropdown (`All branches` + active branches) for `AdminClient` on `PREMIUM` (`Session.SetBranchFilter`); pass `?branchId=` to lists, `home`, `follow-ups`, `bi/summary`, `bi/graphs/{n}/records`, and operational/BI reports. Manager/Staff see their branch label read-only.
    - Likely files: `Aperture\Services\Session.cs`, `Aperture\Views\Shared\MainShellForm.cs`, `Aperture\Controllers\*.cs`.
    - Optional: `GET /tenant/inquiries/board` is ready if Claude adds a Kanban/Pipeline view.
-5. **Super Admin sign-in path and master screens (tenants, subscriptions, onboarding, dashboard)** *(Phases 5–6 — pending backend)*
+5. **Super Admin sign-in path and Master screens (Tenants, Subscriptions, Master Dashboard)** *(Phase 5 — **API Ready**; Mode B onboarding `POST /master/tenants` lands in Phase 6)*
+   - What/Why: Route `Role == "SuperAdmin"` to Master shell (`UC-09`, `UC-10`, `LF-R4`, `LF-R5`, `LF-R6`): Master Dashboard (KPIs, plan breakdown, 12-month revenue chart), Tenants list/detail, change plan, edit subscription dates, suspend/reactivate.
+   - Endpoints: `GET /master/dashboard`, `GET /master/plans`, `GET /master/tenants`, `GET /master/tenants/{id}`, `PUT /master/tenants/{id}/plan`, `PUT /master/tenants/{id}/subscription`, `POST /master/tenants/{id}/suspend`, `POST /master/tenants/{id}/reactivate`.
+   - Likely files: `Aperture\Views\Master\*`, `Aperture\Controllers\MasterController.cs`, `Aperture\Services\Session.cs`, `Aperture\Models\CrmDtos.cs`.
 6. **KPI tiles opening their lists** *(Phase 7 — pending backend)*
 7. **Serial number and void note on Record Sale / Void dialog** *(Phase 7 — pending backend)*
 8. **Converted receipt picker on Inquiry Mark Converted** *(Phase 7 — pending backend)*
@@ -182,6 +226,7 @@ Deferred contract changes (not applied yet):
 - **Phase 2:** **0 differences** in `GET /tenant/bi/summary` (`docs\backend\phase-2\numbers\diff.txt`).
 - **Phase 3:** **0 differences** between `backend-phase-2` and `backend-phase-3` (`docs\backend\phase-3\numbers\diff.txt`). Tenant B `demo-seed` (`2026-11-28` to `2026-12-11`, Active customers only) changed Tenant B's 12-month `bi/summary` as expected (`docs\backend\phase-3\tenantB-before-after.md`): `2026-12` receipts `0 -> 26`, Inquiry conversion `29.5% (36/122) -> 30.9% (42/136)`, Complaint resolution `95.7% (111/116) -> 95.0% (114/120)`, Average rating `3.9 (707/183) -> 3.9 (739/190)`; Active (`159`), At-risk (`37`), Repeat rate (`96.6%`), Retention success (`41.4%`), and Value at risk (`47` points) are unchanged.
 - **Phase 4:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-4\numbers\diff.txt`).
+- **Phase 5:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-5\numbers\diff.txt`).
 
 ---
 

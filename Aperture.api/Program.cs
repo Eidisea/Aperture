@@ -40,6 +40,8 @@ builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
 builder.Services.AddScoped<Aperture.api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
 builder.Services.AddScoped<Aperture.api.Services.BranchService>();   // UC-08 branch management (Final Lab, LF-R1)
+builder.Services.AddScoped<Aperture.api.Services.MasterTenantService>();   // UC-09 master tenants & subscriptions (LF-R4, LF-R6)
+builder.Services.AddScoped<Aperture.api.Services.MasterDashboardService>();   // UC-10 master BI (LF-R5)
 
 // ---------- Retention emails (phase 8, D7): options, the server key, Gmail ----------
 var emailOptions = Aperture.api.Services.Email.EmailOptions.From(builder.Configuration);
@@ -133,6 +135,7 @@ app.UseAuthorization();
 app.MapGet("/ping", () => Results.Ok(new { ok = true })).AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapFoundationEndpoints();
+app.MapMasterEndpoints();
 app.MapTenantEndpoints();
 Aperture.api.Endpoints.Tenant.EmailEndpoints.MapUnsubscribe(app);   // phase 8: the public unsubscribe page
 
