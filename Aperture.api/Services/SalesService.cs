@@ -1,0 +1,377 @@
+using System.Data;
+using System.Security.Claims;
+using Aperture.api.Endpoints.Tenant;
+using Aperture.domain.entities;
+using Aperture.infrastructure.data;
+using Aperture.infrastructure.services;
+using Microsoft.EntityFrameworkCore;
+using static Aperture.api.Endpoints.Tenant.TenantApi;
+
+namespace Aperture.api.Services
+{
+    /// <summary>
+    /// UC-04 / Sales by receipt: list, next receipt number, detail, record sale, void sale, and shared query helpers
+    /// (extracted from SalesEndpoints in Phase 8).
+    /// </summary>
+    public sealed class SalesService
+    {
+        public const int MaxLines = 50;
+        private static readonly string[] SaleSortKeys = { "saleDate", "receiptNo", "customerName", "total", "paymentMethod", "status" };
+
+        private readonly ITenantDbContextFactory _factory;
+
+        public SalesService(ITenantDbContextFactory factory) => _factory = factory;
+
+        public async Task<IResult> ListAsync(string? q, int? customerId, DateTime? from, DateTime? to, string? payment,
+            string? status, int? branchId, int? page, int? size, string? sortBy, string? sortDir,
+            ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (!TryParseSort(sortBy, sortDir, SaleSortKeys, true, out var sort, out var sortErr)) return sortErr!;
+            await using var db1 = await _factory.OpenAsync(u);
+            var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db1, u, branchId, ct);
+            if (scopeErr != null) return scopeErr;
+            await using var db2 = await _factory.OpenAsync(u);
+            var totalsTask = TotalsAsync(SaleRows(db1, from, to, customerId, payment, q, status, scopeBranch), ct);
+            var itemsTask = PageAsync(SaleRows(db2, from, to, customerId, payment, q, status, scopeBranch), page, size, sort, ct);
+            await Task.WhenAll(totalsTask, itemsTask);
+            var totals = await totalsTask;
+            return Results.Ok(new { items = await itemsTask, total = totals.Count, totalAmount = totals.Amount });
+        }
+
+        public async Task<IResult> GetNextReceiptAsync(DateTime? date, ClaimsPrincipal u)
+        {
+            await using var db = await _factory.OpenAsync(u);
+            return Results.Ok(new { receiptNo = await NextReceiptNoAsync(db, (date ?? StoreClock.Today).Year) });
+        }
+
+        public async Task<IResult> GetDetailAsync(string receiptNo, ClaimsPrincipal u)
+        {
+            await using var db = await _factory.OpenAsync(u);
+            var detail = await DetailAsync(db, receiptNo);
+            return detail == null ? NotFound($"OR {receiptNo}") : Results.Ok(detail);
+        }
+
+        public async Task<IResult> VoidAsync(string receiptNo, VoidRequest body, ClaimsPrincipal u)
+        {
+            var reason = Clean(body.Reason);
+            if (reason == null || !VoidReasons.All.Contains(reason))
+                return FieldError("reason", $"Choose a void reason: {string.Join(", ", VoidReasons.All)}.");
+            var voidNote = Clean(body.VoidNote);
+            if (voidNote is { Length: > 200 })
+                return FieldError("voidNote", "Void note: 200 characters or fewer.");
+            await using var db = await _factory.OpenAsync(u);
+            var lines = await db.Purchases.AsNoTracking().Where(p => p.ReceiptNo == receiptNo)
+                .Select(p => new { p.PurchaseId, p.ProductId, p.IsVoided, Kind = p.Category!.Kind }).ToListAsync();
+            if (lines.Count == 0) return NotFound($"OR {receiptNo}");
+            if (lines.All(l => l.IsVoided)) return Conflict($"OR {receiptNo} is already voided.");
+
+            var a = u.Actor();
+            await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+            try
+            {
+                foreach (var line in lines.Where(l => !l.IsVoided))
+                {
+                    if (line.ProductId != null && line.Kind != CategoryKinds.Service)
+                        await StockProcedures.VoidPurchaseAsync(db, line.PurchaseId, reason, a.UserId);
+                    else
+                        await db.Purchases.Where(p => p.PurchaseId == line.PurchaseId && !p.IsVoided)
+                            .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsVoided, true).SetProperty(p => p.VoidReason, reason)
+                                .SetProperty(p => p.VoidedAt, StoreClock.Now).SetProperty(p => p.VoidedBy, a.UserId));
+                }
+                if (voidNote != null)
+                    await db.Purchases.Where(p => p.ReceiptNo == receiptNo && p.IsVoided)
+                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.VoidNote, voidNote));
+                await tx.CommitAsync();
+            }
+            catch (Exception ex) when (StockProcedures.ProcedureError(ex) == StockProcedures.AlreadyVoided)
+            {
+                await StockProcedures.EndQuietlyAsync(tx);
+                return Conflict($"OR {receiptNo} was voided by someone else just now.");
+            }
+            return Results.Ok(await DetailAsync(db, receiptNo));
+        }
+
+        public async Task<IResult> SaveSaleAsync(SaleSave body, ClaimsPrincipal u, SyncStamp? sync = null)
+        {
+            await using var db = await _factory.OpenAsync(u);
+            return await SaveSaleAsync(body, db, u, sync);
+        }
+
+        public static IQueryable<SaleRow> SaleRows(TenantCrmDbContext db, DateTime? from = null, DateTime? to = null, int? customerId = null,
+            string? payment = null, string? q = null, string? status = null, int? branchId = null)
+        {
+            var firstLines = FirstLines(db);
+            if (branchId != null) firstLines = firstLines.Where(p => p.BranchId == branchId.Value);
+            if (customerId != null) firstLines = firstLines.Where(p => p.CustomerId == customerId);
+            if (from != null) firstLines = firstLines.Where(p => p.PurchaseDate >= from.Value.Date);
+            if (to != null) firstLines = firstLines.Where(p => p.PurchaseDate <= to.Value.Date);
+            if (Clean(payment) is string pay) firstLines = firstLines.Where(p => p.PaymentMethod == pay);
+            if (Clean(q) is string term)
+                firstLines = firstLines.Where(p => p.ReceiptNo!.Contains(term) || p.Customer!.CustomerName.Contains(term)
+                    || db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo
+                        && (o.ItemName.Contains(term) || (o.SerialNo != null && o.SerialNo.Contains(term)))));
+
+            var rows = firstLines.Select(p => new SaleRow
+            {
+                ReceiptNo = p.ReceiptNo!, PurchaseDate = p.PurchaseDate, CustomerId = p.CustomerId, BranchId = p.BranchId, CustomerName = p.Customer!.CustomerName,
+                ItemName = p.ItemName, PaymentMethod = p.PaymentMethod, CreatedByName = p.CreatedByName, PurchaseId = p.PurchaseId,
+                LineCount = db.Purchases.Count(o => o.ReceiptNo == p.ReceiptNo),
+                Total = db.Purchases.Where(o => o.ReceiptNo == p.ReceiptNo).Sum(o => o.Amount),
+                RecordedTotal = db.Purchases.Where(o => o.ReceiptNo == p.ReceiptNo && !o.IsVoided).Sum(o => (decimal?)o.Amount) ?? 0m,
+                Voided = !db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo && !o.IsVoided)
+            });
+            if (Clean(status) is string st)
+                rows = st == SaleStatus.Voided ? rows.Where(r => r.Voided) : rows.Where(r => !r.Voided);
+            return rows;
+        }
+
+        public static async Task<SaleTotals> TotalsAsync(IQueryable<SaleRow> rows, CancellationToken ct = default) =>
+            await rows.GroupBy(r => 1).Select(g => new SaleTotals(g.Count(), g.Sum(r => r.RecordedTotal))).FirstOrDefaultAsync(ct)
+            ?? new SaleTotals(0, 0.00m);
+
+        public static Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, CancellationToken ct = default) =>
+            PageAsync(rows, page, size, new SortRequest(null, true), ct);
+
+        public static async Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, SortRequest sort,
+            CancellationToken ct = default)
+        {
+            var ordered = sort.Key switch
+            {
+                "receiptNo" => sort.Descending ? rows.OrderByDescending(r => r.ReceiptNo).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.ReceiptNo).ThenBy(r => r.PurchaseId),
+                "customerName" => sort.Descending ? rows.OrderByDescending(r => r.CustomerName).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.CustomerName).ThenBy(r => r.PurchaseId),
+                "total" => sort.Descending ? rows.OrderByDescending(r => r.Total).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.Total).ThenBy(r => r.PurchaseId),
+                "paymentMethod" => sort.Descending ? rows.OrderByDescending(r => r.PaymentMethod).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.PaymentMethod).ThenBy(r => r.PurchaseId),
+                "status" => sort.Descending ? rows.OrderByDescending(r => r.Voided).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.Voided).ThenByDescending(r => r.PurchaseId),
+                "saleDate" => sort.Descending ? rows.OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId),
+                _ => sort.Descending ? rows.OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId)
+            };
+            return (await ordered.ToPageItemsAsync(page, size, ct))
+                .Select(r => new SaleSummary(r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName,
+                    r.Items, r.LineCount, r.PaymentMethod, r.Total, r.Status, r.CreatedByName)).ToList();
+        }
+
+        public static async Task<(decimal ThisMonth, decimal LastMonth)> MonthSalesAsync(TenantCrmDbContext db, DateTime monthStart,
+            int? branchId = null, CancellationToken ct = default)
+        {
+            var lastStart = monthStart.AddMonths(-1);
+            var lastEnd = monthStart.AddDays(-1);
+            var t = await SaleRows(db, lastStart, null, status: SaleStatus.Recorded, branchId: branchId).GroupBy(r => 1)
+                .Select(g => new
+                {
+                    Now = g.Sum(r => r.PurchaseDate >= monthStart ? r.RecordedTotal : 0m),
+                    Before = g.Sum(r => r.PurchaseDate <= lastEnd ? r.RecordedTotal : 0m)
+                }).FirstOrDefaultAsync(ct);
+            return t == null ? (0.00m, 0.00m) : (t.Now, t.Before);
+        }
+
+        public static IQueryable<Purchase> FirstLines(TenantCrmDbContext db) =>
+            db.Purchases.AsNoTracking().Where(p => p.ReceiptNo != null
+                && !db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo && o.PurchaseId < p.PurchaseId));
+
+        public static async Task<string> NextReceiptNoAsync(TenantCrmDbContext db, int year)
+        {
+            var prefix = $"S-{year}-";
+            var pattern = prefix + "%";
+            var last = await db.Database.SqlQuery<int>($@"
+                SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(ReceiptNo, {prefix.Length + 1}, 10) AS int)), 0) AS [Value]
+                FROM dbo.Purchases WITH (UPDLOCK, HOLDLOCK) WHERE ReceiptNo LIKE {pattern}").SingleAsync();
+            return $"{prefix}{last + 1:0000}";
+        }
+
+        public static async Task<SaleDetail?> DetailAsync(TenantCrmDbContext db, string receiptNo)
+        {
+            var lines = await db.Purchases.AsNoTracking().Where(p => p.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId)
+                .Select(p => new
+                {
+                    p.PurchaseId, p.ProductId, p.ItemName, CategoryName = p.Category!.Name, p.Category.Kind, p.Quantity, p.Amount,
+                    p.IsVoided, p.VoidReason, p.VoidNote, p.VoidedAt, p.SerialNo, p.PurchaseDate, p.CustomerId, p.Customer!.CustomerName,
+                    p.Customer.ContactNumber, p.PaymentMethod, p.CreatedByName, p.CreatedAt
+                }).ToListAsync();
+            if (lines.Count == 0) return null;
+            var first = lines[0];
+            var voided = lines.All(l => l.IsVoided);
+            return new SaleDetail(receiptNo, first.PurchaseDate, first.CustomerId, first.CustomerName, first.ContactNumber,
+                first.PaymentMethod, lines.Sum(l => l.Amount), voided ? SaleStatus.Voided : SaleStatus.Recorded, first.CreatedByName,
+                first.CreatedAt, voided ? lines.First(l => l.IsVoided).VoidReason : null, voided ? lines.Max(l => l.VoidedAt) : null,
+                lines.Select(l => new SaleLineView(l.PurchaseId, l.ProductId, l.ItemName, l.CategoryName, l.Kind, l.Quantity,
+                    l.Amount, l.IsVoided, l.SerialNo)).ToList(),
+                voided ? lines.FirstOrDefault(l => l.IsVoided && l.VoidNote != null)?.VoidNote : null);
+        }
+
+        public static async Task<IResult> SaveSaleAsync(SaleSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync,
+            SemaphoreSlim? gate = null)
+        {
+            var date = (body.SaleDate ?? StoreClock.Today).Date;
+            if (date > StoreClock.Today) return FieldError("saleDate", "The date cannot be in the future.");
+            if (date < StoreClock.Today.AddYears(-1)) return FieldError("saleDate", "The date cannot be more than one year ago.");
+            if (!PaymentMethods.All.Contains(body.PaymentMethod)) return FieldError("paymentMethod", "Choose how the customer paid.");
+            if (body.Lines == null || body.Lines.Count == 0) return FieldError("lines", "Add at least one item.");
+            if (body.Lines.Count > MaxLines) return FieldError("lines", $"A sale can have up to {MaxLines} items.");
+            for (var i = 0; i < body.Lines.Count; i++)
+            {
+                if (body.Lines[i].Quantity < 1 || body.Lines[i].Quantity > 999)
+                    return LineProblem(i, 400, "Quantity must be between 1 and 999.", field: "qty");
+                if (body.Lines[i].Amount <= 0)
+                    return LineProblem(i, 400, "Enter the amount for this item.", field: "amount");
+                if (body.Lines[i].Amount > 1_000_000m)
+                    return LineProblem(i, 400, "Amount cannot exceed ₱1,000,000 per line.", field: "amount");
+                if (Clean(body.Lines[i].SerialNo) is { Length: > 40 })
+                    return LineProblem(i, 400, "Serial number: 40 characters or fewer.", field: "serialNo");
+            }
+            var wanted = Clean(body.ReceiptNo);
+            if (wanted is { Length: > 30 }) return FieldError("receiptNo", "Receipt number: 30 characters or fewer.");
+
+            var ids = body.Lines.Select(l => l.ProductId).Distinct().ToList();
+            var head = await db.Customers.AsNoTracking().Where(c => c.CustomerId == body.CustomerId && c.IsActive)
+                .Select(c => new
+                {
+                    Items = db.Products.Where(p => ids.Contains(p.ProductId) && p.IsActive)
+                        .Select(p => new SaleItem(p.ProductId, p.ProductName, p.CategoryId, p.Category != null ? p.Category.Kind : null)).ToList(),
+                    Waiting = db.Inquiries
+                        .Where(q => q.CustomerId == c.CustomerId && q.ProductId != null && ids.Contains(q.ProductId.Value)
+                                    && (q.WaitlistStatus == WaitlistStatus.Waiting || q.WaitlistStatus == WaitlistStatus.Contacted))
+                        .Select(q => q.InquiryId).ToList()
+                }).FirstOrDefaultAsync();
+            if (head == null) return NotFound("The customer");
+            var items = head.Items.ToDictionary(p => p.ProductId);
+            for (var i = 0; i < body.Lines.Count; i++)
+            {
+                if (!items.TryGetValue(body.Lines[i].ProductId, out var item)) return LineProblem(i, 404, "That item is not in use.");
+                if (item.CategoryId == null) return LineProblem(i, 400, $"{item.ProductName} has no category. Set one in Stock first.");
+            }
+
+            var a = u.Actor();
+            var waitingIds = head.Waiting.Distinct().ToList();
+            await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            using var held = await HoldAsync(gate);
+            string receiptNo;
+            if (wanted != null)
+            {
+                if (await db.Purchases.AnyAsync(p => p.ReceiptNo == wanted))
+                {
+                    await tx.RollbackAsync();
+                    return FieldError("receiptNo", $"Receipt {wanted} is already used by another sale. Check the number on the receipt.", 409);
+                }
+                receiptNo = wanted;
+            }
+            else receiptNo = await NextReceiptNoAsync(db, date.Year);
+
+            var waitlistClosed = 0;
+            var unsaved = false;
+            var serviceLines = new List<Purchase>();
+            var stockLines = false;
+            for (var i = 0; i < body.Lines.Count; i++)
+            {
+                var line = body.Lines[i];
+                var item = items[line.ProductId];
+                if (item.Kind == CategoryKinds.Service)
+                {
+                    var row = new Purchase
+                    {
+                        BranchId = a.BranchId, CustomerId = body.CustomerId, ReceiptNo = receiptNo, ProductId = line.ProductId,
+                        ItemName = item.ProductName.Length > 200 ? item.ProductName[..200] : item.ProductName,
+                        CategoryId = item.CategoryId!.Value, Quantity = line.Quantity, Amount = line.Amount,
+                        PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = StoreClock.Now,
+                        CreatedBy = a.UserId, CreatedByName = a.Name
+                    };
+                    db.Purchases.Add(row);
+                    serviceLines.Add(row);
+                    unsaved = true;
+                    continue;
+                }
+                if (unsaved) { await db.SaveChangesAsync(); unsaved = false; }
+                stockLines = true;
+                try
+                {
+                    var r = await StockProcedures.RecordPurchaseAsync(db, a, body.CustomerId, receiptNo, line.ProductId,
+                        line.Quantity, line.Amount, body.PaymentMethod, date);
+                    if (Clean(line.SerialNo) is string serial)
+                        await db.Purchases.Where(p => p.PurchaseId == r.PurchaseId)
+                            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SerialNo, serial));
+                    waitlistClosed += r.WaitlistClosed;
+                }
+                catch (Exception ex) when (StockProcedures.ProcedureError(ex) == StockProcedures.NotEnoughStock)
+                {
+                    await StockProcedures.EndQuietlyAsync(tx);
+                    var onHand = await db.Inventories.AsNoTracking()
+                        .Where(x => x.ProductId == line.ProductId && x.BranchId == a.BranchId)
+                        .Select(x => (decimal?)x.QuantityOnHand).FirstOrDefaultAsync() ?? 0;
+                    return LineProblem(i, 409, $"Only {onHand:0} on hand. Lower the quantity or count the stock again.",
+                        new() { ["onHand"] = (int)onHand });
+                }
+            }
+            var stamped = false;
+            if (sync != null && !stockLines)
+            {
+                for (var i = 0; i < serviceLines.Count; i++)
+                {
+                    serviceLines[i].ClientRowId = SyncLineId(sync.ClientRowId, i);
+                    serviceLines[i].SyncedAt = sync.SyncedAt;
+                    serviceLines[i].CreatedAt = sync.CreatedAt;
+                }
+                stamped = true;
+            }
+            if (unsaved) await db.SaveChangesAsync();
+            if (sync != null && !stamped)
+            {
+                var lines = await db.Purchases.Where(p => p.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId).ToListAsync();
+                for (var i = 0; i < lines.Count; i++)
+                {
+                    lines[i].ClientRowId = SyncLineId(sync.ClientRowId, i);
+                    lines[i].SyncedAt = sync.SyncedAt;
+                    lines[i].CreatedAt = sync.CreatedAt;
+                }
+                await db.SaveChangesAsync();
+            }
+            await tx.CommitAsync();
+            held?.Dispose();
+
+            if (waitlistClosed > 0)
+            {
+                var soldIds = await db.Inquiries.AsNoTracking()
+                    .Where(q => waitingIds.Contains(q.InquiryId) && q.WaitlistStatus == WaitlistStatus.Sold)
+                    .Select(q => q.InquiryId).ToListAsync();
+                foreach (var inquiryId in soldIds)
+                    InteractionService.AddChange(db, StatusChangeKinds.Inquiry, inquiryId, null, WaitlistStatus.Sold, $"Sold on {receiptNo}", a);
+                if (soldIds.Count > 0) await db.SaveChangesAsync();
+            }
+
+            var total = body.Lines.Sum(l => l.Amount);
+            return Results.Created($"/tenant/sales/{Uri.EscapeDataString(receiptNo)}",
+                new SaleSaved(receiptNo, total, body.Lines.Count, waitlistClosed, $"Sale saved. OR {receiptNo} · ₱{total:N2}"));
+        }
+
+        private static async Task<IDisposable?> HoldAsync(SemaphoreSlim? gate)
+        {
+            if (gate == null) return null;
+            await gate.WaitAsync();
+            return new Held(gate);
+        }
+
+        private sealed class Held(SemaphoreSlim gate) : IDisposable
+        {
+            private SemaphoreSlim? _gate = gate;
+            public void Dispose() => Interlocked.Exchange(ref _gate, null)?.Release();
+        }
+
+        public static Guid SyncLineId(Guid saleId, int line)
+        {
+            if (line == 0) return saleId;
+            using var md5 = System.Security.Cryptography.MD5.Create();
+            var hash = md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes($"{saleId:N}:{line}"));
+            return new Guid(hash);
+        }
+
+        private static IResult LineProblem(int lineIndex, int status, string message, Dictionary<string, object?>? extra = null, string? field = null)
+        {
+            var ext = extra ?? new Dictionary<string, object?>();
+            ext["line"] = lineIndex;
+            if (field != null)
+            {
+                ext["field"] = field;
+                ext["errors"] = new Dictionary<string, string[]> { [field] = new[] { message } };
+            }
+            return Results.Problem(message, statusCode: status, extensions: ext);
+        }
+    }
+}

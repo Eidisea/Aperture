@@ -7,7 +7,7 @@ Updated at every backend phase so it always reflects the live API at the latest 
 
 ## 1. State
 
-- **Latest tag:** `backend-phase-7`
+- **Latest tag:** `backend-phase-8`
 - **Date:** 2026-12-11
 - **Phases completed:**
   - Phase 0 (`backend-phase-0`): Baseline timings, payload sizes, MonsterASP hosting probe (`Mode B`), DB counts, 89-route audit.
@@ -18,7 +18,8 @@ Updated at every backend phase so it always reflects the live API at the latest 
   - Phase 5 (`backend-phase-5`): Master Admin Panel (`/master/plans`, `/master/tenants/*`, `/master/dashboard` reading MasterCrm only); 60-second cached `TenantStatusGuard` on `/tenant/*` (returns `401` on suspended/expired stores, immediately evicted on suspend/reactivate/subscription edit); hardened `POST /companies` and `POST /company-databases` against mass assignment; `Check-Master.ps1` (17/17) & `Check-TenantCache.ps1`.
   - Phase 6 (`backend-phase-6`): Expand-only Master migration `TenantCredentialsInMaster` (`SqlUserId`, `SqlPasswordEnc`); master-first `SecretProtector` decryption with config fallback; `protect-tenant-credentials` CLI + user-run `Move-SecretsToUserSecrets.ps1` + user-secrets fallback in `Invoke-AppSql.ps1`/`Update-AllDatabases.ps1`; SEC-07 `TrustServerCertificate=False` verified across all 4 MonsterASP servers and enforced; Mode B `POST /master/tenants` onboarding + `Cleanup_Master_OnboardingTest.sql`; `Check-Isolation.ps1` (SQL Msg 916 proof).
   - Phase 7 (`backend-phase-7`): Revision backend items 6.1, 6.3, 6.4, 6.5, 7.1, 7.2 — expand-only tenant migrations `SaleFields` (`Purchases.SerialNo`, `VoidNote`, `ItemName(200)`) and `ConvertedReceipt` (`Inquiries.ConvertedReceiptNo`); PH mobile normalization (`09XXXXXXXXX`) + digit search across Customers/Risk/Waitlist; `errors` map + server limits (`fieldValues.{id}`, `fieldType`, `lostMultiplier`, `newPassword`, `saleDate`, `qty`, `amount`, `serialNo`, `reason`, `username`); accent-folded username suggestions; Staff `403` on customer deactivate/reactivate; complaint priority default `Medium`; operational PDF Inquiries by channel; G3 top complaint suggestion; all 7 KPI tile list filters + 7/7 count pairs; Repeat customer rate (Decision 10) + `previousBase`/`changeShown` (`< 30` rule).
-- **Phases remaining:** 8 (Service extraction & cleanup), 9 (Close).
+  - Phase 8 (`backend-phase-8`): Dead-code audit (removed unused `ApplySort` helpers; 0 dead routes); extracted `CustomerService`, `SalesService`, `InteractionService`, `StockService`, and `RetentionService` into `Aperture.api\Services\`; consolidated `TenantApi.DateRange`/`DateRangeMonths`; internal rename `BiRiskEntry`; updated `Aperture.api.http` to full route list with placeholders only; 24-route `Compare-Get` byte-for-byte identity & 0 BI diffs vs `backend-phase-7`.
+- **Phases remaining:** 9 (Close & final verification).
 
 ---
 
@@ -273,6 +274,7 @@ Deferred contract changes (not applied yet):
   - `$.kpis[0..6].previousBase` and `$.kpis[0..6].changeShown`: added small-base metadata fields (`Task 7.2`).
   - `$.kpis[1]` (*Repeat customer rate*): updated to Decision 10 definition (`previous`: `111/131 = 84.7%` → `110/130 = 84.6%`).
   - `$.kpis[6]` (*Retention success*): previous period base `n = 23 < 30` sets `previous: 73.9 -> null`, `changeShown: false`, `previousBase: 23`.
+- **Phase 8:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-8\numbers\diff.txt`), and **24/24 byte-for-byte identical** responses across refactored routes (`docs\backend\phase-8\compare-get.txt`). (Note: after the user-approved deletion of the 1 stray `"jhsagdiljas"` feedback row on Tenant B, Tenant B feedback count is `189` and matches `bi/summary` identically on both `backend-phase-7` and `backend-phase-8`.)
 
 ---
 

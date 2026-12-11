@@ -105,7 +105,7 @@ namespace Aperture.api.Services
         // Lab 2: retention actions due (pending, assigned to me, due within 2 days or past), Standard and up only
         private static IQueryable<RetentionAction> Due(TenantCrmDbContext db, FollowUpAsk k)
         {
-            var q = RetentionEndpoints.DueFor(db, k.Actor.UserId);
+            var q = RetentionService.DueFor(db, k.Actor.UserId);
             if (k.BranchId is int bid) q = q.Where(a => a.BranchId == bid);
             if (k.Term is string term) q = q.Where(x => x.Customer!.CustomerName.Contains(term));
             return q;
@@ -185,7 +185,7 @@ namespace Aperture.api.Services
 
         internal static Task<List<RetentionActionView>> DuePageAsync(TenantCrmDbContext db, FollowUpAsk k, int? page, int? size, CancellationToken ct) =>
             k.Retention
-                ? RetentionEndpoints.Views(Due(db, k).OrderBy(x => x.DueDate).ThenBy(x => x.ActionId), k.Now.Date).ToPageItemsAsync(page, size, ct)
+                ? RetentionService.Views(Due(db, k).OrderBy(x => x.DueDate).ThenBy(x => x.ActionId), k.Now.Date).ToPageItemsAsync(page, size, ct)
                 : Task.FromResult(new List<RetentionActionView>());
 
         /// <summary>

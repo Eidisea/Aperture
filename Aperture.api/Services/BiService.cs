@@ -9,8 +9,8 @@ using static Aperture.api.Endpoints.Tenant.BiEndpoints;
 
 namespace Aperture.api.Services
 {
-    /// <summary>One row of vw_CustomerRisk with the customer's name and whether a retention action is pending for them.</summary>
-    public sealed record RiskRow(int CustomerId, string Name, int DaysSinceLast, decimal LifetimeValue, string Segment, decimal CycleDays,
+    /// <summary>One row of vw_CustomerRisk with the customer's name and whether a retention action is pending for them (internal BI projection).</summary>
+    public sealed record BiRiskEntry(int CustomerId, string Name, int DaysSinceLast, decimal LifetimeValue, string Segment, decimal CycleDays,
         bool HasPendingAction);
 
     /// <summary>A complaint logged in the period and resolved, with its type (Graph 5 and its insight).</summary>
@@ -27,7 +27,7 @@ namespace Aperture.api.Services
         int PastLimit,                 // Graphs 3 and 5: complaints open past the time limit
         int DuePast,                   // Graph 4: pending actions past their due date
         IReadOnlyList<ResolvedComplaint> Resolved,   // Graph 5
-        IReadOnlyList<RiskRow> Risk);  // Graph 6: every row of vw_CustomerRisk, the most valuable first
+        IReadOnlyList<BiRiskEntry> Risk);  // Graph 6: every row of vw_CustomerRisk, the most valuable first
 
     /// <summary>
     /// bi/summary (PERF-01, PERF-07): the 7 KPIs, the 6 graphs and their notes for a period, for the dashboard and the BI report.
@@ -127,7 +127,7 @@ namespace Aperture.api.Services
             var endDate = until.AddDays(-1).Date;
             var prevStartDate = prevStart.Date;
             var prevLast = prevEnd.Date;
-            var perCustomer = await SalesEndpoints.SaleRows(db, null, endDate, status: SaleStatus.Recorded)
+            var perCustomer = await SalesService.SaleRows(db, null, endDate, status: SaleStatus.Recorded)
                 .GroupBy(r => r.CustomerId)
                 .Select(x => new
                 {
@@ -266,7 +266,7 @@ namespace Aperture.api.Services
 
         // ---------- risk: vw_CustomerRisk once, Graph 5's complaints and the counts that need no graph ----------
 
-        private sealed record RiskParts(List<RiskRow> Rows, List<ResolvedComplaint> Resolved, int AskedNeverBought, int PastLimit, int DuePast);
+        private sealed record RiskParts(List<BiRiskEntry> Rows, List<ResolvedComplaint> Resolved, int AskedNeverBought, int PastLimit, int DuePast);
 
         private static async Task<RiskParts> RiskAsync(TenantCrmDbContext db, DateTime start, DateTime until, TenantSetting settings,
             int? branchId, CancellationToken ct)
@@ -275,7 +275,7 @@ namespace Aperture.api.Services
                               join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
                               where branchId == null || c.BranchId == branchId.Value
                               orderby r.LifetimeValue descending, c.CustomerName
-                              select new RiskRow(r.CustomerId, c.CustomerName, r.DaysSinceLast, r.LifetimeValue, r.Segment, r.ExpectedCycleDays,
+                              select new BiRiskEntry(r.CustomerId, c.CustomerName, r.DaysSinceLast, r.LifetimeValue, r.Segment, r.ExpectedCycleDays,
                                   db.RetentionActions.Any(a => a.CustomerId == r.CustomerId && a.Status == RetentionStatus.Pending)))
                 .ToListAsync(ct);
 

@@ -16,9 +16,8 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapGet("/reports/operational", async (DateTime? from, DateTime? to, int? branchId, ITenantDbContextFactory f,
                 ClaimsPrincipal u, IConfiguration config, CancellationToken ct) =>
             {
-                var end = (to ?? StoreClock.Today).Date;
-                var start = (from ?? end.AddDays(-30)).Date;
-                if (start > end) return BadRequest("The start date must be on or before the end date.");
+                var (start, end, error) = DateRange(from, to, 30);
+                if (error != null) return error;
 
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
@@ -34,9 +33,8 @@ namespace Aperture.api.Endpoints.Tenant
             // Collapsed from 7 sequential queries into 2 parallel contexts (1 scalar-subquery SELECT + 1 grouped SaleRows aggregate).
             tenant.MapGet("/reports/operational/preview", async (DateTime? from, DateTime? to, int? branchId, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
-                var end = (to ?? StoreClock.Today).Date;
-                var start = (from ?? end.AddDays(-30)).Date;
-                if (start > end) return BadRequest("The start date must be on or before the end date.");
+                var (start, end, error) = DateRange(from, to, 30);
+                if (error != null) return error;
                 var until = end.AddDays(1);
                 await using var db1 = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db1, u, branchId, ct);
@@ -50,7 +48,7 @@ namespace Aperture.api.Endpoints.Tenant
                             + db1.Feedback.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.CreatedAt >= start && x.CreatedAt < until),
                         OpenComplaints = db1.Complaints.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.Status != Aperture.domain.entities.ComplaintStatus.Resolved)
                     }).FirstOrDefaultAsync(ct);
-                var salesTask = SalesEndpoints.SaleRows(db2, start, end, branchId: scopeBranch).GroupBy(r => 1)
+                var salesTask = SalesService.SaleRows(db2, start, end, branchId: scopeBranch).GroupBy(r => 1)
                     .Select(g => new
                     {
                         Sales = g.Count(),
@@ -76,9 +74,8 @@ namespace Aperture.api.Endpoints.Tenant
                 IConfiguration config, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The BI report comes with the Standard and Premium plans.");
-                var end = (to ?? StoreClock.Today).Date;
-                var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
-                if (start > end) return BadRequest("The start date must be on or before the end date.");
+                var (start, end, error) = DateRangeMonths(from, to, 12);
+                if (error != null) return error;
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
                 if (scopeErr != null) return scopeErr;
@@ -94,9 +91,8 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapGet("/reports/bi/preview", async (DateTime? from, DateTime? to, int? branchId, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The BI report comes with the Standard and Premium plans.");
-                var end = (to ?? StoreClock.Today).Date;
-                var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
-                if (start > end) return BadRequest("The start date must be on or before the end date.");
+                var (start, end, error) = DateRangeMonths(from, to, 12);
+                if (error != null) return error;
                 var until = end.AddDays(1);
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
