@@ -13,6 +13,22 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 dotnet tool restore | Out-Null
 
 $settings = Get-Content 'Aperture.api\appsettings.json' -Raw | ConvertFrom-Json
+$userSecrets = $null
+function Get-ConnStr([string]$name) {
+    $val = [string]$settings.ConnectionStrings.$name
+    if (-not [string]::IsNullOrWhiteSpace($val)) { return $val }
+    if ($null -eq $script:userSecrets) {
+        $script:userSecrets = @{}
+        foreach ($line in (& dotnet user-secrets list --project 'Aperture.api\Aperture.api.csproj' 2>$null)) {
+            $idx = $line.IndexOf(' = ')
+            if ($idx -gt 0) { $script:userSecrets[$line.Substring(0, $idx).Trim()] = $line.Substring($idx + 3).Trim() }
+        }
+    }
+    $k = "ConnectionStrings:$name"
+    if ($script:userSecrets.ContainsKey($k) -and -not [string]::IsNullOrWhiteSpace($script:userSecrets[$k])) { return $script:userSecrets[$k] }
+    throw "No connection string named '$name' in Aperture.api\appsettings.json or user-secrets."
+}
+
 $common = @('--project', 'Aperture.infrastructure', '--startup-project', 'Aperture.api')
 $built = $false
 
@@ -28,7 +44,7 @@ foreach ($name in $tenants) {
     Write-Host "== $name (TenantCrmDbContext)" -ForegroundColor Cyan
     $extra = if ($built) { @('--no-build') } else { @() }
     dotnet ef database update --context TenantCrmDbContext @common @extra `
-        --connection $settings.ConnectionStrings.$name
+        --connection (Get-ConnStr $name)
     if ($LASTEXITCODE -ne 0) { throw "$name update failed" }
     $built = $true
 }
