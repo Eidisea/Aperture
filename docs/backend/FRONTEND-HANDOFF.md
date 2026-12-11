@@ -7,8 +7,9 @@ Updated at every backend phase so it always reflects the live API at the latest 
 
 ## 1. State
 
-- **Latest tag:** `backend-phase-8`
+- **Latest tags:** `backend-phase-9`, `backend-done`
 - **Date:** 2026-12-11
+- **Status:** **Backend complete (Phases 0–9 verified & tagged).** Claude can now build every Final Lab & Revision frontend screen in `Aperture\` against this contract without reading backend C# code.
 - **Phases completed:**
   - Phase 0 (`backend-phase-0`): Baseline timings, payload sizes, MonsterASP hosting probe (`Mode B`), DB counts, 89-route audit.
   - Phase 1 (`backend-phase-1`): Approved `docs\backend\CRM_ARCHITECTURE_PLAN.md`.
@@ -19,7 +20,8 @@ Updated at every backend phase so it always reflects the live API at the latest 
   - Phase 6 (`backend-phase-6`): Expand-only Master migration `TenantCredentialsInMaster` (`SqlUserId`, `SqlPasswordEnc`); master-first `SecretProtector` decryption with config fallback; `protect-tenant-credentials` CLI + user-run `Move-SecretsToUserSecrets.ps1` + user-secrets fallback in `Invoke-AppSql.ps1`/`Update-AllDatabases.ps1`; SEC-07 `TrustServerCertificate=False` verified across all 4 MonsterASP servers and enforced; Mode B `POST /master/tenants` onboarding + `Cleanup_Master_OnboardingTest.sql`; `Check-Isolation.ps1` (SQL Msg 916 proof).
   - Phase 7 (`backend-phase-7`): Revision backend items 6.1, 6.3, 6.4, 6.5, 7.1, 7.2 — expand-only tenant migrations `SaleFields` (`Purchases.SerialNo`, `VoidNote`, `ItemName(200)`) and `ConvertedReceipt` (`Inquiries.ConvertedReceiptNo`); PH mobile normalization (`09XXXXXXXXX`) + digit search across Customers/Risk/Waitlist; `errors` map + server limits (`fieldValues.{id}`, `fieldType`, `lostMultiplier`, `newPassword`, `saleDate`, `qty`, `amount`, `serialNo`, `reason`, `username`); accent-folded username suggestions; Staff `403` on customer deactivate/reactivate; complaint priority default `Medium`; operational PDF Inquiries by channel; G3 top complaint suggestion; all 7 KPI tile list filters + 7/7 count pairs; Repeat customer rate (Decision 10) + `previousBase`/`changeShown` (`< 30` rule).
   - Phase 8 (`backend-phase-8`): Dead-code audit (removed unused `ApplySort` helpers; 0 dead routes); extracted `CustomerService`, `SalesService`, `InteractionService`, `StockService`, and `RetentionService` into `Aperture.api\Services\`; consolidated `TenantApi.DateRange`/`DateRangeMonths`; internal rename `BiRiskEntry`; updated `Aperture.api.http` to full route list with placeholders only; 24-route `Compare-Get` byte-for-byte identity & 0 BI diffs vs `backend-phase-7`.
-- **Phases remaining:** 9 (Close & final verification).
+  - Phase 9 (`backend-phase-9`, `backend-done`): Full verification gate across all checks, `LAB-REQUIREMENTS.md` §5.4 API walkthrough (`docs\backend\phase-9\acceptance-checklist.md`), and final masked live JSON examples below.
+- **Phases remaining:** None (backend done).
 
 ---
 
@@ -175,8 +177,75 @@ public sealed record Kpi(string Name, string Unit, decimal? Value, decimal? Prev
     { "planCode": "STANDARD", "planName": "Standard", "monthlyFee": 2999.00, "tenantCount": 1, "activeCount": 1, "monthlyRevenue": 2999.00 },
     { "planCode": "PREMIUM", "planName": "Premium", "monthlyFee": 5999.00, "tenantCount": 1, "activeCount": 1, "monthlyRevenue": 5999.00 }
   ],
-  "revenueLast12Months": [ { "month": "2026-12", "revenue": 10497.00, "activeTenants": 3 } ]
+  "revenueLast12Months": [ { "month": "2026-11", "revenue": 10497.00, "activeTenants": 3 }, { "month": "2026-12", "revenue": 10497.00, "activeTenants": 3 } ]
 }
+```
+
+**Masked Live JSON Examples (captured from `backend-phase-9`, PII masked):**
+
+*`GET /tenant/home` (excerpt):*
+```json
+{
+  "numbers": { "salesThisMonth": 508660.00, "salesLastMonth": 1067000.00, "newThisMonth": 10, "newLastMonth": 39, "openComplaints": 6, "waitingForStock": 3 },
+  "counts": { "scope": "everyone", "settings": { "inquiryFollowUpDays": 3, "complaintTimeLimitDays": 7 }, "total": 24, "complaints": { "items": [], "total": 6, "overdue": 5 }, "readyToCall": { "items": [], "total": 0 }, "retentionDue": { "items": [], "total": 2 }, "inquiries": { "items": [], "total": 16 } },
+  "branchId": 1,
+  "branchName": "Main Branch"
+}
+```
+
+*`GET /tenant/bi/summary` (`kpis` array — note `previousBase` and `changeShown`):*
+```json
+[
+  { "name": "Active customers", "unit": "count", "value": 159, "previous": null, "numerator": 159, "denominator": null, "previousNumerator": null, "previousDenominator": null, "asOfToday": true, "definition": "Customers whose segment is New or Active today", "previousBase": null, "changeShown": false },
+  { "name": "Repeat customer rate", "unit": "percent", "value": 96.6, "previous": 84.6, "numerator": 199, "denominator": 206, "previousNumerator": 110, "previousDenominator": 130, "asOfToday": false, "definition": "Buyers in the period who have 2+ receipts up to the period's end ÷ buyers in the period", "previousBase": 130, "changeShown": true },
+  { "name": "Retention success", "unit": "percent", "value": 41.4, "previous": null, "numerator": 75, "denominator": 181, "previousNumerator": 17, "previousDenominator": 23, "asOfToday": false, "definition": "Retained ÷ retention actions given an outcome in the period", "previousBase": 23, "changeShown": false }
+]
+```
+
+*`GET /tenant/customers` item (masked):*
+```json
+{
+  "customerId": 65, "customerCode": "CUST065", "customerName": "Sample Customer", "contactNumber": "09170000001",
+  "emailAddress": "customer@example.com", "isActive": true, "purchaseCount": 5, "lifetimeValue": 54940.00,
+  "lastPurchaseDate": "2026-05-14T00:00:00", "segment": "Active", "status": "Customer", "salesCount": 3,
+  "branchId": 2, "branchName": "IT Park Branch"
+}
+```
+
+*`GET /tenant/inquiries/board?branchId=1&limit=1` (masked):*
+```json
+{
+  "branchId": 1, "from": null, "to": null, "total": 91,
+  "columns": [
+    {
+      "status": "Open", "total": 7,
+      "items": [
+        { "inquiryId": 125, "customerId": 11, "customerName": "Sample Customer", "subject": "Price check on the Canon RF 50mm f/1.8 STM", "channel": "Chat", "categoryName": "Lenses", "productName": "Canon RF 50mm f/1.8 STM", "createdAt": "2026-12-09T14:41:00", "createdByName": "Branch Manager", "branchId": 1 }
+      ]
+    }
+  ]
+}
+```
+
+*`GET /tenant/sales/{receiptNo}` (masked; includes `lines[].serialNo` and `voidNote`):*
+```json
+{
+  "receiptNo": "DS-261211-2", "saleDate": "2026-12-11T00:00:00", "customerId": 5, "customerName": "Sample Customer",
+  "contactNumber": "09170000002", "paymentMethod": "Bank Transfer", "total": 84990.00, "status": "Recorded",
+  "recordedBy": "Counter Staff", "recordedAt": "2026-12-11T15:37:00", "voidReason": null, "voidedAt": null,
+  "lines": [
+    { "purchaseId": 1777, "productId": 5, "itemName": "Sony A6700 body", "categoryName": "Cameras", "kind": "Product", "quantity": 1, "amount": 84990.00, "isVoided": false, "serialNo": null }
+  ],
+  "voidNote": null
+}
+```
+
+*`GET /tenant/users` item & `GET /master/tenants` item:*
+```json
+{ "userId": "00000000-0000-0000-0000-000000000001", "username": "staff.main", "fullName": "Branch Staff", "role": "Staff", "isActive": true, "branchId": 1, "lastSignInAt": "2026-12-11T10:29:04", "branchName": "Main Branch" }
+```
+```json
+{ "companyId": 3, "companyCode": "COMP003", "companyName": "Aperture Digital Cameras", "planCode": "PREMIUM", "planName": "Premium", "monthlyFee": 5999.00, "status": "Active", "isActive": true, "subscriptionStart": "2026-11-19T00:00:00", "subscriptionEnd": "2027-11-19T00:00:00", "daysRemaining": 343, "isExpired": false, "isExpiringSoon": false, "userCount": 7, "createdAt": "2026-11-18T22:07:22" }
 ```
 
 **Error shape (new `errors` map alongside existing `detail` and `field`):**
@@ -275,9 +344,13 @@ Deferred contract changes (not applied yet):
   - `$.kpis[1]` (*Repeat customer rate*): updated to Decision 10 definition (`previous`: `111/131 = 84.7%` → `110/130 = 84.6%`).
   - `$.kpis[6]` (*Retention success*): previous period base `n = 23 < 30` sets `previous: 73.9 -> null`, `changeShown: false`, `previousBase: 23`.
 - **Phase 8:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-8\numbers\diff.txt`), and **24/24 byte-for-byte identical** responses across refactored routes (`docs\backend\phase-8\compare-get.txt`). (Note: after the user-approved deletion of the 1 stray `"jhsagdiljas"` feedback row on Tenant B, Tenant B feedback count is `189` and matches `bi/summary` identically on both `backend-phase-7` and `backend-phase-8`.)
+- **Phase 9:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-9\numbers\diff.txt`).
 
 ---
 
-## 9. Open Questions
+## 9. Open Questions & User-Run Notes
 
-- **Phase 3 note (`Invoke-Regression.ps1`):** `BehTest` signs in as `staff` on Tenant A (`COMP001`), which has 0 December 2026 sales because Phase 3 keeps Tenant A's data untouched; therefore `Invoke-Regression.ps1` stays 18/19 on Tenant A while Tenant B's "This month" sales now return 26 receipts (`508,660.00`). Ask if the user also wants a `demo-seed` option for Tenant A later.
+- **Tenant A regression (`Invoke-Regression.ps1`):** `BehTest` signs in as `staff` on Tenant A (`COMP001`), which has 0 December 2026 sales because Phase 3 kept Tenant A untouched; `Invoke-Regression.ps1` therefore reports `18/19` on Tenant A while Tenant B's "This month" sales return 26 receipts (`508,660.00`).
+- **User-run secrets move (`tools\Move-SecretsToUserSecrets.ps1`):** Run once on your laptop to move secrets out of `appsettings.json` into `dotnet user-secrets` and encrypt Tenant A/B/C SQL passwords into `MasterCrm`.
+- **Gmail connection on Tenant B:** Running `tools\checks\Check-Email.ps1` in Phase 9 verified all 26 core email checks and cleared its test state (including `dbo.GmailConnections` on Tenant B); click **Connect Gmail** in Store settings on Tenant B if you want live Gmail reconnected for demos.
+- **First live Mode B onboarding run:** Create a disposable database + SQL login in MonsterASP, test `POST /master/tenants` + `Check-Master.ps1 -TestTenantId <id>`, and clean up Master rows via `database\cleanup\Cleanup_Master_OnboardingTest.sql`.

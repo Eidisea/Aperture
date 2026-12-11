@@ -1,0 +1,23 @@
+# Phase 7 KPI Tile Count Pairs (Tenant B, 2025-12-12 to 2026-12-11)
+
+| # | KPI Tile | BI Metric | List Endpoint | List Total | Match |
+|---|---|---|---|---|---|
+| 1 | Active customers | numerator=159 | GET /tenant/customers?segment=New,Active | 159 | PASS |
+| 2 | Repeat customer rate | numerator=199 (of 206) | GET /tenant/customers?repeatFrom=2025-12-12&repeatTo=2026-12-11 | 199 | PASS |
+| 3 | Inquiry conversion | numerator=42 (of 136) | GET /tenant/inquiries?status=Converted&from=2025-12-12&to=2026-12-11 | 42 | PASS |
+| 4 | Complaint resolution | denominator=120 (resolved=114) | GET /tenant/complaints?from=2025-12-12&to=2026-12-11&sort=openFirst | 120 | PASS |
+| 5 | Average rating | denominator=189 (avg=3.9) | GET /tenant/feedback?from=2025-12-12&to=2026-12-11&sort=ratingAsc | 189 | PASS |
+| 6 | At-risk customers | numerator=37 | GET /tenant/risk?segment=At%20risk | 37 | PASS |
+| 7 | Retention success | denominator=181 (retained=75) | GET /tenant/retention/actions?outcomeFrom=2025-12-12&outcomeTo=2026-12-11 | 181 | PASS |
+
+## 7.2 KPI Previous Base & ChangeShown (12-month default window)
+
+| KPI | Value | Previous | PreviousBase | ChangeShown |
+|---|---|---|---|---|
+| Active customers | 159 | null | null | False |
+| Repeat customer rate | 96.6 | 84.6 | 130 | True |
+| Inquiry conversion | 30.9 | 29.3 | 116 | True |
+| Complaint resolution | 95 | 100 | 93 | True |
+| Average rating | 3.9 | 4.3 | 58 | True |
+| At-risk customers | 37 | null | null | False |
+| Retention success | 41.4 | null | 23 | False |
