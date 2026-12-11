@@ -92,7 +92,11 @@ namespace Aperture_CRM.Themes
                     mtb.Resize += (s, e) => { if (mtb.IsHandleCreated) inset(); };
                 }
             }
-            else RoundEdges(input);   // ComboBox, DateTimePicker, NumericUpDown keep their native box
+            else
+            {
+                RoundEdges(input);   // ComboBox, DateTimePicker, NumericUpDown keep their native box
+                if (!(input is DateTimePicker)) input.BackColor = Tokens.Surface;   // a picker's typing box and an empty list: paper, not white (D3)
+            }
             if (input is ComboBox list && list.DropDownStyle == ComboBoxStyle.DropDownList) StyleDropDownList(list);
             SetPlaceholder(input);
             AttachFocusRing(input);
@@ -212,8 +216,31 @@ namespace Aperture_CRM.Themes
             var band = Math.Max(2, Px(c, 2));
             using (var pen = new Pen(field, band))
                 g.DrawRectangle(pen, band / 2, band / 2, w - band, h - band);   // hides the square native line
-            if (!(c is DateTimePicker)) return;
+            if (c is ComboBox cb && cb.IsHandleCreated)
+            {
+                // D3: Windows draws the drop button white; paint it in the field color with the theme's chevron
+                var info = new COMBOBOXINFO { cbSize = Marshal.SizeOf(typeof(COMBOBOXINFO)) };
+                if (GetComboBoxInfo(cb.Handle, ref info) && info.rcButton.Right > info.rcButton.Left)
+                {
+                    var button = Rectangle.FromLTRB(Math.Max(band, Math.Min(info.rcItem.Right, info.rcButton.Left) - Px(c, 3)), band, w - band, h - band);   // and the white seam before it
+                    using (var fill = new SolidBrush(field)) g.FillRectangle(fill, button);
+                    DrawChevron(g, new Rectangle(button.X, 0, button.Width, h), c);
+                }
+                return;
+            }
+            if (!(c is DateTimePicker dtp)) return;
             var bw = Px(c, Tokens.HInput - 2);
+            if (!dtp.Focused && !dtp.ShowCheckBox)   // a picker with its own check box keeps Windows' face
+            {
+                // D3: the native face is white and can't be recolored; while not being typed in, the field draws its own face.
+                // Focused, Windows' face comes back so the part being edited stays highlighted.
+                var face = new Rectangle(band, band, w - band * 2, h - band * 2);
+                using (var fill = new SolidBrush(field)) g.FillRectangle(fill, face);
+                var text = dtp.Text;
+                var r = new Rectangle(Px(c, Tokens.PadInput) - 2, 0, Math.Max(0, w - bw - Px(c, Tokens.PadInput)), h);
+                TextRenderer.DrawText(g, text, dtp.Font, r, dtp.Enabled ? Tokens.Text : Tokens.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            }
             using (var fill = new SolidBrush(field)) g.FillRectangle(fill, w - bw - band, band, bw, h - band * 2);
             DrawChevron(g, new Rectangle(w - bw - band, 0, bw, h), c);
         }
