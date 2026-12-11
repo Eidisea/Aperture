@@ -134,12 +134,8 @@ namespace Aperture.api.Endpoints.Tenant
         }
 
         /// <summary>The period both routes take: the last 12 months by default; the start never after the end.</summary>
-        public static (DateTime Start, DateTime End, IResult? Error) Period(DateTime? from, DateTime? to)
-        {
-            var end = (to ?? StoreClock.Today).Date;
-            var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
-            return start > end ? (start, end, BadRequest("The start date must be on or before the end date.")) : (start, end, null);
-        }
+        public static (DateTime Start, DateTime End, IResult? Error) Period(DateTime? from, DateTime? to) =>
+            DateRangeMonths(from, to, 12);
 
         /// <summary>
         /// Graph 2's data: inquiries logged in the period by category, largest first then by name. The doughnut groups the smallest as
@@ -168,10 +164,10 @@ namespace Aperture.api.Endpoints.Tenant
         public static async Task<List<ReceiptRow>> ReceiptsAsync(TenantCrmDbContext db, DateTime start, DateTime end, int? branchId = null, CancellationToken ct = default)
         {
             // Store-wide first-ever receipt determines New vs Returning even when filtered to one branch.
-            var first = await SalesEndpoints.SaleRows(db, null, end, status: SaleStatus.Recorded)
+            var first = await SalesService.SaleRows(db, null, end, status: SaleStatus.Recorded)
                 .GroupBy(r => r.CustomerId).Select(g => new { CustomerId = g.Key, First = g.Min(r => r.PurchaseDate) })
                 .ToDictionaryAsync(x => x.CustomerId, x => x.First, ct);
-            var rows = await SalesEndpoints.SaleRows(db, start, end, status: SaleStatus.Recorded, branchId: branchId)
+            var rows = await SalesService.SaleRows(db, start, end, status: SaleStatus.Recorded, branchId: branchId)
                 .Select(r => new { r.ReceiptNo, r.PurchaseDate, r.CustomerId }).ToListAsync(ct);
             return rows.Select(r => new ReceiptRow(r.ReceiptNo, r.PurchaseDate, r.CustomerId,
                 first.TryGetValue(r.CustomerId, out var d) && d.Date == r.PurchaseDate.Date)).ToList();

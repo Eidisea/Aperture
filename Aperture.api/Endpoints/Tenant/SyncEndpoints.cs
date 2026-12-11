@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Text.Json;
+using Aperture.api.Services;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
 using Aperture.infrastructure.services;
@@ -100,7 +101,7 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     var key = item.Kind == SyncKinds.Contact ? $"c:{item.ClientRowId}"
                         : item.CustomerClientRowId is Guid c ? $"c:{c}" : $"id:{Prop(item.Payload, "customerId")}";
-                    var mobile = item.Kind == SyncKinds.Contact ? CustomerEndpoints.MobileKey(Prop(item.Payload, "contactNumber")) : null;
+                    var mobile = item.Kind == SyncKinds.Contact ? MobileNumber.DuplicateKey(Prop(item.Payload, "contactNumber")) : null;
                     if (byKey.TryGetValue(key, out g)) { }
                     else if (mobile != null && byMobile.TryGetValue(mobile, out g)) byKey[key] = g;
                     else { g = byKey.Count == 0 ? 0 : byKey.Values.Max() + 1; byKey[key] = g; }
@@ -145,7 +146,7 @@ namespace Aperture.api.Endpoints.Tenant
         {
             public readonly ConcurrentDictionary<Guid, SyncResult> Existing = new();
             public readonly ConcurrentDictionary<Guid, int> Customers = new();
-            public CustomerEndpoints.CodeSeries? Codes;
+            public CustomerService.CodeSeries? Codes;
             public readonly SemaphoreSlim Sales = new(1, 1);   // one sale's transaction at a time across the lanes
 
             public static async Task<Batch> ReadAsync(TenantCrmDbContext db, List<SyncItem> items)
@@ -185,7 +186,7 @@ namespace Aperture.api.Endpoints.Tenant
                         if (r.Kind == "pointed") b.Customers[g] = r.ServerId;
                         else b.Existing[g] = new SyncResult(g, r.Kind, "Duplicate", r.ServerId, r.ReceiptNo, null, null, null, null);
                     }
-                if (contacts.Any(c => !b.Existing.ContainsKey(c))) b.Codes = await CustomerEndpoints.CodeSeries.ReadAsync(db);
+                if (contacts.Any(c => !b.Existing.ContainsKey(c))) b.Codes = await CustomerService.CodeSeries.ReadAsync(db);
                 return b;
             }
         }
@@ -249,23 +250,23 @@ namespace Aperture.api.Endpoints.Tenant
                 switch (item.Kind)
                 {
                     case SyncKinds.Contact:
-                        result = await CustomerEndpoints.SaveCustomerAsync(Read<CustomerSave>(item), db, u, stamp, batch.Codes);
+                        result = await CustomerService.SaveCustomerAsync(Read<CustomerSave>(item), db, u, stamp, batch.Codes);
                         break;
                     case SyncKinds.Inquiry:
                         var inquiry = Read<InquirySave>(item);
-                        result = await InteractionEndpoints.SaveInquiryAsync(customerId is int i1 ? inquiry with { CustomerId = i1 } : inquiry, db, u, stamp);
+                        result = await InteractionService.SaveInquiryAsync(customerId is int i1 ? inquiry with { CustomerId = i1 } : inquiry, db, u, stamp);
                         break;
                     case SyncKinds.Complaint:
                         var complaint = Read<ComplaintSave>(item);
-                        result = await InteractionEndpoints.SaveComplaintAsync(customerId is int i2 ? complaint with { CustomerId = i2 } : complaint, db, u, stamp);
+                        result = await InteractionService.SaveComplaintAsync(customerId is int i2 ? complaint with { CustomerId = i2 } : complaint, db, u, stamp);
                         break;
                     case SyncKinds.Feedback:
                         var feedback = Read<FeedbackSave>(item);
-                        result = await InteractionEndpoints.SaveFeedbackAsync(customerId is int i3 ? feedback with { CustomerId = i3 } : feedback, db, u, stamp);
+                        result = await InteractionService.SaveFeedbackAsync(customerId is int i3 ? feedback with { CustomerId = i3 } : feedback, db, u, stamp);
                         break;
                     default:
                         var sale = Read<SaleSave>(item);
-                        result = await SalesEndpoints.SaveSaleAsync(customerId is int i4 ? sale with { CustomerId = i4 } : sale, db, u, stamp, batch.Sales);
+                        result = await SalesService.SaveSaleAsync(customerId is int i4 ? sale with { CustomerId = i4 } : sale, db, u, stamp, batch.Sales);
                         break;
                 }
 

@@ -52,15 +52,15 @@ namespace Aperture.api.Services
             {
                 var inquiries = lists ? await FollowUpService.InquiryPageAsync(db2, ask, 1, Rows, ct) : new();
                 var due = lists ? await FollowUpService.DuePageAsync(db2, ask, 1, Rows, ct) : new();
-                var sales = numbers ? await SalesEndpoints.MonthSalesAsync(db2, monthStart, scopeBranch, ct) : (0m, 0m);
+                var sales = numbers ? await SalesService.MonthSalesAsync(db2, monthStart, scopeBranch, ct) : (0m, 0m);
                 return (inquiries, due, sales);
             }
             // db3: today's recorded sales, the count and amount in one statement, then the first rows
             async Task<(SaleTotals, List<SaleSummary>)> Third()
             {
                 if (db3 == null) return (new SaleTotals(0, 0.00m), new());
-                var rows = SalesEndpoints.SaleRows(db3, today, today, status: SaleStatus.Recorded, branchId: scopeBranch);
-                return (await SalesEndpoints.TotalsAsync(rows, ct), await SalesEndpoints.PageAsync(rows, 1, Rows, ct));
+                var rows = SalesService.SaleRows(db3, today, today, status: SaleStatus.Recorded, branchId: scopeBranch);
+                return (await SalesService.TotalsAsync(rows, ct), await SalesService.PageAsync(rows, 1, Rows, ct));
             }
 
             var first = First();

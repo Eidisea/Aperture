@@ -1,24 +1,24 @@
 # Aperture CRM API: sample requests for Visual Studio's .http editor (Send Request above each one).
-# Every route except /auth/login and /ping needs a token: send a sign-in first, then the requests below use its token.
+# Every route except /auth/login, /ping and /unsubscribe needs a token: send a sign-in first.
 #
-# Before you send a sign-in, replace the password placeholders below with a demo user's password from
-# appsettings.Development.json ("SeedUsers"), only in your copy. Do not commit a real password: put the placeholders back first.
+# Replace the password placeholders below with a demo user's password from appsettings.Development.json ("SeedUsers")
+# only in your local copy. Never commit real passwords or database credentials.
 # @host is the API on your machine (launchSettings.json, https profile).
 #
-# staff, manager and admin are Company 1 users. Company 1 is on Basic, so the BI, BI report and retention requests
-# sign in as manager2 (Company 2, Standard); on Basic they answer 403.
-# Company 1 Shutter Corner   -> Tenant A, Basic
-# Company 2 Lens & Light     -> Tenant B, Standard
-# Company 3 Aperture Digital -> Tenant C, Premium
+# Company 1 Shutter Corner   -> Tenant A, Basic    (staff, manager, admin)
+# Company 2 Lens & Light     -> Tenant B, Standard (ana.lenslight, jun.lenslight, manager2, lenslight.admin)
+# Company 3 Aperture Digital -> Tenant C, Premium  (aperture.admin, manager.main, staff.main, manager.itpark, staff.itpark, manager.seaside, staff.seaside)
+# Platform                   -> MasterCrm          (superadmin)
 
 @host = https://localhost:7117
 @staffPassword = PASSWORD-OF-staff
 @managerPassword = PASSWORD-OF-manager
 @adminPassword = PASSWORD-OF-admin
 @manager2Password = PASSWORD-OF-manager2
+@premiumAdminPassword = PASSWORD-OF-aperture.admin
 @superAdminPassword = PASSWORD-OF-superadmin
 
-# ========== Sign in (UC-01) ==========
+# ========== Sign in & Auth (UC-01) ==========
 
 # @name staff
 POST {{host}}/auth/login
@@ -52,6 +52,14 @@ Content-Type: application/json
 
 ###
 
+# @name premiumAdmin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "username": "aperture.admin", "password": "{{premiumAdminPassword}}" }
+
+###
+
 # @name superAdmin
 POST {{host}}/auth/login
 Content-Type: application/json
@@ -64,6 +72,7 @@ Content-Type: application/json
 @managerToken = {{manager.response.body.$.token}}
 @adminToken = {{admin.response.body.$.token}}
 @standardToken = {{manager2.response.body.$.token}}
+@premiumToken = {{premiumAdmin.response.body.$.token}}
 @superToken = {{superAdmin.response.body.$.token}}
 
 # Who the token belongs to (role, company, plan, branch)
@@ -72,14 +81,79 @@ Authorization: Bearer {{staffToken}}
 
 ###
 
+# Change own password (must differ from current)
+POST {{host}}/auth/change-password
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "currentPassword": "CURRENT-PASSWORD", "newPassword": "NEW-PASSWORD-123" }
+
+###
+
 # Is the API up? (the client's offline check; no token)
 GET {{host}}/ping
 
 ###
 
-# ========== Manage Customers (UC-02) ==========
+# ========== Home & Follow-ups ==========
 
-GET {{host}}/tenant/customers?q=&status=&page=1&size=25
+GET {{host}}/tenant/home
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/home?branchId=1
+Authorization: Bearer {{premiumToken}}
+
+###
+
+GET {{host}}/tenant/follow-ups?scope=everyone&page=1&size=8
+Authorization: Bearer {{standardToken}}
+
+###
+
+# ========== Manage Branches (UC-08, Premium Admin Client) ==========
+
+GET {{host}}/tenant/branches?includeInactive=true
+Authorization: Bearer {{premiumToken}}
+
+###
+
+POST {{host}}/tenant/branches
+Authorization: Bearer {{premiumToken}}
+Content-Type: application/json
+
+{ "branchName": "Ayala Malls Central Bloc", "address": "Cebu IT Park, Cebu City", "isActive": true }
+
+###
+
+PUT {{host}}/tenant/branches/2
+Authorization: Bearer {{premiumToken}}
+Content-Type: application/json
+
+{ "branchName": "IT Park Branch", "address": "Cebu IT Park, Apas, Cebu City", "isActive": true }
+
+###
+
+# ========== Manage Customers (UC-03) ==========
+
+GET {{host}}/tenant/customers?q=&status=&sortBy=name&sortDir=asc&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+# KPI drill-down: Active customers (New,Active) or Repeat customers (Decision 10)
+GET {{host}}/tenant/customers?segment=New,Active&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/customers?repeatFrom=2025-12-12&repeatTo=2026-12-11&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/customers/picks
 Authorization: Bearer {{staffToken}}
 
 ###
@@ -89,7 +163,7 @@ Authorization: Bearer {{staffToken}}
 
 ###
 
-GET {{host}}/tenant/customers/1/history
+GET {{host}}/tenant/customers/1/history?page=1&size=25
 Authorization: Bearer {{staffToken}}
 
 ###
@@ -103,19 +177,49 @@ POST {{host}}/tenant/customers
 Authorization: Bearer {{staffToken}}
 Content-Type: application/json
 
-{ "customerName": "Sample Contact", "contactNumber": "09170000000", "emailAddress": null, "address": null, "fieldValues": {} }
+{ "customerName": "Sample Contact", "contactNumber": "+63 917 000 0000", "emailAddress": null, "address": null, "fieldValues": null, "emailOptIn": false }
 
 ###
 
-# ========== Log Customer Interaction (UC-03) ==========
-
-GET {{host}}/tenant/interactions?type=&status=&page=1&size=25
+PUT {{host}}/tenant/customers/1
 Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "customerName": "Sample Contact", "contactNumber": "09170000000", "emailAddress": null, "address": null, "fieldValues": null }
 
 ###
 
-GET {{host}}/tenant/follow-ups
-Authorization: Bearer {{staffToken}}
+# Manager or Admin Client only (403 for Staff)
+POST {{host}}/tenant/customers/1/deactivate
+Authorization: Bearer {{managerToken}}
+
+###
+
+POST {{host}}/tenant/customers/1/reactivate
+Authorization: Bearer {{managerToken}}
+
+###
+
+# ========== Log Customer Interaction (UC-02) ==========
+
+GET {{host}}/tenant/interactions?type=&status=&sortBy=createdAt&sortDir=desc&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/inquiries?status=Converted&from=2025-12-12&to=2026-12-11&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+# Optional pipeline / kanban board grouped by status
+GET {{host}}/tenant/inquiries/board?branchId=1&limit=15
+Authorization: Bearer {{premiumToken}}
+
+###
+
+GET {{host}}/tenant/inquiries/1
+Authorization: Bearer {{standardToken}}
 
 ###
 
@@ -127,11 +231,48 @@ Content-Type: application/json
 
 ###
 
+PUT {{host}}/tenant/inquiries/1/status
+Authorization: Bearer {{standardToken}}
+Content-Type: application/json
+
+{ "status": "Converted", "resolutionNotes": "Purchased at counter.", "convertedReceiptNo": "S-2026-0001" }
+
+###
+
+GET {{host}}/tenant/complaints?from=2025-12-12&to=2026-12-11&sort=openFirst&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/complaints/1
+Authorization: Bearer {{standardToken}}
+
+###
+
+# Priority is optional (defaults to Medium)
 POST {{host}}/tenant/complaints
 Authorization: Bearer {{staffToken}}
 Content-Type: application/json
 
-{ "customerId": 1, "complaintTypeId": 1, "priority": "Medium", "details": "Describe the complaint here." }
+{ "customerId": 1, "complaintTypeId": 1, "priority": null, "details": "Describe the complaint here.", "receiptNo": null }
+
+###
+
+PUT {{host}}/tenant/complaints/1/status
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{ "status": "Resolved", "resolutionNotes": "Resolved with customer." }
+
+###
+
+GET {{host}}/tenant/feedback?from=2025-12-12&to=2026-12-11&sort=ratingAsc&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/feedback/1
+Authorization: Bearer {{standardToken}}
 
 ###
 
@@ -143,9 +284,14 @@ Content-Type: application/json
 
 ###
 
+GET {{host}}/tenant/interactions/inquiry/1/changes
+Authorization: Bearer {{standardToken}}
+
+###
+
 # ========== Record Customer Transaction (UC-04) ==========
 
-GET {{host}}/tenant/sales?page=1&size=25
+GET {{host}}/tenant/sales?q=&sortBy=saleDate&sortDir=desc&page=1&size=25
 Authorization: Bearer {{staffToken}}
 
 ###
@@ -155,61 +301,91 @@ Authorization: Bearer {{staffToken}}
 
 ###
 
+GET {{host}}/tenant/sales/S-2026-0001
+Authorization: Bearer {{standardToken}}
+
+###
+
 POST {{host}}/tenant/sales
 Authorization: Bearer {{staffToken}}
 Content-Type: application/json
 
-{ "customerId": 1, "receiptNo": null, "saleDate": null, "paymentMethod": "Cash", "lines": [ { "productId": 1, "quantity": 1, "amount": 500.00 } ] }
+{ "customerId": 1, "receiptNo": null, "saleDate": null, "paymentMethod": "Cash", "lines": [ { "productId": 1, "quantity": 1, "amount": 500.00, "serialNo": "SN-SAMPLE-001" } ] }
 
 ###
 
-# Void a receipt (Manager). Put a receipt number from GET /tenant/sales in the route.
+# Void a receipt: reason must be one of "Wrong item", "Wrong amount", "Customer returned it", "Duplicate entry", "Other"
 POST {{host}}/tenant/sales/RECEIPT-NUMBER/void
 Authorization: Bearer {{managerToken}}
 Content-Type: application/json
 
-{ "reason": "Entered twice." }
+{ "reason": "Duplicate entry", "voidNote": "Optional note up to 200 characters." }
 
 ###
 
-# ========== Generate PDF Report (UC-05) ==========
+# ========== Offline Sync ==========
 
-GET {{host}}/tenant/reports/operational/preview?from=2026-11-01&to=2026-11-30
+POST {{host}}/tenant/sync
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "items": [] }
+
+###
+
+# ========== Generate PDF Reports (UC-05) ==========
+
+GET {{host}}/tenant/reports/operational/preview?from=2026-11-11&to=2026-12-11
 Authorization: Bearer {{managerToken}}
 
 ###
 
-GET {{host}}/tenant/reports/operational?from=2026-11-01&to=2026-11-30
+GET {{host}}/tenant/reports/operational?from=2026-11-11&to=2026-12-11
 Authorization: Bearer {{managerToken}}
 
 ###
 
-GET {{host}}/tenant/reports/bi/preview?from=2025-12-01&to=2026-11-30
+GET {{host}}/tenant/reports/bi/preview?from=2025-12-12&to=2026-12-11
 Authorization: Bearer {{standardToken}}
 
 ###
 
-# ========== View BI Dashboard (UC-06) ==========
-
-GET {{host}}/tenant/bi/summary?from=2025-12-01&to=2026-11-30
+GET {{host}}/tenant/reports/bi?from=2025-12-12&to=2026-12-11
 Authorization: Bearer {{standardToken}}
 
 ###
 
-# The records behind one part of a graph. Graph 1's key is month:new, month:returning or month:all.
-GET {{host}}/tenant/bi/graphs/1/records?key=2026-11:new&from=2025-12-01&to=2026-11-30&page=1&size=25
+# ========== View BI Dashboard (UC-06, Standard & Premium) ==========
+
+GET {{host}}/tenant/bi/summary?from=2025-12-12&to=2026-12-11
 Authorization: Bearer {{standardToken}}
 
 ###
 
-# ========== Manage Retention Actions (UC-07) ==========
+GET {{host}}/tenant/bi/summary?from=2025-12-12&to=2026-12-11&branchId=3
+Authorization: Bearer {{premiumToken}}
 
-GET {{host}}/tenant/risk?page=1&size=25
+###
+
+# Graph 1 keys: yyyy-MM:new | yyyy-MM:returning | yyyy-MM:all
+GET {{host}}/tenant/bi/graphs/1/records?key=2026-11:new&from=2025-12-12&to=2026-12-11&page=1&size=25
 Authorization: Bearer {{standardToken}}
 
 ###
 
-GET {{host}}/tenant/retention/actions?page=1&size=25
+# ========== Manage Retention Actions & Email Offers (UC-07, Standard & Premium) ==========
+
+GET {{host}}/tenant/risk?segment=At%20risk&sortBy=lifetimeValue&sortDir=desc&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/retention/actions?outcomeFrom=2025-12-12&outcomeTo=2026-12-11&page=1&size=25
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/retention/actions/1
 Authorization: Bearer {{standardToken}}
 
 ###
@@ -219,26 +395,32 @@ Authorization: Bearer {{standardToken}}
 
 ###
 
-# ========== Manage Tenants and Subscriptions (UC-09, Super Admin; Final Lab) ==========
-
-POST {{host}}/companies
-Authorization: Bearer {{superToken}}
-Content-Type: application/json
-
-{ "companyCode": "COMP-NEW", "companyName": "Sample Store", "isActive": true }
+GET {{host}}/tenant/retention/assignees
+Authorization: Bearer {{standardToken}}
 
 ###
 
-# Register the database that holds a company's data. Type the server and database names in your copy only.
-POST {{host}}/company-databases
-Authorization: Bearer {{superToken}}
-Content-Type: application/json
-
-{ "companyId": 0, "serverName": "SERVER-NAME", "databaseName": "DATABASE-NAME", "isActive": true }
+GET {{host}}/tenant/email/status
+Authorization: Bearer {{standardToken}}
 
 ###
 
-# ========== Configure Store Settings (UC-11) ==========
+GET {{host}}/tenant/email/templates
+Authorization: Bearer {{standardToken}}
+
+###
+
+GET {{host}}/tenant/email/recipients?customerIds=1,2
+Authorization: Bearer {{standardToken}}
+
+###
+
+# Public unsubscribe link (no auth)
+GET {{host}}/unsubscribe?t=UNSUBSCRIBE-TOKEN
+
+###
+
+# ========== Configure Store Settings (UC-11, Admin Client) ==========
 
 GET {{host}}/tenant/settings
 Authorization: Bearer {{adminToken}}
@@ -262,7 +444,7 @@ Authorization: Bearer {{adminToken}}
 
 # ========== Manage Item Availability (UC-12) ==========
 
-GET {{host}}/tenant/availability?page=1&size=25
+GET {{host}}/tenant/availability?sortBy=productName&sortDir=asc&page=1&size=25
 Authorization: Bearer {{staffToken}}
 
 ###
@@ -290,14 +472,116 @@ Content-Type: application/json
 
 ###
 
-# ========== Manage Users (UC-01, Admin) ==========
+# ========== Manage Users (UC-01, Admin Client) ==========
 
-GET {{host}}/tenant/users
-Authorization: Bearer {{adminToken}}
+GET {{host}}/tenant/users?branchId=1&sortBy=fullName&sortDir=asc
+Authorization: Bearer {{premiumToken}}
 
 ###
 
-GET {{host}}/tenant/users/suggest-username?fullName=Juan%20dela%20Cruz
-Authorization: Bearer {{adminToken}}
+GET {{host}}/tenant/users/suggest-username?fullName=Ni%C3%B1a%20Pe%C3%B1a
+Authorization: Bearer {{premiumToken}}
+
+###
+
+POST {{host}}/tenant/users
+Authorization: Bearer {{premiumToken}}
+Content-Type: application/json
+
+{ "fullName": "Sample Staff", "username": "sample.staff", "role": "Staff", "branchId": 1 }
+
+###
+
+PUT {{host}}/tenant/users/USER-ID
+Authorization: Bearer {{premiumToken}}
+Content-Type: application/json
+
+{ "fullName": "Sample Staff", "role": "Manager", "branchId": 2 }
+
+###
+
+# ========== Master Admin Panel & Onboarding (UC-09, UC-10, Super Admin) ==========
+
+GET {{host}}/master/dashboard
+Authorization: Bearer {{superToken}}
+
+###
+
+GET {{host}}/master/plans
+Authorization: Bearer {{superToken}}
+
+###
+
+GET {{host}}/master/tenants?status=&plan=&sortBy=companyName&sortDir=asc&page=1&size=25
+Authorization: Bearer {{superToken}}
+
+###
+
+GET {{host}}/master/tenants/3
+Authorization: Bearer {{superToken}}
+
+###
+
+# Mode B Onboarding: register a pre-created MonsterASP database & SQL login (placeholders only)
+POST {{host}}/master/tenants
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{
+  "companyCode": "COMP-NEW",
+  "companyName": "Sample Camera Store",
+  "planCode": "STANDARD",
+  "subscriptionStart": "2026-12-11",
+  "subscriptionEnd": "2027-12-11",
+  "adminFullName": "Store Owner",
+  "adminUsername": "store.owner",
+  "serverName": "SERVER-HOST",
+  "databaseName": "DATABASE-NAME",
+  "sqlUserId": "SQL-USER-ID",
+  "sqlPassword": "SQL-PASSWORD"
+}
+
+###
+
+PUT {{host}}/master/tenants/3/plan
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "planCode": "PREMIUM" }
+
+###
+
+PUT {{host}}/master/tenants/3/subscription
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "subscriptionStart": "2026-11-19", "subscriptionEnd": "2027-11-19" }
+
+###
+
+POST {{host}}/master/tenants/999/suspend
+Authorization: Bearer {{superToken}}
+
+###
+
+POST {{host}}/master/tenants/999/reactivate
+Authorization: Bearer {{superToken}}
+
+###
+
+# Legacy foundation routes (SuperAdmin only; DTO-validated)
+POST {{host}}/companies
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "companyCode": "COMP-NEW", "companyName": "Sample Store", "isActive": true }
+
+###
+
+POST {{host}}/company-databases
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "companyId": 0, "serverName": "SERVER-HOST", "databaseName": "DATABASE-NAME", "isActive": true }
 
 ###

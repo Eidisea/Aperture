@@ -133,19 +133,21 @@ namespace Aperture.api.Endpoints.Tenant
             return true;
         }
 
-        public static IOrderedQueryable<T> ApplySort<T>(this IQueryable<T> query, SortRequest sort,
-            IReadOnlyDictionary<string, Func<IQueryable<T>, bool, IOrderedQueryable<T>>> map,
-            Func<IQueryable<T>, bool, IOrderedQueryable<T>> defaultOrder) =>
-            sort.Key != null && map.TryGetValue(sort.Key, out var apply)
-                ? apply(query, sort.Descending)
-                : defaultOrder(query, sort.Descending);
+        /// <summary>Shared date range parser (days default, e.g. operational report last 30 days).</summary>
+        public static (DateTime Start, DateTime End, IResult? Error) DateRange(DateTime? from, DateTime? to, int defaultDays = 30)
+        {
+            var end = (to ?? StoreClock.Today).Date;
+            var start = (from ?? end.AddDays(-defaultDays)).Date;
+            return start > end ? (start, end, BadRequest("The start date must be on or before the end date.")) : (start, end, null);
+        }
 
-        public static IOrderedEnumerable<T> ApplySort<T>(this IEnumerable<T> rows, SortRequest sort,
-            IReadOnlyDictionary<string, Func<IEnumerable<T>, bool, IOrderedEnumerable<T>>> map,
-            Func<IEnumerable<T>, bool, IOrderedEnumerable<T>> defaultOrder) =>
-            sort.Key != null && map.TryGetValue(sort.Key, out var apply)
-                ? apply(rows, sort.Descending)
-                : defaultOrder(rows, sort.Descending);
+        /// <summary>Shared date range parser (months default, e.g. BI dashboard &amp; BI report last 12 months).</summary>
+        public static (DateTime Start, DateTime End, IResult? Error) DateRangeMonths(DateTime? from, DateTime? to, int defaultMonths = 12)
+        {
+            var end = (to ?? StoreClock.Today).Date;
+            var start = (from ?? end.AddMonths(-defaultMonths).AddDays(1)).Date;
+            return start > end ? (start, end, BadRequest("The start date must be on or before the end date.")) : (start, end, null);
+        }
 
         /// <summary>
         /// List contract (UI Guide): every list endpoint takes q, page and size and returns

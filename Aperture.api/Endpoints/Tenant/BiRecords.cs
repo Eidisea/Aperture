@@ -1,3 +1,4 @@
+using Aperture.api.Services;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
 using Microsoft.EntityFrameworkCore;
@@ -42,7 +43,7 @@ namespace Aperture.api.Endpoints.Tenant
                     var mTo = monthLast > end ? end : monthLast;
                     var chosen = (await ReceiptsAsync(db, mFrom, mTo, branchId)).Where(r => all || r.IsNew == isNew)
                         .Select(r => r.ReceiptNo).ToHashSet();
-                    var rows = (await SalesEndpoints.SaleRows(db, mFrom, mTo, status: SaleStatus.Recorded, branchId: branchId)
+                    var rows = (await SalesService.SaleRows(db, mFrom, mTo, status: SaleStatus.Recorded, branchId: branchId)
                             .Select(r => new { r.PurchaseId, r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName, r.ItemName, r.LineCount, r.RecordedTotal })
                             .ToListAsync())
                         .Where(r => chosen.Contains(r.ReceiptNo)).OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId).ToList();

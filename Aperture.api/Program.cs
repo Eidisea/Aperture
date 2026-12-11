@@ -40,6 +40,11 @@ builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
 builder.Services.AddScoped<Aperture.api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
 builder.Services.AddScoped<Aperture.api.Services.BranchService>();   // UC-08 branch management (Final Lab, LF-R1)
+builder.Services.AddScoped<Aperture.api.Services.CustomerService>();   // UC-03 customer profiles (Phase 8)
+builder.Services.AddScoped<Aperture.api.Services.SalesService>();   // UC-04 sales by receipt (Phase 8)
+builder.Services.AddScoped<Aperture.api.Services.InteractionService>();   // UC-02 inquiries, complaints, feedback (Phase 8)
+builder.Services.AddScoped<Aperture.api.Services.StockService>();   // UC-12 item availability & waitlist (Phase 8)
+builder.Services.AddScoped<Aperture.api.Services.RetentionService>();   // UC-07 retention actions (Phase 8)
 builder.Services.AddScoped<Aperture.api.Services.MasterTenantService>();   // UC-09 master tenants & subscriptions (LF-R4, LF-R6)
 builder.Services.AddScoped<Aperture.api.Services.MasterDashboardService>();   // UC-10 master BI (LF-R5)
 builder.Services.AddScoped<Aperture.api.Services.OnboardingService>();   // UC-09 Mode B onboarding (LF-R4, LF-R7)
