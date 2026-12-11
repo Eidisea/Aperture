@@ -49,7 +49,9 @@ namespace Aperture.infrastructure.services
             {
                 ServerName = tenantDatabase.ServerName,
                 DatabaseName = tenantDatabase.DatabaseName,
-                CredentialKey = tenantDatabase.CredentialKey
+                CredentialKey = tenantDatabase.CredentialKey,
+                SqlUserId = tenantDatabase.SqlUserId,
+                SqlPasswordEnc = tenantDatabase.SqlPasswordEnc
             };
         }
     }

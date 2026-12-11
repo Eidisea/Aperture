@@ -26,6 +26,10 @@ namespace Aperture.api.Endpoints
                 return detail == null ? NotFound("The tenant") : Results.Ok(detail);
             });
 
+            // UC-09 Mode B onboarding (LF-R4, LF-R7): register pre-created DB, migrate, encrypt SQL creds, create first AdminClient.
+            master.MapPost("/tenants", (TenantOnboardRequest body, OnboardingService svc, CancellationToken ct) =>
+                svc.OnboardModeBAsync(body, ct));
+
             master.MapPut("/tenants/{id:int}/plan", (int id, TenantPlanChange body, MasterTenantService svc, CancellationToken ct) =>
                 svc.ChangePlanAsync(id, body, ct));
 

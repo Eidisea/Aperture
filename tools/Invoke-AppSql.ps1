@@ -15,8 +15,14 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $settings = Get-Content 'Aperture.api\appsettings.json' -Raw | ConvertFrom-Json
-$cs = $settings.ConnectionStrings.$Database
-if (-not $cs) { throw "No connection string named '$Database' in Aperture.api\appsettings.json." }
+$cs = [string]$settings.ConnectionStrings.$Database
+if ([string]::IsNullOrWhiteSpace($cs)) {
+    # Phase 6 (SEC-06): fall back to dotnet user-secrets when appsettings.json has blanked secrets
+    $prefix = "ConnectionStrings:$Database = "
+    $secretLine = (& dotnet user-secrets list --project 'Aperture.api\Aperture.api.csproj' 2>$null | Where-Object { $_.StartsWith($prefix) } | Select-Object -First 1)
+    if ($secretLine) { $cs = $secretLine.Substring($prefix.Length).Trim() }
+}
+if ([string]::IsNullOrWhiteSpace($cs)) { throw "No connection string named '$Database' in Aperture.api\appsettings.json or user-secrets." }
 $map = @{}
 foreach ($part in $cs -split ';') { $kv = $part -split '=', 2; if ($kv.Count -eq 2) { $map[$kv[0].Trim()] = $kv[1].Trim() } }
 $env:SQLCMDPASSWORD = $map['Password']

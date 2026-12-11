@@ -107,7 +107,7 @@ namespace Aperture.api.Endpoints.Tenant
                     return Results.Problem($"{userName} is taken. Use {free}.", statusCode: 409,
                         extensions: new Dictionary<string, object?> { ["field"] = "username", ["suggestion"] = free });
                 }
-                var password = TemporaryPassword();
+                var password = PasswordGenerator.TemporaryPassword();
 
                 var user = new ApplicationUser
                 {
@@ -188,14 +188,6 @@ namespace Aperture.api.Endpoints.Tenant
         }
 
         private static IResult Field(string message, string field) => FieldError(field, message);
-
-        /// <summary>Easy to read out and type: "Lens-4827-Kite" (no 0/O or 1/l look-alikes in the words).</summary>
-        private static string TemporaryPassword()
-        {
-            string[] words = { "Lens", "Kite", "Film", "Iris", "Zoom", "Flash", "Prism", "Frame", "Glow", "Tripod", "Shutter", "Focus" };
-            int rng(int a, int b = -1) => b < 0 ? System.Security.Cryptography.RandomNumberGenerator.GetInt32(a) : System.Security.Cryptography.RandomNumberGenerator.GetInt32(a, b);
-            return $"{words[rng(words.Length)]}-{rng(1000, 10000)}-{words[rng(words.Length)]}";
-        }
 
         private static async Task<IResult> SetActiveAsync(string id, bool active, UserManager<ApplicationUser> um, ClaimsPrincipal u)
         {

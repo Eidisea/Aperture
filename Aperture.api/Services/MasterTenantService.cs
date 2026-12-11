@@ -126,7 +126,9 @@ namespace Aperture.api.Services
                         .OrderByDescending(d => d.IsActive).ThenBy(d => d.CompanyDatabaseId)
                         .Select(d => new TenantDatabaseView(
                             d.CompanyDatabaseId, d.CompanyId, d.ServerName, d.DatabaseName,
-                            d.IsActive, d.CredentialKey, false, null))
+                            d.IsActive, d.CredentialKey,
+                            !string.IsNullOrEmpty(d.SqlUserId) && !string.IsNullOrEmpty(d.SqlPasswordEnc),
+                            d.SqlUserId))
                         .FirstOrDefault()
                 })
                 .FirstOrDefaultAsync(ct);

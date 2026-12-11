@@ -42,6 +42,7 @@ builder.Services.AddScoped<Aperture.api.Services.BiService>();   // bi/summary a
 builder.Services.AddScoped<Aperture.api.Services.BranchService>();   // UC-08 branch management (Final Lab, LF-R1)
 builder.Services.AddScoped<Aperture.api.Services.MasterTenantService>();   // UC-09 master tenants & subscriptions (LF-R4, LF-R6)
 builder.Services.AddScoped<Aperture.api.Services.MasterDashboardService>();   // UC-10 master BI (LF-R5)
+builder.Services.AddScoped<Aperture.api.Services.OnboardingService>();   // UC-09 Mode B onboarding (LF-R4, LF-R7)
 
 // ---------- Retention emails (phase 8, D7): options, the server key, Gmail ----------
 var emailOptions = Aperture.api.Services.Email.EmailOptions.From(builder.Configuration);
@@ -112,6 +113,46 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
 
 var app = builder.Build();
+
+// One-time CLI mode (Phase 6, SEC-06 / LF-R7): encrypts TenantCredentials:{key} from config/user-secrets into MasterCrm.
+// Prints company IDs, keys, and SQL user IDs only; never prints any password or key material.
+if (args.Any(a => a.Equals("protect-tenant-credentials", StringComparison.OrdinalIgnoreCase)))
+{
+    using var scope = app.Services.CreateScope();
+    var masterDb = scope.ServiceProvider.GetRequiredService<MasterCrmDbContext>();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var protector = SecretProtector.FromBase64(config[SecretProtector.ConfigKey]);
+    if (protector == null)
+    {
+        Console.Error.WriteLine($"ERROR: {SecretProtector.ConfigKey} is missing or not a valid 32-byte Base64 key.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    var rows = await masterDb.CompanyDatabases
+        .Where(d => d.IsActive && d.CredentialKey != "")
+        .OrderBy(d => d.CompanyDatabaseId)
+        .ToListAsync();
+
+    var updated = 0;
+    foreach (var row in rows)
+    {
+        var userId = config[$"TenantCredentials:{row.CredentialKey}:UserId"];
+        var password = config[$"TenantCredentials:{row.CredentialKey}:Password"];
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(password))
+        {
+            Console.WriteLine($"SKIP  CompanyId={row.CompanyId} DbId={row.CompanyDatabaseId} Key={row.CredentialKey} (no config credentials)");
+            continue;
+        }
+        row.SqlUserId = userId.Trim();
+        row.SqlPasswordEnc = protector.Protect(password);
+        updated++;
+        Console.WriteLine($"OK    CompanyId={row.CompanyId} DbId={row.CompanyDatabaseId} Key={row.CredentialKey} SqlUserId={row.SqlUserId} (encrypted)");
+    }
+    if (updated > 0) await masterDb.SaveChangesAsync();
+    Console.WriteLine($"Protected {updated} tenant database credential(s) in MasterCrm.");
+    return;
+}
 
 if (app.Environment.IsDevelopment())
 {

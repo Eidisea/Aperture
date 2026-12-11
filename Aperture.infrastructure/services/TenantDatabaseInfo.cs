@@ -7,5 +7,9 @@ namespace Aperture.infrastructure.services
         public string DatabaseName { get; set; } = string.Empty;
 
         public string CredentialKey { get; set; } = string.Empty;
+
+        public string? SqlUserId { get; set; }
+
+        public string? SqlPasswordEnc { get; set; }
     }
 }
