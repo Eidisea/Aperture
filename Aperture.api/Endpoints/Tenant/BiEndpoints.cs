@@ -12,7 +12,8 @@ namespace Aperture.api.Endpoints.Tenant
 {
     /// <summary>One KPI tile: the value in the period and in the previous period of the same length, with the counts behind both.</summary>
     public sealed record Kpi(string Name, string Unit, decimal? Value, decimal? Previous, int? Numerator, int? Denominator,
-        int? PreviousNumerator, int? PreviousDenominator, bool AsOfToday, string Definition);
+        int? PreviousNumerator, int? PreviousDenominator, bool AsOfToday, string Definition,
+        int? PreviousBase = null, bool ChangeShown = true);
 
     public sealed record LabelCount(string Label, int Count, int? Id = null);
     public sealed record MonthAverage(string Month, decimal? Average, int Count);

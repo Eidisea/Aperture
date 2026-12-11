@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using Aperture.api.Auth;
+using Aperture.api.Services;
 using Aperture.domain.entities;
 using Aperture.infrastructure.services;
 using Microsoft.EntityFrameworkCore;
@@ -63,7 +64,13 @@ namespace Aperture.api.Endpoints.Tenant
                     if (seg == "Both") rows = rows.Where(x => x.r.Segment == RiskSegments.AtRisk || x.r.Segment == RiskSegments.Lost);
                     else if (seg != null) rows = rows.Where(x => x.r.Segment == seg);
                     if (Clean(q) is string term)
-                        rows = rows.Where(x => x.CustomerName.Contains(term) || (x.ContactNumber != null && x.ContactNumber.Contains(term)));
+                    {
+                        var phoneDigits = MobileNumber.SearchDigits(term);
+                        rows = rows.Where(x => x.CustomerName.Contains(term)
+                            || (x.ContactNumber != null && (x.ContactNumber.Contains(term)
+                                || (phoneDigits != null && x.ContactNumber.Replace(" ", "").Replace("-", "").Replace("(", "")
+                                    .Replace(")", "").Replace("+", "").Replace(".", "").Contains(phoneDigits)))));
+                    }
 
                     var ordered = sort.Key switch
                     {

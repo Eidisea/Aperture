@@ -49,10 +49,9 @@ namespace Aperture.api.Endpoints.Tenant
             s.MinPurchasesForPersonalCycle, s.DefaultCycleDays, s.MinCycleDays, s.RecencyMultiplier, s.LostMultiplier,
             s.EngagementWindowDays, s.RatingWindow, s.LowRatingThreshold, s.NewCustomerDays);
 
-        private static IResult Field(string message, string field) =>
-            Results.Problem(message, statusCode: 400, extensions: new Dictionary<string, object?> { ["field"] = field });
+        private static IResult Field(string message, string field) => FieldError(field, message);
 
-        /// <summary>Lab 2 ranges: multipliers 1.0 to 10, days 1 to 3650; null when the values are fine.</summary>
+        /// <summary>Lab 2 ranges: multipliers 1.0 to 10, days 1 to 3650; Lost >= Overdue + 0.1 (task 6.3).</summary>
         private static IResult? ValidateRisk(SettingsSave b, TenantSetting current)
         {
             foreach (var (name, v) in new[] { ("defaultCycleDays", b.DefaultCycleDays), ("minCycleDays", b.MinCycleDays),
@@ -63,8 +62,8 @@ namespace Aperture.api.Endpoints.Tenant
             if (b.MinPurchasesForPersonalCycle is int k && (k < 2 || k > 50)) return Field("Between 2 and 50 receipts.", "minPurchasesForPersonalCycle");
             if (b.RatingWindow is int r && (r < 1 || r > 50)) return Field("Between 1 and 50 ratings.", "ratingWindow");
             if (b.LowRatingThreshold is decimal t && (t < 1.0m || t > 5.0m)) return Field("A rating between 1.0 and 5.0.", "lowRatingThreshold");
-            if ((b.LostMultiplier ?? current.LostMultiplier) <= (b.RecencyMultiplier ?? current.RecencyMultiplier))
-                return Field("Lost must come after Overdue: make it the larger multiplier.", "lostMultiplier");
+            if ((b.LostMultiplier ?? current.LostMultiplier) < (b.RecencyMultiplier ?? current.RecencyMultiplier) + 0.1m)
+                return Field("Lost must come after Overdue: make it at least 0.1 larger.", "lostMultiplier");
             return null;
         }
 
@@ -79,11 +78,11 @@ namespace Aperture.api.Endpoints.Tenant
             tenant.MapPut("/settings", async (SettingsSave body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
                 if (body.InquiryFollowUpDays is int days && (days < 1 || days > 60))
-                    return BadRequest("Inquiry follow-up: between 1 and 60 days.");
+                    return Field("Inquiry follow-up: between 1 and 60 days.", "inquiryFollowUpDays");
                 if (body.LowStockThreshold is int low && (low < 0 || low > 1000))
-                    return BadRequest("Low stock: between 0 and 1,000.");
+                    return Field("Low stock: between 0 and 1,000.", "lowStockThreshold");
                 if (body.ComplaintTimeLimitDays is int limit && (limit < 1 || limit > 90))
-                    return BadRequest("Complaint time limit: between 1 and 90 days.");
+                    return Field("Complaint time limit: between 1 and 90 days.", "complaintTimeLimitDays");
                 await using var db = await f.OpenAsync(u);
                 var row = await db.TenantSettings.FirstOrDefaultAsync(s => s.SettingsId == TenantSetting.SingleRowId);
                 if (row == null) { row = new TenantSetting(); db.TenantSettings.Add(row); }

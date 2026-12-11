@@ -37,6 +37,10 @@ namespace Aperture.domain.entities
 
         public string? VoidReason { get; set; }
 
+        public string? VoidNote { get; set; }
+
+        public string? SerialNo { get; set; }
+
         public DateTime? VoidedAt { get; set; }
 
         public string? VoidedBy { get; set; }
@@ -61,5 +65,15 @@ namespace Aperture.domain.entities
         public const string EWallet = "E-Wallet";
         public const string BankTransfer = "Bank Transfer";
         public static readonly string[] All = { Cash, Card, EWallet, BankTransfer };
+    }
+
+    public static class VoidReasons
+    {
+        public const string WrongItem = "Wrong item";
+        public const string WrongAmount = "Wrong amount";
+        public const string CustomerReturned = "Customer returned it";
+        public const string DuplicateEntry = "Duplicate entry";
+        public const string Other = "Other";
+        public static readonly string[] All = { WrongItem, WrongAmount, CustomerReturned, DuplicateEntry, Other };
     }
 }

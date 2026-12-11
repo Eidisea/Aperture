@@ -8,13 +8,13 @@ using static Aperture.api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.api.Endpoints.Tenant
 {
-    public sealed record SaleLineSave(int ProductId, short Quantity, decimal Amount);
+    public sealed record SaleLineSave(int ProductId, short Quantity, decimal Amount, string? SerialNo = null);
 
     /// <summary>One receipt: the customer, an optional receipt number, the date, the payment and its lines.</summary>
     public sealed record SaleSave(int CustomerId, string? ReceiptNo, DateTime? SaleDate, string PaymentMethod, List<SaleLineSave> Lines);
 
-    /// <summary>Void a receipt: the reason is required (200 characters or fewer).</summary>
-    public sealed record VoidRequest(string Reason);
+    /// <summary>Void a receipt: reason must come from VoidReasons.All; optional note (200 chars max).</summary>
+    public sealed record VoidRequest(string Reason, string? VoidNote = null);
 
     public sealed record SaleSummary(string ReceiptNo, DateTime SaleDate, int CustomerId, string CustomerName, string Items,
         int LineCount, string PaymentMethod, decimal Total, string Status, string RecordedBy);
@@ -31,6 +31,7 @@ namespace Aperture.api.Endpoints.Tenant
         public string ReceiptNo { get; set; } = "";
         public DateTime PurchaseDate { get; set; }
         public int CustomerId { get; set; }
+        public int BranchId { get; set; }
         public string CustomerName { get; set; } = "";
         public string ItemName { get; set; } = "";
         public string PaymentMethod { get; set; } = "";
@@ -47,11 +48,11 @@ namespace Aperture.api.Endpoints.Tenant
     }
 
     public sealed record SaleLineView(int PurchaseId, int? ProductId, string ItemName, string CategoryName, string Kind,
-        short Quantity, decimal Amount, bool IsVoided);
+        short Quantity, decimal Amount, bool IsVoided, string? SerialNo = null);
 
     public sealed record SaleDetail(string ReceiptNo, DateTime SaleDate, int CustomerId, string CustomerName, string? ContactNumber,
         string PaymentMethod, decimal Total, string Status, string RecordedBy, DateTime RecordedAt,
-        string? VoidReason, DateTime? VoidedAt, List<SaleLineView> Lines);
+        string? VoidReason, DateTime? VoidedAt, List<SaleLineView> Lines, string? VoidNote = null);
 
     public sealed record SaleSaved(string ReceiptNo, decimal Total, int Lines, int WaitlistClosed, string Message);
 
@@ -109,12 +110,15 @@ namespace Aperture.api.Endpoints.Tenant
                 return detail == null ? NotFound($"OR {receiptNo}") : Results.Ok(detail);
             });
 
-            // ----- Void a sale: every line, with one reason; stock for every product line goes back -----
+            // ----- Void a sale: every line, with one reason from VoidReasons.All + optional note; stock for every product line goes back -----
             tenant.MapPost("/sales/{receiptNo}/void", async (string receiptNo, VoidRequest body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
-                if (string.IsNullOrWhiteSpace(body.Reason) || body.Reason.Trim().Length > 200)
-                    return Results.Problem("Enter why this sale is voided (200 characters or fewer).", statusCode: 400,
-                        extensions: new Dictionary<string, object?> { ["field"] = "reason" });
+                var reason = Clean(body.Reason);
+                if (reason == null || !VoidReasons.All.Contains(reason))
+                    return FieldError("reason", $"Choose a void reason: {string.Join(", ", VoidReasons.All)}.");
+                var voidNote = Clean(body.VoidNote);
+                if (voidNote is { Length: > 200 })
+                    return FieldError("voidNote", "Void note: 200 characters or fewer.");
                 await using var db = await f.OpenAsync(u);
                 var lines = await db.Purchases.AsNoTracking().Where(p => p.ReceiptNo == receiptNo)
                     .Select(p => new { p.PurchaseId, p.ProductId, p.IsVoided, Kind = p.Category!.Kind }).ToListAsync();
@@ -122,7 +126,6 @@ namespace Aperture.api.Endpoints.Tenant
                 if (lines.All(l => l.IsVoided)) return Conflict($"OR {receiptNo} is already voided.");
 
                 var a = u.Actor();
-                var reason = body.Reason.Trim();
                 await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
                 try
                 {
@@ -135,6 +138,9 @@ namespace Aperture.api.Endpoints.Tenant
                                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsVoided, true).SetProperty(p => p.VoidReason, reason)
                                     .SetProperty(p => p.VoidedAt, StoreClock.Now).SetProperty(p => p.VoidedBy, a.UserId));
                     }
+                    if (voidNote != null)
+                        await db.Purchases.Where(p => p.ReceiptNo == receiptNo && p.IsVoided)
+                            .ExecuteUpdateAsync(s => s.SetProperty(p => p.VoidNote, voidNote));
                     await tx.CommitAsync();
                 }
                 catch (Exception ex) when (StockProcedures.ProcedureError(ex) == StockProcedures.AlreadyVoided)
@@ -163,11 +169,12 @@ namespace Aperture.api.Endpoints.Tenant
             if (Clean(payment) is string pay) firstLines = firstLines.Where(p => p.PaymentMethod == pay);
             if (Clean(q) is string term)
                 firstLines = firstLines.Where(p => p.ReceiptNo!.Contains(term) || p.Customer!.CustomerName.Contains(term)
-                    || db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo && o.ItemName.Contains(term)));
+                    || db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo
+                        && (o.ItemName.Contains(term) || (o.SerialNo != null && o.SerialNo.Contains(term)))));
 
             var rows = firstLines.Select(p => new SaleRow
             {
-                ReceiptNo = p.ReceiptNo!, PurchaseDate = p.PurchaseDate, CustomerId = p.CustomerId, CustomerName = p.Customer!.CustomerName,
+                ReceiptNo = p.ReceiptNo!, PurchaseDate = p.PurchaseDate, CustomerId = p.CustomerId, BranchId = p.BranchId, CustomerName = p.Customer!.CustomerName,
                 ItemName = p.ItemName, PaymentMethod = p.PaymentMethod, CreatedByName = p.CreatedByName, PurchaseId = p.PurchaseId,
                 LineCount = db.Purchases.Count(o => o.ReceiptNo == p.ReceiptNo),
                 Total = db.Purchases.Where(o => o.ReceiptNo == p.ReceiptNo).Sum(o => o.Amount),
@@ -245,7 +252,7 @@ namespace Aperture.api.Endpoints.Tenant
                 .Select(p => new
                 {
                     p.PurchaseId, p.ProductId, p.ItemName, CategoryName = p.Category!.Name, p.Category.Kind, p.Quantity, p.Amount,
-                    p.IsVoided, p.VoidReason, p.VoidedAt, p.PurchaseDate, p.CustomerId, p.Customer!.CustomerName,
+                    p.IsVoided, p.VoidReason, p.VoidNote, p.VoidedAt, p.SerialNo, p.PurchaseDate, p.CustomerId, p.Customer!.CustomerName,
                     p.Customer.ContactNumber, p.PaymentMethod, p.CreatedByName, p.CreatedAt
                 }).ToListAsync();
             if (lines.Count == 0) return null;
@@ -255,7 +262,8 @@ namespace Aperture.api.Endpoints.Tenant
                 first.PaymentMethod, lines.Sum(l => l.Amount), voided ? SaleStatus.Voided : SaleStatus.Recorded, first.CreatedByName,
                 first.CreatedAt, voided ? lines.First(l => l.IsVoided).VoidReason : null, voided ? lines.Max(l => l.VoidedAt) : null,
                 lines.Select(l => new SaleLineView(l.PurchaseId, l.ProductId, l.ItemName, l.CategoryName, l.Kind, l.Quantity,
-                    l.Amount, l.IsVoided)).ToList());
+                    l.Amount, l.IsVoided, l.SerialNo)).ToList(),
+                voided ? lines.FirstOrDefault(l => l.IsVoided && l.VoidNote != null)?.VoidNote : null);
         }
 
         /// <summary>The save behind POST /sales, also used by POST /tenant/sync with a SyncStamp (Revisions R1).</summary>
@@ -270,17 +278,24 @@ namespace Aperture.api.Endpoints.Tenant
             SemaphoreSlim? gate = null)
         {
             var date = (body.SaleDate ?? StoreClock.Today).Date;
-            if (date > StoreClock.Today) return BadRequest("The date cannot be in the future.");
-            if (!PaymentMethods.All.Contains(body.PaymentMethod)) return BadRequest("Choose how the customer paid.");
-            if (body.Lines == null || body.Lines.Count == 0) return BadRequest("Add at least one item.");
-            if (body.Lines.Count > MaxLines) return BadRequest($"A sale can have up to {MaxLines} items.");
+            if (date > StoreClock.Today) return FieldError("saleDate", "The date cannot be in the future.");
+            if (date < StoreClock.Today.AddYears(-1)) return FieldError("saleDate", "The date cannot be more than one year ago.");
+            if (!PaymentMethods.All.Contains(body.PaymentMethod)) return FieldError("paymentMethod", "Choose how the customer paid.");
+            if (body.Lines == null || body.Lines.Count == 0) return FieldError("lines", "Add at least one item.");
+            if (body.Lines.Count > MaxLines) return FieldError("lines", $"A sale can have up to {MaxLines} items.");
             for (var i = 0; i < body.Lines.Count; i++)
             {
-                if (body.Lines[i].Quantity <= 0) return LineProblem(i, 400, "Quantity must be at least 1.");
-                if (body.Lines[i].Amount <= 0) return LineProblem(i, 400, "Enter the amount for this item.");
+                if (body.Lines[i].Quantity < 1 || body.Lines[i].Quantity > 999)
+                    return LineProblem(i, 400, "Quantity must be between 1 and 999.", field: "qty");
+                if (body.Lines[i].Amount <= 0)
+                    return LineProblem(i, 400, "Enter the amount for this item.", field: "amount");
+                if (body.Lines[i].Amount > 1_000_000m)
+                    return LineProblem(i, 400, "Amount cannot exceed ₱1,000,000 per line.", field: "amount");
+                if (Clean(body.Lines[i].SerialNo) is { Length: > 40 })
+                    return LineProblem(i, 400, "Serial number: 40 characters or fewer.", field: "serialNo");
             }
             var wanted = Clean(body.ReceiptNo);
-            if (wanted is { Length: > 30 }) return BadRequest("Receipt number: 30 characters or fewer.");
+            if (wanted is { Length: > 30 }) return FieldError("receiptNo", "Receipt number: 30 characters or fewer.");
 
             var ids = body.Lines.Select(l => l.ProductId).Distinct().ToList();
             // one statement (PERF-12): the customer is active, the items in use, and the customer's open waitlist entries for
@@ -316,8 +331,7 @@ namespace Aperture.api.Endpoints.Tenant
                 if (await db.Purchases.AnyAsync(p => p.ReceiptNo == wanted))
                 {
                     await tx.RollbackAsync();
-                    return Results.Problem($"Receipt {wanted} is already used by another sale. Check the number on the receipt.",
-                        statusCode: 409, extensions: new Dictionary<string, object?> { ["field"] = "receiptNo" });
+                    return FieldError("receiptNo", $"Receipt {wanted} is already used by another sale. Check the number on the receipt.", 409);
                 }
                 receiptNo = wanted;
             }
@@ -333,11 +347,11 @@ namespace Aperture.api.Endpoints.Tenant
                 var item = items[line.ProductId];
                 if (item.Kind == CategoryKinds.Service)
                 {
-                    // A service never has or uses stock: saved directly, no stock procedure.
+                    // A service never has or uses stock (and has no serial number): saved directly, no stock procedure.
                     var row = new Purchase
                     {
                         BranchId = a.BranchId, CustomerId = body.CustomerId, ReceiptNo = receiptNo, ProductId = line.ProductId,
-                        ItemName = item.ProductName.Length > 100 ? item.ProductName[..100] : item.ProductName,
+                        ItemName = item.ProductName.Length > 200 ? item.ProductName[..200] : item.ProductName,
                         CategoryId = item.CategoryId!.Value, Quantity = line.Quantity, Amount = line.Amount,
                         PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = StoreClock.Now,
                         CreatedBy = a.UserId, CreatedByName = a.Name
@@ -354,6 +368,9 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     var r = await StockProcedures.RecordPurchaseAsync(db, a, body.CustomerId, receiptNo, line.ProductId,
                         line.Quantity, line.Amount, body.PaymentMethod, date);
+                    if (Clean(line.SerialNo) is string serial)
+                        await db.Purchases.Where(p => p.PurchaseId == r.PurchaseId)
+                            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SerialNo, serial));
                     waitlistClosed += r.WaitlistClosed;
                 }
                 catch (Exception ex) when (StockProcedures.ProcedureError(ex) == StockProcedures.NotEnoughStock)
@@ -435,10 +452,15 @@ namespace Aperture.api.Endpoints.Tenant
         }
 
         /// <summary>An error about one line of the sale, so the form can show it under that line.</summary>
-        private static IResult LineProblem(int lineIndex, int status, string message, Dictionary<string, object?>? extra = null)
+        private static IResult LineProblem(int lineIndex, int status, string message, Dictionary<string, object?>? extra = null, string? field = null)
         {
             var ext = extra ?? new Dictionary<string, object?>();
             ext["line"] = lineIndex;
+            if (field != null)
+            {
+                ext["field"] = field;
+                ext["errors"] = new Dictionary<string, string[]> { [field] = new[] { message } };
+            }
             return Results.Problem(message, statusCode: status, extensions: ext);
         }
     }

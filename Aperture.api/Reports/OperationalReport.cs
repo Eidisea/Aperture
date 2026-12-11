@@ -38,6 +38,9 @@ namespace Aperture.api.Reports
             var inquiries = await db.Inquiries.AsNoTracking()
                 .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
                 .GroupBy(x => x.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
+            var inquiriesByChannel = await db.Inquiries.AsNoTracking()
+                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
+                .GroupBy(x => x.Channel).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
             var complaints = await db.Complaints.AsNoTracking()
                 .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
                 .GroupBy(x => x.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
@@ -95,6 +98,13 @@ namespace Aperture.api.Reports
                 feedback.Count.ToString());
             TotalRow(t1, "Total interactions", "",
                 (inquiries.Sum(x => x.Count) + complaints.Sum(x => x.Count) + feedback.Count).ToString());
+
+            Heading(section, "Inquiries by channel");
+            var t1c = NewTable(section, ("Channel", 6.0), ("Inquiries", 3.0));
+            t1c.Columns[1].Format.Alignment = ParagraphAlignment.Right;
+            foreach (var ch in InquiryChannels.All)
+                Row(t1c, ch, (inquiriesByChannel.FirstOrDefault(x => x.Key == ch)?.Count ?? 0).ToString());
+            TotalRow(t1c, "Total inquiries", inquiriesByChannel.Sum(x => x.Count).ToString());
 
             // ---------- 2. Open complaints ----------
             Heading(section, $"2. Open complaints ({openComplaints.Count}, as of today)");

@@ -6,7 +6,9 @@
 #>
 param(
     [ValidateSet('', 'MasterCrm', 'TenantA_Aperture', 'TenantB_Aperture', 'TenantC_Aperture')]
-    [string]$Only = ''
+    [string]$Only = '',
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Debug'
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -29,7 +31,7 @@ function Get-ConnStr([string]$name) {
     throw "No connection string named '$name' in Aperture.api\appsettings.json or user-secrets."
 }
 
-$common = @('--project', 'Aperture.infrastructure', '--startup-project', 'Aperture.api')
+$common = @('--project', 'Aperture.infrastructure', '--startup-project', 'Aperture.api', '--configuration', $Configuration)
 $built = $false
 
 if (-not $Only -or $Only -eq 'MasterCrm') {

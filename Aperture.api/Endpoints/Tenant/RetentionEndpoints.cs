@@ -42,7 +42,7 @@ namespace Aperture.api.Endpoints.Tenant
                 a.CreatedByName, a.CreatedAt));
 
         private static IResult Field(string message, string field, int status = 400) =>
-            Results.Problem(message, statusCode: status, extensions: new Dictionary<string, object?> { ["field"] = field });
+            FieldError(field, message, status);
 
         private static readonly string[] ActionSortKeys = { "createdAt", "dueDate", "customerName", "status", "outcomeAt" };
 
@@ -112,11 +112,15 @@ namespace Aperture.api.Endpoints.Tenant
 
             // ---------- actions ----------
             // status: Pending, Retained, No response, Lost (empty: all). assigned: mine or everyone (Staff: always mine).
-            tenant.MapGet("/retention/actions", async (string? status, string? assigned, int? customerId, int? branchId, string? q, int? page, int? size,
+            // outcomeFrom / outcomeTo (task 7.1): actions given a non-Pending outcome in [outcomeFrom, outcomeTo] inclusive.
+            tenant.MapGet("/retention/actions", async (string? status, string? assigned, int? customerId, int? branchId,
+                DateTime? outcomeFrom, DateTime? outcomeTo, string? q, int? page, int? size,
                 string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (Gate(u) is IResult no) return no;
                 if (!TryParseSort(sortBy, sortDir, ActionSortKeys, true, out var sort, out var sortErr)) return sortErr!;
+                if (outcomeFrom != null && outcomeTo != null && outcomeFrom.Value.Date > outcomeTo.Value.Date)
+                    return FieldError("outcomeFrom", "The start date must be on or before the end date.");
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
                 if (scopeErr != null) return scopeErr;
@@ -126,6 +130,12 @@ namespace Aperture.api.Endpoints.Tenant
                 var mine = u.IsInRole(AppRoles.Staff) || string.Equals(Clean(assigned), "mine", StringComparison.OrdinalIgnoreCase);
                 if (mine) query = query.Where(a => a.AssignedToUserId == me);
                 if (Clean(status) is string st) query = query.Where(a => a.Status == st);
+                if (outcomeFrom != null || outcomeTo != null)
+                {
+                    query = query.Where(a => a.Status != RetentionStatus.Pending && a.OutcomeAt != null);
+                    if (outcomeFrom != null) query = query.Where(a => a.OutcomeAt >= outcomeFrom.Value.Date);
+                    if (outcomeTo != null) { var end = outcomeTo.Value.Date.AddDays(1); query = query.Where(a => a.OutcomeAt < end); }
+                }
                 if (customerId != null) query = query.Where(a => a.CustomerId == customerId);
                 if (Clean(q) is string term)
                     query = query.Where(a => a.Customer!.CustomerName.Contains(term) || a.ActionType!.Name.Contains(term) || a.Justification.Contains(term));

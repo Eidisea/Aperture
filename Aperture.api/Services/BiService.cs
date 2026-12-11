@@ -111,18 +111,31 @@ namespace Aperture.api.Services
         private sealed record KpiCounts(int Rep, int Buyers, int PrevRep, int PrevBuyers, int Conv, int Inq, int PrevConv, int PrevInq,
             int Res, int Cmp, int PrevRes, int PrevCmp, int RSum, int RCount, int PrSum, int PrCount, int Ret, int Outc, int PrevRet, int PrevOutc);
 
+        /// <summary>Minimum previous-period denominator required before showing a period-over-period change (revision task 7.2).</summary>
+        public const int MinPreviousBase = 30;
+
         /// <summary>
         /// Five statements, each covering both periods: the previous period runs from prevStart up to start, the current one from
         /// start up to until, so one range [prevStart, until) holds both and a CASE on the date splits them.
+        /// Repeat customer rate follows Decision 10: buyers with >=1 receipt in the period who have >=2 store-wide receipts on or
+        /// before the period's end, divided by buyers with >=1 receipt in the period (previous period uses its own window).
         /// </summary>
         private static async Task<KpiCounts> KpisAsync(TenantCrmDbContext db, DateTime start, DateTime until, DateTime prevStart, DateTime prevEnd,
             int? branchId, CancellationToken ct)
         {
-            // receipts per customer up to the end of each period (a receipt's date has no time: SaleRows compares dates)
+            var startDate = start.Date;
+            var endDate = until.AddDays(-1).Date;
+            var prevStartDate = prevStart.Date;
             var prevLast = prevEnd.Date;
-            var perCustomer = await SalesEndpoints.SaleRows(db, null, until.AddDays(-1), status: SaleStatus.Recorded, branchId: branchId)
+            var perCustomer = await SalesEndpoints.SaleRows(db, null, endDate, status: SaleStatus.Recorded)
                 .GroupBy(r => r.CustomerId)
-                .Select(x => new { All = x.Count(), Prev = x.Count(r => r.PurchaseDate <= prevLast) })
+                .Select(x => new
+                {
+                    TotalUpToEnd = x.Count(),
+                    TotalUpToPrevEnd = x.Count(r => r.PurchaseDate <= prevLast),
+                    InPeriod = x.Any(r => r.PurchaseDate >= startDate && r.PurchaseDate <= endDate && (branchId == null || r.BranchId == branchId.Value)),
+                    InPrevPeriod = x.Any(r => r.PurchaseDate >= prevStartDate && r.PurchaseDate <= prevLast && (branchId == null || r.BranchId == branchId.Value))
+                })
                 .ToListAsync(ct);
 
             var inq = await db.Inquiries.AsNoTracking()
@@ -166,7 +179,10 @@ namespace Aperture.api.Services
                 }).FirstOrDefaultAsync(ct);
 
             return new KpiCounts(
-                perCustomer.Count(c => c.All >= 2), perCustomer.Count, perCustomer.Count(c => c.Prev >= 2), perCustomer.Count(c => c.Prev >= 1),
+                perCustomer.Count(c => c.InPeriod && c.TotalUpToEnd >= 2),
+                perCustomer.Count(c => c.InPeriod),
+                perCustomer.Count(c => c.InPrevPeriod && c.TotalUpToPrevEnd >= 2),
+                perCustomer.Count(c => c.InPrevPeriod),
                 inq?.Conv ?? 0, inq?.All ?? 0, inq?.PrevConv ?? 0, inq?.PrevAll ?? 0,
                 cmp?.Res ?? 0, cmp?.All ?? 0, cmp?.PrevRes ?? 0, cmp?.PrevAll ?? 0,
                 rating?.Sum ?? 0, rating?.N ?? 0, rating?.PrevSum ?? 0, rating?.PrevN ?? 0,
@@ -177,21 +193,27 @@ namespace Aperture.api.Services
         {
             static decimal? Pct(int n, int d) => d == 0 ? null : Math.Round(100m * n / d, 1);
             static decimal? Avg(int sum, int n) => n == 0 ? null : Math.Round((decimal)sum / n, 1);
+            static Kpi PeriodKpi(string name, string unit, decimal? value, decimal? prevValue, int num, int den, int prevNum, int prevDen, string def)
+            {
+                var shown = prevDen >= MinPreviousBase;
+                return new Kpi(name, unit, value, shown ? prevValue : null, num, den, prevNum, prevDen, false, def,
+                    PreviousBase: prevDen, ChangeShown: shown);
+            }
             return new List<Kpi>
             {
                 new("Active customers", "count", activeNow, null, activeNow, null, null, null, true,
-                    "Customers whose segment is New or Active today"),
-                new("Repeat customer rate", "percent", Pct(k.Rep, k.Buyers), Pct(k.PrevRep, k.PrevBuyers), k.Rep, k.Buyers, k.PrevRep, k.PrevBuyers, false,
-                    "Customers with 2+ receipts ÷ customers with 1+ receipt, up to the end of the period"),
-                new("Inquiry conversion", "percent", Pct(k.Conv, k.Inq), Pct(k.PrevConv, k.PrevInq), k.Conv, k.Inq, k.PrevConv, k.PrevInq, false,
+                    "Customers whose segment is New or Active today", PreviousBase: null, ChangeShown: false),
+                PeriodKpi("Repeat customer rate", "percent", Pct(k.Rep, k.Buyers), Pct(k.PrevRep, k.PrevBuyers), k.Rep, k.Buyers, k.PrevRep, k.PrevBuyers,
+                    "Buyers in the period who have 2+ receipts up to the period's end ÷ buyers in the period"),
+                PeriodKpi("Inquiry conversion", "percent", Pct(k.Conv, k.Inq), Pct(k.PrevConv, k.PrevInq), k.Conv, k.Inq, k.PrevConv, k.PrevInq,
                     "Inquiries created in the period that are Converted ÷ inquiries created in the period"),
-                new("Complaint resolution", "percent", Pct(k.Res, k.Cmp), Pct(k.PrevRes, k.PrevCmp), k.Res, k.Cmp, k.PrevRes, k.PrevCmp, false,
+                PeriodKpi("Complaint resolution", "percent", Pct(k.Res, k.Cmp), Pct(k.PrevRes, k.PrevCmp), k.Res, k.Cmp, k.PrevRes, k.PrevCmp,
                     "Complaints created in the period that are Resolved ÷ complaints created in the period"),
-                new("Average rating", "rating", Avg(k.RSum, k.RCount), Avg(k.PrSum, k.PrCount), k.RSum, k.RCount, k.PrSum, k.PrCount, false,
+                PeriodKpi("Average rating", "rating", Avg(k.RSum, k.RCount), Avg(k.PrSum, k.PrCount), k.RSum, k.RCount, k.PrSum, k.PrCount,
                     "Average of the feedback ratings in the period (sum ÷ count)"),
                 new("At-risk customers", "count", atRiskNow, null, atRiskNow, null, null, null, true,
-                    "Customers whose segment is At risk today"),
-                new("Retention success", "percent", Pct(k.Ret, k.Outc), Pct(k.PrevRet, k.PrevOutc), k.Ret, k.Outc, k.PrevRet, k.PrevOutc, false,
+                    "Customers whose segment is At risk today", PreviousBase: null, ChangeShown: false),
+                PeriodKpi("Retention success", "percent", Pct(k.Ret, k.Outc), Pct(k.PrevRet, k.PrevOutc), k.Ret, k.Outc, k.PrevRet, k.PrevOutc,
                     "Retained ÷ retention actions given an outcome in the period"),
             };
         }

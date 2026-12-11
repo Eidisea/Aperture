@@ -101,7 +101,8 @@ namespace Aperture.api.Reports
             var t1 = NewTable(section, ("KPI", 3.6), ("This period", 2.4), ("Counts", 2.2), ("Previous period", 2.4), ("Counts", 2.2), ("How it is counted", 4.6));
             foreach (var k in bi.Kpis)
                 Row(t1, k.Name, Format(k.Value, k.Unit) + (k.AsOfToday ? " (today)" : ""), Counts(k.Numerator, k.Denominator, k.Unit),
-                    k.AsOfToday ? "—" : Format(k.Previous, k.Unit), k.AsOfToday ? "" : Counts(k.PreviousNumerator, k.PreviousDenominator, k.Unit),
+                    k.AsOfToday ? "—" : !k.ChangeShown && k.PreviousBase != null ? $"n = {k.PreviousBase}" : Format(k.Previous, k.Unit),
+                    k.AsOfToday ? "" : Counts(k.PreviousNumerator, k.PreviousDenominator, k.Unit),
                     k.Definition);
 
             // ---------- 2. Graphs, two per page (Revisions R5: six chart types, drawn with ScottPlot as on the dashboard) ----------
