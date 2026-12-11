@@ -188,6 +188,7 @@ namespace Aperture.infrastructure.data
                 e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => new { x.ProductId, x.Status });
                 e.Property(x => x.WaitlistStatus).HasMaxLength(14);
+                e.Property(x => x.ConvertedReceiptNo).HasMaxLength(20);
                 e.HasIndex(x => new { x.ProductId, x.WaitlistStatus });
                 e.HasIndex(x => x.CreatedAt);   // PERF-15: date-ranged BI and lists
                 e.ToTable(t =>
@@ -269,11 +270,13 @@ namespace Aperture.infrastructure.data
                 e.Property(x => x.BranchId).HasDefaultValue(Branch.MainBranchId);
                 e.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
                 e.Property(x => x.ReceiptNo).HasMaxLength(30);
-                e.Property(x => x.ItemName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.ItemName).HasMaxLength(200).IsRequired();
+                e.Property(x => x.SerialNo).HasMaxLength(40);
                 e.Property(x => x.Amount).HasPrecision(12, 2);
                 e.Property(x => x.PaymentMethod).HasMaxLength(15).IsRequired().HasDefaultValue(PaymentMethods.Cash);
                 e.Property(x => x.PurchaseDate).HasColumnType("date");
                 e.Property(x => x.VoidReason).HasMaxLength(200);
+                e.Property(x => x.VoidNote).HasMaxLength(200);
                 e.Property(x => x.VoidedBy).HasMaxLength(450);
                 e.Property(x => x.CreatedBy).HasMaxLength(450).IsRequired();
                 e.Property(x => x.CreatedByName).HasMaxLength(100).IsRequired();

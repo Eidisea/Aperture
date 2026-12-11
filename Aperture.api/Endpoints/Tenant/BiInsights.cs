@@ -87,9 +87,7 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     insight = $"{top.Label} leads with {top.Count} of {total} complaints ({Pct(top.Count, total)}).";
                     var people = f.PeopleInTopType;
-                    tips.Add(top.Label == "Delay"
-                        ? $"Review repair turnaround first, and consider Priority service for the {Plural(people, "customer", "customers")} a delay affected."
-                        : $"Look into {top.Label.ToLowerInvariant()} first: it affected {Plural(people, "customer", "customers")} in this period.");
+                    tips.Add($"Start with {top.Label.ToLowerInvariant()}: it affected {Plural(people, "customer", "customers")} in this period.");
                 }
                 if (pastLimit > 0) tips.Add($"Resolve the {Plural(pastLimit, "complaint", "complaints")} open past the {settings.ComplaintTimeLimitDays}-day limit.");
                 notes.Add(new GraphNote(3, t[2], "Complaints logged in the period, by type.",

@@ -1,5 +1,6 @@
 using Aperture.infrastructure.identity;
 using Aperture.api.Auth;
+using Aperture.api.Services;
 using System.Security.Claims;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
@@ -106,7 +107,13 @@ namespace Aperture.api.Endpoints.Tenant
                 if (scopeErr != null) return scopeErr;
                 var query = WaitlistQuery(db, id, scopeBranch, Clean(status) == "All");
                 if (Clean(q) is string term)
-                    query = query.Where(x => x.Customer!.CustomerName.Contains(term) || (x.Customer.ContactNumber != null && x.Customer.ContactNumber.Contains(term)));
+                {
+                    var phoneDigits = MobileNumber.SearchDigits(term);
+                    query = query.Where(x => x.Customer!.CustomerName.Contains(term)
+                        || (x.Customer.ContactNumber != null && (x.Customer.ContactNumber.Contains(term)
+                            || (phoneDigits != null && x.Customer.ContactNumber.Replace(" ", "").Replace("-", "").Replace("(", "")
+                                .Replace(")", "").Replace("+", "").Replace(".", "").Contains(phoneDigits)))));
+                }
                 return Results.Ok(await query.OrderBy(x => x.CreatedAt).Select(x => new WaitingCustomer(x.InquiryId, x.CustomerId,
                     x.Customer!.CustomerName, x.Customer.ContactNumber, x.Customer.EmailAddress, x.Subject, x.CreatedAt, x.WaitlistStatus))
                     .ToPagedAsync(page, size, ct));
@@ -271,7 +278,7 @@ namespace Aperture.api.Endpoints.Tenant
         }
 
         private static IResult Field(string message, string field, int status = 400) =>
-            Results.Problem(message, statusCode: status, extensions: new Dictionary<string, object?> { ["field"] = field });
+            FieldError(field, message, status);
 
         private static IQueryable<Inquiry> WaitlistQuery(TenantCrmDbContext db, int productId, int? branch, bool all) =>
             db.Inquiries.AsNoTracking().Where(q => q.ProductId == productId && (branch == null || q.BranchId == branch.Value) && q.WaitlistStatus != null

@@ -43,7 +43,7 @@ namespace Aperture.api.Endpoints.Tenant
         private static readonly Regex EmailShape = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 
         private static IResult Field(string message, string field, int status = 400) =>
-            Results.Problem(message, statusCode: status, extensions: new Dictionary<string, object?> { ["field"] = field });
+            FieldError(field, message, status);
 
         private static IResult? Gate(ClaimsPrincipal u) =>
             u.IsStandardOrUp() ? null : Forbidden("Retention comes with the Standard and Premium plans.");

@@ -31,6 +31,9 @@ namespace Aperture.domain.entities
         public string? WaitlistStatus { get; set; }
         public DateTime? WaitlistUpdatedAt { get; set; }
 
+        /// <summary>Optional receipt number when the inquiry is marked Converted (revision task 6.5).</summary>
+        public string? ConvertedReceiptNo { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
         public string CreatedBy { get; set; } = string.Empty;        // user id (master AspNetUsers)

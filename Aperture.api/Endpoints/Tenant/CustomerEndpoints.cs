@@ -1,4 +1,5 @@
 ﻿using Aperture.api.Auth;
+using Aperture.api.Services;
 using System.Linq.Expressions;
 using System.Security.Claims;
 using Aperture.domain.entities;
@@ -75,12 +76,19 @@ namespace Aperture.api.Endpoints.Tenant
             // status: Contact, Customer or Inactive ("prospect" is accepted for Contact).
             // addedFrom / addedTo: people added in a period (Home's "New customers").
             tenant.MapGet("/customers", async (string? q, string? search, string? segment, string? status, bool? includeInactive,
-                DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? branchId, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u,
+                DateTime? addedFrom, DateTime? addedTo, DateTime? repeatFrom, DateTime? repeatTo, bool? detailsMissing,
+                int? branchId, int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u,
                 CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, CustomerSortKeys, false, out var sort, out var sortErr)) return sortErr!;
+                if (repeatFrom != null && repeatTo != null && repeatFrom.Value.Date > repeatTo.Value.Date)
+                    return FieldError("repeatFrom", "The start date must be on or before the end date.");
                 var segments = u.IsStandardOrUp();
+                var segList = (Clean(segment) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var wantInactiveSeg = segList.Contains(CustomerSegments.Inactive);
+                var hasRepeatFilter = repeatFrom != null || repeatTo != null;
+                var rStart = repeatFrom?.Date;
+                var rEnd = repeatTo?.Date;
                 // the count and the page run at the same time on two contexts (PERF-04 follow-up), over the same filters
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
@@ -90,21 +98,43 @@ namespace Aperture.api.Endpoints.Tenant
 
                 IQueryable<CustomerSummary> List(TenantCrmDbContext db)
                 {
+                    var showInactive = includeInactive == true
+                        || (includeInactive == null && hasRepeatFilter)
+                        || wantInactiveSeg
+                        || status == PersonStatus.Inactive;
                     var query = db.Customers.AsNoTracking()
-                        .Where(c => includeInactive == true || segment == CustomerSegments.Inactive || status == PersonStatus.Inactive || c.IsActive);
-                    if (scopeBranch != null) query = query.Where(c => c.BranchId == scopeBranch.Value);
+                        .Where(c => showInactive || c.IsActive);
+                    if (scopeBranch != null && !hasRepeatFilter) query = query.Where(c => c.BranchId == scopeBranch.Value);
                     if (addedFrom != null) query = query.Where(c => c.CreatedAt >= addedFrom.Value.Date);
                     // "Details missing" (Lab 2 plan, Phase 9): an active Required custom field with no value
                     if (detailsMissing == true)
                         query = query.Where(c => db.CustomFields.Any(x => x.IsActive && x.IsRequired
                             && !db.CustomerFieldValues.Any(v => v.CustomerId == c.CustomerId && v.FieldId == x.FieldId)));
                     if (addedTo != null) { var end = addedTo.Value.Date.AddDays(1); query = query.Where(c => c.CreatedAt < end); }
+                    if (hasRepeatFilter)
+                    {
+                        // Decision 10: >=1 recorded receipt in [rStart, rEnd] (at scopeBranch if scoped)
+                        // AND >=2 distinct store-wide recorded receipts on or before rEnd.
+                        query = query.Where(c =>
+                            db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided && p.ReceiptNo != null
+                                && (scopeBranch == null || p.BranchId == scopeBranch.Value)
+                                && (rStart == null || p.PurchaseDate >= rStart.Value)
+                                && (rEnd == null || p.PurchaseDate <= rEnd.Value))
+                            && db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided && p.ReceiptNo != null
+                                && (rEnd == null || p.PurchaseDate <= rEnd.Value))
+                                .Select(p => p.ReceiptNo).Distinct().Count() >= 2);
+                    }
                     var term = Clean(q) ?? Clean(search);
                     if (term != null)
+                    {
+                        var phoneDigits = MobileNumber.SearchDigits(term);
                         query = query.Where(c => c.CustomerName.Contains(term) || c.CustomerCode.Contains(term)
-                            || (c.ContactNumber != null && c.ContactNumber.Contains(term))
+                            || (c.ContactNumber != null && (c.ContactNumber.Contains(term)
+                                || (phoneDigits != null && c.ContactNumber.Replace(" ", "").Replace("-", "").Replace("(", "")
+                                    .Replace(")", "").Replace("+", "").Replace(".", "").Contains(phoneDigits))))
                             || (c.EmailAddress != null && c.EmailAddress.Contains(term))
                             || db.CustomerFieldValues.Any(v => v.CustomerId == c.CustomerId && v.Value.Contains(term)));
+                    }
 
                     var rows = query.Select(c => new
                     {
@@ -124,9 +154,18 @@ namespace Aperture.api.Endpoints.Tenant
                         Segment = x.IsActive ? x.Risk : null
                     });
 
-                    if (Clean(segment) is string seg)
-                        rows = seg == CustomerSegments.Inactive ? rows.Where(r => !r.IsActive)
-                            : segments ? rows.Where(r => r.Segment == seg) : rows.Where(r => false);
+                    if (segList.Length > 0)
+                    {
+                        var riskSegs = segList.Where(s => s != CustomerSegments.Inactive).ToArray();
+                        if (wantInactiveSeg && riskSegs.Length == 0)
+                            rows = rows.Where(r => !r.IsActive);
+                        else if (wantInactiveSeg)
+                            rows = segments ? rows.Where(r => !r.IsActive || (r.Segment != null && riskSegs.Contains(r.Segment)))
+                                : rows.Where(r => !r.IsActive);
+                        else
+                            rows = segments ? rows.Where(r => r.Segment != null && riskSegs.Contains(r.Segment))
+                                : rows.Where(r => false);
+                    }
                     if (Clean(status) is string st)
                     {
                         if (st.Equals("prospect", StringComparison.OrdinalIgnoreCase)) st = PersonStatus.Contact;
@@ -252,7 +291,7 @@ namespace Aperture.api.Endpoints.Tenant
                 if (await DuplicateMobileAsync(db, body.ContactNumber, id) is IResult taken) return taken;
 
                 customer.CustomerName = body.CustomerName.Trim();
-                customer.ContactNumber = Clean(body.ContactNumber);
+                customer.ContactNumber = MobileNumber.Normalize(body.ContactNumber);
                 customer.EmailAddress = Clean(body.EmailAddress);
                 customer.Address = Clean(body.Address);
                 ApplyConsent(customer, body.EmailOptIn, u.Actor().Name, ConsentSources.Edit, StoreClock.Now);
@@ -260,20 +299,20 @@ namespace Aperture.api.Endpoints.Tenant
                 await using var tx = await db.Database.BeginTransactionAsync();
                 await db.SaveChangesAsync();
                 var fieldError = await SaveFieldValuesAsync(db, id, body.FieldValues);
-                if (fieldError != null) { await tx.RollbackAsync(); return BadRequest(fieldError); }
+                if (fieldError != null) { await tx.RollbackAsync(); return fieldError; }
                 await tx.CommitAsync();
 
                 return Results.Ok(await BuildDetailAsync(db, customer, u));
             });
 
-            // Deactivate (never delete): history and lifetime value stay intact.
+            // Deactivate (never delete): history and lifetime value stay intact. Manager and Admin Client only (Decision 11).
             tenant.MapPost("/customers/{id:int}/deactivate", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
                 await using var db = await f.OpenAsync(u);
                 var rows = await db.Customers.Where(x => x.CustomerId == id)
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false));
                 return rows == 0 ? NotFound("The customer") : Results.NoContent();
-            });
+            }).RequireAuthorization(Policies.ManagerOrAdmin);
 
             tenant.MapPost("/customers/{id:int}/reactivate", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
@@ -281,7 +320,7 @@ namespace Aperture.api.Endpoints.Tenant
                 var rows = await db.Customers.Where(x => x.CustomerId == id)
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, true));
                 return rows == 0 ? NotFound("The customer") : Results.NoContent();
-            });
+            }).RequireAuthorization(Policies.ManagerOrAdmin);
         }
 
 
@@ -304,7 +343,7 @@ namespace Aperture.api.Endpoints.Tenant
             {
                 CustomerCode = codes?.Next() ?? await NextCodeAsync(db),
                 CustomerName = body.CustomerName.Trim(),
-                ContactNumber = Clean(body.ContactNumber),
+                ContactNumber = MobileNumber.Normalize(body.ContactNumber),
                 EmailAddress = Clean(body.EmailAddress),
                 Address = Clean(body.Address),
                 BranchId = u.Actor().BranchId,
@@ -328,7 +367,7 @@ namespace Aperture.api.Endpoints.Tenant
                 db.Customers.Add(customer);
                 await db.SaveChangesAsync();
                 var fieldError = await SaveFieldValuesAsync(db, customer.CustomerId, values);
-                if (fieldError != null) { await tx.RollbackAsync(); return BadRequest(fieldError); }
+                if (fieldError != null) { await tx.RollbackAsync(); return fieldError; }
                 if (sync != null)   // the contact's field values arrived with it
                     await db.CustomerFieldValues.Where(v => v.CustomerId == customer.CustomerId)
                         .ExecuteUpdateAsync(x => x.SetProperty(v => v.SyncedAt, sync.SyncedAt));
@@ -358,28 +397,19 @@ namespace Aperture.api.Endpoints.Tenant
         }
 
         /// <summary>The last 10 digits of a mobile number (63 country code dropped), or null if it has under 7 digits.</summary>
-        public static string? MobileKey(string? raw)
-        {
-            var digits = new string((raw ?? "").Where(char.IsDigit).ToArray());
-            if (digits.Length < 7) return null;
-            return digits.Length > 10 ? digits[^10..] : digits;
-        }
+        public static string? MobileKey(string? raw) => MobileNumber.DuplicateKey(raw);
 
-        private static IResult FieldProblem(string field, string message, int status = 400, Dictionary<string, object?>? extra = null)
-        {
-            var ext = extra ?? new Dictionary<string, object?>();
-            ext["field"] = field;
-            return Results.Problem(message, statusCode: status, extensions: ext);
-        }
+        private static IResult FieldProblem(string field, string message, int status = 400, Dictionary<string, object?>? extra = null) =>
+            FieldError(field, message, status, extra);
 
-        /// <summary>Plan 5.4: full name required; mobile number required, 11 digits; email optional, a valid format.</summary>
+        /// <summary>Plan 5.4 + task 6.1: full name required; PH mobile required (accepts 09/+63/63/9, stored as 09XXXXXXXXX); email optional.</summary>
         private static IResult? Validate(CustomerSave b)
         {
             if (string.IsNullOrWhiteSpace(b.CustomerName)) return FieldProblem("customerName", "Enter the full name.");
             if (b.CustomerName.Trim().Length > 200) return FieldProblem("customerName", "Full name: 200 characters or fewer.");
-            var digits = new string((b.ContactNumber ?? "").Where(char.IsDigit).ToArray());
+            var digits = MobileNumber.DigitsOnly(b.ContactNumber);
             if (digits.Length == 0) return FieldProblem("contactNumber", "Enter the mobile number.");
-            if (digits.Length != 11 || !digits.StartsWith("09"))
+            if (MobileNumber.Normalize(b.ContactNumber) == null)
                 return FieldProblem("contactNumber", "Enter the 11-digit mobile number, like 0917 555 0142.");
             if (b.EmailAddress is { Length: > 0 } email && !System.Text.RegularExpressions.Regex.IsMatch(email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
                 return FieldProblem("emailAddress", "Check the email address, like name@example.com.");
@@ -423,21 +453,22 @@ namespace Aperture.api.Endpoints.Tenant
         }
 
         /// <summary>Saves "Additional details". Empty value = remove; only active fields can be filled in.</summary>
-        private static async Task<string?> SaveFieldValuesAsync(TenantCrmDbContext db, int customerId, Dictionary<int, string?>? values)
+        private static async Task<IResult?> SaveFieldValuesAsync(TenantCrmDbContext db, int customerId, Dictionary<int, string?>? values)
         {
             if (values == null) return null;   // the short inline contact form has no Additional details
             foreach (var req in await db.CustomFields.AsNoTracking().Where(x => x.IsActive && x.IsRequired).ToListAsync())
                 if (!values.TryGetValue(req.FieldId, out var given) || string.IsNullOrWhiteSpace(given))
-                    return $"Enter {req.Label}.";
+                    return FieldError($"fieldValues.{req.FieldId}", $"Enter {req.Label}.");
             if (values.Count == 0) return null;
             var fields = await db.CustomFields.Where(x => values.Keys.Contains(x.FieldId)).ToDictionaryAsync(x => x.FieldId);
             var existing = await db.CustomerFieldValues.Where(v => v.CustomerId == customerId).ToDictionaryAsync(v => v.FieldId);
 
             foreach (var (fieldId, raw) in values)
             {
-                if (!fields.TryGetValue(fieldId, out var field)) return $"Custom field {fieldId} does not exist.";
+                var key = $"fieldValues.{fieldId}";
+                if (!fields.TryGetValue(fieldId, out var field)) return FieldError(key, $"Custom field {fieldId} does not exist.");
                 var (value, error) = StoreListEndpoints.ValidateFieldValue(field, raw);
-                if (error != null) return error;
+                if (error != null) return FieldError(key, error);
 
                 existing.TryGetValue(fieldId, out var row);
                 if (value == null)
@@ -446,7 +477,7 @@ namespace Aperture.api.Endpoints.Tenant
                 }
                 else if (row == null)
                 {
-                    if (!field.IsActive) return $"{field.Label} is no longer in use.";
+                    if (!field.IsActive) return FieldError(key, $"{field.Label} is no longer in use.");
                     db.CustomerFieldValues.Add(new CustomerFieldValue { CustomerId = customerId, FieldId = fieldId, Value = value });
                 }
                 else row.Value = value;

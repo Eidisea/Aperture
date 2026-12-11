@@ -91,8 +91,8 @@ namespace Aperture.api.Endpoints.Tenant
                 if (string.IsNullOrWhiteSpace(body.FullName)) return Field("Enter the full name.", "fullName");
                 if (body.FullName.Trim().Length > 100) return Field("Keep the name under 100 characters.", "fullName");
                 if (string.IsNullOrWhiteSpace(body.Username)) return Field("Enter a username.", "username");
-                if (body.Username.Trim().Length > 40 || !body.Username.Trim().All(ch => char.IsLetterOrDigit(ch) || ch is '.' or '-' or '_'))
-                    return Field("Use letters, numbers, dots, dashes or underscores, 40 at most.", "username");
+                if (!UsernameRules.IsAllowedUsername(body.Username))
+                    return Field("Use plain letters (a-z), numbers, dots, dashes or underscores, 40 at most.", "username");
                 if (body.Role is not (AppRoles.Staff or AppRoles.Manager)) return Field("Pick Staff or Manager.", "role");
 
                 var targetBranchId = body.BranchId ?? Branch.MainBranchId;
@@ -104,8 +104,8 @@ namespace Aperture.api.Endpoints.Tenant
                 if (await um.FindByNameAsync(userName) != null)   // unique across ALL stores
                 {
                     var free = await UsernameRules.FirstFreeAsync(um, userName);
-                    return Results.Problem($"{userName} is taken. Use {free}.", statusCode: 409,
-                        extensions: new Dictionary<string, object?> { ["field"] = "username", ["suggestion"] = free });
+                    return FieldError("username", $"{userName} is taken. Use {free}.", 409,
+                        new Dictionary<string, object?> { ["suggestion"] = free });
                 }
                 var password = PasswordGenerator.TemporaryPassword();
 

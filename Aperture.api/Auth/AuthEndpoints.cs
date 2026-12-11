@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using Aperture.api.Endpoints.Tenant;
 using Aperture.api.Services;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
@@ -109,21 +110,22 @@ namespace Aperture.api.Auth
             })
             .AllowAnonymous();
 
-            // Change my own password: the current one must be right; the new one follows the Identity rules.
+            // Change my own password: the current one must be right; the new one must differ and follow Identity rules (SEC-04).
             auth.MapPost("/change-password", async (ChangePasswordRequest body, UserManager<ApplicationUser> users, ClaimsPrincipal principal) =>
             {
                 if (string.IsNullOrEmpty(body.CurrentPassword))
-                    return Results.Problem("Enter your current password.", statusCode: 400, extensions: new Dictionary<string, object?> { ["field"] = "currentPassword" });
+                    return TenantApi.FieldError("currentPassword", "Enter your current password.");
                 if (string.IsNullOrEmpty(body.NewPassword))
-                    return Results.Problem("Enter a new password.", statusCode: 400, extensions: new Dictionary<string, object?> { ["field"] = "newPassword" });
+                    return TenantApi.FieldError("newPassword", "Enter a new password.");
+                if (body.NewPassword == body.CurrentPassword)
+                    return TenantApi.FieldError("newPassword", "Choose a new password that is different from your current password.");
                 var user = await users.FindByIdAsync(principal.GetUserId());
                 if (user == null || !user.IsActive) return Results.Problem("Sign in again.", statusCode: 401);
                 if (!await users.CheckPasswordAsync(user, body.CurrentPassword))
-                    return Results.Problem("Your current password is not right.", statusCode: 400, extensions: new Dictionary<string, object?> { ["field"] = "currentPassword" });
+                    return TenantApi.FieldError("currentPassword", "Your current password is not right.");
                 var result = await users.ChangePasswordAsync(user, body.CurrentPassword, body.NewPassword);
                 if (!result.Succeeded)
-                    return Results.Problem(string.Join(" ", result.Errors.Select(e => e.Description)), statusCode: 400,
-                        extensions: new Dictionary<string, object?> { ["field"] = "newPassword" });
+                    return TenantApi.FieldError("newPassword", string.Join(" ", result.Errors.Select(e => e.Description)));
                 if (user.MustChangePassword)
                 {
                     user.MustChangePassword = false;   // the temporary password is gone

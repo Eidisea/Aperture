@@ -654,6 +654,10 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                     b.Property<Guid?>("ClientRowId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ConvertedReceiptNo")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -900,8 +904,8 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
 
                     b.Property<string>("ItemName")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("PaymentMethod")
                         .IsRequired()
@@ -923,8 +927,16 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("SerialNo")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<DateTime?>("SyncedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("VoidNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("VoidReason")
                         .HasMaxLength(200)

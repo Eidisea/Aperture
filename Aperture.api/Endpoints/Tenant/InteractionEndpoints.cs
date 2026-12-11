@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using Aperture.api.Auth;
 using Aperture.domain.entities;
 using Aperture.infrastructure.data;
@@ -11,13 +12,14 @@ using static Aperture.api.Endpoints.Tenant.TenantApi;
 namespace Aperture.api.Endpoints.Tenant
 {
     public sealed record InquirySave(int CustomerId, int? CategoryId, int? ProductId, string Subject, string Channel, string? Status);
-    public sealed record StatusChange(string Status, string? ResolutionNotes);
-    /// <summary>ReceiptNo is optional: the sale the complaint is about (it must be one of this customer's receipts).</summary>
-    public sealed record ComplaintSave(int CustomerId, int ComplaintTypeId, string Priority, string Details, string? ReceiptNo = null);
+    public sealed record StatusChange(string Status, string? ResolutionNotes, string? ConvertedReceiptNo = null);
+    /// <summary>ReceiptNo is optional: the sale the complaint is about (it must be one of this customer's receipts). Priority defaults to Medium.</summary>
+    public sealed record ComplaintSave(int CustomerId, int ComplaintTypeId, string? Priority, string Details, string? ReceiptNo = null);
     public sealed record FeedbackSave(int CustomerId, byte Rating, string? Comment);
 
     public sealed record InquiryView(int InquiryId, int CustomerId, string CustomerName, int? CategoryId, string? CategoryName,
-        int? ProductId, string? ProductName, string Subject, string Channel, string Status, DateTime CreatedAt, string CreatedByName, string? WaitlistStatus);
+        int? ProductId, string? ProductName, string Subject, string Channel, string Status, DateTime CreatedAt, string CreatedByName, string? WaitlistStatus,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ConvertedReceiptNo = null);
 
     public sealed record ComplaintView(int ComplaintId, int CustomerId, string CustomerName, int ComplaintTypeId, string ComplaintTypeName,
         string Priority, string Details, string Status, string? ResolutionNotes, DateTime CreatedAt, string CreatedByName,
@@ -55,13 +57,13 @@ namespace Aperture.api.Endpoints.Tenant
         {
             var status = Clean(body.Status) ?? InquiryStatus.Open;
             if (string.IsNullOrWhiteSpace(body.Subject) || body.Subject.Trim().Length > 150)
-                return BadRequest("Enter what the customer asked about (150 characters or fewer).");
-            if (!InquiryChannels.All.Contains(body.Channel)) return BadRequest("Choose a channel: Walk-in, Phone, Chat or Email.");
-            if (!InquiryStatus.All.Contains(status)) return BadRequest("Unknown inquiry status.");
+                return FieldError("subject", "Enter what the customer asked about (150 characters or fewer).");
+            if (!InquiryChannels.All.Contains(body.Channel)) return FieldError("channel", "Choose a channel: Walk-in, Phone, Chat or Email.");
+            if (!InquiryStatus.All.Contains(status)) return FieldError("status", "Unknown inquiry status.");
             if (status == InquiryStatus.WaitingForStock && body.ProductId == null)
-                return BadRequest("Choose the product the customer is waiting for.");
+                return FieldError("productId", "Choose the product the customer is waiting for.");
             if (status == InquiryStatus.Converted)
-                return BadRequest("An inquiry becomes Converted automatically when the customer buys the item.");
+                return FieldError("status", "An inquiry becomes Converted automatically when the customer buys the item.");
 
             // the customer, the category and the product checked in one statement (PERF-11), in the same order as before
             var check = await db.Customers.AsNoTracking().Where(c => c.CustomerId == body.CustomerId && c.IsActive)
@@ -104,9 +106,10 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>The same save on a context the caller owns (POST /tenant/sync runs a whole batch on one, PERF-11).</summary>
         public static async Task<IResult> SaveComplaintAsync(ComplaintSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync)
         {
-            if (!ComplaintPriority.All.Contains(body.Priority)) return BadRequest("Choose a priority: Low, Medium or High.");
+            var priority = Clean(body.Priority) ?? ComplaintPriority.Medium;
+            if (!ComplaintPriority.All.Contains(priority)) return FieldError("priority", "Choose a priority: Low, Medium or High.");
             if (string.IsNullOrWhiteSpace(body.Details) || body.Details.Trim().Length > 500)
-                return BadRequest("Describe the complaint (500 characters or fewer).");
+                return FieldError("details", "Describe the complaint (500 characters or fewer).");
             var receiptNo = Clean(body.ReceiptNo);
             // the customer, the type and the receipt checked in one statement (PERF-11), in the same order as before
             var check = await db.Customers.AsNoTracking().Where(c => c.CustomerId == body.CustomerId && c.IsActive)
@@ -116,16 +119,15 @@ namespace Aperture.api.Endpoints.Tenant
                     Receipt = receiptNo == null || db.Purchases.Any(p => p.ReceiptNo == receiptNo && p.CustomerId == c.CustomerId)
                 }).FirstOrDefaultAsync();
             if (check == null) return NotFound("The customer");
-            if (!check.Type) return BadRequest("That complaint type is not in use.");
+            if (!check.Type) return FieldError("complaintTypeId", "That complaint type is not in use.");
             if (!check.Receipt)
-                return Results.Problem($"OR {receiptNo} is not one of this customer's sales.", statusCode: 400,
-                    extensions: new Dictionary<string, object?> { ["field"] = "receiptNo" });
+                return FieldError("receiptNo", $"OR {receiptNo} is not one of this customer's sales.");
 
             var a = u.Actor();
             var row = new Complaint
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, ComplaintTypeId = body.ComplaintTypeId,
-                Priority = body.Priority, Details = body.Details.Trim(), Status = ComplaintStatus.Open, ReceiptNo = receiptNo,
+                Priority = priority, Details = body.Details.Trim(), Status = ComplaintStatus.Open, ReceiptNo = receiptNo,
                 CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId   // set when it arrived through sync (Revisions R1)
             };
@@ -146,8 +148,8 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>The same save on a context the caller owns (POST /tenant/sync runs a whole batch on one, PERF-11).</summary>
         public static async Task<IResult> SaveFeedbackAsync(FeedbackSave body, TenantCrmDbContext db, ClaimsPrincipal u, SyncStamp? sync)
         {
-            if (body.Rating < 1 || body.Rating > 5) return BadRequest("The rating must be from 1 to 5.");
-            if (body.Comment is { Length: > 500 }) return BadRequest("Comment: 500 characters or fewer.");
+            if (body.Rating < 1 || body.Rating > 5) return FieldError("rating", "The rating must be from 1 to 5.");
+            if (body.Comment is { Length: > 500 }) return FieldError("comment", "Comment: 500 characters or fewer.");
             if (!await db.Customers.AnyAsync(c => c.CustomerId == body.CustomerId && c.IsActive)) return NotFound("The customer");
             var a = u.Actor();
             var row = new Feedback
@@ -184,7 +186,8 @@ namespace Aperture.api.Endpoints.Tenant
 
         public static readonly Expression<Func<Inquiry, InquiryView>> InquiryDto = x => new InquiryView(
             x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.CategoryId, x.Category != null ? x.Category.Name : null,
-            x.ProductId, x.Product != null ? x.Product.ProductName : null, x.Subject, x.Channel, x.Status, x.CreatedAt, x.CreatedByName, x.WaitlistStatus);
+            x.ProductId, x.Product != null ? x.Product.ProductName : null, x.Subject, x.Channel, x.Status, x.CreatedAt, x.CreatedByName, x.WaitlistStatus,
+            x.ConvertedReceiptNo);
 
         public static readonly Expression<Func<Complaint, ComplaintView>> ComplaintDto = x => new ComplaintView(
             x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.ComplaintTypeId, x.ComplaintType!.Name,
@@ -201,15 +204,19 @@ namespace Aperture.api.Endpoints.Tenant
         public static void MapInteractionEndpoints(this RouteGroupBuilder tenant)
         {
             // ================= Inquiries (L1-R2, L1-R8) =================
-            tenant.MapGet("/inquiries", async (string? q, int? customerId, string? status, int? branchId, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+            tenant.MapGet("/inquiries", async (string? q, int? customerId, string? status, DateTime? from, DateTime? to,
+                int? branchId, int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, InquirySortKeys, true, out var sort, out var sortErr)) return sortErr!;
+                if (from != null && to != null && from.Value.Date > to.Value.Date)
+                    return FieldError("from", "The start date must be on or before the end date.");
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
                 if (scopeErr != null) return scopeErr;
                 var query = db.Inquiries.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
                 if (scopeBranch != null) query = query.Where(x => x.BranchId == scopeBranch.Value);
+                if (from != null) query = query.Where(x => x.CreatedAt >= from.Value.Date);
+                if (to != null) { var end = to.Value.Date.AddDays(1); query = query.Where(x => x.CreatedAt < end); }
                 if (Clean(status) is string s) query = query.Where(x => x.Status == s);
                 if (Clean(q) is string term) query = query.Where(x => x.Subject.Contains(term) || x.Customer!.CustomerName.Contains(term));
                 var ordered = sort.Key switch
@@ -379,7 +386,18 @@ namespace Aperture.api.Endpoints.Tenant
                 if (body.Status == row.Status) return Conflict($"This inquiry is already {row.Status}.");
                 var previous = row.Status;
                 if (body.Status == InquiryStatus.WaitingForStock && row.ProductId == null)
-                    return BadRequest("Only an inquiry about a listed product can wait for stock.");
+                    return FieldError("status", "Only an inquiry about a listed product can wait for stock.");
+                var convertedReceiptNo = Clean(body.ConvertedReceiptNo);
+                if (convertedReceiptNo != null)
+                {
+                    if (body.Status != InquiryStatus.Converted)
+                        return FieldError("convertedReceiptNo", "A receipt number can only be linked when marking an inquiry Converted.");
+                    if (convertedReceiptNo.Length > 20)
+                        return FieldError("convertedReceiptNo", "Receipt number: 20 characters or fewer.");
+                    if (!await db.Purchases.AsNoTracking().AnyAsync(p => p.ReceiptNo == convertedReceiptNo && p.CustomerId == row.CustomerId && !p.IsVoided))
+                        return FieldError("convertedReceiptNo", $"OR {convertedReceiptNo} is not a recorded sale for this customer.");
+                    row.ConvertedReceiptNo = convertedReceiptNo;
+                }
                 row.Status = body.Status;
                 // Keep the waitlist entry in step: waiting again puts it back on the list; closing it ends the wait.
                 if (body.Status == InquiryStatus.WaitingForStock && row.WaitlistStatus is null or WaitlistStatus.NotInterested)
@@ -398,10 +416,24 @@ namespace Aperture.api.Endpoints.Tenant
             });
 
             // ================= Complaints (L1-R3) =================
-            tenant.MapGet("/complaints", async (string? q, int? customerId, bool? openOnly, int? branchId, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+            tenant.MapGet("/complaints", async (string? q, int? customerId, bool? openOnly, DateTime? from, DateTime? to,
+                string? sort, int? branchId, int? page, int? size, string? sortBy, string? sortDir,
+                ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
-                if (!TryParseSort(sortBy, sortDir, ComplaintSortKeys, true, out var sort, out var sortErr)) return sortErr!;
+                var effectiveSortBy = sortBy;
+                var effectiveSortDir = sortDir;
+                if (Clean(sort) is string sortAlias)
+                {
+                    if (sortAlias.Equals("openFirst", StringComparison.OrdinalIgnoreCase))
+                    {
+                        effectiveSortBy ??= "openFirst";
+                        effectiveSortDir ??= "desc";
+                    }
+                    else return FieldError("sort", "Unknown sort option. Allowed: openFirst.");
+                }
+                if (!TryParseSort(effectiveSortBy, effectiveSortDir, ComplaintSortKeys, true, out var sortReq, out var sortErr)) return sortErr!;
+                if (from != null && to != null && from.Value.Date > to.Value.Date)
+                    return FieldError("from", "The start date must be on or before the end date.");
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
                 if (scopeErr != null) return scopeErr;
@@ -409,22 +441,24 @@ namespace Aperture.api.Endpoints.Tenant
                     .Where(x => customerId == null || x.CustomerId == customerId)
                     .Where(x => openOnly != true || x.Status != ComplaintStatus.Resolved);
                 if (scopeBranch != null) query = query.Where(x => x.BranchId == scopeBranch.Value);
+                if (from != null) query = query.Where(x => x.CreatedAt >= from.Value.Date);
+                if (to != null) { var end = to.Value.Date.AddDays(1); query = query.Where(x => x.CreatedAt < end); }
                 if (Clean(q) is string term) query = query.Where(x => x.Details.Contains(term) || x.Customer!.CustomerName.Contains(term));
-                var ordered = sort.Key switch
+                var ordered = sortReq.Key switch
                 {
-                    "customerName" => sort.Descending ? query.OrderByDescending(x => x.Customer!.CustomerName).ThenByDescending(x => x.ComplaintId) : query.OrderBy(x => x.Customer!.CustomerName).ThenBy(x => x.ComplaintId),
-                    "priority" => sort.Descending
+                    "customerName" => sortReq.Descending ? query.OrderByDescending(x => x.Customer!.CustomerName).ThenByDescending(x => x.ComplaintId) : query.OrderBy(x => x.Customer!.CustomerName).ThenBy(x => x.ComplaintId),
+                    "priority" => sortReq.Descending
                         ? query.OrderByDescending(x => x.Priority == ComplaintPriority.High ? 3 : x.Priority == ComplaintPriority.Medium ? 2 : 1).ThenByDescending(x => x.CreatedAt)
                         : query.OrderBy(x => x.Priority == ComplaintPriority.High ? 3 : x.Priority == ComplaintPriority.Medium ? 2 : 1).ThenByDescending(x => x.CreatedAt),
-                    "status" => sort.Descending ? query.OrderByDescending(x => x.Status).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Status).ThenByDescending(x => x.CreatedAt),
-                    "resolvedAt" => sort.Descending ? query.OrderByDescending(x => x.ResolvedAt).ThenByDescending(x => x.ComplaintId) : query.OrderBy(x => x.ResolvedAt).ThenBy(x => x.ComplaintId),
-                    "openFirst" => sort.Descending
+                    "status" => sortReq.Descending ? query.OrderByDescending(x => x.Status).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Status).ThenByDescending(x => x.CreatedAt),
+                    "resolvedAt" => sortReq.Descending ? query.OrderByDescending(x => x.ResolvedAt).ThenByDescending(x => x.ComplaintId) : query.OrderBy(x => x.ResolvedAt).ThenBy(x => x.ComplaintId),
+                    "openFirst" => sortReq.Descending
                         ? query.OrderByDescending(x => x.Status == ComplaintStatus.Resolved ? 0 : 1).ThenByDescending(x => x.CreatedAt)
                         : query.OrderBy(x => x.Status == ComplaintStatus.Resolved ? 1 : 0).ThenByDescending(x => x.CreatedAt),
-                    "createdAt" => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
-                    _ => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
+                    "createdAt" => sortReq.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
+                    _ => sortReq.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
                 };
-                return Results.Ok(await ordered.Select(ComplaintDto).ToPagedAsync(page, size));
+                return Results.Ok(await ordered.Select(ComplaintDto).ToPagedAsync(page, size, ct));
             });
 
             tenant.MapGet("/complaints/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
@@ -480,24 +514,40 @@ namespace Aperture.api.Endpoints.Tenant
             });
 
             // ================= Feedback (L1-R4) =================
-            tenant.MapGet("/feedback", async (string? q, int? customerId, int? branchId, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+            tenant.MapGet("/feedback", async (string? q, int? customerId, DateTime? from, DateTime? to, string? sort,
+                int? branchId, int? page, int? size, string? sortBy, string? sortDir,
+                ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
-                if (!TryParseSort(sortBy, sortDir, FeedbackSortKeys, true, out var sort, out var sortErr)) return sortErr!;
+                var effectiveSortBy = sortBy;
+                var effectiveSortDir = sortDir;
+                if (Clean(sort) is string sortAlias)
+                {
+                    if (sortAlias.Equals("ratingAsc", StringComparison.OrdinalIgnoreCase))
+                    {
+                        effectiveSortBy ??= "rating";
+                        effectiveSortDir ??= "asc";
+                    }
+                    else return FieldError("sort", "Unknown sort option. Allowed: ratingAsc.");
+                }
+                if (!TryParseSort(effectiveSortBy, effectiveSortDir, FeedbackSortKeys, true, out var sortReq, out var sortErr)) return sortErr!;
+                if (from != null && to != null && from.Value.Date > to.Value.Date)
+                    return FieldError("from", "The start date must be on or before the end date.");
                 await using var db = await f.OpenAsync(u);
                 var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
                 if (scopeErr != null) return scopeErr;
                 var query = db.Feedback.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
                 if (scopeBranch != null) query = query.Where(x => x.BranchId == scopeBranch.Value);
+                if (from != null) query = query.Where(x => x.CreatedAt >= from.Value.Date);
+                if (to != null) { var end = to.Value.Date.AddDays(1); query = query.Where(x => x.CreatedAt < end); }
                 if (Clean(q) is string term) query = query.Where(x => (x.Comment != null && x.Comment.Contains(term)) || x.Customer!.CustomerName.Contains(term));
-                var ordered = sort.Key switch
+                var ordered = sortReq.Key switch
                 {
-                    "customerName" => sort.Descending ? query.OrderByDescending(x => x.Customer!.CustomerName).ThenByDescending(x => x.FeedbackId) : query.OrderBy(x => x.Customer!.CustomerName).ThenBy(x => x.FeedbackId),
-                    "rating" => sort.Descending ? query.OrderByDescending(x => x.Rating).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Rating).ThenByDescending(x => x.CreatedAt),
-                    "createdAt" => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
-                    _ => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
+                    "customerName" => sortReq.Descending ? query.OrderByDescending(x => x.Customer!.CustomerName).ThenByDescending(x => x.FeedbackId) : query.OrderBy(x => x.Customer!.CustomerName).ThenBy(x => x.FeedbackId),
+                    "rating" => sortReq.Descending ? query.OrderByDescending(x => x.Rating).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Rating).ThenByDescending(x => x.CreatedAt),
+                    "createdAt" => sortReq.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
+                    _ => sortReq.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
                 };
-                return Results.Ok(await ordered.Select(FeedbackDto).ToPagedAsync(page, size));
+                return Results.Ok(await ordered.Select(FeedbackDto).ToPagedAsync(page, size, ct));
             });
 
             tenant.MapGet("/feedback/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>

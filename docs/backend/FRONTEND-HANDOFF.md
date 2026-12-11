@@ -7,7 +7,7 @@ Updated at every backend phase so it always reflects the live API at the latest 
 
 ## 1. State
 
-- **Latest tag:** `backend-phase-6`
+- **Latest tag:** `backend-phase-7`
 - **Date:** 2026-12-11
 - **Phases completed:**
   - Phase 0 (`backend-phase-0`): Baseline timings, payload sizes, MonsterASP hosting probe (`Mode B`), DB counts, 89-route audit.
@@ -17,7 +17,8 @@ Updated at every backend phase so it always reflects the live API at the latest 
   - Phase 4 (`backend-phase-4`): `AppClaims.IsPremium`; `GET/POST/PUT /tenant/branches` (zero schema changes); `BranchId`/`BranchName` on user create/list + `PUT /tenant/users/{id}`; branch scope enforcement (`403` for Manager/Staff on other `branchId`, `400` for unknown `branchId`) and `?branchId=` filter across lists, `home`, `follow-ups`, `bi/summary`, `bi/graphs/{n}/records`, and both PDFs (with branch header); store-wide LTV/risk invariant; optional `GET /tenant/inquiries/board`; `Check-Branches.ps1` (30/30).
   - Phase 5 (`backend-phase-5`): Master Admin Panel (`/master/plans`, `/master/tenants/*`, `/master/dashboard` reading MasterCrm only); 60-second cached `TenantStatusGuard` on `/tenant/*` (returns `401` on suspended/expired stores, immediately evicted on suspend/reactivate/subscription edit); hardened `POST /companies` and `POST /company-databases` against mass assignment; `Check-Master.ps1` (17/17) & `Check-TenantCache.ps1`.
   - Phase 6 (`backend-phase-6`): Expand-only Master migration `TenantCredentialsInMaster` (`SqlUserId`, `SqlPasswordEnc`); master-first `SecretProtector` decryption with config fallback; `protect-tenant-credentials` CLI + user-run `Move-SecretsToUserSecrets.ps1` + user-secrets fallback in `Invoke-AppSql.ps1`/`Update-AllDatabases.ps1`; SEC-07 `TrustServerCertificate=False` verified across all 4 MonsterASP servers and enforced; Mode B `POST /master/tenants` onboarding + `Cleanup_Master_OnboardingTest.sql`; `Check-Isolation.ps1` (SQL Msg 916 proof).
-- **Phases remaining:** 7 (Revision backend items 6.1–7.2), 8 (Service extraction & cleanup), 9 (Close).
+  - Phase 7 (`backend-phase-7`): Revision backend items 6.1, 6.3, 6.4, 6.5, 7.1, 7.2 — expand-only tenant migrations `SaleFields` (`Purchases.SerialNo`, `VoidNote`, `ItemName(200)`) and `ConvertedReceipt` (`Inquiries.ConvertedReceiptNo`); PH mobile normalization (`09XXXXXXXXX`) + digit search across Customers/Risk/Waitlist; `errors` map + server limits (`fieldValues.{id}`, `fieldType`, `lostMultiplier`, `newPassword`, `saleDate`, `qty`, `amount`, `serialNo`, `reason`, `username`); accent-folded username suggestions; Staff `403` on customer deactivate/reactivate; complaint priority default `Medium`; operational PDF Inquiries by channel; G3 top complaint suggestion; all 7 KPI tile list filters + 7/7 count pairs; Repeat customer rate (Decision 10) + `previousBase`/`changeShown` (`< 30` rule).
+- **Phases remaining:** 8 (Service extraction & cleanup), 9 (Close).
 
 ---
 
@@ -26,7 +27,8 @@ Updated at every backend phase so it always reflects the live API at the latest 
 - **User's Visual Studio API port:** `https://localhost:7117` (untouched).
 - **Test API ports:** `https://localhost:7199` (new build), `https://localhost:7198` (reference build).
 - **Build (scratch only):** `powershell -ExecutionPolicy Bypass -File tools\checks\Build-All.ps1`
-- **Scripts added / updated through Phase 6:**
+- **Scripts added / updated through Phase 7:**
+  - `powershell -ExecutionPolicy Bypass -File tools\checks\Check-RevisionApi.ps1 [-CountPairsOut docs\backend\phase-7\count-pairs.txt]` (verifies mobile normalization, digit search, `errors` keys, API limits, complaint priority default, serialNo, void reasons/note, accent-folded usernames, Staff 403 deactivate, `ConvertedReceiptNo`, operational PDF channel table + lock, G3 insight, all 7 KPI tile count pairs, and `< 30` `previousBase`/`changeShown`).
   - `powershell -ExecutionPolicy Bypass -File tools\checks\Check-ListQuery.ps1` (verifies all 10 sorted lists: whitelisted keys, descending order across page 1 & 2, 400 with `errors.sortBy` and `errors.sortDir`).
   - `powershell -ExecutionPolicy Bypass -File tools\checks\Check-Branches.ps1` (verifies Premium plan gating, branch CRUD, Main Branch guard, user branch assignment/edit, 14-endpoint Manager/Staff 403 scoping, distinct BI per branch, slow Branch 3, constant cross-branch LTV, `inquiries/board`, and branch-filtered PDFs).
   - `powershell -ExecutionPolicy Bypass -File tools\checks\Check-Master.ps1` (verifies SuperAdmin-only `/master/*`, Master dashboard against `MasterCrm` SQL ground truth, DTO validation, and optional live suspend/401/reactivate test on a disposable tenant).
@@ -47,7 +49,7 @@ Updated at every backend phase so it always reflects the live API at the latest 
 
 ---
 
-## 3. Endpoint Catalog (Added / Changed Through Phase 6)
+## 3. Endpoint Catalog (Added / Changed Through Phase 7)
 
 Every list endpoint keeps `{ "items": [...], "total": n }`, `q`, `page` (1-based), `size` (default 25, max 100), and existing default ordering when `sortBy` is omitted. Passing an invalid `sortBy` or `sortDir` returns HTTP `400` ProblemDetails with `detail`, `field`, and `errors: { "sortBy" | "sortDir": ["..."] }`.
 Every branch-scoped endpoint accepts optional `branchId`: `AdminClient` sees all branches when omitted or filters to `branchId` (`400` `errors.branchId` if unknown); `Manager` and `Staff` are locked to their own `BranchId` (`403` if passing another branch's `branchId`).
@@ -60,18 +62,28 @@ Every branch-scoped endpoint accepts optional `branchId`: `AdminClient` sees all
 | `GET` | `/tenant/users` | `AdminClient` | Any | `branchId`, `sortBy` (`fullName`, `username`, `role`, `branchId`, `lastSignInAt`, `isActive`), `sortDir`; default `fullName asc` | `Paged<UserView>` *(+`branchName`)* | 400 `errors.branchId`/`sortBy`/`sortDir` |
 | `POST` | `/tenant/users` | `AdminClient` | Any | Body: `UserCreate(..., branchId=1)` | `201` `UserCreated` *(+`branchName`)* | 400 `errors.branchId` (inactive/missing), 409 duplicate username |
 | `PUT` | `/tenant/users/{id}` | `AdminClient` | Any | Body: `UserUpdate(fullName, role, branchId)` | `200` `UserView` | 400 `errors.fullName`/`role`/`branchId`, 404 |
-| `GET` | `/tenant/customers` | `TenantUser` | Any (`Standard+` segments) | `branchId`, `sortBy` (`name`, `code`, `lifetimeValue`, `lastPurchaseDate`, `salesCount`, `createdAt`), `sortDir`; default `name asc` | `Paged<CustomerSummary>` *(+`branchId`, `branchName`)* | 400 `errors.branchId`/`sortBy`/`sortDir`, 403 other branch |
+| `GET` | `/tenant/customers` | `TenantUser` | Any (`Standard+` segments) | `branchId`, `segment` (comma list, e.g. `New,Active`), `repeatFrom`, `repeatTo` (Decision 10), digit phone search in `q`/`search`, `sortBy`, `sortDir` | `Paged<CustomerSummary>` *(+`branchId`, `branchName`)* | 400 `errors.branchId`/`repeatFrom`/`sortBy`/`sortDir`, 403 other branch |
+| `POST`/`PUT` | `/tenant/customers` (`/{id}`) | `TenantUser` | Any | Normalizes PH mobile (`09`/`+63`/`63`/`9` → `09XXXXXXXXX`) on create/update/sync | Customer detail | 400 `errors.contactNumber`/`fieldValues.{id}`, 409 duplicate mobile |
+| `POST` | `/tenant/customers/{id}/deactivate`, `/reactivate` | `ManagerOrAdmin` | Any | — *(Decision 11)* | `204` | 403 Staff, 404 |
 | `GET` | `/tenant/customers/{id}/history` | `TenantUser` | Any | `branchId` (optional; default null = store-wide) | `Paged<HistoryEntry>` | 400 `kind`, 404 |
-| `GET` | `/tenant/sales` | `TenantUser` | Any | `branchId`, `sortBy` (`saleDate`, `receiptNo`, `customerName`, `total`, `paymentMethod`, `status`), `sortDir`; default `saleDate desc` | `{ items: SaleSummary[], total, totalAmount }` | 400 `errors.branchId`/`sortBy`/`sortDir`, 403 other branch |
-| `GET` | `/tenant/inquiries` | `TenantUser` | Any | `branchId`, `sortBy` (`createdAt`, `customerName`, `status`, `channel`, `subject`), `sortDir`; default `createdAt desc` | `Paged<InquiryView>` | 400, 403 other branch |
+| `GET` | `/tenant/sales` | `TenantUser` | Any | `branchId`, `q` (also searches `SerialNo`), `sortBy`, `sortDir`; default `saleDate desc` | `{ items: SaleSummary[], total, totalAmount }` | 400 `errors.branchId`/`sortBy`/`sortDir`, 403 other branch |
+| `POST` | `/tenant/sales` | `TenantUser` | Any | `SaleLineSave.serialNo` (optional, ≤40); `saleDate` within 1 yr; `quantity` `1..999`; `amount` `(0, 1,000,000]` | `201` `SaleSaved` | 400 `errors.saleDate`/`qty`/`amount`/`serialNo` (+ `line`), 409 |
+| `GET` | `/tenant/sales/{receiptNo}` | `TenantUser` | Any | — | `SaleDetail` *(+`voidNote`, `lines[].serialNo`)* | 404 |
+| `POST` | `/tenant/sales/{receiptNo}/void` | `TenantUser` | Any | Body: `VoidRequest(reason, voidNote?)` (`reason` in `VoidReasons.All`; `voidNote` ≤200) | `200` `SaleDetail` | 400 `errors.reason`/`voidNote`, 404, 409 |
+| `GET` | `/tenant/inquiries` | `TenantUser` | Any | `branchId`, `from`, `to`, `status`, `sortBy`, `sortDir`; default `createdAt desc` | `Paged<InquiryView>` *(+optional `convertedReceiptNo`)* | 400, 403 other branch |
+| `PUT` | `/tenant/inquiries/{id}/status` | `TenantUser` | Any | Body: `StatusChange(status, resolutionNotes, convertedReceiptNo?)` | `200` `InquiryView` | 400 `errors.convertedReceiptNo`, 404, 409 |
 | `GET` | `/tenant/inquiries/board` | `TenantUser` | Any | `branchId`, `from`, `to`, `q`, `limit` (`15`, max `50`) *(optional pipeline view)* | `InquiryBoardResponse` | 400, 403 other branch |
-| `GET` | `/tenant/complaints` | `TenantUser` | Any | `branchId`, `sortBy` (`createdAt`, `customerName`, `priority`, `status`, `resolvedAt`, `openFirst`), `sortDir`; default `createdAt desc` | `Paged<ComplaintView>` | 400, 403 other branch |
-| `GET` | `/tenant/feedback` | `TenantUser` | Any | `branchId`, `sortBy` (`createdAt`, `customerName`, `rating`), `sortDir`; default `createdAt desc` | `Paged<FeedbackView>` | 400, 403 other branch |
+| `POST` | `/tenant/complaints` | `TenantUser` | Any | `ComplaintSave.priority` optional (defaults to `Medium`) | `201` `ComplaintView` | 400 `errors.priority`/`details`/`receiptNo`, 404 |
+| `GET` | `/tenant/complaints` | `TenantUser` | Any | `branchId`, `from`, `to`, `sort=openFirst`, `sortBy`, `sortDir`; default `createdAt desc` | `Paged<ComplaintView>` | 400, 403 other branch |
+| `GET` | `/tenant/feedback` | `TenantUser` | Any | `branchId`, `from`, `to`, `sort=ratingAsc`, `sortBy`, `sortDir`; default `createdAt desc` | `Paged<FeedbackView>` | 400, 403 other branch |
 | `GET` | `/tenant/interactions` | `TenantUser` | Any | `branchId`, `sortBy` (`createdAt`, `customerName`, `kind`, `status`, `priority`, `rating`), `sortDir`; default `createdAt desc` | `Paged<InteractionRow>` | 400, 403 other branch |
-| `GET` | `/tenant/retention/actions` | `TenantUser` | `Standard+` | `branchId`, `sortBy` (`createdAt`, `dueDate`, `customerName`, `status`, `outcomeAt`), `sortDir`; default `createdAt desc` | `Paged<RetentionActionView>` | 400, 403 Basic / other branch |
-| `GET` | `/tenant/risk` | `ManagerOrAdmin` | `Standard+` | `branchId`, `sortBy` (`lifetimeValue`, `daysSinceLast`, `customerName`, `lastSaleAt`, `segment`), `sortDir`; default `lifetimeValue desc` | `{ items: RiskRow[], total, counts }` | 400, 403 Basic / other branch |
+| `GET` | `/tenant/retention/actions` | `TenantUser` | `Standard+` | `branchId`, `outcomeFrom`, `outcomeTo`, `sortBy`, `sortDir`; default `createdAt desc` | `Paged<RetentionActionView>` | 400, 403 Basic / other branch |
+| `GET` | `/tenant/risk` | `ManagerOrAdmin` | `Standard+` | `branchId`, digit phone search in `q`, `sortBy`, `sortDir`; default `lifetimeValue desc` | `{ items: RiskRow[], total, counts }` | 400, 403 Basic / other branch |
 | `GET` | `/tenant/availability` | `TenantUser` | Any | `branchId`, `sortBy` (`productName`, `productCode`, `quantityOnHand`, `availability`, `waitingCustomers`), `sortDir`; default `productName asc` | `Paged<AvailabilityView>` | 400, 403 other branch |
-| `GET` | `/tenant/items/{id}/waitlist` | `TenantUser` | Any | `branchId` | `Paged<WaitingCustomer>` | 400, 403 other branch |
+| `GET` | `/tenant/items/{id}/waitlist` | `TenantUser` | Any | `branchId`, digit phone search in `q` | `Paged<WaitingCustomer>` | 400, 403 other branch |
+| `POST` | `/auth/change-password` | Authenticated | Any | Rejects `newPassword == currentPassword` | `204` | 400 `errors.currentPassword`/`newPassword` |
+| `GET` | `/tenant/users/suggest-username` | `AdminClient` | Any | Accent folding (`Niña Peña` → `nina.pena`); `POST /tenant/users` enforces ASCII `a-z0-9._-` | `{ username }` | 400 `errors.username` |
+| `PUT` | `/tenant/settings` | `AdminClient` | Any | Enforces `lostMultiplier >= recencyMultiplier + 0.1` | `SettingsView` | 400 `errors.<field>` |
 | `GET` | `/tenant/home` | `TenantUser` | Any | `branchId` | `HomeResponse` *(+`branchId`, `branchName`)* | 400, 403 other branch |
 | `GET` | `/tenant/follow-ups` | `TenantUser` | Any | `branchId` | `FollowUpPage` | 400, 403 other branch |
 | `GET` | `/tenant/bi/summary` | `ManagerOrAdmin` | `Standard+` | `from`, `to`, `branchId` | `BiSummary` | 400, 403 Basic / other branch |
@@ -140,6 +152,16 @@ public sealed record MasterDashboard(DateTime AsOf, int TotalTenants, int Active
 // Phase 6 — Mode B Onboarding (SuperAdmin only)
 public sealed record TenantOnboardRequest(string? CompanyCode, string? CompanyName, string? PlanCode, DateTime? SubscriptionStart, DateTime? SubscriptionEnd, string? AdminFullName, string? AdminUsername, string? ServerName, string? DatabaseName, string? SqlUserId, string? SqlPassword);
 public sealed record TenantOnboarded(TenantDetail Tenant, string AdminUserId, string AdminUsername, string AdminFullName, string TemporaryPassword);
+
+// Phase 7 — Revision Backend Additions (additive, optional fields)
+public sealed record SaleLineSave(int ProductId, short Quantity, decimal Amount, string? SerialNo = null);
+public sealed record VoidRequest(string Reason, string? VoidNote = null); // Reason in: "Wrong item", "Wrong amount", "Customer returned it", "Duplicate entry", "Other"
+public sealed record SaleLineView(int PurchaseId, int? ProductId, string ItemName, string CategoryName, string Kind, short Quantity, decimal Amount, bool IsVoided, string? SerialNo = null);
+public sealed record SaleDetail(..., List<SaleLineView> Lines, string? VoidNote = null);
+public sealed record StatusChange(string Status, string? ResolutionNotes, string? ConvertedReceiptNo = null);
+public sealed record InquiryView(..., [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ConvertedReceiptNo = null);
+public sealed record ComplaintSave(int CustomerId, int ComplaintTypeId, string? Priority, string Details, string? ReceiptNo = null); // Priority defaults to "Medium"
+public sealed record Kpi(string Name, string Unit, decimal? Value, decimal? Previous, int? Numerator, int? Denominator, int? PreviousNumerator, int? PreviousDenominator, bool AsOfToday, string Definition, int? PreviousBase = null, bool ChangeShown = true);
 ```
 
 **Master Dashboard JSON example (`GET /master/dashboard`):**
@@ -184,7 +206,9 @@ public sealed record TenantOnboarded(TenantDetail Tenant, string AdminUserId, st
 - **Super Admin shell routing (Phase 5 — LF-R4, LF-R5):** `SuperAdmin` signs in with `companyId == null` and `planCode == null` and only accesses `/master/*` screens (Master Dashboard, Tenants & Subscriptions, Onboarding).
 - **Mode B Onboarding & Temporary Password (Phase 6 — LF-R4, LF-R7):** MonsterASP shared hosting does not grant `CREATE DATABASE`/`CREATE LOGIN` (`DbCreator = 0`). The Onboarding screen collects Company info, Subscription dates, first Admin Client name/username, and the pre-created MonsterASP SQL Server/Database/User/Password; `POST /master/tenants` tests the DB, runs migrations + defaults, encrypts the SQL password, and returns `temporaryPassword` **once** (display with Copy button; remind the Super Admin it cannot be retrieved later; the new Admin Client has `MustChangePassword = true`).
 - **Defense mapping (`LAB-REQUIREMENTS.md` vs code — LF-R7):** `LAB-REQUIREMENTS.md` refers to `Tenants.TenantSqlUser`/`TenantSqlPassword` with SQL `ENCRYPTBYKEY`. In Aperture CRM, these live in `MasterCrm.dbo.Companies` + `CompanyDatabases.SqlUserId`/`SqlPasswordEnc` encrypted with `SecretProtector` (AES-256-GCM, 32-byte `Secrets:MasterKey`, Revision Decision 12) over TLS (`Encrypt=True; TrustServerCertificate=False`).
-- *(KPI `previousBase`/`changeShown` and mobile/consent rules will be added in Phase 7.)*
+- **KPI `previousBase` & `changeShown` (Phase 7 — Task 7.2):** Every period-compared KPI returns `previousBase` (the previous period's denominator) and `changeShown` (`true` when `previousBase >= 30`, `false` otherwise). When `changeShown == false` and `asOfToday == false`, `previous` is `null` and the tile should render `"n = <previousBase>"` with no trend arrow. For `asOfToday == true` KPIs, `previousBase` is `null` and `changeShown` is `false`.
+- **KPI tile drill-down list mapping (Phase 7 — Task 7.1):** All 7 tiles map 1:1 to list endpoints (`Active customers` → `customers?segment=New,Active`; `Repeat customer rate` → `customers?repeatFrom=&repeatTo=`; `Inquiry conversion` → `inquiries?status=Converted&from=&to=`; `Complaint resolution` → `complaints?from=&to=&sort=openFirst`; `Average rating` → `feedback?from=&to=&sort=ratingAsc`; `At-risk customers` → `risk?segment=At risk`; `Retention success` → `retention/actions?outcomeFrom=&outcomeTo=`).
+- **Mobiles, validation & roles (Phase 7 — Tasks 6.1, 6.3, 6.4, 6.5):** Mobiles are stored normalized as `09XXXXXXXXX` (accepts `09`, `+63`, `63`, `9`); format as `0917 555 0142` in the UI. Every field error returns RFC 7807 `ProblemDetails` with `errors["<field>"]` (including `fieldValues.{id}`, `qty`, `amount`, `serialNo`, `saleDate`, `reason`, `voidNote`, `convertedReceiptNo`, `username`, `newPassword`, `lostMultiplier`). Hide Deactivate/Reactivate customer for Staff (`403`). Void dialog uses the 5 fixed chips in `VoidReasons.All` plus optional `voidNote`.
 
 ---
 
@@ -213,19 +237,25 @@ Ordered backlog (items ready in the API are marked **API Ready**):
    - What/Why: Route `Role == "SuperAdmin"` to Master shell (`UC-09`, `UC-10`, `LF-R4`, `LF-R5`, `LF-R6`, `LF-R7`): Master Dashboard (KPIs, plan breakdown, 12-month revenue chart), Tenants list/detail, change plan, edit subscription dates, suspend/reactivate, and Mode B Onboarding dialog (`POST /master/tenants`, shows one-time `temporaryPassword`).
    - Endpoints: `GET /master/dashboard`, `GET /master/plans`, `GET /master/tenants`, `GET /master/tenants/{id}`, `POST /master/tenants`, `PUT /master/tenants/{id}/plan`, `PUT /master/tenants/{id}/subscription`, `POST /master/tenants/{id}/suspend`, `POST /master/tenants/{id}/reactivate`.
    - Likely files: `Aperture\Views\Master\*`, `Aperture\Controllers\MasterController.cs`, `Aperture\Services\Session.cs`, `Aperture\Models\CrmDtos.cs`.
-6. **KPI tiles opening their lists** *(Phase 7 — pending backend)*
-7. **Serial number and void note on Record Sale / Void dialog** *(Phase 7 — pending backend)*
-8. **Converted receipt picker on Inquiry Mark Converted** *(Phase 7 — pending backend)*
-9. **Mobile display `0917 555 0142` and digit search** *(Phase 7 — pending backend)*
-10. **Field errors under controls reading `errors` map** *(Phase 7 — pending backend)*
-11. **Hide Deactivate/Reactivate customer for Staff** *(Phase 7 — pending backend)*
+6. **KPI tiles opening their lists** *(Phase 7 — **API Ready**)*
+   - Wire all 7 tiles to open their target views using the exact filters in §5 (`segment=New,Active`, `repeatFrom`/`repeatTo`, `status=Converted&from&to`, `complaints?from&to&sort=openFirst`, `feedback?from&to&sort=ratingAsc`, `risk?segment=At risk`, `retention/actions?outcomeFrom&outcomeTo`); render `"n = <previousBase>"` with no arrow when `!asOfToday && !changeShown`.
+7. **Serial number and void note on Record Sale / Void dialog** *(Phase 7 — **API Ready**)*
+   - Add optional `serialNo` (≤40, product lines only), enforce client limits matching API (`qty` `1..999`, `amount` ≤ `1,000,000`, `saleDate` ≥ 1 year back), and replace free-text void reason with the 5 `VoidReasons.All` chips + optional `voidNote` (≤200).
+8. **Converted receipt picker on Inquiry Mark Converted** *(Phase 7 — **API Ready**)*
+   - Offer optional `convertedReceiptNo` picker from the customer's recorded receipts when marking an inquiry `Converted`.
+9. **Mobile display `0917 555 0142` and digit search** *(Phase 7 — **API Ready**)*
+   - Display stored `09XXXXXXXXX` as `0917 555 0142` (`FieldRules.NormalizeMobile`); API normalizes `+63`/`63`/`09`/`9` on create/update/sync and matches digits on Customers, Risk, and Waitlist.
+10. **Field errors under controls reading `errors` map** *(Phase 7 — **API Ready**)*
+    - Map `ProblemDetails.errors` keys (`fieldValues.{id}`, `qty`, `amount`, `serialNo`, `saleDate`, `reason`, `voidNote`, `convertedReceiptNo`, `fieldType`, `lostMultiplier`, `username`, `newPassword`) directly under each control.
+11. **Hide Deactivate/Reactivate customer for Staff** *(Phase 7 — **API Ready**)*
+    - API now returns `403` for Staff on `/customers/{id}/deactivate` and `/reactivate`; hide the action for Staff in `CustomerPanel`.
 
 ---
 
 ## 7. Needs the Frontend First
 
 Deferred contract changes (not applied yet):
-- **`CustomerFieldsContract` migration** *(to be prepared in Phase 7, not applied)*: `ContactNumber nvarchar(11) NOT NULL` + unique index, `CustomerCode nvarchar(20)` + unique index, `CustomerName nvarchar(200)` + index, `EmailAddress nvarchar(256)`, drop `Customers.Address`.
+- **`CustomerFieldsContract` (`database\cleanup\Contract_CustomerFields_Deferred.sql`):** Prepared in Phase 7 outside EF `Migrations/` (not applied yet): `ContactNumber nvarchar(11) NOT NULL` + unique index, `CustomerCode nvarchar(20)` + unique index, `CustomerName nvarchar(200)` + index, `EmailAddress nvarchar(256)`, drop `Customers.Address`. Apply only after the frontend stops reading/sending `Address` and handles `ContactNumber NOT NULL`.
 - **Trimming redundant arrays from `GET /tenant/customers/{id}`:** `Purchases` (and optionally `Inquiries`/`Complaints`/`Feedback`) wait until `CustomerPanel` relies exclusively on `History`.
 - **Removing `ReferenceHandler.IgnoreCycles`:** Waits until Phase 9 confirms zero EF entity serialization across all routes.
 
@@ -238,6 +268,11 @@ Deferred contract changes (not applied yet):
 - **Phase 4:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-4\numbers\diff.txt`).
 - **Phase 5:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-5\numbers\diff.txt`).
 - **Phase 6:** **0 differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-6\numbers\diff.txt`).
+- **Phase 7:** **20 named differences** on Tenant B in `GET /tenant/bi/summary` (`docs\backend\phase-7\numbers\diff.txt`), every one expected from Revision tasks 6.5 & 7.2:
+  - `$.graphs.notes[2].suggestions[0]`: Graph 3 suggestion now uses the top complaint type dynamically (`DATA-07`) instead of hardcoding `"repair turnaround"` for `"Delay"`.
+  - `$.kpis[0..6].previousBase` and `$.kpis[0..6].changeShown`: added small-base metadata fields (`Task 7.2`).
+  - `$.kpis[1]` (*Repeat customer rate*): updated to Decision 10 definition (`previous`: `111/131 = 84.7%` → `110/130 = 84.6%`).
+  - `$.kpis[6]` (*Retention success*): previous period base `n = 23 < 30` sets `previous: 73.9 -> null`, `changeShown: false`, `previousBase: 23`.
 
 ---
 
