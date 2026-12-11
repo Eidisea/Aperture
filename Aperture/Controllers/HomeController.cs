@@ -26,7 +26,10 @@ namespace Aperture_CRM.Controllers
 
         /// <summary>The greeting's name ("Good morning, Rosa") and the date line's branch.</summary>
         public string FirstName => FieldRules.FirstName(Session.FullName ?? "");
-        public string BranchName => Formats.BranchName(Session.BranchId);
+        /// <summary>The branch Home shows: the top-bar pick for the Admin Client on Premium (All branches by default), else their own.</summary>
+        public string BranchName => Session.CanSwitchBranch
+            ? (Session.ActiveBranchId is int id ? Session.NameOfBranch(id) : "All branches")
+            : Formats.BranchName(Session.BranchId);
         public bool IsManager => Session.Role == Roles.Manager;
 
         // ---------------- Home: the four numbers (Manager, Admin Client) ----------------

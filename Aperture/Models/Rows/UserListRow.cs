@@ -6,6 +6,7 @@ namespace Aperture_CRM.Models.Rows
         public string FullName { get; set; }
         public string Username { get; set; }
         public string Role { get; set; }
+        public string Branch { get; set; }
         public string LastSignIn { get; set; }
         public string Status { get; set; }
         public UserView User { get; set; }

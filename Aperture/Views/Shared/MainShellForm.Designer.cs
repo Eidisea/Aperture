@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Shared
+﻿namespace Aperture_CRM.Views.Shared
 {
     partial class MainShellForm
     {
@@ -24,6 +24,8 @@ namespace Aperture_CRM.Views.Shared
             this.lblSyncPill = new System.Windows.Forms.Label();
             this.lnkSyncIssues = new System.Windows.Forms.Label();
             this.btnBell = new System.Windows.Forms.Button();
+            this.cboBranchSwitch = new System.Windows.Forms.ComboBox();
+            this.lblBranchPill = new System.Windows.Forms.Label();
             this.pnlSidebar = new System.Windows.Forms.Panel();
             this.picMark = new System.Windows.Forms.Panel();
             this.lblWordmark = new System.Windows.Forms.Label();
@@ -84,6 +86,8 @@ namespace Aperture_CRM.Views.Shared
             this.pnlTopBar.Controls.Add(this.lblSyncPill);
             this.pnlTopBar.Controls.Add(this.lnkSyncIssues);
             this.pnlTopBar.Controls.Add(this.btnBell);
+            this.pnlTopBar.Controls.Add(this.cboBranchSwitch);
+            this.pnlTopBar.Controls.Add(this.lblBranchPill);
             this.pnlTopBar.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlTopBar.Location = new System.Drawing.Point(0, 0);
             this.pnlTopBar.Size = new System.Drawing.Size(1048, 44);
@@ -124,6 +128,27 @@ namespace Aperture_CRM.Views.Shared
             this.lnkSyncIssues.Tag = "sync-issues";
             this.lnkSyncIssues.Text = "";
             this.lnkSyncIssues.Name = "lnkSyncIssues";
+            // 
+            // cboBranchSwitch
+            // 
+            this.cboBranchSwitch.AccessibleName = "Branch shown";
+            this.cboBranchSwitch.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
+            this.cboBranchSwitch.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboBranchSwitch.Location = new System.Drawing.Point(800, 9);
+            this.cboBranchSwitch.Size = new System.Drawing.Size(180, 25);
+            this.cboBranchSwitch.Visible = false;
+            this.cboBranchSwitch.Name = "cboBranchSwitch";
+            this.cboBranchSwitch.SelectionChangeCommitted += new System.EventHandler(this.cboBranchSwitch_SelectionChangeCommitted);
+            // 
+            // lblBranchPill
+            // 
+            this.lblBranchPill.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
+            this.lblBranchPill.Location = new System.Drawing.Point(830, 11);
+            this.lblBranchPill.Size = new System.Drawing.Size(150, 22);
+            this.lblBranchPill.Tag = "status-pill";
+            this.lblBranchPill.Text = "";
+            this.lblBranchPill.Visible = false;
+            this.lblBranchPill.Name = "lblBranchPill";
             // 
             // btnBell
             // 
@@ -514,6 +539,8 @@ namespace Aperture_CRM.Views.Shared
         private System.Windows.Forms.Label lblUpdated;
         private System.Windows.Forms.Label lblSyncPill;
         private System.Windows.Forms.Label lnkSyncIssues;
+        private System.Windows.Forms.ComboBox cboBranchSwitch;
+        private System.Windows.Forms.Label lblBranchPill;
         private System.Windows.Forms.Button btnBell;
         private System.Windows.Forms.Panel pnlSidebar;
         private System.Windows.Forms.Panel picMark;

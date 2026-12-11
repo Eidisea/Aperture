@@ -13,6 +13,7 @@ namespace Aperture_CRM.Services
         public const string Interactions = "interactions";
         public const string Stock = "stock";   // a count or a new item: Stock, Follow-ups (Ready to call), Home
         public const string Users = "users";
+        public const string Branches = "branches";   // a branch added or edited: the switcher, pickers and the Branches tab
         public const string Retention = "retention";   // a retention action logged or given its outcome (Lab 2)
         public const string StoreLists = "store-lists";   // categories, complaint types, custom fields, thresholds
         public const string FollowUpScope = "follow-up-scope";

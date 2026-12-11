@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Manage_Users
+﻿namespace Aperture_CRM.Views.Manage_Users
 {
     partial class UserPanel
     {
@@ -6,6 +6,12 @@ namespace Aperture_CRM.Views.Manage_Users
 
         private void InitializeComponent()
         {
+            this.lblBranch = new System.Windows.Forms.Label();
+            this.cboBranch = new System.Windows.Forms.ComboBox();
+            this.errBranch = new System.Windows.Forms.Label();
+            this.lblMoveBranch = new System.Windows.Forms.Label();
+            this.cboMoveBranch = new System.Windows.Forms.ComboBox();
+            this.errMoveBranch = new System.Windows.Forms.Label();
             this.btnDisable = new System.Windows.Forms.Button();
             this.btnEnable = new System.Windows.Forms.Button();
             this.pnlAdd = new System.Windows.Forms.Panel();
@@ -63,9 +69,12 @@ namespace Aperture_CRM.Views.Manage_Users
             this.pnlAdd.Controls.Add(this.lblRole);
             this.pnlAdd.Controls.Add(this.flpRole);
             this.pnlAdd.Controls.Add(this.lblRoleHelp);
+            this.pnlAdd.Controls.Add(this.lblBranch);
+            this.pnlAdd.Controls.Add(this.cboBranch);
+            this.pnlAdd.Controls.Add(this.errBranch);
             this.pnlAdd.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
             this.pnlAdd.Location = new System.Drawing.Point(18, 16);
-            this.pnlAdd.Size = new System.Drawing.Size(404, 330);
+            this.pnlAdd.Size = new System.Drawing.Size(404, 360);
             this.pnlAdd.Name = "pnlAdd";
             // 
             // lblName
@@ -170,6 +179,65 @@ namespace Aperture_CRM.Views.Manage_Users
             this.lblRoleHelp.Text = "Staff record sales and interactions. Managers also resolve high complaints and see reports.";
             this.lblRoleHelp.Name = "lblRoleHelp";
             // 
+            // lblBranch
+            // 
+            this.lblBranch.AutoSize = true;
+            this.lblBranch.Location = new System.Drawing.Point(0, 280);
+            this.lblBranch.Size = new System.Drawing.Size(46, 17);
+            this.lblBranch.Tag = "field";
+            this.lblBranch.Text = "Branch";
+            this.lblBranch.Visible = false;
+            this.lblBranch.Name = "lblBranch";
+            // 
+            // cboBranch
+            // 
+            this.cboBranch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
+            this.cboBranch.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboBranch.Location = new System.Drawing.Point(8, 306);
+            this.cboBranch.Size = new System.Drawing.Size(388, 25);
+            this.cboBranch.Visible = false;
+            this.cboBranch.Name = "cboBranch";
+            // 
+            // errBranch
+            // 
+            this.errBranch.AutoSize = true;
+            this.errBranch.Location = new System.Drawing.Point(0, 334);
+            this.errBranch.Size = new System.Drawing.Size(20, 17);
+            this.errBranch.Tag = "field-error";
+            this.errBranch.Text = "";
+            this.errBranch.Name = "errBranch";
+            // 
+            // lblMoveBranch
+            // 
+            this.lblMoveBranch.AutoSize = true;
+            this.lblMoveBranch.Location = new System.Drawing.Point(18, 200);
+            this.lblMoveBranch.Size = new System.Drawing.Size(46, 17);
+            this.lblMoveBranch.Tag = "field";
+            this.lblMoveBranch.Text = "Branch";
+            this.lblMoveBranch.Visible = false;
+            this.lblMoveBranch.Name = "lblMoveBranch";
+            // 
+            // cboMoveBranch
+            // 
+            this.cboMoveBranch.AccessibleDescription = "Picking another branch moves them there at once.";
+            this.cboMoveBranch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
+            this.cboMoveBranch.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboMoveBranch.Location = new System.Drawing.Point(26, 226);
+            this.cboMoveBranch.Size = new System.Drawing.Size(388, 25);
+            this.cboMoveBranch.Visible = false;
+            this.cboMoveBranch.Name = "cboMoveBranch";
+            this.cboMoveBranch.SelectionChangeCommitted += new System.EventHandler(this.cboMoveBranch_SelectionChangeCommitted);
+            this.cboMoveBranch.KeyDown += new System.Windows.Forms.KeyEventHandler(this.cboMoveBranch_KeyDown);
+            // 
+            // errMoveBranch
+            // 
+            this.errMoveBranch.AutoSize = true;
+            this.errMoveBranch.Location = new System.Drawing.Point(18, 254);
+            this.errMoveBranch.Size = new System.Drawing.Size(20, 17);
+            this.errMoveBranch.Tag = "field-error";
+            this.errMoveBranch.Text = "";
+            this.errMoveBranch.Name = "errMoveBranch";
+            // 
             // pnlPassword
             // 
             this.pnlPassword.Controls.Add(this.lblPasswordCaption);
@@ -247,6 +315,9 @@ namespace Aperture_CRM.Views.Manage_Users
             this.pnlBody.Controls.Add(this.pnlPassword);
             this.pnlBody.Controls.Add(this.pnlInfo);
             this.pnlBody.Controls.Add(this.lblInfoNote);
+            this.pnlBody.Controls.Add(this.lblMoveBranch);
+            this.pnlBody.Controls.Add(this.cboMoveBranch);
+            this.pnlBody.Controls.Add(this.errMoveBranch);
             this.pnlAdd.ResumeLayout(false);
             this.pnlAdd.PerformLayout();
             this.pnlPassword.ResumeLayout(false);
@@ -281,5 +352,11 @@ namespace Aperture_CRM.Views.Manage_Users
         private System.Windows.Forms.Label lblPasswordHelp;
         private System.Windows.Forms.Panel pnlInfo;
         private System.Windows.Forms.Label lblInfoNote;
+        private System.Windows.Forms.Label lblBranch;
+        private System.Windows.Forms.ComboBox cboBranch;
+        private System.Windows.Forms.Label errBranch;
+        private System.Windows.Forms.Label lblMoveBranch;
+        private System.Windows.Forms.ComboBox cboMoveBranch;
+        private System.Windows.Forms.Label errMoveBranch;
     }
 }

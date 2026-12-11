@@ -191,14 +191,14 @@ static class Program
         var role = Find<Label>(_shell, "lblUserRole")?.Text;
         Check("the role line names the real branch", role != null && role.Contains(Session.NameOfBranch(Session.BranchId)) && !role.Contains("Branch 1"), role);
 
-        await SortCheck("Users", _shell.Open(Feature.Users), "tenant/users", "FullName", "fullName", "fullName", "LastSignIn", "lastSignInAt", null);
+        await SortCheck("Users", ((ManageUsersView)_shell.Open(Feature.Users)).Users, "tenant/users", "FullName", "fullName", "fullName", "LastSignIn", "lastSignInAt", null);
 
         // ---------- field errors from ProblemDetails.errors ----------
         Console.WriteLine("\n== field errors");
         var ensure = typeof(ApiClient).GetMethod("EnsureSuccessAsync", Any);
         var response = new HttpResponseMessage((System.Net.HttpStatusCode)400)
         {
-            Content = new StringContent("{\"title\":\"One or more fields need attention.\",\"status\":400,\"errors\":{\"username\":[\"Use letters, numbers and . only.\"],\"fieldValues.99\":[\"Enter a number.\"],\"branchId\":[\"Pick a branch.\"]}}", Encoding.UTF8, "application/problem+json")
+            Content = new StringContent("{\"title\":\"One or more fields need attention.\",\"status\":400,\"errors\":{\"username\":[\"Use letters, numbers and . only.\"],\"fieldValues.99\":[\"Enter a number.\"],\"storeCode\":[\"Check the store code.\"]}}", Encoding.UTF8, "application/problem+json")
         };
         ApiException ex = null;
         try { await (Task)ensure.Invoke(null, new object[] { response }); } catch (ApiException e) { ex = e; }
@@ -218,7 +218,7 @@ static class Program
         var footer = Find<Label>(panel, "lblMessage");
         Check("'username' shows under Username", errUser?.Text == "Use letters, numbers and . only." && errUser.Visible, $"'{errUser?.Text}' visible={errUser?.Visible}");
         Check("'fieldValues.99' shows under the custom field", err.Text == "Enter a number.", $"'{err.Text}'");
-        Check("a key with no control goes to the footer, alone", footer?.Text == "Pick a branch.", $"'{footer?.Text}'");
+        Check("a key with no control goes to the footer, alone", footer?.Text == "Check the store code.", $"'{footer?.Text}'");
         var close = typeof(SidePanelBase).GetMethod("ClosePanel", Any);
         close?.Invoke(panel, null);
         await Task.Delay(800);

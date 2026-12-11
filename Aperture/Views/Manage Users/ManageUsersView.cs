@@ -1,93 +1,69 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 using Aperture_CRM.Controllers;
-using Aperture_CRM.Models.Rows;
-using Aperture_CRM.Models;
-using Aperture_CRM.Services;
-using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
 
 namespace Aperture_CRM.Views.Manage_Users
 {
     /// <summary>
-    /// Users (plan 5.11; Admin Client): Name, Username, Role, Last sign-in, Status. Search name or username; filter Role.
-    /// Add user opens the user panel; a row opens that user, where they can be disabled or enabled again.
-    /// The Branch column joins on Premium in the Final Lab.
+    /// Users (plan 5.11; Admin Client). On Premium it is "Users &amp; Branches" (FRONTEND-HANDOFF §6.1, UC-08): two tabs under
+    /// one header, Users and Branches, so a branch added on one tab takes a user on the other without leaving the screen.
+    /// On Basic and Standard there is no tab bar: the Users list fills the screen as before. The header's button adds
+    /// whatever the open tab lists.
     /// </summary>
     public partial class ManageUsersView : ViewBase
     {
-        private readonly ManageUsersController _controller = new ManageUsersController();
-
         public ManageUsersView()
         {
             InitializeComponent();
-            AppEvents.Changed += OnChanged;
-            Disposed += (s, e) => AppEvents.Changed -= OnChanged;
         }
-
-        protected override string CountNoun => "users";
 
         protected override Task OnFirstShownAsync()
         {
-            cboRole.BindStrings(ManageUsersController.RoleFilters, "All");
-            return RefreshAsync();
+            if (ManageUsersController.ShowsBranches)
+            {
+                lblTitle.Text = "Users & Branches";
+                lblSubtitle.Text = "Who can sign in, and the branch each one works at";
+            }
+            else
+            {
+                // one branch: no tab bar, the list as the whole screen
+                listUsers.FillsScreen = true;
+                tabUsers.Controls.Remove(listUsers);
+                Controls.Add(listUsers);
+                listUsers.BringToFront();
+                tabUsersBranches.Visible = false;
+            }
+            ShowButton();
+            return Task.CompletedTask;   // each tab loads when first shown
         }
 
-        private async void OnChanged(string what)
+        public UsersListView Users => listUsers;
+        public BranchesListView Branches => listBranches;
+        public bool ShowsTabs => tabUsersBranches.Visible;
+
+        /// <summary>Opens a tab: "Branches" or "Users".</summary>
+        public void ShowTab(string text)
         {
-            if (AppEvents.Is(what, AppEvents.Users) && !IsDisposed) await RefreshWhenShownAsync();
+            if (!ShowsTabs) return;
+            tabUsersBranches.SelectedTab = text == "Branches" ? tabBranches : tabUsers;
         }
 
-
-        protected override IReadOnlyDictionary<string, string> SortKeys { get; } = new Dictionary<string, string>
+        /// <summary>The Users tab filtered to one branch (from a branch's panel).</summary>
+        public void ShowBranchUsers(int branchId, string branchName)
         {
-            ["FullName"] = "fullName", ["Username"] = "username", ["Role"] = "role", ["LastSignIn"] = "lastSignInAt", ["Status"] = "isActive",
-        };
-
-        protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
-        {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("role"), Sort);
-            dgvMain.ShowRows(rows);
-            return total;
+            ShowTab("Users");
+            listUsers.FilterToBranch(branchId, branchName);
         }
 
-        protected override string EmptyText() => !string.IsNullOrEmpty(Query)
-            ? $"No users match \"{Query}\". Check the name or username."
-            : "No users with this role.";
+        private bool OnBranches => ShowsTabs && tabUsersBranches.SelectedTab == tabBranches;
 
-        private void cboRole_SelectionChangeCommitted(object sender, EventArgs e)
-        {
-            var label = (string)cboRole.SelectedItem;
-            SetFilter("role", "Role: " + label, _controller.RoleValue(label));
-        }
+        private void ShowButton() => btnAdd.Text = OnBranches ? "Add branch" : "Add user";
 
-        protected override void OnFilterRemoved(string key)
-        {
-            if (key == "role") cboRole.SelectedIndex = 0;
-        }
+        private void tabUsersBranches_SelectedIndexChanged(object sender, EventArgs e) => ShowButton();
 
-        private void dgvMain_CellClick(object sender, DataGridViewCellEventArgs e)
-        {
-            if (e.RowIndex >= 0) OpenSelected();
-        }
-
-        private void dgvMain_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.KeyCode != Keys.Enter) return;
-            e.SuppressKeyPress = true;
-            OpenSelected();
-        }
-
-        private void OpenSelected()
-        {
-            if (dgvMain.Selected<UserListRow>() is UserListRow row) MainShellForm.Current?.OpenPanel(new UserPanel(row.User));
-        }
-
-        private void btnAdd_Click(object sender, EventArgs e) => MainShellForm.Current?.OpenPanel(new UserPanel(null));
+        private void btnAdd_Click(object sender, EventArgs e) =>
+            MainShellForm.Current?.OpenPanel(OnBranches ? (SidePanelBase)new BranchPanel(null) : new UserPanel(null));
     }
 }
