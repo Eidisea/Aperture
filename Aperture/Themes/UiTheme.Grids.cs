@@ -331,9 +331,9 @@ namespace Aperture_CRM.Themes
                 case "in stock": case "retained":
                     return Tokens.Good;
                 case "waiting for stock": case "in progress": case "low stock": case "waiting": case "pending":
-                case "at risk": case "ready to call":
+                case "at risk": case "ready to call": case "expiring soon":
                     return Tokens.Warn;
-                case "high": case "out of stock": case "lost": case "overdue": case "disabled": case "suspended":
+                case "high": case "out of stock": case "lost": case "overdue": case "disabled": case "suspended": case "expired":
                 case "dormant":   // the current segment word (not in section 6); Lab 2 replaces it with At risk / Lost
                     return Tokens.Bad;
                 default:          // Contact, Inactive, New, Closed, Low, Medium, Voided, Contacted, Not interested, No response, Service
