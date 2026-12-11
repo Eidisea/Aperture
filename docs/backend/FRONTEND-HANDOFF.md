@@ -284,7 +284,25 @@ public sealed record Kpi(string Name, string Unit, decimal? Value, decimal? Prev
 
 ## 6. Frontend To-Do for Claude
 
-Ordered backlog (items ready in the API are marked **API Ready**):
+### 6.1 UX & Screen Consolidation Principles (User Direction: Professional, Fewer Screens, Fewer Clicks)
+
+Build a calm, enterprise-grade WinForms UI that minimizes navigation hops, modal popups, and redundant screens:
+
+1. **Zero extra sidebar bloat for Tenant users — combine related screens into tabs:**
+   - **Combine Users + Branches into one screen (`ManageUsersView` → "Users & Branches" on `PREMIUM`):** Show a 2-tab strip (`Users` | `Branches`) for `AdminClient` on `PREMIUM` (hide the tab bar on `BASIC`/`STANDARD` so it remains plain `Users`). The Admin Client can add a branch on Tab 2 and immediately assign a user to it on Tab 1 in 1 click without switching sidebar views.
+   - **Global Branch Switcher in the 44 px top bar (not duplicated on every screen):** Place one compact dropdown (`All branches ▾` / branch names) in `MainShellForm`'s top bar for `AdminClient` on `PREMIUM`. Changing it once updates `Session.ActiveBranchId` and refreshes the open view automatically (`Home`, `Customers`, `Sales`, `Interactions`, `Availability`, `BI Dashboard`, `Retention`, `Reports`). `Manager` and `Staff` see a quiet read-only branch pill instead of a dropdown.
+   - **Optional Inquiry Pipeline as an inline toggle (no separate screen):** If wiring `GET /tenant/inquiries/board`, render it as a quiet `List | Board` segmented toggle inside the existing `Interactions → Inquiries` tab rather than adding another sidebar nav item.
+2. **One unified Super Admin workspace (2 tabs + slide-in panels, not 4 separate screens):**
+   - Replace `PlatformPlaceholderView` with a clean 2-tab `Platform` workspace for `SuperAdmin`:
+     - **Tab 1 — Overview (Master BI, UC-10):** 4 top KPI cards (`Total Tenants`, `Active`, `Expiring ≤ 30d`, `Monthly Revenue`) + Plan Breakdown table + 12-month Revenue chart (`GET /master/dashboard`). Clicking `Expiring ≤ 30d` or any plan row jumps directly to **Tab 2** pre-filtered.
+     - **Tab 2 — Tenants & Subscriptions (UC-09):** Searchable, sortable tenant grid with status pills (`Active` / `Expiring soon` / `Suspended`) and one primary amber `+ Onboard tenant` button.
+     - **Slide-in side panels instead of chained modal dialogs:** Clicking a tenant row opens one **Tenant Detail** slide-in panel where Plan change, Subscription date update, and Suspend/Reactivate all live cleanly in one place (1–2 clicks). Clicking `+ Onboard tenant` opens one **Mode B Onboarding** slide-in panel that switches in-place on `201 Created` to show the one-time `temporaryPassword` with a single **Copy** button.
+3. **Click-budget & visual discipline across all views:**
+   - **1-click actions everywhere:** KPI tile click → pre-filtered list; column header click → server-side sort (`▲`/`▼`, resets to page 1); Void Sale → 1 click on a `VoidReasons` chip + optional 1-line note + Void; Inquiry Mark Converted → inline dropdown of that customer's recorded receipts right inside the status panel.
+   - **Progressive disclosure:** Show `Serial No` input only on `Product` sale lines (hide on `Service` lines); hide Deactivate/Reactivate for `Staff`; show `"n = <base>"` cleanly with no trend arrow when `!asOfToday && !changeShown`.
+   - **Zero `MessageBox` chains:** All validation errors from `ProblemDetails.errors` render inline under the exact offending field; keep the warm off-white palette (`Themes\Tokens`), 1 primary amber action per screen, subtle borders, generous padding, and crisp 100% / 150% DPI scaling.
+
+### 6.2 Ordered Backlog (All 11 Items API Ready)
 
 1. **Column sorting on list views** *(Phase 2 — **API Ready**)*
    - Wire grid column header clicks to pass `sortBy` and `sortDir` (`asc`/`desc`) on Customers, Sales, Interactions, Retention (At risk & Actions), Users, and Availability.
