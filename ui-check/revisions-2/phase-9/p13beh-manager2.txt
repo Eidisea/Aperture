@@ -1,0 +1,24 @@
+signed in as manager2 ú Lens & Light ú plan STANDARD
+PASS Standard Manager: Dashboard is available
+PASS the Dashboard view opens
+PASS 12-month period loaded: 2025-12-13 to 2026-12-12 ú subtitle 'Lens & Light ú Dec 13, 2025 to Dec 12, 2026'
+  tiles: Active customers: 158 (as of today) | Repeat customer rate: 96.6% ( 12.6 pts) | Inquiry conversion: 30.3% ( 0.6 pts) | Complaint resolution: 95% ( 5 pts) | Average rating: 3.9 ( 0.4) | At-risk customers: 38 (as of today) | Retention success: 41.4% (n = 23)
+PASS 7 KPI tiles, all filled
+PASS exactly 6 graphs, each titled with its question: Are we keeping the customers we win? / What are customers asking about? / Where do we let customers down? / Which retention actions work? / Are complaints handled fast enough? / How much customer value is at risk?
+PASS every graph has its series drawn (plottables per graph: 4, 6, 1, 42, 6, 10)
+  graph 1 note: Insight ú Returning customers brought 620 of 694 receipts (89%); new customers made 74 first purchases, most in Dec 2025 (19).
+  graph 2 note: Insight ú Lenses lead with 42 of 132 inquiries (32%).
+  graph 3 note: Insight ú Delay leads with 45 of 120 complaints (38%).
+  graph 4 note: Insight ú Maintenance voucher worked best: 19 of 30 retained (63%); follow-up call the least: 5 of 32 (16%).
+  graph 5 note: Insight ú 5 of 13 months averaged over the 7-day limit; the slowest was Jun 2026 at 12.7 days.
+  graph 6 note: Insight ú 48 customers worth ?4,701,360 are at risk or lost (18% of all customer value); the top band (?150k and up) holds 9 worth ?1,877,690.
+  tiles (3 months): Active customers: 158 (as of today) | Repeat customer rate: 94% ( 4.4 pts) | Inquiry conversion: 27.5% (n = 21) | Complaint resolution: 76% (n = 28) | Average rating: 4.1 ( 0.1) | At-risk customers: 38 (as of today) | Retention success: 26.7% ( 4.4 pts)
+PASS Last 3 months reloads: 2026-09-13 to 2026-12-12
+PASS the tiles change with the period
+PASS graphs 1 to 5 change with the period
+PASS Graph 3 'Delay' opens Interactions: 45 rows = bar 45 ú chips: Type: Complaint  x | Period: Dec 13, 2025 to Dec 12, 2026  x | Complaint type: Delay  x | Clear all
+PASS Graph 2 'Lenses' opens its inquiries: 42 rows = bar 42
+PASS Graph 6 opens Retention > At risk: 48 customers = all bands 48
+PASS Export BI report opens Reports
+13/13 passed
+exit 0 in 29s

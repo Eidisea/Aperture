@@ -1,0 +1,23 @@
+PASS 7 KPIs and exactly 6 graphs from 200+ records: 7 KPIs, 6 graphs, 2043 records (224 customers, 715 interactions, 1104 sales)
+   Active customers: 158 [158/None]  previous None
+   Repeat customer rate: 96.6 [199/206]  previous 84.0
+   Inquiry conversion: 30.3 [40/132]  previous 29.7
+   Complaint resolution: 95 [114/120]  previous 100
+   Average rating: 3.9 [734/189]  previous 4.3
+   At-risk customers: 38 [38/None]  previous None
+   Retention success: 41.4 [75/181]  previous None
+PASS every graph titled with its question: Are we keeping the customers we win? / What are customers asking about? / Where do we let customers down? / Which retention actions work? / Are complaints handled fast enough? / How much customer value is at risk?
+PASS at-risk list with reasons, sorted by lifetime value: 48 customers (38 at risk, 10 lost), every row has a reason, highest first
+   Yna Lagman · Lost · PHP 277,120.00 · No purchase in 262 days (usually every 60)
+   Pia Vergara · At risk · PHP 274,170.00 · No purchase in 80 days (usually every 35)
+   Cheska Medina · At risk · PHP 215,610.00 · Last 3 ratings average 2.3
+   Jerome Pineda · At risk · PHP 210,740.00 · No purchase in 201 days (usually every 75)
+   Harold Herrera · At risk · PHP 196,030.00 · No purchase in 201 days (usually every 90)
+   Paolo Navarro: Active · 211 days since last sale · cycle 700.0 (Personal) · 4 receipts · reasons None
+   Bianca Reyes: At risk · 86 days since last sale · cycle 40.0 (Personal) · 8 receipts · reasons No purchase in 86 days (usually every 40)
+PASS Paolo Navarro (~700-day cycle) not flagged at 211 days; Bianca Reyes (~40-day cycle) flagged at 86 days
+PASS an action without a justification is blocked: empty -> 400, 'Call her.' -> 400; Bianca's pending actions: 0
+   empty: {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Bad Request","status":400,"detail":"Write why this action fits this customer.","field":"justification","errors":{"justification":["Write why this action fits this customer."]}}
+   short: {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Bad Request","status":400,"detail":"Write why this action fits this customer.","field":"justification","errors":{"justification":["Write why this action fits this customer."]}}
+PASS Shutter Corner (Basic): tenant/bi/summary 403, tenant/risk 403, tenant/retention/actions 403, tenant/reports/bi/preview 403
+6/6 passed

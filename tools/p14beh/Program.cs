@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -36,7 +36,7 @@ static class Program
     }
 
     static T Find<T>(Control root, string name) where T : Control => root.Controls.Find(name, true).OfType<T>().FirstOrDefault();
-    static string Chips(Control v, string flp) => string.Join(", ", Find<FlowLayoutPanel>(v, flp).Controls.OfType<RadioButton>().Select(r => r.Text));
+    static string Chips(Control v, string flp) => string.Join(", ", Find<FlowLayoutPanel>(v, flp).Controls.OfType<RadioButton>().Where(r => r.Visible).Select(r => r.Text));   // since phase 3 the chips are in the designer; a chip not in the plan is hidden
 
     [STAThread]
     static void Main(string[] args)
