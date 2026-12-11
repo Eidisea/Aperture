@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -108,7 +108,7 @@ static class Program
         var plots = Enumerable.Range(1, 6).Select(i => Find<FormsPlot>(dash, $"plot{i}")).ToList();
         var counts = plots.Select(p => p.Plot.GetPlottables().Count()).ToList();
         Check("every graph has its series drawn (plottables per graph: " + string.Join(", ", counts) + ")", counts.All(n => n >= 1));
-        for (var i = 1; i <= 6; i++) Console.WriteLine($"  graph {i} note: {Find<Label>(dash, $"lblChart{i}Note").Text}");
+        for (var i = 1; i <= 6; i++) Console.WriteLine($"  graph {i} note: {Find<Label>(dash, $"lblChart{i}Insight").Text}");
         string Shape() => string.Join(";", plots.Take(5).Select(p => string.Join(",", p.Plot.GetPlottables().Select(x => x.GetType().Name + ":" + x.GetAxisLimits()))));
         var shape12 = Shape();
 
@@ -123,37 +123,38 @@ static class Program
         dash.SelectPeriod("Last 12 months");
         await WaitFor(() => dash.Data != null && dash.Data.From == d.From);
 
-        // click-through: Graph 3's top bar -> Interactions, that complaint type, the period
-        var p3 = Find<FormsPlot>(dash, "plot3");
-        var top = dash.Data.Graphs.ComplaintTypes[0];
-        var px = BarPoint(p3, top.Count / 2.0, dash.Data.Graphs.ComplaintTypes.Count - 1);
-        typeof(ViewBiDashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { p3,
-            new MouseEventArgs(MouseButtons.Left, 1, px.X, px.Y, 0) });
-        var list = shell.Controls.Find("pnlContent", true).First().Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
+        // click-through. Since R3 a click on a mark opens the graph's detail panel, and its "Open full list" opens the list
+        // (r3beh posts the real clicks; here the panel is opened directly and its button pressed).
+        async Task<Control> FullList(GraphPart part)
+        {
+            dash.OpenDetail(part);
+            GraphDetailPanel panel = null;
+            await WaitFor(() => (panel = shell.Controls.Find("pnlContent", true).First().Controls.OfType<GraphDetailPanel>().FirstOrDefault(x => !x.IsDisposed)) != null && panel.Records != null, 120);
+            Find<Button>(panel, "btnFullList").PerformClick();
+            return shell.Controls.Find("pnlContent", true).First();
+        }
+        var top = GraphParts.All(dash.Data.Graphs, 3).First();
+        var content = await FullList(top);
+        var list = content.Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
         await WaitFor(() => list != null && list.Total > 0 && !list.UseWaitCursor, 60);
         var chips = string.Join(" | ", list?.Controls.Find("flpFilters", true).First().Controls.OfType<Control>().Select(c => c.Text).Where(t => !string.IsNullOrEmpty(t)) ?? new string[0]);
-        Check($"Graph 3 click opens Interactions on '{top.Label}': {list?.Total} rows = bar {top.Count} · chips: {chips}", list != null && list.Total == top.Count);
+        Check($"Graph 3 '{top.Label}' opens Interactions: {list?.Total} rows = bar {top.Count} · chips: {chips}", list != null && list.Total == top.Count);
 
-        // Graph 2's top bar -> inquiries in that category
         dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash.Data != null);
-        var p2 = Find<FormsPlot>(dash, "plot2");
-        var topic = dash.Data.Graphs.InquiryTopics[0];
-        px = BarPoint(p2, topic.Count / 2.0, dash.Data.Graphs.InquiryTopics.Count - 1);
-        typeof(ViewBiDashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { p2,
-            new MouseEventArgs(MouseButtons.Left, 1, px.X, px.Y, 0) });
-        list = shell.Controls.Find("pnlContent", true).First().Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
+        var topic = GraphParts.All(dash.Data.Graphs, 2).First();
+        content = await FullList(topic);
+        list = content.Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
         await WaitFor(() => list != null && list.Total == topic.Count && !list.UseWaitCursor, 60);
-        Check($"Graph 2 click opens Interactions on '{topic.Label}' inquiries: {list?.Total} rows = bar {topic.Count}", list != null && list.Total == topic.Count);
+        Check($"Graph 2 '{topic.Label}' opens its inquiries: {list?.Total} rows = bar {topic.Count}", list != null && list.Total == topic.Count);
 
-        // Graph 6 -> Retention, At risk
         dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;
         await WaitFor(() => dash.Data != null);
-        typeof(ViewBiDashboardView).GetMethod("plot_MouseClick", Any).Invoke(dash, new object[] { Find<FormsPlot>(dash, "plot6"), new MouseEventArgs(MouseButtons.Left, 1, 50, 50, 0) });
-        var ret = shell.Controls.Find("pnlContent", true).First().Controls.OfType<ManageRetentionActionsView>().FirstOrDefault();
-        await WaitFor(() => ret != null && ret.AtRisk.Total > 0, 60);
-        var seg = dash.Data.Graphs.ValueAtRisk.Sum(b => b.AtRisk + b.Lost);   // R5: the value bands replaced the doughnut
-        Check($"Graph 6 click opens Retention › At risk: {ret?.AtRisk.Total} customers = doughnut's At risk + Lost {seg}", ret != null && ret.AtRisk.Total == seg);
+        content = await FullList(GraphParts.All(dash.Data.Graphs, 6).First());
+        var ret = content.Controls.OfType<ManageRetentionActionsView>().FirstOrDefault();
+        await WaitFor(() => ret != null && ret.AtRisk.Total > 0 && !ret.AtRisk.UseWaitCursor, 60);
+        var seg = dash.Data.Graphs.ValueAtRisk.Sum(x => x.Customers);   // R5: the value bands replaced the doughnut
+        Check($"Graph 6 opens Retention › At risk: {ret?.AtRisk.Total} customers = all bands {seg}", ret != null && ret.AtRisk.Total == seg);
 
         // Export BI report -> Reports
         dash = shell.Open(Feature.BusinessIntelligence) as ViewBiDashboardView;

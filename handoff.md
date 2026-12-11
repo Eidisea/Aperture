@@ -12,7 +12,7 @@ State on 2026-11-24: Phases 0 to 15 are done and reported. Every phase's Done-wh
 
 State on 2026-12-02: the prof's revisions after Lab 2 (R1 to R4) are done and reported; see section 4, which also holds the defense notes. R2 replaced three of the six graphs, so the Phase 13 list below is the original set. The regression test passes 18 of 19 since R1: the "This month" date filter finds no December sales for tenant A, which is the calendar, not a fault.
 
-State on 2026-12-12: the Final Lab is built. The backend (phases 0 to 9) is in `docs\backend\` with its contract for the client, `docs\backend\FRONTEND-HANDOFF.md`; the client side of it (frontend pass F1 to F7) is section 5. The §5.4 checklist, both columns, is `docs\backend\phase-9\acceptance-checklist.md`.
+State on 2026-12-12: the Final Lab is built. The backend (phases 0 to 9) is in `docs\backend\` with its contract for the client, `docs\backend\FRONTEND-HANDOFF.md`; the client side of it (frontend pass F1 to F7) is section 5. The §5.4 checklist, both columns, is `docs\backend\phase-9\acceptance-checklist.md`. Revision phase 9 closed the revisions the same day: the Lab 2 checklist (§4.5) passes again on tenant B, and the speed numbers and three more defense notes are in section 4.
 
 Evidence for each phase is in `ui-check\phase-N\`:
 - Phases 0 to 8: screenshots at scale-150 and scale-100, plus check logs.
@@ -72,7 +72,7 @@ Evidence for each phase is in `ui-check\phase-N\`:
 - **List API contract:** every list takes `q`, `page` and `size` and returns `{ items, total }`. Pickers use `size=8`.
 - **Who sees what:** roles and plans are gated in `Services\Features.cs` (Basic, Standard, Premium; Staff, Manager, AdminClient, SuperAdmin). The API checks the same rules again; `AppClaims.IsStandardOrUp(u)` is the server's plan gate.
   - `Feature.BusinessIntelligence` (Dashboard) and `Feature.Retention` are built, for Standard and up.
-  - `Feature.Branches` is declared for Premium, with no screen.
+  - `Feature.Branches` (Premium) has its screens since F3: the Users | Branches tabs and the top-bar switcher. The Super Admin's Platform screens came in F4 (section 5).
 - **Packages:**
   - Client: Newtonsoft.Json, **ScottPlot.WinForms 5.0.47** (the dashboard charts; added in Phase 13).
   - API: PDFsharp-MigraDoc 6.2.4 (both PDFs, including the BI report's charts).
@@ -80,7 +80,9 @@ Evidence for each phase is in `ui-check\phase-N\`:
   - `tools\Invoke-AppSql.ps1 -Database <name> [-Query|-File] [-Table]`: runs SQL against a database named in `appsettings.json`, never prints the password, and always sets `QUOTED_IDENTIFIER ON` (the filtered indexes need it for deletes).
   - `tools\Seed-TenantA.ps1`, `tools\Seed-TenantB.ps1`: regenerate a tenant's seed for today's date and run it.
   - `tools\behtest\`: the 19-check regression.
-  - `tools\p13beh\`, `tools\p14beh\`: dashboard and Reports behavior checks.
+  - `tools\p13beh\`, `tools\p14beh\`: dashboard and Reports behavior checks (arg `manager` for the Basic store, `manager2` for tenant B).
+  - `tools\p9beh\p9_rehearsal.py checks|demo`: the §4.5 rehearsal for the R2 graph set (revision phase 9). The demo steps change tenant B; undo them with the matching script in `database\cleanup\`.
+  - `tools\fNbeh\`, `tools\fNshot\`: the frontend pass checks and screenshots (section 5).
   - `tools\p15shot\`: the screenshot harness (`run-all.ps1`), the rehearsal script (`p15_rehearsal.py checks|demo`) and the PDF page renderer (`render-pdf.ps1`, which uses Windows' own PDF API).
   - The harnesses run against a test API on `https://localhost:7199`, started in Development.
 
@@ -502,6 +504,22 @@ From `01 Documentation\Aperture CRM - Revisions After Lab 2.md`, done one phase 
 
 Left as is: the KPI tiles' captions end in "…" at this window width ("Active custom…"). The UI Guide's own CSS for `.kpi .c` sets `white-space: nowrap; text-overflow: ellipsis`, so this matches the guide; the tile's tooltip gives the full name and definition.
 
+### Speed (revision phase 4, 2026-12-07)
+The API still runs on the laptop, so every SQL statement crosses the internet to MonsterASP, at about 277 ms a round trip. Phase 4 cut the number of statements per request, since that is what the time depends on. Full report: `audit\baseline\phase-4-after\README.md`.
+
+| Request | Before | After | What changed |
+|---|---|---|---|
+| Sign-in | 1.67 s | 0.79 s | 2 statements |
+| Home | 4.80 s (10 calls) | 1.14 s warm (1 call) | One `/tenant/home` request, follow-up counts in one statement |
+| Dashboard, last 12 months | 12.27 s | 2.22 s | 39 statements down to 18, on three connections at once |
+| Customers list, page 1 | 1.02 s | 0.55 s | Count and page read together, new indexes |
+| Customer side panel | 3.37 s | 0.94 s | One request |
+| API ready after start | 12.5-21 s | about 1 s | The seed check after listening, pools opened early |
+| 20-item offline upload | 76.3 s | 9.8-11.1 s | 172 statements down to 54, in up to 4 lanes |
+| 2-line sale | 2.38-3.17 s | 1.41-1.81 s | 6 statements down to 3 |
+
+Answers are also gzip-compressed (the dashboard's is 38% of its JSON). The upload and the sale sit at the edge of their targets (10 s and 1.5 s) because of the round trips. Hosting the API on MonsterASP next to the databases (`docs\HOSTING.md`) removes most of that, and publishing is the student's decision.
+
 ### Defense notes
 
 **What is `IsSynced`, and why is it always 1 in the cloud?**
@@ -580,6 +598,32 @@ This is the Lab 2 requirement "actions based on BI, documented with reason" (L2-
 - Test mode is on by default and only the person running the API can turn it off. In test mode nothing reaches a customer's address. All seeded customers use `example.com`.
 - Security: the store connects its own Gmail with Google's sign-in (OAuth with PKCE, permission to send only). The client secret stays in the API's user secrets. The refresh token is stored encrypted (AES-256-GCM) and never reaches the laptop. Setup: `docs\GMAIL-SETUP.md`.
 - Before the demo: reconnect Gmail in Store settings › Email (Google ends Testing connections after 7 days).
+
+**Why are the client's folders MVC, named after the use cases?** (revision phase 3)
+- Before revision phase 3, the client had no controllers, and 33 of its 42 forms called the API themselves. The folders were grouped by widget type (Base, Dialogs, Panels, Views), and `Models\` held the colors and fonts instead of data. The audit rated this the biggest risk under "MVC Design and Project Organization".
+- The client now has the three layers. `Views\` holds the forms, `Controllers\` holds one controller per use case, and `Models\` holds the data the screens show (the DTOs, the grid rows and the input rules). A view never calls `ApiClient` or the offline store. It asks its controller, and the controller calls the API and applies the rules.
+- The view folders are named after the use cases in the use-case diagram, for example `Views\Manage Customers\`, `Views\Record Customer Transaction\` and `Views\View BI Dashboard\`. Since the names match the diagram, a grader can start from a use case and find its screens and its controller (`ManageCustomersController`) without asking us. A QA classmate gave the same advice before the audit.
+- Screens that more than one use case needs (the shell, sign-in, Home, Follow-ups and the shared controls) are in `Views\Shared\`. The look stays out of the three layers, in `Themes\`, so each `.Designer.cs` holds only the layout and still opens in the Visual Studio designer.
+
+**Where does each KPI's number come from?**
+- All seven numbers come from one request, `GET /tenant/bi/summary`, which the API's `BiService` counts from the store's own tables. The client does no math on them. It shows what the API returns, with the numerator and the denominator behind each one.
+- Five KPIs are counted over the period picked on the dashboard (Last 12 months by default):
+  - Repeat customer rate: buyers in the period who have 2 or more receipts up to the period's end, divided by the buyers in the period (Decision 10).
+  - Inquiry conversion: inquiries created in the period that are Converted, divided by the inquiries created in the period.
+  - Complaint resolution: complaints created in the period that are Resolved, divided by the complaints created in the period.
+  - Average rating: the sum of the feedback ratings in the period divided by their count.
+  - Retention success: actions marked Retained, divided by the actions given any outcome in the period.
+- Active customers and At-risk customers are counts as of today. They come from the risk view (`vw_CustomerRisk`), which places every customer in a segment (New, Active, At risk or Lost) from that customer's own buying cycle and the multipliers in Store settings. Since no day limit is hard-coded, a different Overdue multiplier gives a different count. For example, on tenant B on 2026-12-12, setting it to 2.0 dropped the at-risk count from 38 to 33.
+- The change against the previous period shows only when the previous period has at least 30 records behind it. Below that, the tile shows the base instead (for example "n = 23"), since a percentage change from a small base can look large without meaning much.
+- Each number can be checked against its records. A tile opens the list behind it, filtered to the same period, and the list's total equals the tile. The F7 check compared 40 of these pairs (tiles and graph marks, in two stores), and all 40 were equal.
+
+**How does an email offer stay safe and legal?** (revision phase 8)
+- Consent comes first. The Data Privacy Act of 2012 (RA 10173) expects a store to have the customer's consent before it uses their email for promotions. The contact panel has an "OK to send promos by email" box that is never ticked in advance and only works once an email is filled in. The date and the source of the consent are saved with the customer, and every customer who existed before phase 8 started with no consent.
+- Opting out works at once. Every email has an unsubscribe link with its own token, which is never shown on a screen. When the customer opens it, the API records the opt-out, and that customer can't be picked again unless they give consent again at the counter.
+- Only customers the rules allow can be picked: at risk, with consent, not unsubscribed, with a valid email and no pending action, and at most 20 in one send. A store can't email the same customer again within 30 days or send more than 100 emails a day. Both limits are in Store settings › Email.
+- Each email is saved as a retention action with its evidence: the KPI or graph it was based on, a reason of at least 15 characters, who follows it up and the due date. Hence, every email sent has a documented reason, the same as a call or a voucher.
+- The store's Gmail stays protected. It connects through Google's own sign-in (OAuth with PKCE) and asks only for permission to send. The client secret stays in the API's user secrets, and the refresh token is encrypted with AES-256-GCM before it is saved, so it never reaches the counter's computer.
+- Test mode is on by default, and only the person running the API can turn it off. In test mode every email goes to the test address instead of the customer, and the seeded customers all use `example.com` addresses, so the checks and the demo can't reach a real person.
 
 ### Data state after the revisions
 - **Tenant B (Lens & Light)** was reseeded in R3: 214 customers, 1,066 receipts, 240 inquiries, 210 complaints, 240 feedback and 210 retention actions. Segments today: Active 156, At risk 33, Lost 10, New 7. Paolo is not flagged at 200 days (his cycle is 700); Bianca is flagged at 75 days ("usually every 40"). Neither has an action.
