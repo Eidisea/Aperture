@@ -417,7 +417,7 @@ namespace Aperture_CRM.Themes
                 if (b.Focused && b.ShowFocusCuesSafe())
                 {
                     var inset = Px(b, 2);
-                    using (var pen = new Pen(Tokens.AmberSoft, Px(b, 2)))
+                    using (var pen = new Pen(look.Back == Tokens.Amber ? Tokens.Espresso : Tokens.FocusRingColor, Px(b, Tokens.FocusEdge)))   // D3: a ring that shows on amber too
                     using (var inner = Rounded(Half(Rectangle.Inflate(rect, -inset, -inset)), Math.Max(1, radius - inset))) g.DrawPath(pen, inner);
                 }
             }
@@ -589,7 +589,7 @@ namespace Aperture_CRM.Themes
                         });
             }
             if (b.Focused && b.ShowFocusCuesSafe())
-                using (var ring = new Pen(Tokens.AmberSoft, Px(b, 2))) g.DrawRectangle(ring, Rectangle.Inflate(box, Px(b, 2), Px(b, 2)));
+                using (var ring = new Pen(Tokens.FocusRingColor, Px(b, Tokens.FocusEdge))) g.DrawRectangle(ring, Rectangle.Inflate(box, Px(b, 2), Px(b, 2)));
             var textRect = new Rectangle(size + Px(b, Tokens.S2), 0, Math.Max(0, b.Width - size - Px(b, Tokens.S2)), b.Height);
             TextRenderer.DrawText(g, b.Text, b.Font, textRect, b.Enabled ? b.ForeColor : Tokens.Muted,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);

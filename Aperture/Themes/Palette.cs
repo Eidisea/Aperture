@@ -15,9 +15,14 @@
         protected string border_secondary;        // stronger lines: input boxes, card edges
         protected string background_primary;      // main canvas
         protected string background_secondary;    // cards and sidebars
-        protected string background_page = "#FAFAF9"; // warm off-white window behind cards (UI Guide)
+        protected string background_page = "#F2EFE9"; // warm stone: the window behind cards (D3, Phase 5)
+        protected string background_surface = "#FBFAF7"; // warm paper: cards, inputs, panels, grid rows, sidebar, top bar (D3)
         protected string text_on_dark = "#F5EDE3";    // latte foam: text on espresso
-        protected string background_sidebar_light = "#F3F2F0"; // light sidebar of the shell (UI Guide, Planned screens)
+        protected string background_sidebar_light;    // the light sidebar: the Surface since Phase 5 (D3)
+        protected string text_muted = "#66625E";      // subtitles, column headers, hints: 5.3:1 on the Page (D3)
+        protected string border_input = "#8A857F";    // input, picker and chip edges: 3.2:1 on the Page (D3)
+        protected string amber_text = "#8A5A12";      // amber as text (links, a highlighted number): 5.2:1 (D3)
+        protected string focus_ring = "#B07419";      // the 2 px focus ring on every focusable control: 3.4:1 (D3)
         protected string error = "#B42318";           // error text and destructive actions
         protected string error_line = "#D9534F";      // border of a field with an error
         protected string text_label = "#3A3532";      // field labels, chips, neutral pills (UI Guide --a-text-2)
@@ -37,7 +42,8 @@
             text_secondary = tones.EspressoNearBlackBrown;     // #241F1B, espresso tone 10%
             border_primary = tints.EspressoPaleGray;           // #D1D0CF, espresso tint 80%
             border_secondary = tints.EspressoLightWarmGray;    // #BAB9B7, espresso tint 70%
-            background_primary = tints.EspressoWhite;          // #FFFFFF, espresso tint 100%
+            background_primary = background_surface;           // #FBFAF7 warm paper (was #FFFFFF, espresso tint 100%): no pure white on screen
+            background_sidebar_light = background_surface;
             background_secondary = tints.EspressoVeryLightGray; // #E8E8E7, espresso tint 90%
         }
 
@@ -46,6 +52,11 @@
             get { return background_sidebar_light; }
             set { background_sidebar_light = value; }
         }
+
+        public string TextMuted { get { return text_muted; } set { text_muted = value; } }
+        public string BorderInput { get { return border_input; } set { border_input = value; } }
+        public string AmberText { get { return amber_text; } set { amber_text = value; } }
+        public string FocusRing { get { return focus_ring; } set { focus_ring = value; } }
 
         public string Error
         {
@@ -118,7 +129,7 @@
             set { background_secondary = value; }
         }
     
-        /// <summary>Page #FAFAF9: the window background behind white cards.</summary>
+        /// <summary>Page #F2EFE9: the window background behind the paper cards.</summary>
         public string BackgroundPage
         {
             get { return background_page; }

@@ -75,7 +75,7 @@ namespace Aperture.Charts
             }
         }
 
-        public const int MaxSlices = 6;
+        public const int MaxSlices = 4;   // DASH-04: at most 4 hues, so 5 or more categories show 3 and Other
         public const double HoleFraction = 0.58;
         public const double CellWidth = 0.92, CellHeight = 0.78, SuccessColumn = 3.15;
         public const double BarSize = 0.62;
@@ -119,7 +119,7 @@ namespace Aperture.Charts
         /// </summary>
         public static List<Slice> GroupSlices(IList<string> keys, IList<string> labels, IList<double> values)
         {
-            var all = Enumerable.Range(0, keys.Count).Select(i => new Slice { Key = keys[i], Label = labels[i], Value = values[i] }).Where(s => s.Value > 0).ToList();
+            var all = Enumerable.Range(0, keys.Count).Select(i => new Slice { Key = keys[i], Label = labels[i], Value = values[i] }).Where(s => s.Value > 0).OrderByDescending(s => s.Value).ToList();   // size order
             if (all.Count <= MaxSlices) return all;
             var kept = all.Take(MaxSlices - 1).ToList();
             var rest = all.Skip(MaxSlices - 1).ToList();
@@ -127,9 +127,11 @@ namespace Aperture.Charts
             return kept;
         }
 
-        public static Color SliceColor(ChartColors c, int i)
+        /// <summary>DASH-04: four theme hues in size order (the slices come largest first), and one grey for Other.</summary>
+        public static Color SliceColor(ChartColors c, int i, bool isOther = false)
         {
-            var colors = new[] { c.Amber, c.Espresso, c.Taupe, c.Sand, c.Grey, c.Mist };
+            if (isOther) return c.Grey;
+            var colors = new[] { c.Amber, c.Espresso, c.Taupe, c.Sand };
             return colors[i % colors.Length];
         }
 
@@ -143,7 +145,7 @@ namespace Aperture.Charts
                 var share = total <= 0 ? 0 : slices[i].Value / total;
                 if (share <= 0) continue;
                 var ring = plot.Add.Polygon(Ring(from, from + share));
-                ring.FillColor = SliceColor(c, i);
+                ring.FillColor = SliceColor(c, i, slices[i].IsOther);
                 ring.LineColor = c.Surface;
                 ring.LineWidth = 1.5f;
                 from += share;
@@ -156,7 +158,7 @@ namespace Aperture.Charts
             for (var i = 0; i < slices.Count; i++)
             {
                 var share = total <= 0 ? 0 : slices[i].Value / total;
-                items.Add(($"{slices[i].Label}  {slices[i].Value.ToString("N0", En)} · {Math.Round(share * 100).ToString("0", En)}%", SliceColor(c, i)));
+                items.Add(($"{slices[i].Label}  {slices[i].Value.ToString("N0", En)} · {Math.Round(share * 100).ToString("0", En)}%", SliceColor(c, i, slices[i].IsOther)));
             }
             plot.Legend.ManualItems.Clear();
             foreach (var (text, color) in items) plot.Legend.ManualItems.Add(new LegendItem { LabelText = text, FillColor = color, LineWidth = 0 });
@@ -257,7 +259,7 @@ namespace Aperture.Charts
                 var success = rowTotal == 0 ? 0 : (double)retained[r] / rowTotal;
                 var pct = plot.Add.Text(Math.Round(success * 100).ToString("0", En) + "%", SuccessColumn, y);
                 pct.LabelFontSize = 12; pct.LabelBold = true; pct.LabelAlignment = Alignment.MiddleCenter;
-                pct.LabelFontColor = success >= 0.5 ? c.Good : c.TextLabel;
+                pct.LabelFontColor = c.Text;   // D3: the Success % reads in the text color (green text failed contrast)
             }
             plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericManual(
                 Enumerable.Range(0, n).Select(i => (double)(n - 1 - i)).ToArray(), rows.ToArray());
