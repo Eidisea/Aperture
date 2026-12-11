@@ -85,6 +85,28 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             _ = RefreshAsync();
         }
 
+        /// <summary>
+        /// Opens from a dashboard tile (Phase 7, Task 7.1): Inquiry conversion (Converted inquiries in the period), Complaint
+        /// resolution (the period's complaints, open first) or Average rating (the period's feedback, lowest first).
+        /// </summary>
+        public void ShowKpi(string type, string status, DateTime from, DateTime to, string sortBy = null, string sortDir = null)
+        {
+            if (cboType.Items.Count == 0) cboType.BindStrings(Types, "All");
+            if (cboStatus.Items.Count == 0) cboStatus.BindStrings(Statuses.Select(s => s.Label), "All");
+            ResetFilters();
+            cboType.SelectedItem = type;
+            SetFilterSilently("type", "Type: " + type, type);
+            if (status != null)
+            {
+                var s = Statuses.First(x => x.Value == status);
+                cboStatus.SelectedItem = s.Label;
+                SetFilterSilently("status", "Status: " + s.Label, s.Value);
+            }
+            SetFilterSilently("period", "Period: " + Formats.Period(from, to), Tuple.Create(from.Date, to.Date));
+            SetSort(sortBy, sortDir);
+            _ = RefreshAsync();
+        }
+
         private void cboType_SelectionChangeCommitted(object sender, EventArgs e)
         {
             var type = (string)cboType.SelectedItem;

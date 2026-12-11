@@ -199,6 +199,21 @@ namespace Aperture_CRM.Views.Shared.Base
 
         protected object FilterValue(string key) => _filters.TryGetValue(key, out var v) ? v.Value : null;
 
+        /// <summary>
+        /// Starts the list over before it opens filtered from elsewhere (a dashboard tile): every chip, the search, the
+        /// sort and the page go, and each dropdown is reset. Doesn't load: the caller sets its filters, then refreshes.
+        /// </summary>
+        protected void ResetFilters()
+        {
+            foreach (var key in _filters.Keys.ToList()) OnFilterRemoved(key);
+            _filters.Clear();
+            if (SearchBox != null) UiTheme.ClearSearch(SearchBox);
+            Query = "";
+            Page = 1;
+            Sort = null;
+            ShowSortGlyph(MainGrid);
+        }
+
         // ---------------- column sorting (FRONTEND-HANDOFF §6.2 item 1) ----------------
         /// <summary>
         /// The columns the API can sort by: the column's DataPropertyName → the API's sortBy key. A click on such a header
@@ -228,6 +243,13 @@ namespace Aperture_CRM.Views.Shared.Base
                 if (e.Button == MouseButtons.Left && e.ColumnIndex >= 0) SortBy(grid.Columns[e.ColumnIndex]);
             };
             grid.DataBindingComplete += (s, e) => ShowSortGlyph(grid);   // a new DataSource clears the glyph
+        }
+
+        /// <summary>An order set from elsewhere (a dashboard tile: lowest rating first). Doesn't load; the glyph shows on its column, if any.</summary>
+        protected void SetSort(string by, string dir)
+        {
+            Sort = by == null ? null : new Models.ListSort(by, dir);
+            ShowSortGlyph(MainGrid);
         }
 
         /// <summary>Sorts by a column (the header click, or a harness). Returns false for a column the API can't sort by.</summary>

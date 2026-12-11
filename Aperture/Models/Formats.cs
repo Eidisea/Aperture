@@ -15,6 +15,10 @@ namespace Aperture_CRM.Models
         public static string ShortDate(DateTime? date) =>
             date == null ? "—" : date.Value.Date == DateTime.Today ? "Today" : date.Value.ToString(date.Value.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
 
+        /// <summary>A filter chip's period: "Dec 13, 2025 to Dec 12, 2026".</summary>
+        public static string Period(DateTime from, DateTime to) =>
+            $"{from.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} to {to.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}";
+
         /// <summary>
         /// A mobile as people read it (FRONTEND-HANDOFF §6.2 item 10): the API stores 09175550142 and this shows 0917 555 0142.
         /// Anything that isn't 11 digits starting 09 (an old unnormalized row) shows as stored.
