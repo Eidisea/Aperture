@@ -93,7 +93,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             return total;
         }
 
-        protected override string EmptyText() => !string.IsNullOrEmpty(Query) ? $"No one at risk matches \"{Query}\"." : "No one is at risk right now.";
+        protected override string EmptyText() => !string.IsNullOrEmpty(Query) ? $"No one at risk matches \"{Query}\"."
+            : IsFiltered ? "No one in this group right now." : "No one is at risk right now.";
 
         private void cboSegment_SelectionChangeCommitted(object sender, EventArgs e)
         {

@@ -71,10 +71,24 @@ namespace Aperture_CRM.Views.Shared.Base
             pnlTop.SendToBack();   // dock the top bar first, above the screen's own tool rows
             UiTheme.Apply(this);
             WireSorting();
+            // until its first page arrives an empty list says "Loading…", never its empty-state text (F7)
+            var grid = MainGrid;
+            var mine = grid != null && OwnerOf(grid) == this;
+            if (mine) UiTheme.SetLoading(grid, true);
             try { await OnFirstShownAsync(); }
             catch (ApiException ex) { ShowError(ex.Message); }
+            finally { if (mine && _cts == null) UiTheme.SetLoading(grid, false); }
             Offline.ScreenLoaded();   // the offline copy refreshes after the first screen, not beside it (PERF-03)
         }
+
+        private static ViewBase OwnerOf(Control c)
+        {
+            for (var p = c.Parent; p != null; p = p.Parent) if (p is ViewBase v) return v;
+            return null;
+        }
+
+        /// <summary>A search or a filter is on: an empty list then says nothing matches, not that there is nothing yet.</summary>
+        protected bool IsFiltered => !string.IsNullOrEmpty(Query) || _filters.Count > 0;
 
         // ---------------- controls found by role ----------------
         protected DataGridView MainGrid => Find<DataGridView>(this, c => true);
@@ -177,7 +191,7 @@ namespace Aperture_CRM.Views.Shared.Base
         /// <summary>What an empty list says (plan 7: why it's empty and what to do).</summary>
         protected virtual string EmptyText() =>
             !string.IsNullOrEmpty(Query) || _filters.Count > 0
-                ? $"No {CountNoun} match. Press Esc to clear the search or remove a filter."
+                ? $"No {CountNoun} match the search or filters."
                 : $"No {CountNoun} yet.";
 
         // ---------------- filters ----------------

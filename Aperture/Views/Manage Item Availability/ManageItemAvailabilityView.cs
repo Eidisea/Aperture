@@ -51,8 +51,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
-            ? $"No items match \"{Query}\". Check the spelling, or search the category."
-            : FilterValue("status") != null ? "No items with this status." : "No items yet. A manager adds them with Add item.";
+            ? $"No items match \"{Query}\"."
+            : IsFiltered ? "No items with this status." : "No items yet.";
 
         // ---------------- filter ----------------
         private void cboStatus_SelectionChangeCommitted(object sender, EventArgs e)

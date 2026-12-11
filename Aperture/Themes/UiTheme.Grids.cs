@@ -115,7 +115,8 @@ namespace Aperture_CRM.Themes
             g.Paint += (s, e) =>
             {
                 if (g.Rows.Count > 0) return;
-                var text = string.IsNullOrEmpty(g.AccessibleDescription) ? "Nothing to show yet." : g.AccessibleDescription;
+                var text = LoadingGrids.TryGetValue(g, out _) ? "Loading…"   // never the empty-state text while a page loads
+                    : string.IsNullOrEmpty(g.AccessibleDescription) ? "Nothing to show yet." : g.AccessibleDescription;
                 var area = new Rectangle(0, g.ColumnHeadersHeight, g.Width, Math.Max(Px(g, 60), g.Height - g.ColumnHeadersHeight));
                 TextRenderer.DrawText(e.Graphics, text, Body(g), area, Tokens.Muted,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
@@ -359,9 +360,16 @@ namespace Aperture_CRM.Themes
         }
 
         /// <summary>Keeps the current rows visible but dimmed while a new page loads.</summary>
+        private static readonly ConditionalWeakTable<DataGridView, object> LoadingGrids = new ConditionalWeakTable<DataGridView, object>();
+
+        /// <summary>True while the grid waits for a page (for checks).</summary>
+        public static bool IsLoading(DataGridView g) => g != null && LoadingGrids.TryGetValue(g, out _);
+
         public static void SetLoading(DataGridView g, bool loading)
         {
             if (g == null) return;
+            LoadingGrids.Remove(g);
+            if (loading) LoadingGrids.Add(g, Marker);
             g.DefaultCellStyle.ForeColor = loading ? Tokens.Line : Tokens.Text;
             g.DefaultCellStyle.SelectionForeColor = loading ? Tokens.Line : Tokens.Text;
             g.Invalidate();

@@ -68,7 +68,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
-            ? $"No stores match \"{Query}\". Check the company name or code."
+            ? $"No stores match \"{Query}\"."
             : (FilterValue("status") as string) == "Expiring soon" ? "No subscription ends in the next 30 days."
             : "No stores with this plan and status.";
 

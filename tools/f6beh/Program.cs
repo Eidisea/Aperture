@@ -31,6 +31,9 @@ static class Program
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
     static int _fails, _passes;
     static MainShellForm _shell;
+    static string _user;
+    static readonly List<string> Pairs = new List<string>();
+    static void Pair(string what, int screen, int list) => Pairs.Add($"{_user,-15} {what,-44} on screen {screen,5}   list {list,5}   {(screen == list ? "equal" : "DIFFERENT")}");
     static readonly List<(string Method, string Url, int Status)> Log = new List<(string, string, int)>();
 
     sealed class LogHandler : DelegatingHandler
@@ -74,9 +77,15 @@ static class Program
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);
         ChangeCases();
+        AxisCases();
         RunAs("aperture.admin", Part);
         RunAs("manager.itpark", Part);
         RunAs("manager2", Part);
+        if (args.Length > 0)
+        {
+            File.WriteAllLines(args[0], new[] { "Count pairs: the number on screen (tile, or graph mark) and the total of the list it opens. Test API on 7199, period Last 12 months.", "" }.Concat(Pairs));
+            Console.WriteLine($"count pairs written to {args[0]} ({Pairs.Count}, {Pairs.Count(x => x.EndsWith("equal"))} equal)");
+        }
         Console.WriteLine($"\n{_passes}/{_passes + _fails} passed");
     }
 
@@ -90,8 +99,19 @@ static class Program
         Check("Change: no data this period wins", ViewBiDashboardView.Change(K(null, null, b: 23, shown: false)) == "no data in this period");
     }
 
+    static void AxisCases()
+    {
+        var months = new[] { "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06" };
+        var labels = ViewBiDashboardView.MonthLabels(months, new double[] { 0, 2, 4, 6 });
+        Check("month axis: the first tick and a new year carry the year", labels.SequenceEqual(new[] { "Dec 2025", "Feb 2026", "Apr", "Jun" }), string.Join(", ", labels));
+        Check("partial month: a period ending Dec 12 cuts Dec short", ViewBiDashboardView.PartialMonth(months.Concat(new[] { "2026-12" }).ToList(), new DateTime(2026, 12, 12)));
+        Check("partial month: a period ending on the month's last day doesn't", !ViewBiDashboardView.PartialMonth(months, new DateTime(2026, 6, 30)));
+        Check("partial month: only the period's last month", !ViewBiDashboardView.PartialMonth(months, new DateTime(2026, 7, 12)));
+    }
+
     static void RunAs(string user, Func<Task> part)
     {
+        _user = user;
         var seed = JObject.Parse(File.ReadAllText(@"C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture.api\appsettings.Development.json"))
             ["SeedUsers"].First(u => (string)u["Username"] == user);
         Session.Start(ApiClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Username = user, Password = (string)seed["Password"] }).GetAwaiter().GetResult());
@@ -165,6 +185,8 @@ static class Program
             await Task.Delay(1500);
             Check("no lists for this role: a tile click opens nothing", dash.Visible && dash.OpenKpi("Active customers") == null
                 && !Since(m).Any(l => l.Url.StartsWith("tenant/customers") || l.Url.StartsWith("tenant/interactions") || l.Url.StartsWith("tenant/risk")), string.Join(", ", Since(m).Select(l => l.Url)));
+            Check("no lists for this role: no 'View records' links and OpenGraph opens nothing",
+                Enumerable.Range(1, 6).All(n => !dash.RecordsLink(n).Visible && dash.OpenGraph(n) == null));
             foreach (var k in d.Kpis.Where(ViewBiDashboardView.SmallBase))
                 Check($"tile {k.Name}: earlier base {k.PreviousBase} < 30 shows n = …", Find<Label>(dash, $"lblKpi{d.Kpis.IndexOf(k) + 1}Change").Text == $"n = {k.PreviousBase:N0}");
             return;
@@ -189,6 +211,7 @@ static class Program
         var (list, url) = await Open(dash, "Active customers", "tenant/customers?");
         Check("Active customers: segment=New,Active", url.Contains("segment=New,Active"), url);
         Check("Active customers: total = the tile", list.Total == K("Active customers").Numerator, $"{list.Total} vs {K("Active customers").Numerator}");
+        Pair("tile Active customers", K("Active customers").Numerator ?? -1, list.Total);
         Check("Active customers: chip Segment: New or Active", Chips(list).Contains("Segment: New or Active"), string.Join(" | ", Chips(list)));
 
         // 2 Repeat customer rate → customers?repeatFrom&repeatTo, total = the numerator (repeat buyers)
@@ -196,6 +219,7 @@ static class Program
         (list, url) = await Open(dash, "Repeat customer rate", "tenant/customers?");
         Check("Repeat: repeatFrom/repeatTo = the period, no segment", url.Contains("repeatFrom=" + from) && url.Contains("repeatTo=" + to) && !url.Contains("segment="), url);
         Check("Repeat: total = repeat buyers", list.Total == K("Repeat customer rate").Numerator, $"{list.Total} vs {K("Repeat customer rate").Numerator}");
+        Pair("tile Repeat customer rate (repeat buyers)", K("Repeat customer rate").Numerator ?? -1, list.Total);
         Check("Repeat: one chip, the period", Chips(list).Count == 1 && Chips(list)[0] == "Repeat buyers: " + Formats.Period(d.From, d.To), string.Join(" | ", Chips(list)));
 
         // 3 Inquiry conversion → Converted inquiries in the period = the numerator; by a real tile click
@@ -209,6 +233,7 @@ static class Program
         {
             await WaitFor(() => !log.UseWaitCursor, 30);
             Check("Inquiry conversion: total = converted", log.Total == K("Inquiry conversion").Numerator, $"{log.Total} vs {K("Inquiry conversion").Numerator}");
+            Pair("tile Inquiry conversion (converted)", K("Inquiry conversion").Numerator ?? -1, log.Total);
             Check("Inquiry conversion: chips Type, Status, Period", Chips(log).SequenceEqual(new[] { "Type: Inquiry", "Status: Converted", "Period: " + Formats.Period(d.From, d.To) }), string.Join(" | ", Chips(log)));
             Check("Inquiry conversion: the Status dropdown says Converted", (string)Find<ComboBox>(log, "cboStatus").SelectedItem == "Converted");
         }
@@ -220,6 +245,7 @@ static class Program
         Check("Complaint resolution: type=Complaint, from/to, no status, sorted by status asc", url.Contains("type=Complaint") && !url.Contains("status=")
             && url.Contains("sortBy=status") && url.Contains("sortDir=asc"), url);
         Check("Complaint resolution: total = the period's complaints", list.Total == K("Complaint resolution").Denominator, $"{list.Total} vs {K("Complaint resolution").Denominator}");
+        Pair("tile Complaint resolution (complaints)", K("Complaint resolution").Denominator ?? -1, list.Total);
         var rows = Find<DataGridView>(list, "dgvMain").Rows.Cast<DataGridViewRow>().Select(r => r.DataBoundItem as InteractionListRow).Where(r => r != null).ToList();
         var firstResolved = rows.FindIndex(r => r.Status == "Resolved");
         Check("Complaint resolution: open ones come first", firstResolved < 0 || rows.Skip(firstResolved).All(r => r.Status == "Resolved"), string.Join(",", rows.Select(r => r.Status)));
@@ -231,6 +257,7 @@ static class Program
         (list, url) = await Open(dash, "Average rating", "tenant/interactions?");
         Check("Average rating: type=Feedback, from/to, rating asc", url.Contains("type=Feedback") && url.Contains("sortBy=rating") && url.Contains("sortDir=asc"), url);
         Check("Average rating: total = the period's feedback", list.Total == K("Average rating").Denominator, $"{list.Total} vs {K("Average rating").Denominator}");
+        Pair("tile Average rating (feedback)", K("Average rating").Denominator ?? -1, list.Total);
         rows = Find<DataGridView>(list, "dgvMain").Rows.Cast<DataGridViewRow>().Select(r => r.DataBoundItem as InteractionListRow).Where(r => r != null).ToList();
         var stars = rows.Select(r => int.Parse(r.Summary.Substring(0, 1))).ToList();
         Check("Average rating: lowest rating first", stars.Count > 0 && stars.SequenceEqual(stars.OrderBy(x => x)), string.Join(",", stars));
@@ -250,6 +277,7 @@ static class Program
         (list, url) = await Open(dash, "At-risk customers", "tenant/risk?");
         Check("At-risk: segment=At risk", url.Contains("segment=At risk"), url);
         Check("At-risk: total = the tile", list.Total == K("At-risk customers").Numerator, $"{list.Total} vs {K("At-risk customers").Numerator}");
+        Pair("tile At-risk customers", K("At-risk customers").Numerator ?? -1, list.Total);
         var riskRow = Find<FlowLayoutPanel>(list, "flpFilters");
         Check("At-risk: the chip row shows its chip whole", riskRow.Visible && riskRow.Controls.Count == 2 && riskRow.Height >= riskRow.Controls[0].Bottom,
             $"row {riskRow.Height}, chip bottom {(riskRow.Controls.Count > 0 ? riskRow.Controls[0].Bottom : -1)}");
@@ -264,5 +292,63 @@ static class Program
         Check("Retention success: the chip row shows its chip whole", chipRow.Visible && chipRow.Controls.Count == 2 && chipRow.Height >= chipRow.Controls[0].Bottom,
             $"row {chipRow.Height}, chip bottom {(chipRow.Controls.Count > 0 ? chipRow.Controls[0].Bottom : -1)}");
         Check("Retention success: chip Outcome given: …", Chips(list).Contains("Outcome given: " + Formats.Period(d.From, d.To)), string.Join(" | ", Chips(list)));
+        Pair("tile Retention success (outcomes)", K("Retention success").Denominator ?? -1, list.Total);
+
+        // keyboard: Tab reaches a tile, Enter opens it; the hover and focus outlines
+        dash = await Dashboard();
+        var tile1 = Find<Panel>(dash, "pnlKpi1");
+        Check("a tile can take the focus", tile1.CanSelect && tile1.Focus(), $"CanSelect {tile1.CanSelect}");
+        var mk = Mark();
+        Call(dash, "tile_KeyDown", tile1, new KeyEventArgs(Keys.Enter));
+        await WaitFor(() => Since(mk).Any(l => l.Url.StartsWith("tenant/customers?")), 30);
+        Check("Enter on a focused tile opens its list", Since(mk).Any(l => l.Url.StartsWith("tenant/customers?") && l.Url.Contains("segment=New,Active")), string.Join(", ", Since(mk).Select(l => l.Url)));
+        dash = await Dashboard();
+        tile1 = Find<Panel>(dash, "pnlKpi1");
+        Call(dash, "tile_MouseEnter", tile1.Controls[0], EventArgs.Empty);
+        Check("hovering a tile's caption outlines the tile", typeof(ViewBiDashboardView).GetField("_hoverTile", Any).GetValue(dash) == tile1);
+
+        // the cards' "View records": the whole graph's list for the period
+        var expect = new[] { "tenant/sales?", "tenant/interactions?", "tenant/interactions?", "tenant/retention/actions?", "tenant/interactions?", "tenant/risk?" };
+        for (var n = 1; n <= 6; n++)
+        {
+            dash = await Dashboard();
+            var link = dash.RecordsLink(n);
+            Check($"Graph {n}: 'View records' in the card's footer, with a hand", link.Visible && link.Text == "View records" && link.Cursor == Cursors.Hand && link.Parent.Parent.Name == $"pnlChart{n}Foot" && link.Width > 0);
+            var m = Mark();
+            var shown = dash.OpenGraph(n);
+            (string, string, int) req = default;
+            await WaitFor(() => { req = Since(m).LastOrDefault(l => l.Method == "GET" && l.Url.StartsWith(expect[n - 1])); return req.Item2 != null; }, 60);
+            if (shown != null) await WaitFor(() => !shown.UseWaitCursor, 30);
+            await Task.Delay(500);
+            var u = req.Item2 ?? "";
+            var ok = n == 1 ? u.Contains("from=" + from) && u.Contains("to=" + to)
+                : n == 2 ? u.Contains("type=Inquiry") && u.Contains("from=" + from) && !u.Contains("status=")
+                : n == 3 || n == 5 ? u.Contains("type=Complaint") && u.Contains("from=" + from) && !u.Contains("status=")
+                : n == 4 ? u.Contains("outcomeFrom=" + from) && u.Contains("assigned=everyone")
+                : u.Contains("segment=Both");
+            Check($"Graph {n}: View records → {u}", shown != null && ok, u);
+            if (n == 3 && shown != null)
+            {
+                var all = GraphParts.All(d.Graphs, 3).Sum(p => p.Count);
+                Pair("Graph 3 all complaints (View records)", all, shown.Total);
+                Check($"Graph 3: the list's total = the graph's complaints ({all})", shown.Total == all, $"{shown.Total}");
+            }
+        }
+
+        // count pairs: 2 marks per graph, the detail panel's records against the number on the mark
+        dash = await Dashboard();
+        var g = dash.Data.Graphs;
+        var marks = new List<GraphPart>();
+        for (var n = 1; n <= 6; n++) marks.AddRange(GraphParts.All(g, n).Where(p => p.Count > 0).OrderByDescending(p => p.Count).Take(2));
+        foreach (var part in marks)
+        {
+            var panel = dash.OpenDetail(part);
+            await WaitFor(() => panel?.Records != null, 60);
+            var total = panel?.Records?.Total ?? -1;
+            Pair($"Graph {part.Graph} {part.Label}", part.Count, total);
+            Check($"Graph {part.Graph} · {part.Label}: mark {part.Count} = records {total}", total == part.Count);
+            panel?.ClosePanel();
+            await Task.Delay(300);
+        }
     }
 }

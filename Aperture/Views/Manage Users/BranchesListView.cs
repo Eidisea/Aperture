@@ -49,7 +49,7 @@ namespace Aperture_CRM.Views.Manage_Users
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
-            ? $"No branches match \"{Query}\". Check the name or address."
+            ? $"No branches match \"{Query}\"."
             : "No branches yet.";
 
         private void dgvMain_CellClick(object sender, DataGridViewCellEventArgs e)

@@ -68,7 +68,35 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             foreach (var tile in Tiles)
             {
                 tile.Click += kpi_Click;
-                foreach (Control c in tile.Controls) c.Click += kpi_Click;
+                foreach (Control c in tile.Controls) { c.Click += kpi_Click; c.MouseEnter += tile_MouseEnter; c.MouseLeave += tile_MouseLeave; }
+                tile.MouseEnter += tile_MouseEnter;
+                tile.MouseLeave += tile_MouseLeave;
+                // focusable, so Tab reaches it and Enter or Space opens it; a Panel isn't selectable by default
+                typeof(Control).GetMethod("SetStyle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                    .Invoke(tile, new object[] { ControlStyles.Selectable, true });
+                tile.PreviewKeyDown += (s, e) => { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) e.IsInputKey = true; };
+                tile.KeyDown += tile_KeyDown;
+                tile.GotFocus += (s, e) => ((Control)s).Invalidate();
+                tile.LostFocus += (s, e) => ((Control)s).Invalidate();
+                tile.Paint += tile_Paint;
+            }
+            // "View records" in each card's footer: the whole graph's list for the period (Phase 7, Task 7.3)
+            for (var i = 0; i < 6; i++)
+            {
+                var n = i + 1;
+                // its own row under the Insight, on the right, so the Insight keeps the card's whole width
+                var row = new System.Windows.Forms.Panel { Name = $"pnlChart{n}Records", Dock = DockStyle.Bottom, BackColor = System.Drawing.Color.Transparent };
+                var link = new Label { Name = $"lnkChart{n}Records", Text = "View records", Tag = "link", Dock = DockStyle.Right, AutoSize = false, TextAlign = System.Drawing.ContentAlignment.BottomRight };
+                row.Controls.Add(link);
+                Foots[i].Controls.Add(row);
+                UiTheme.Apply(link);
+                var size = TextRenderer.MeasureText(link.Text, link.Font);
+                link.Width = size.Width + UiTheme.Px(this, Tokens.S1);
+                row.Height = size.Height + UiTheme.Px(this, Tokens.S2);
+                link.Click += (s, e) => OpenGraph(n);
+                row.Visible = CanOpenGraph(n);
+                Insights[i].BringToFront();   // the Insight fills what the row leaves
+                _records[i] = link;
             }
             // the cards need room for their texts and a readable graph: below this height the page scrolls
             AutoScroll = true;
@@ -87,6 +115,10 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         public const int MinPageHeight = 1240;
 
         private FormsPlot[] Plots => new[] { plot1, plot2, plot3, plot4, plot5, plot6 };
+        private readonly Label[] _records = new Label[6];
+
+        /// <summary>A card's "View records" link (1 to 6), for checks.</summary>
+        public Label RecordsLink(int graph) => _records[graph - 1];
         private Panel[] Cards => new[] { pnlChart1, pnlChart2, pnlChart3, pnlChart4, pnlChart5, pnlChart6 };
         private Panel[] Foots => new[] { pnlChart1Foot, pnlChart2Foot, pnlChart3Foot, pnlChart4Foot, pnlChart5Foot, pnlChart6Foot };
         private Label[] Titles => new[] { lblChart1Title, lblChart2Title, lblChart3Title, lblChart4Title, lblChart5Title, lblChart6Title };
@@ -264,6 +296,52 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             }
         }
 
+        // ---------------- a tile as a button: amber outline on hover, a focus ring, Enter or Space ----------------
+        private System.Windows.Forms.Panel _hoverTile;
+
+        private bool TileOpens(Control tile)
+        {
+            var i = Array.IndexOf(Tiles, tile as System.Windows.Forms.Panel);
+            return i >= 0 && _data != null && i < _data.Kpis.Count && CanOpen(_data.Kpis[i].Name);
+        }
+
+        private void tile_MouseEnter(object sender, EventArgs e)
+        {
+            var tile = sender as System.Windows.Forms.Panel ?? ((Control)sender).Parent as System.Windows.Forms.Panel;
+            if (_hoverTile == tile) return;
+            _hoverTile?.Invalidate();
+            _hoverTile = TileOpens(tile) ? tile : null;
+            _hoverTile?.Invalidate();
+        }
+
+        private void tile_MouseLeave(object sender, EventArgs e)
+        {
+            var tile = sender as System.Windows.Forms.Panel ?? ((Control)sender).Parent as System.Windows.Forms.Panel;
+            if (tile == null || tile != _hoverTile || tile.ClientRectangle.Contains(tile.PointToClient(Cursor.Position))) return;
+            _hoverTile = null;
+            tile.Invalidate();
+        }
+
+        private void tile_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter && e.KeyCode != Keys.Space) return;
+            e.Handled = e.SuppressKeyPress = true;
+            kpi_Click(sender, EventArgs.Empty);
+        }
+
+        private void tile_Paint(object sender, PaintEventArgs e)
+        {
+            var tile = (Control)sender;
+            var focused = tile.Focused && TileOpens(tile);
+            if (!focused && tile != _hoverTile) return;
+            var width = focused ? UiTheme.Px(tile, Tokens.FocusEdge) : 1;
+            var inset = width / 2f;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var path = UiTheme.Rounded(new System.Drawing.RectangleF(inset, inset, tile.Width - 1 - 2 * inset, tile.Height - 1 - 2 * inset), UiTheme.Px(tile, Tokens.RCard)))
+            using (var pen = new System.Drawing.Pen(focused ? Tokens.FocusRingColor : Tokens.Amber, width))
+                e.Graphics.DrawPath(pen, path);
+        }
+
         private void kpi_Click(object sender, EventArgs e)
         {
             var tile = sender as System.Windows.Forms.Panel ?? ((Control)sender).Parent as System.Windows.Forms.Panel;
@@ -307,6 +385,46 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
                     retention.Actions.ShowOutcomes(from, to);
                     return retention.Actions;
                 default: return null;
+            }
+        }
+
+        /// <summary>The screen a graph's "View records" opens.</summary>
+        public static Feature GraphFeature(int graph) =>
+            graph == 1 ? Feature.Transactions : graph == 4 || graph == 6 ? Feature.Retention : Feature.Interactions;
+
+        /// <summary>The signed-in role and plan have the graph's list.</summary>
+        public static bool CanOpenGraph(int graph) => Features.Has(GraphFeature(graph));
+
+        /// <summary>
+        /// A card's "View records": the whole graph's records for the period on screen, in the list they belong to. The
+        /// period's receipts (1), inquiries (2), complaints (3 and 5), the actions given an outcome (4), and who is at risk
+        /// or lost (6). Returns the list shown, or null when this role or plan has none.
+        /// </summary>
+        public ViewBase OpenGraph(int graph)
+        {
+            var shell = MainShellForm.Current;
+            if (shell == null || _data == null || !CanOpenGraph(graph)) return null;
+            var from = _data.From.Date;
+            var to = _data.To.Date;
+            switch (graph)
+            {
+                case 1:
+                    var sales = shell.Open(Feature.Transactions) as Record_Customer_Transaction.RecordCustomerTransactionView;
+                    sales?.ShowRange(from, to);
+                    return sales;
+                case 2:
+                case 3:
+                case 5:
+                    var log = shell.Open(Feature.Interactions) as Log_Customer_Interaction.LogCustomerInteractionView;
+                    log?.ShowFiltered(graph == 2 ? "Inquiry" : "Complaint", from, to);
+                    return log;
+                default:
+                    var retention = shell.Open(Feature.Retention) as Manage_Retention_Actions.ManageRetentionActionsView;
+                    if (retention == null) return null;
+                    if (graph == 4) { retention.ShowTab("Actions"); retention.Actions.ShowOutcomes(from, to); return retention.Actions; }
+                    retention.ShowTab("At risk");
+                    retention.AtRisk.ShowSegment("Both");
+                    return retention.AtRisk;
             }
         }
 
@@ -367,7 +485,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             var line = TextRenderer.MeasureText("Ag", insight.Font, new System.Drawing.Size(room, 0), wrap).Height;
             var text = TextRenderer.MeasureText(insight.Text, insight.Font, new System.Drawing.Size(room, 0), wrap).Height;
             insight.AutoEllipsis = text > line * 4;
-            Foots[i].Height = Math.Min(text, line * 4) + insight.Padding.Vertical + Foots[i].Padding.Top;
+            var records = _records[i]?.Parent;
+            Foots[i].Height = Math.Min(text, line * 4) + insight.Padding.Vertical + Foots[i].Padding.Top + (records != null && records.Visible ? records.Height : 0);
         }
 
         // ---------------- the 6 graphs (Revisions R5: six kinds of chart, drawn by Shared\BiChartKit.cs as in the BI PDF) ----------------
@@ -384,7 +503,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             Reset(plot1);
             BiChartKit.DrawStackedArea(plot1.Plot, c, g.ReturningVsNew.Select(m => (double)m.Returning).ToArray(), g.ReturningVsNew.Select(m => (double)m.New).ToArray());
             ChartTheme.StyleChart(plot1);
-            MonthAxis(plot1, g.ReturningVsNew.Select(m => m.Month));
+            MonthAxis(plot1, g.ReturningVsNew.Select(m => m.Month), d.To);
+            MarkPartialMonth(plot1, g.ReturningVsNew.Select(m => m.Month).ToList(), d.To, c);
             plot1.Refresh();
 
             // Graph 2, doughnut: at most six slices (the smallest as "Other"), the total in the middle
@@ -421,7 +541,8 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             BiChartKit.DrawLine(plot5.Plot, c, g.ResolutionSpeed.Select(m => m.Average == null ? (double?)null : (double)m.Average.Value).ToArray(),
                 g.ComplaintTimeLimitDays, $"limit {g.ComplaintTimeLimitDays} days");
             ChartTheme.StyleChart(plot5);
-            MonthAxis(plot5, g.ResolutionSpeed.Select(m => m.Month));
+            MonthAxis(plot5, g.ResolutionSpeed.Select(m => m.Month), d.To);
+            MarkPartialMonth(plot5, g.ResolutionSpeed.Select(m => m.Month).ToList(), d.To, c);
             plot5.Refresh();
 
             // Graph 6, scatter: one dot per customer at risk or lost, by days away and lifetime value, on the value bands' stripes
@@ -474,17 +595,66 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         }
 
         /// <summary>Month labels: at most about 7, fewer in a narrow card (one per 64 px), evenly spaced from the first month.</summary>
-        private static void MonthAxis(FormsPlot p, IEnumerable<string> months)
+        private static void MonthAxis(FormsPlot p, IEnumerable<string> months, DateTime? partialTo = null)
         {
             var room = Math.Max(3, Math.Min(7, p.Width / Math.Max(1, UiTheme.Px(p, 64))));
-            var (positions, labels) = BiChartKit.MonthTicks(months.Select(ShortMonth).ToList(), room);
+            var list = months.ToList();
+            var (positions, _) = BiChartKit.MonthTicks(list, room);
+            var labels = MonthLabels(list, positions);
+            if (partialTo is DateTime to && PartialMonth(list, to))
+            {
+                // the last month is cut short: its tick says how far it goes ("Dec 1–12"), so a low last point reads as unfinished
+                var last = list.Count - 1;
+                var ticks = positions.ToList();
+                var names = labels.ToList();
+                var step = ticks.Count > 1 ? ticks[1] - ticks[0] : 1;
+                if (ticks.Last() != last)
+                {
+                    if (last - ticks.Last() < step * 0.75 && ticks.Count > 1) { ticks.RemoveAt(ticks.Count - 1); names.RemoveAt(names.Count - 1); }
+                    ticks.Add(last);
+                    names.Add("");
+                }
+                var before = ticks.Count > 1 ? DateTime.ParseExact(list[(int)ticks[ticks.Count - 2]] + "-01", "yyyy-MM-dd", En).Year : -1;
+                names[names.Count - 1] = $"{to:MMM} 1–{to.Day}" + (to.Year != before ? $" {to:yyyy}" : "");
+                positions = ticks.ToArray();
+                labels = names.ToArray();
+            }
             p.Plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(positions, labels);
         }
 
-        private static string ShortMonth(string yyyyMM)
+        /// <summary>
+        /// The month ticks' labels: the first one and the first of each new year with the year ("Dec 2025", "Feb", "Apr", "Jan 2026"),
+        /// the others the month alone.
+        /// </summary>
+        public static string[] MonthLabels(IList<string> yyyyMM, IList<double> positions)
         {
-            var d = DateTime.ParseExact(yyyyMM + "-01", "yyyy-MM-dd", En);
-            return d.Month == 1 || d.Month == 12 ? d.ToString("MMM yy", En) : d.ToString("MMM", En);
+            var labels = new string[positions.Count];
+            var year = -1;
+            for (var k = 0; k < positions.Count; k++)
+            {
+                var d = DateTime.ParseExact(yyyyMM[(int)positions[k]] + "-01", "yyyy-MM-dd", En);
+                labels[k] = d.Year != year ? d.ToString("MMM yyyy", En) : d.ToString("MMM", En);
+                year = d.Year;
+            }
+            return labels;
+        }
+
+        /// <summary>The last month is cut short when the period ends before that month does (this month, so far).</summary>
+        public static bool PartialMonth(IList<string> yyyyMM, DateTime to) =>
+            yyyyMM.Count > 0 && yyyyMM[yyyyMM.Count - 1] == to.ToString("yyyy-MM", En) && to.Day < DateTime.DaysInMonth(to.Year, to.Month);
+
+        /// <summary>Graphs 1 and 5: a light band behind a partial last month (its tick reads "Dec 1–12").</summary>
+        private static void MarkPartialMonth(FormsPlot p, IList<string> yyyyMM, DateTime to, ChartColors c)
+        {
+            if (!PartialMonth(yyyyMM, to)) return;
+            var last = yyyyMM.Count - 1;
+            var band = p.Plot.Add.HorizontalSpan(last - 0.5, last + 0.5);
+            band.FillStyle.Color = c.Grey.WithAlpha(0.14);
+            band.LineStyle.Width = 0;
+            p.Plot.MoveToBack(band);
+            // a little room past the last point: the band shows the month isn't over, and the "Dec 1–12" tick isn't cut off
+            var limits = p.Plot.Axes.GetLimits();
+            p.Plot.Axes.SetLimitsX(limits.Left, last + 0.45);
         }
 
         // ---------------- hover: the card with the exact value (Revisions R3; R5: found per chart type) ----------------

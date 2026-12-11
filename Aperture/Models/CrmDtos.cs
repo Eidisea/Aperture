@@ -111,7 +111,6 @@ namespace Aperture_CRM.Models
         public string CustomerName { get; set; }
         public string ContactNumber { get; set; }
         public string EmailAddress { get; set; }
-        public string Address { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public int PurchaseCount { get; set; }
@@ -151,7 +150,6 @@ namespace Aperture_CRM.Models
         public string CustomerName { get; set; }
         public string ContactNumber { get; set; }
         public string EmailAddress { get; set; }
-        public string Address { get; set; }
         /// <summary>Null when the form has no Additional details (the short "+ Add contact" box), so the store's Required fields don't block it (FLD-01).</summary>
         public Dictionary<int, string> FieldValues { get; set; }
         /// <summary>FLD-02: null leaves consent as it is (the short "+ Add contact" box doesn't ask).</summary>

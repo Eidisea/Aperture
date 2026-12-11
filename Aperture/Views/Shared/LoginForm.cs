@@ -62,6 +62,7 @@ namespace Aperture_CRM.Views.Shared
         private async void btnSignIn_Click(object sender, EventArgs e)
         {
             UiTheme.ShowMessage(lblError, "", isError: true);
+            UiTheme.ClearFieldErrors(pnlFields);
             btnSignIn.Enabled = false;
             UseWaitCursor = true;
             try
@@ -84,7 +85,9 @@ namespace Aperture_CRM.Views.Shared
             }
             catch (InputException ex)
             {
-                UiTheme.ShowMessage(lblError, ex.Message, isError: true);
+                // each empty box gets its own message under it; a wrong username or password stays one message for the form
+                if (string.IsNullOrWhiteSpace(txtUsername.Text)) UiTheme.SetFieldError(txtUsername, "Enter your username.");
+                if (string.IsNullOrEmpty(txtPassword.Text)) UiTheme.SetFieldError(txtPassword, "Enter your password.");
                 (ex.Field == "username" ? txtUsername : txtPassword).Focus();
             }
             catch (ApiException ex)

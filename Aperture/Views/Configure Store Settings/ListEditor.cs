@@ -123,7 +123,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query) ? $"Nothing matches \"{Query}\"."
-            : Mode == ListEditorMode.CustomFields ? "No custom fields yet. Add one, like Camera system." : "Nothing here yet. Add the first one.";
+            : Mode == ListEditorMode.CustomFields ? "No custom fields yet." : "Nothing here yet.";
 
         private object Selected => dgvMain.CurrentRow?.DataBoundItem;
 

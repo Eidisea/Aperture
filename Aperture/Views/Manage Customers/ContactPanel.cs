@@ -72,6 +72,7 @@ namespace Aperture_CRM.Views.Manage_Customers
                 btnDeactivate.Text = _detail.IsActive ? "Deactivate" : "Reactivate";
                 btnDeactivate.Tag = _detail.IsActive ? "danger" : "secondary";
                 UiTheme.Apply(btnDeactivate);
+                btnDeactivate.Visible = !Session.IsInRole("Staff");   // the API refuses Staff (403)
             }
             else
             {
@@ -240,7 +241,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             var body = new CustomerSave
             {
                 CustomerName = name, ContactNumber = mobile, EmailAddress = email.Length == 0 ? null : email,
-                Address = _detail?.Address, FieldValues = FieldValues(),
+                FieldValues = FieldValues(),
                 EmailOptIn = email.Length == 0 ? false : chkEmailOptIn.Checked   // FLD-02: never pre-ticked
             };
             try

@@ -86,7 +86,7 @@ namespace Aperture_CRM.Views.Shared
             lblReadyFoot.Text = More(f.ReadyToCall.Total, ready.Count) ?? "Mark contacted when you've called; Sold opens Record sale";
             lblInquiriesFoot.Text = (More(f.Inquiries.Total, inquiries.Count) is string m ? m + " · " : "")
                 + $"Change the {f.Settings.InquiryFollowUpDays} days in Store settings";
-            lblToDo.Text = f.Total == 0 ? "You're all caught up. New follow-ups will appear here."
+            lblToDo.Text = f.Total == 0 ? "You're all caught up."
                 : $"{f.Total} to do · overdue first, then oldest";
             LayoutCards();
             return f.Total;
@@ -109,7 +109,7 @@ namespace Aperture_CRM.Views.Shared
 
         private static string More(int total, int shown) => total > shown ? $"{total - shown} more" : null;
 
-        protected override string EmptyText() => "You're all caught up. New follow-ups will appear here.";
+        protected override string EmptyText() => "You're all caught up.";
 
         /// <summary>The three cards stack, each as tall as its rows.</summary>
         private void LayoutCards()

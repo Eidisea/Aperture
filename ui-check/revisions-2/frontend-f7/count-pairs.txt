@@ -1,0 +1,42 @@
+Count pairs: the number on screen (tile, or graph mark) and the total of the list it opens. Test API on 7199, period Last 12 months.
+
+manager.itpark  tile Active customers                        on screen    23   list    23   equal
+manager.itpark  tile Repeat customer rate (repeat buyers)    on screen    39   list    39   equal
+manager.itpark  tile Inquiry conversion (converted)          on screen    18   list    18   equal
+manager.itpark  tile Complaint resolution (complaints)       on screen    15   list    15   equal
+manager.itpark  tile Average rating (feedback)               on screen    35   list    35   equal
+manager.itpark  tile At-risk customers                       on screen     6   list     6   equal
+manager.itpark  tile Retention success (outcomes)            on screen    26   list    26   equal
+manager.itpark  Graph 3 all complaints (View records)        on screen    15   list    15   equal
+manager.itpark  Graph 1 December 2025 · all receipts         on screen    16   list    16   equal
+manager.itpark  Graph 1 December 2025 · returning customers  on screen    12   list    12   equal
+manager.itpark  Graph 2 Lenses                               on screen    16   list    16   equal
+manager.itpark  Graph 2 Other (Lighting, Bags and tripods, Camera repair, Sensor cleaning) on screen    16   list    16   equal
+manager.itpark  Graph 3 Delay                                on screen     6   list     6   equal
+manager.itpark  Graph 3 Product defect                       on screen     4   list     4   equal
+manager.itpark  Graph 4 Personal offer · Retained            on screen     5   list     5   equal
+manager.itpark  Graph 4 Follow-up call · No response         on screen     4   list     4   equal
+manager.itpark  Graph 5 February 2026                        on screen     2   list     2   equal
+manager.itpark  Graph 5 April 2026                           on screen     2   list     2   equal
+manager.itpark  Graph 6 ₱150k and up                         on screen     3   list     3   equal
+manager.itpark  Graph 6 ₱30k to 75k                          on screen     3   list     3   equal
+manager2        tile Active customers                        on screen   158   list   158   equal
+manager2        tile Repeat customer rate (repeat buyers)    on screen   199   list   199   equal
+manager2        tile Inquiry conversion (converted)          on screen    40   list    40   equal
+manager2        tile Complaint resolution (complaints)       on screen   120   list   120   equal
+manager2        tile Average rating (feedback)               on screen   189   list   189   equal
+manager2        tile At-risk customers                       on screen    38   list    38   equal
+manager2        tile Retention success (outcomes)            on screen   181   list   181   equal
+manager2        Graph 3 all complaints (View records)        on screen   120   list   120   equal
+manager2        Graph 1 December 2025 · all receipts         on screen   114   list   114   equal
+manager2        Graph 1 December 2025 · returning customers  on screen    95   list    95   equal
+manager2        Graph 2 Other (Lighting, Camera repair, Sensor cleaning, Bags and tripods) on screen    43   list    43   equal
+manager2        Graph 2 Lenses                               on screen    42   list    42   equal
+manager2        Graph 3 Delay                                on screen    45   list    45   equal
+manager2        Graph 3 Product defect                       on screen    19   list    19   equal
+manager2        Graph 4 Follow-up call · No response         on screen    22   list    22   equal
+manager2        Graph 4 Maintenance voucher · Retained       on screen    19   list    19   equal
+manager2        Graph 5 January 2026                         on screen    18   list    18   equal
+manager2        Graph 5 June 2026                            on screen    17   list    17   equal
+manager2        Graph 6 ₱30k to 75k                          on screen    18   list    18   equal
+manager2        Graph 6 ₱75k to 150k                         on screen    16   list    16   equal

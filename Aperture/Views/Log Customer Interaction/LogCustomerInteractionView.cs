@@ -66,8 +66,9 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
-            ? $"Nothing matches \"{Query}\". Check the customer's name or the words used."
-            : FilterValue("overdue") != null ? "No complaints are past the time limit." : "No interactions yet. Log one from the button above.";
+            ? $"Nothing matches \"{Query}\"."
+            : FilterValue("overdue") != null ? "No complaints are past the time limit."
+            : IsFiltered ? "No interactions match these filters." : "No interactions yet.";
 
         /// <summary>
         /// Opens filtered from the dashboard (Lab 2, Phase 13): a type, the dashboard's period, and for Graph 2 an inquiry
@@ -77,9 +78,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         {
             if (cboType.Items.Count == 0) cboType.BindStrings(Types, "All");
             if (cboStatus.Items.Count == 0) cboStatus.BindStrings(Statuses.Select(s => s.Label), "All");
+            ResetFilters();
             cboType.SelectedItem = type;
             SetFilterSilently("type", "Type: " + type, type);
-            SetFilterSilently("period", $"Period: {from:MMM d, yyyy} to {to:MMM d, yyyy}", Tuple.Create(from, to));
+            SetFilterSilently("period", "Period: " + Formats.Period(from, to), Tuple.Create(from, to));
             SetFilterSilently("category", "Category: " + chip, categoryId);
             SetFilterSilently("complaintType", "Complaint type: " + complaintType, complaintType);
             _ = RefreshAsync();

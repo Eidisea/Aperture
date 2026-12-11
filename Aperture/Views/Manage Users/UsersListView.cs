@@ -98,9 +98,9 @@ namespace Aperture_CRM.Views.Manage_Users
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
-            ? $"No users match \"{Query}\". Check the name or username."
-            : FilterValue("branch") != null && FilterValue("role") == null ? "No users at this branch yet. Open a user to move them here."
-            : "No users with this role.";
+            ? $"No users match \"{Query}\"."
+            : FilterValue("branch") != null && FilterValue("role") == null ? "No users at this branch yet."
+            : IsFiltered ? "No users match these filters." : "No users yet.";
 
         private void cboRole_SelectionChangeCommitted(object sender, EventArgs e)
         {

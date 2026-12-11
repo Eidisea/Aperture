@@ -12,6 +12,8 @@ State on 2026-11-24: Phases 0 to 15 are done and reported. Every phase's Done-wh
 
 State on 2026-12-02: the prof's revisions after Lab 2 (R1 to R4) are done and reported; see section 4, which also holds the defense notes. R2 replaced three of the six graphs, so the Phase 13 list below is the original set. The regression test passes 18 of 19 since R1: the "This month" date filter finds no December sales for tenant A, which is the calendar, not a fault.
 
+State on 2026-12-12: the Final Lab is built. The backend (phases 0 to 9) is in `docs\backend\` with its contract for the client, `docs\backend\FRONTEND-HANDOFF.md`; the client side of it (frontend pass F1 to F7) is section 5. The §5.4 checklist, both columns, is `docs\backend\phase-9\acceptance-checklist.md`.
+
 Evidence for each phase is in `ui-check\phase-N\`:
 - Phases 0 to 8: screenshots at scale-150 and scale-100, plus check logs.
 - Phases 9 to 14: text only (SQL counts, API JSON, build output), as the Lab 2 plan asked.
@@ -297,6 +299,7 @@ A debug-only gallery (`--gallery`) shows them all.
   - the BI PDF's charts (Graph 5 as columns with blank months left empty; Graph 4 skipping months with no ratings) and its date column
 
 ### What is left (Final Lab, to be planned before building)
+*Built since: Branches (F3), Companies and the Platform dashboard (F4). See section 5. The list below is kept as it was planned.*
 - **Branches (Premium):** Name, Address, Active.
   - This adds the Branch column and filter to the lists, the Branch field on Add user, the Branch chip on Reports, the dashboard's branch filter, and "stock at other branches" in the item panel.
   - None of these are built; every screen shows the user's own branch (every row is on branch 1).
@@ -583,3 +586,26 @@ This is the Lab 2 requirement "actions based on BI, documented with reason" (L2-
 - R1's test rows were removed. The R3 and R4 checks saved nothing to the cloud.
 - This computer's `offline.db` keeps the test records of the R1 and R4 runs, all marked Synced or Discarded; nothing is waiting.
 - Reseed tenant B on the demo morning so the relative dates are fresh: `tools\Seed-TenantB.ps1`.
+
+---
+
+## 5. Frontend pass after the backend (F1 to F7, 2026-12-11 and 12)
+
+The client was changed only in `Aperture\`, `Shared\BiChartKit.cs` and the client check harnesses under `tools\`. Each phase stopped for a "go". Every check ran against a test API on port 7199 (`tools\checks\Start-TestApi.ps1 -Port 7199`), never the 7117 one.
+
+| Phase | Commit | What the client gained | Evidence |
+|---|---|---|---|
+| F1 | 0f93f2d | The API's whole `errors` map, each message under its control (no MessageBox). A 401 signs the shell out, and the sign-in window shows the API's message. Session branch, with `branchId` on every list, Home, Follow-ups, dashboard and PDF request. Sorting by column header on 7 lists. Mobiles shown as `0917 555 0142`. | `audit\baseline\frontend-f1\` (f1beh 74/74) |
+| F2 | 4e1fe25, ac5b7c8 | The off-white theme (Page `#F2EFE9`, Surface `#FBFAF7`), darker input borders, a 2 px focus ring, the doughnut's hues. No pure-white surface. | `ui-check\revisions-2\phase-5\` |
+| F3 | 6e73be1 | Users & Branches (two tabs), the branch panel, a Branch picker on users, the top-bar switcher (Admin Client, Premium) and a read-only pill (Manager, Staff). | `frontend-f3\` (f3beh 48/48) |
+| F4 | c8ae583 | Platform for the Super Admin: Overview (tiles, plans, 12-month revenue), Tenants & Subscriptions, the store panel (plan, dates, Suspend, Reactivate), Onboard tenant (Mode B, temporary password shown once). | `frontend-f4\` (f4beh 67/67) |
+| F5 | a8c650f | Serial No on product lines, the API's sale limits, Void with 5 reason chips and a note, the converted receipt picker on inquiries. | `frontend-f5\` (f5beh 43/43) |
+| F6 | 770f2e5 | Each KPI tile opens its list for the period, with removable chips; "n = 23" when the earlier period is too small. | `frontend-f6\` |
+| F7 | see `git log` | "View records" on each graph card; tiles answer Tab, Enter and Space and show an amber outline on hover; month axes like "Dec 2025"; a partial last month shaded, its tick "Dec 1–12". Sign-in errors under each box; Staff don't see Deactivate; the contact form stops sending `Address`. Home titled with the day; one-line empty texts; "Loading…" until a list's first page. The full screenshot set at 100% and 150%. | `frontend-f7\` (f6beh, f7beh, 40 count pairs) |
+
+### What the next session should know
+- **Checks.** Each phase has a harness, `tools\fNbeh\` (text only, off-screen) and `tools\fNshot\` (screenshots). Run one with `tools\checks\Invoke-Harness.ps1 -Name fNbeh -Out <file>`, after `tools\checks\Build-All.ps1`. f5beh records and voids one real ₱100 sale in store C each run, so it isn't run for phases that don't touch sales.
+- **Not run live:** a real onboarding (201) and a real suspend. Both need a disposable MonsterASP database and tenant; suspending one of the three demo stores would lock its users out. The client paths are checked with made-up replies.
+- **For the backend:** the client no longer reads or sends `Customers.Address` and always requires the mobile, so `database\cleanup\Contract_CustomerFields_Deferred.sql` can be applied when the backend chooses. Until then, saving an edited contact clears its old address.
+- **Known small things, not fixed:** Graph 5's legend sits over the dashed limit line at narrow widths. Graph 5's "View records" and its months' "Open full list" filter complaints by the date they were logged, which is how the graph groups them. The optional List | Board toggle for inquiries wasn't built.
+
