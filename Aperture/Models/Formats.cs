@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 
 namespace Aperture_CRM.Models
 {
@@ -14,8 +15,20 @@ namespace Aperture_CRM.Models
         public static string ShortDate(DateTime? date) =>
             date == null ? "—" : date.Value.Date == DateTime.Today ? "Today" : date.Value.ToString(date.Value.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
 
+        /// <summary>
+        /// A mobile as people read it (FRONTEND-HANDOFF §6.2 item 10): the API stores 09175550142 and this shows 0917 555 0142.
+        /// Anything that isn't 11 digits starting 09 (an old unnormalized row) shows as stored.
+        /// </summary>
+        public static string Mobile(string stored)
+        {
+            if (string.IsNullOrWhiteSpace(stored) || stored.Any(char.IsLetter)) return stored;   // an email or a note, not a number
+            var d = new string(Array.FindAll(stored.ToCharArray(), char.IsDigit));
+            if (d.StartsWith("63") && d.Length == 12) d = "0" + d.Substring(2);
+            return d.Length == 11 && d.StartsWith("09") ? $"{d.Substring(0, 4)} {d.Substring(4, 3)} {d.Substring(7)}" : stored.Trim();
+        }
+
         /// <summary>The branch a user works at (Lab 3, BranchId): "Main Branch", "Branch 2".</summary>
-        public static string BranchName(int branchId) => branchId == 1 ? "Main Branch" : $"Branch {branchId}";
+        public static string BranchName(int branchId) => Services.Session.NameOfBranch(branchId);   // the store's own names once loaded
 
         /// <summary>A last sign-in (stored in UTC): "Today, 9:14 AM", "Yesterday", "Nov 9", or "Never".</summary>
         public static string SignedIn(DateTime? utc)

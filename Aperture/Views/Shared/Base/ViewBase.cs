@@ -70,6 +70,7 @@ namespace Aperture_CRM.Views.Shared.Base
             _shownOnce = true;
             pnlTop.SendToBack();   // dock the top bar first, above the screen's own tool rows
             UiTheme.Apply(this);
+            WireSorting();
             try { await OnFirstShownAsync(); }
             catch (ApiException ex) { ShowError(ex.Message); }
             Offline.ScreenLoaded();   // the offline copy refreshes after the first screen, not beside it (PERF-03)
@@ -197,6 +198,60 @@ namespace Aperture_CRM.Views.Shared.Base
         }
 
         protected object FilterValue(string key) => _filters.TryGetValue(key, out var v) ? v.Value : null;
+
+        // ---------------- column sorting (FRONTEND-HANDOFF §6.2 item 1) ----------------
+        /// <summary>
+        /// The columns the API can sort by: the column's DataPropertyName → the API's sortBy key. A click on such a header
+        /// sorts by it (first click: the column's natural order, see <see cref="SortStartsDescending"/>), a second click
+        /// reverses it, and the list reloads from page 1. Other headers stay plain. Empty (the default) = no sorting.
+        /// </summary>
+        protected virtual IReadOnlyDictionary<string, string> SortKeys => NoSort;
+        private static readonly IReadOnlyDictionary<string, string> NoSort = new Dictionary<string, string>();
+
+        /// <summary>Dates, money and counts start newest or largest first; names and codes A to Z.</summary>
+        protected virtual bool SortStartsDescending(string sortBy) => sortBy != "dueDate" &&   // due dates: soonest first
+            System.Text.RegularExpressions.Regex.IsMatch(sortBy, "(At|Date|Value|Count|total|daysSinceLast|rating|lifetimeValue|saleDate|createdAt)$");
+
+        /// <summary>The order the user picked, for the controller's request (null = the API's default order).</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Models.ListSort Sort { get; private set; }
+
+        private void WireSorting()
+        {
+            var grid = MainGrid;
+            if (grid == null) return;
+            foreach (DataGridViewColumn c in grid.Columns)
+                c.SortMode = SortKeys.ContainsKey(c.DataPropertyName ?? "") ? DataGridViewColumnSortMode.Programmatic : DataGridViewColumnSortMode.NotSortable;
+            if (SortKeys.Count == 0) return;
+            grid.ColumnHeaderMouseClick += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Left && e.ColumnIndex >= 0) SortBy(grid.Columns[e.ColumnIndex]);
+            };
+            grid.DataBindingComplete += (s, e) => ShowSortGlyph(grid);   // a new DataSource clears the glyph
+        }
+
+        /// <summary>Sorts by a column (the header click, or a harness). Returns false for a column the API can't sort by.</summary>
+        public bool SortBy(DataGridViewColumn column)
+        {
+            if (column == null || !SortKeys.TryGetValue(column.DataPropertyName ?? "", out var key)) return false;
+            var dir = Sort?.By == key ? (Sort.Dir == "asc" ? "desc" : "asc") : (SortStartsDescending(key) ? "desc" : "asc");
+            Sort = new Models.ListSort(key, dir);
+            ShowSortGlyph(column.DataGridView);
+            Page = 1;
+            _ = RefreshAsync();
+            return true;
+        }
+
+        private void ShowSortGlyph(DataGridView grid)
+        {
+            if (grid == null) return;
+            foreach (DataGridViewColumn c in grid.Columns)
+            {
+                if (c.SortMode != DataGridViewColumnSortMode.Programmatic) continue;
+                var on = Sort != null && SortKeys.TryGetValue(c.DataPropertyName ?? "", out var k) && k == Sort.By;
+                c.HeaderCell.SortGlyphDirection = !on ? SortOrder.None : Sort.Dir == "asc" ? SortOrder.Ascending : SortOrder.Descending;
+            }
+        }
 
         /// <summary>Called when a chip is removed, so the screen can reset its dropdown.</summary>
         protected virtual void OnFilterRemoved(string key) { }

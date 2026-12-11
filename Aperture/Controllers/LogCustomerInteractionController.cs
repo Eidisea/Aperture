@@ -26,7 +26,7 @@ namespace Aperture_CRM.Controllers
 
         // ---------------- the list ----------------
         /// <summary>One page of interactions; filter gives the list's filter values by key (type, status, overdue, period, category, complaintType).</summary>
-        public async Task<(List<InteractionListRow> Rows, int Total)> PageAsync(string query, int page, int size, CancellationToken ct, Func<string, object> filter)
+        public async Task<(List<InteractionListRow> Rows, int Total)> PageAsync(string query, int page, int size, CancellationToken ct, Func<string, object> filter, ListSort sort = null)
         {
             Paged<InteractionRow> result;
             var period = filter("period") as Tuple<DateTime, DateTime>;
@@ -35,7 +35,7 @@ namespace Aperture_CRM.Controllers
                 result = await Lookups.PageAsync<InteractionRow>("tenant/interactions", query, page, size, ct,
                     ("type", filter("type")), ("status", filter("status")), ("overdueOnly", filter("overdue")),
                     ("from", period?.Item1), ("to", period?.Item2),
-                    ("categoryId", filter("category")), ("complaintType", filter("complaintType")));
+                    ("categoryId", filter("category")), ("complaintType", filter("complaintType")), ("sortBy", sort?.By), ("sortDir", sort?.Dir));
             }
             catch (ApiException ex) when (ex.IsUnreachable) { result = new Paged<InteractionRow>(); }   // offline: only this computer's rows
             // Revisions R1: interactions saved offline, Not synced until they upload (first page; the Type filter still applies)

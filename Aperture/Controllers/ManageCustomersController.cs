@@ -25,18 +25,18 @@ namespace Aperture_CRM.Controllers
 
         // ---------------- the list ----------------
         public async Task<(List<CustomerListRow> Rows, int Total)> PageAsync(string query, int page, int size, CancellationToken ct,
-            object status, object missing, object segment)
+            object status, object missing, object segment, ListSort sort = null)
         {
             Paged<CustomerSummary> result;
             try
             {
                 result = await Lookups.PageAsync<CustomerSummary>("tenant/customers", query, page, size, ct, ("status", status),
-                    ("detailsMissing", missing), ("segment", segment));
+                    ("detailsMissing", missing), ("segment", segment), ("sortBy", sort?.By), ("sortDir", sort?.Dir));
             }
             catch (ApiException ex) when (ex.IsUnreachable) { result = new Paged<CustomerSummary>(); }   // offline: only this computer's rows
             var rows = result.Items.ConvertAll(c => new CustomerListRow
             {
-                CustomerId = c.CustomerId, CustomerName = c.CustomerName, ContactNumber = c.ContactNumber, Status = c.Status,
+                CustomerId = c.CustomerId, CustomerName = c.CustomerName, ContactNumber = Formats.Mobile(c.ContactNumber), Status = c.Status,
                 Segment = c.Segment, LastSale = Formats.ShortDate(c.LastPurchaseDate), LifetimeValue = c.LifetimeValue
             });
             // Revisions R1: contacts saved offline, with a grey Not synced pill until they upload (first page, no filters)
@@ -45,7 +45,7 @@ namespace Aperture_CRM.Controllers
                 : Offline.Unsynced(OfflineStore.Contacts).Select(o => (o, s: Offline.SummaryOf(o)))
                     .Where(x => string.IsNullOrEmpty(query) || ((string)x.s["name"] ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
                                 || ((string)x.s["mobile"] ?? "").Contains(query))
-                    .Select(x => new CustomerListRow { CustomerId = -(int)x.o.Id, CustomerName = (string)x.s["name"], ContactNumber = (string)x.s["mobile"], Status = Offline.NotSynced })
+                    .Select(x => new CustomerListRow { CustomerId = -(int)x.o.Id, CustomerName = (string)x.s["name"], ContactNumber = Formats.Mobile((string)x.s["mobile"]), Status = Offline.NotSynced })
                     .ToList();
             rows.InsertRange(0, local);
             return (rows, result.Total + local.Count);

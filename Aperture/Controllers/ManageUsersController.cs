@@ -23,9 +23,9 @@ namespace Aperture_CRM.Controllers
         /// <summary>The Role filter's value for the API; null for All.</summary>
         public string RoleValue(string label) => label == "All" ? null : label == "Admin Client" ? Roles.AdminClient : label;
 
-        public async Task<(List<UserListRow> Rows, int Total)> PageAsync(string query, int page, int size, CancellationToken ct, object role)
+        public async Task<(List<UserListRow> Rows, int Total)> PageAsync(string query, int page, int size, CancellationToken ct, object role, ListSort sort = null)
         {
-            var result = await Lookups.PageAsync<UserView>("tenant/users", query, page, size, ct, ("role", role));
+            var result = await Lookups.PageAsync<UserView>("tenant/users", query, page, size, ct, ("role", role), ("sortBy", sort?.By), ("sortDir", sort?.Dir));
             return (result.Items.Select(u => new UserListRow
             {
                 FullName = u.FullName, Username = u.Username, Role = u.RoleName, LastSignIn = Formats.SignedIn(u.LastSignInAt),

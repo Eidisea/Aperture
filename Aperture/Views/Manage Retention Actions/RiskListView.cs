@@ -70,9 +70,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             cboSegment_SelectionChangeCommitted(cboSegment, EventArgs.Empty);
         }
 
+
+        protected override IReadOnlyDictionary<string, string> SortKeys { get; } = new Dictionary<string, string>
+        {
+            ["CustomerName"] = "customerName", ["Segment"] = "segment", ["LifetimeValue"] = "lifetimeValue", ["LastSale"] = "lastSaleAt",
+        };
+
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.RiskPageAsync(query, page, size, ct, FilterValue("show") as string);
+            var (rows, total) = await _controller.RiskPageAsync(query, page, size, ct, FilterValue("show") as string, Sort);
             dgvMain.ShowRows(rows);   // the row's button (Log action, or Open action when one is Pending) ends the row
             if (_email.ShowsEmail && _email.IsOnline)
             {

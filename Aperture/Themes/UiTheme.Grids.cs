@@ -165,7 +165,7 @@ namespace Aperture_CRM.Themes
         private static void CapsHeader(DataGridViewColumn c)
         {
             if (c.HeaderText != null) c.HeaderText = c.HeaderText.ToUpperInvariant();
-            c.SortMode = DataGridViewColumnSortMode.NotSortable;
+            if (c.SortMode != DataGridViewColumnSortMode.Programmatic) c.SortMode = DataGridViewColumnSortMode.NotSortable;   // ViewBase's API-sorted columns keep their glyph
         }
 
         private static bool IsPillColumn(DataGridViewColumn c)

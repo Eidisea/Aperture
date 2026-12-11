@@ -22,9 +22,9 @@ namespace Aperture_CRM.Controllers
         public static readonly string[] Shows = { "Both", "At risk", "Lost" };
 
         /// <summary>One page of At risk and Lost customers from vw_CustomerRisk, sorted by lifetime value.</summary>
-        public async Task<(List<RiskListRow> Rows, int Total)> RiskPageAsync(string query, int page, int size, CancellationToken ct, string show)
+        public async Task<(List<RiskListRow> Rows, int Total)> RiskPageAsync(string query, int page, int size, CancellationToken ct, string show, ListSort sort = null)
         {
-            var r = await ApiClient.GetAsync<RiskPage>(Lookups.Url("tenant/risk", query, page, size, ("segment", show ?? "Both")), ct);
+            var r = await ApiClient.GetAsync<RiskPage>(Lookups.Url("tenant/risk", query, page, size, ("segment", show ?? "Both"), ("sortBy", sort?.By), ("sortDir", sort?.Dir)), ct);
             return (r.Items.Select(x => new RiskListRow
             {
                 CustomerId = x.CustomerId, CustomerName = x.CustomerName, Segment = x.Segment, LifetimeValue = x.LifetimeValue,
@@ -41,10 +41,10 @@ namespace Aperture_CRM.Controllers
         public bool StartsOnMine => Session.IsInRole(Roles.Staff);
 
         public async Task<(List<ActionListRow> Rows, int Total)> ActionsPageAsync(string query, int page, int size, CancellationToken ct,
-            object status, bool mine)
+            object status, bool mine, ListSort sort = null)
         {
             var r = await ApiClient.GetAsync<Paged<RetentionActionView>>(Lookups.Url("tenant/retention/actions", query, page, size,
-                ("status", status), ("assigned", mine ? "mine" : "everyone")), ct);
+                ("status", status), ("assigned", mine ? "mine" : "everyone"), ("sortBy", sort?.By), ("sortDir", sort?.Dir)), ct);
             var en = CultureInfo.InvariantCulture;
             return (r.Items.Select(a => new ActionListRow
             {

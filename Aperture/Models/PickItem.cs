@@ -6,7 +6,7 @@ namespace Aperture_CRM.Models
     {
         public PickItem(object value, string text, string detail = null, string pill = null)
         {
-            Value = value; Text = text; Detail = detail; Pill = pill;
+            Value = value; Text = text; Detail = Formats.Mobile(detail); Pill = pill;   // a mobile detail reads 0917 555 0142
         }
 
         public object Value { get; }
