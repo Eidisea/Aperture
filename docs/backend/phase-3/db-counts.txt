@@ -1,0 +1,47 @@
+﻿=== TenantA_Aperture ===
+Customers NonVoidedPurchases Inquiries Complaints Feedback
+--------- ------------------ --------- ---------- --------
+45 214 73 25 61
+
+(1 rows affected)
+=== TenantB_Aperture (Original vs demo-seed) ===
+Src PurchaseLines Receipts
+--- ------------- --------
+demo-seed 46 32
+original 1619 1066
+
+(2 rows affected)
+Tbl Original DemoSeed
+--- -------- --------
+Inquiries 240 14
+Complaints 210 4
+Feedback 241 7
+RetentionActions 210 0
+
+(4 rows affected)
+=== TenantC_Aperture ===
+ActiveBranches Customers Products Receipts NonVoidedPurchases Inquiries Complaints Feedback RetentionActions
+-------------- --------- -------- -------- ------------------ --------- ---------- -------- ----------------
+3 100 38 416 671 240 70 150 90
+
+(1 rows affected)
+Segment Cnt
+------- ---
+Active 66
+At risk 17
+Lost 5
+New 6
+
+(4 rows affected)
+BranchId BranchName ResolvedCnt AvgResolveDays
+-------- ---------- ----------- --------------
+1 Main Branch 21 3.43
+2 IT Park Branch 21 4.38
+3 SM Seaside Branch 23 10.83
+
+(3 rows affected)
+CrossBranchBuyers
+-----------------
+18
+
+(1 rows affected)

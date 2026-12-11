@@ -12,6 +12,7 @@ namespace Aperture.api.Auth
         public string FullName { get; set; } = "";
         public string Role { get; set; } = "";
         public string Password { get; set; } = "";
+        public int BranchId { get; set; } = 1;
     }
 
     /// <summary>Creates the four roles and the demo users listed in "SeedUsers" (Development settings only).</summary>
@@ -88,7 +89,7 @@ namespace Aperture.api.Auth
                     UserName = userName,
                     FullName = s.FullName,
                     CompanyId = companyId,
-                    BranchId = 1,
+                    BranchId = s.BranchId > 0 ? s.BranchId : 1,
                     EmailConfirmed = true,
                     LockoutEnabled = true
                 };
