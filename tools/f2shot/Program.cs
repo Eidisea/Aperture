@@ -17,9 +17,10 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Base;
 
-// Frontend pass F2 (revision task 5.1 step 3): the new theme on Home, Customers, Dashboard and Retention › At risk, signed in as
-// manager.main (tenant C) against the test API on 7199. Args: 100|150 <out folder>. "100" makes the thread DPI-unaware before
+// Frontend pass F2 (revision tasks 5.1 and 5.2): the new theme on every screen, the main side panels, sign-in and the Super Admin
+// screen (manager.main, aperture.admin and superadmin; tenant C) against the test API on 7199. Args: 100|150 <out folder>. "100" makes the thread DPI-unaware before
 // anything loads, so the window renders at 96 DPI (the accepted 100% method while the display stays at 150%).
 // Also writes white.txt: the share of pure #FFFFFF pixels in each shot (D3: no pure-white surface).
 static class Program
@@ -66,36 +67,110 @@ static class Program
     static string Pass(string user) => (string)((JArray)JObject.Parse(File.ReadAllText(@"C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture.api\appsettings.Development.json"))["SeedUsers"])
         .First(u => (string)u["Username"] == user)["Password"];
 
-    static async Task RunAsync()
+    static MainShellForm NewShell()
     {
-        Session.Start(await ApiClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Username = "manager.main", Password = Pass("manager.main") }));
-        Log.AppendLine($"manager.main · {Session.CompanyName} · {Session.PlanCode} · mode {_mode} · {DateTime.Now:yyyy-MM-dd HH:mm}");
         var shell = new MainShellForm { WindowState = FormWindowState.Normal, StartPosition = FormStartPosition.Manual, Location = new Point(0, 0) };
         shell.Show();
         shell.ClientSize = new Size(shell.LogicalToDeviceUnits(1120), shell.LogicalToDeviceUnits(680));
-        await Task.Delay(7000);
-        Snap(shell, "home");
+        return shell;
+    }
 
+    static async Task SignIn(string user)
+    {
+        Session.Start(await ApiClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Username = user, Password = Pass(user) }));
+        Log.AppendLine($"{user} · {Session.CompanyName} · {Session.PlanCode} · {Session.Role} · mode {_mode} · {DateTime.Now:yyyy-MM-dd HH:mm}");
+    }
+
+    static async Task Screen(MainShellForm shell, Feature f, string name, int wait = 4000)
+    {
+        if (shell.Open(f) == null) { Log.AppendLine($"{name}: not open for this role"); return; }
+        await Task.Delay(wait);
+        Quiet(shell);
+        Snap(shell, name);
+    }
+
+    static async Task Panel(MainShellForm shell, Aperture_CRM.Views.Shared.Base.SidePanelBase panel, string name)
+    {
+        shell.OpenPanel(panel);
+        await Task.Delay(3500);
+        Snap(shell, name);
+        panel.ClosePanel();
+        await Task.Delay(800);
+    }
+
+    /// <summary>The real mouse can sit over the window: no hover card in a plain shot.</summary>
+    static void Quiet(Control shell)
+    {
+        foreach (var plot in All<ScottPlot.WinForms.FormsPlot>(shell)) plot.Enabled = false;
+        ChartTheme.HideChartTip(shell);
+        Application.DoEvents();
+    }
+
+    static async Task RunAsync()
+    {
+        // sign-in window first (no session)
+        var login = new LoginForm { StartPosition = FormStartPosition.Manual, Location = new Point(0, 0) };
+        login.Show();
+        await Task.Delay(1500);
+        Snap(login, "login");
+        login.Close();
+
+        // ---------- Manager: the counter and insights screens ----------
+        await SignIn("manager.main");
+        var shell = NewShell();
+        await Task.Delay(7000);
+        Quiet(shell);
+        Snap(shell, "home");
+        await Screen(shell, Feature.FollowUps, "follow-ups");
         var customers = shell.Open(Feature.Customers);
         await Task.Delay(4000);
-        var search = All<TextBox>(customers).FirstOrDefault(t => UiTheme.RoleOf(t) == "search");
-        search?.Focus();   // shows the 2 px focus ring and its halo
+        All<TextBox>(customers).FirstOrDefault(t => UiTheme.RoleOf(t) == "search")?.Focus();   // the 2 px focus ring and its halo
         await Task.Delay(500);
         Snap(shell, "customers");
-
-        shell.Open(Feature.BusinessIntelligence);
-        await Task.Delay(9000);
-        foreach (var plot in All<ScottPlot.WinForms.FormsPlot>(shell)) plot.Enabled = false;   // the real mouse can't raise a hover card
-        ChartTheme.HideChartTip(shell);
-        await Task.Delay(300);
-        Snap(shell, "dashboard");
-        foreach (var plot in All<ScottPlot.WinForms.FormsPlot>(shell)) plot.Enabled = true;
-
+        var first = (await ApiClient.GetAsync<Paged<CustomerSummary>>("tenant/customers?page=1&size=1")).Items.FirstOrDefault();
+        if (first != null) await Panel(shell, new Aperture_CRM.Views.Manage_Customers.CustomerPanel(first.CustomerId), "customer-panel");
+        await Panel(shell, new Aperture_CRM.Views.Manage_Customers.ContactPanel(), "contact-panel");
+        await Screen(shell, Feature.Transactions, "sales");
+        await Panel(shell, new Aperture_CRM.Views.Record_Customer_Transaction.RecordSalePanel(), "record-sale");
+        await Screen(shell, Feature.Interactions, "interactions");
+        await Panel(shell, new Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel(), "log-interaction");
+        await Screen(shell, Feature.ItemAvailability, "stock");
+        await Screen(shell, Feature.BusinessIntelligence, "dashboard", 9000);
         var retention = shell.Open(Feature.Retention) as ManageRetentionActionsView;
         retention?.ShowTab("At risk");
         await Task.Delay(5000);
         Snap(shell, "retention");
+        retention?.ShowTab("Actions");
+        await Task.Delay(4000);
+        Snap(shell, "retention-actions");
+        await Screen(shell, Feature.Reports, "reports");
         shell.Close();
+        Session.End();
+
+        // ---------- Admin Client: users and store settings ----------
+        await SignIn("aperture.admin");
+        shell = NewShell();
+        await Task.Delay(7000);
+        Quiet(shell);
+        Snap(shell, "admin-home");
+        await Screen(shell, Feature.Users, "users");
+        await Panel(shell, new Aperture_CRM.Views.Manage_Users.UserPanel(), "user-panel");
+        var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.Configure_Store_Settings.ConfigureStoreSettingsView;
+        await Task.Delay(4000);
+        Snap(shell, "settings");
+        settings?.ShowTab("Thresholds");
+        await Task.Delay(2500);
+        Snap(shell, "settings-thresholds");
+        shell.Close();
+        Session.End();
+
+        // ---------- Super Admin ----------
+        await SignIn("superadmin");
+        shell = NewShell();
+        await Task.Delay(5000);
+        Snap(shell, "platform");
+        shell.Close();
+        Session.End();
     }
 
     static Bitmap Grab(IntPtr h)

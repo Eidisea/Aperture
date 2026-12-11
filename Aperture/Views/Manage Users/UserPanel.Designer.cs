@@ -80,9 +80,9 @@ namespace Aperture_CRM.Views.Manage_Users
             // txtName
             // 
             this.txtName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
-            this.txtName.Location = new System.Drawing.Point(4, 26);
+            this.txtName.Location = new System.Drawing.Point(8, 26);
             this.txtName.MaxLength = 100;
-            this.txtName.Size = new System.Drawing.Size(396, 25);
+            this.txtName.Size = new System.Drawing.Size(388, 25);
             this.txtName.Name = "txtName";
             this.txtName.TextChanged += new System.EventHandler(this.txtName_TextChanged);
             // 
@@ -107,9 +107,9 @@ namespace Aperture_CRM.Views.Manage_Users
             // txtUsername
             // 
             this.txtUsername.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
-            this.txtUsername.Location = new System.Drawing.Point(4, 102);
+            this.txtUsername.Location = new System.Drawing.Point(8, 102);
             this.txtUsername.MaxLength = 40;
-            this.txtUsername.Size = new System.Drawing.Size(396, 25);
+            this.txtUsername.Size = new System.Drawing.Size(388, 25);
             this.txtUsername.Name = "txtUsername";
             this.txtUsername.TextChanged += new System.EventHandler(this.txtUsername_TextChanged);
             // 

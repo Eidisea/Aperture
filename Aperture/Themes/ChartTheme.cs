@@ -52,7 +52,8 @@ namespace Aperture_CRM.Themes
             Taupe = ChartColor(Tokens.ChartTaupe), Mist = ChartColor(Tokens.ChartMist), Grey = ChartColor(Tokens.LineStrong),
             Good = ChartColor(Tokens.ChartGood), Bad = ChartColor(Tokens.ErrorLine), Text = ChartColor(Tokens.Text),
             TextLabel = ChartColor(Tokens.TextLabel), Muted = ChartColor(Tokens.Muted), Line = ChartColor(Tokens.Line),
-            Surface = ChartColor(Tokens.Surface)
+            Surface = ChartColor(Tokens.Surface),
+            Slice2 = ChartColor(Tokens.ChartSlice2), Slice3 = ChartColor(Tokens.ChartSlice3), Slice4 = ChartColor(Tokens.ChartSlice4)
         };
 
         /// <summary>Tells ScottPlot (SkiaSharp) where Inter is: the app loads it privately, which Skia can't see.</summary>

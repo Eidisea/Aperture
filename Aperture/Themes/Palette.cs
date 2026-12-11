@@ -30,6 +30,9 @@
         protected string chart_sand = "#C9BFB4";      // warm sand: the new customers' band, a doughnut slice
         protected string chart_taupe = "#8A7F76";     // taupe: a doughnut slice
         protected string chart_mist = "#E3DED8";      // mist: the last doughnut slice (Other)
+        protected string chart_slice_teal = "#1F8A70";     // doughnut slot 2 (DASH-04: the warm neutrals read as grey to the palette check)
+        protected string chart_slice_violet = "#6A4CB8";   // doughnut slot 3
+        protected string chart_slice_clay = "#B5532E";     // doughnut slot 4
         protected string chart_good = "#4C8C4A";      // leaf green: Retained cells and a good Success share
 
         public Palette()
@@ -80,6 +83,9 @@
         public string ChartTaupe { get { return chart_taupe; } set { chart_taupe = value; } }
         public string ChartMist { get { return chart_mist; } set { chart_mist = value; } }
         public string ChartGood { get { return chart_good; } set { chart_good = value; } }
+        public string ChartSliceTeal { get { return chart_slice_teal; } set { chart_slice_teal = value; } }
+        public string ChartSliceViolet { get { return chart_slice_violet; } set { chart_slice_violet = value; } }
+        public string ChartSliceClay { get { return chart_slice_clay; } set { chart_slice_clay = value; } }
 
         public string Primary
         {

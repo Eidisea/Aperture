@@ -77,6 +77,9 @@ namespace Aperture_CRM.Themes
         public static readonly Color ChartSand = Hex(P.ChartSand);                 // #C9BFB4 the area's new band, a doughnut slice
         public static readonly Color ChartTaupe = Hex(P.ChartTaupe);               // #8A7F76 a doughnut slice
         public static readonly Color ChartMist = Hex(P.ChartMist);                 // #E3DED8 the doughnut's last slice
+        public static readonly Color ChartSlice2 = Hex(P.ChartSliceTeal);          // #1F8A70 doughnut slot 2 (DASH-04)
+        public static readonly Color ChartSlice3 = Hex(P.ChartSliceViolet);        // #6A4CB8 doughnut slot 3
+        public static readonly Color ChartSlice4 = Hex(P.ChartSliceClay);          // #B5532E doughnut slot 4
         public static readonly Color ChartGood = Hex(P.ChartGood);                 // #4C8C4A Retained cells, a good Success share
         public static readonly Color Veil = Color.FromArgb(77, Hex(P.Secondary));  // espresso at 30 %: behind a side panel
         public static readonly Color BigMarkStroke = Color.FromArgb(140, Hex(T.EspressoVeryDarkBrown));   // the faint mark on the brand panel (55 %)

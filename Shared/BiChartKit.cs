@@ -14,6 +14,10 @@ namespace Aperture.Charts
     public sealed class ChartColors
     {
         public Color Amber, Espresso, Sand, Taupe, Mist, Grey, Good, Bad, Text, TextLabel, Muted, Line, Surface;
+
+        // DASH-04: the doughnut's slots 2 to 4 after amber (validate_palette.js passes for the ring, ui-check\revisions-2\phase-5\palette.txt).
+        // Defaults here so the API's PDF report, which builds its own ChartColors, draws the same hues; the client sets them from its tokens.
+        public Color Slice2 = Color.FromHex("#1F8A70"), Slice3 = Color.FromHex("#6A4CB8"), Slice4 = Color.FromHex("#B5532E");
     }
 
     /// <summary>A doughnut slice: one category, or "Other" for the smallest ones grouped.</summary>
@@ -127,11 +131,11 @@ namespace Aperture.Charts
             return kept;
         }
 
-        /// <summary>DASH-04: four theme hues in size order (the slices come largest first), and one grey for Other.</summary>
+        /// <summary>DASH-04: four hues in size order (the slices come largest first), and one grey for Other.</summary>
         public static Color SliceColor(ChartColors c, int i, bool isOther = false)
         {
             if (isOther) return c.Grey;
-            var colors = new[] { c.Amber, c.Espresso, c.Taupe, c.Sand };
+            var colors = new[] { c.Amber, c.Slice2, c.Slice3, c.Slice4 };
             return colors[i % colors.Length];
         }
 
