@@ -35,6 +35,9 @@ namespace Aperture.api.Auth
         /// <summary>Standard and Premium: segments, Retention and the dashboard (Lab 2). Basic gets none of them.</summary>
         public static bool IsStandardOrUp(this ClaimsPrincipal u) => u.GetPlan() is "STANDARD" or "PREMIUM";
 
+        /// <summary>Premium only: managing branches (Final Lab, LF-R2).</summary>
+        public static bool IsPremium(this ClaimsPrincipal u) => u.GetPlan() == "PREMIUM";
+
         public static bool IsManagerOrAdmin(this ClaimsPrincipal u) =>
             u.IsInRole(AppRoles.Manager) || u.IsInRole(AppRoles.AdminClient);
     }

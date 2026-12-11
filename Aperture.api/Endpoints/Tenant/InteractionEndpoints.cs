@@ -32,6 +32,14 @@ namespace Aperture.api.Endpoints.Tenant
     public sealed record FeedbackView(int FeedbackId, int CustomerId, string CustomerName, byte Rating, string? Comment,
         DateTime CreatedAt, string CreatedByName);
 
+    public sealed record InquiryBoardCard(int InquiryId, int CustomerId, string CustomerName, string Subject, string Channel,
+        string? CategoryName, string? ProductName, DateTime CreatedAt, string CreatedByName, int BranchId);
+
+    public sealed record InquiryBoardColumn(string Status, int Total, IReadOnlyList<InquiryBoardCard> Items);
+
+    public sealed record InquiryBoardResponse(int? BranchId, DateTime? From, DateTime? To, int Total,
+        IReadOnlyList<InquiryBoardColumn> Columns);
+
     /// <summary>UC-02 interaction log: inquiries, complaints and feedback from one form.</summary>
     public static class InteractionEndpoints
     {
@@ -193,12 +201,15 @@ namespace Aperture.api.Endpoints.Tenant
         public static void MapInteractionEndpoints(this RouteGroupBuilder tenant)
         {
             // ================= Inquiries (L1-R2, L1-R8) =================
-            tenant.MapGet("/inquiries", async (string? q, int? customerId, string? status, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/inquiries", async (string? q, int? customerId, string? status, int? branchId, int? page, int? size,
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, InquirySortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 var query = db.Inquiries.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
+                if (scopeBranch != null) query = query.Where(x => x.BranchId == scopeBranch.Value);
                 if (Clean(status) is string s) query = query.Where(x => x.Status == s);
                 if (Clean(q) is string term) query = query.Where(x => x.Subject.Contains(term) || x.Customer!.CustomerName.Contains(term));
                 var ordered = sort.Key switch
@@ -210,17 +221,67 @@ namespace Aperture.api.Endpoints.Tenant
                     "createdAt" => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
                     _ => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
                 };
-                return Results.Ok(await ordered.Select(InquiryDto).ToPagedAsync(page, size));
+                return Results.Ok(await ordered.Select(InquiryDto).ToPagedAsync(page, size, ct));
+            });
+
+            // Optional pipeline / kanban summary grouped by InquiryStatus (Phase 1 plan §4.3 F).
+            tenant.MapGet("/inquiries/board", async (int? branchId, DateTime? from, DateTime? to, string? q, int? limit,
+                ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+            {
+                if (from != null && to != null && from.Value.Date > to.Value.Date)
+                    return BadRequest("The start date must be on or before the end date.");
+                var cap = Math.Clamp(limit ?? 15, 1, 50);
+                await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
+
+                var query = db.Inquiries.AsNoTracking().AsQueryable();
+                if (scopeBranch != null) query = query.Where(x => x.BranchId == scopeBranch.Value);
+                if (from != null) query = query.Where(x => x.CreatedAt >= from.Value.Date);
+                if (to != null) { var end = to.Value.Date.AddDays(1); query = query.Where(x => x.CreatedAt < end); }
+                if (Clean(q) is string term) query = query.Where(x => x.Subject.Contains(term) || x.Customer!.CustomerName.Contains(term));
+
+                await using var db2 = await f.OpenAsync(u);
+                var q2 = db2.Inquiries.AsNoTracking().AsQueryable();
+                if (scopeBranch != null) q2 = q2.Where(x => x.BranchId == scopeBranch.Value);
+                if (from != null) q2 = q2.Where(x => x.CreatedAt >= from.Value.Date);
+                if (to != null) { var end = to.Value.Date.AddDays(1); q2 = q2.Where(x => x.CreatedAt < end); }
+                if (Clean(q) is string term2) q2 = q2.Where(x => x.Subject.Contains(term2) || x.Customer!.CustomerName.Contains(term2));
+
+                var countsTask = query.GroupBy(x => x.Status)
+                    .Select(g => new { Status = g.Key, Count = g.Count() })
+                    .ToDictionaryAsync(x => x.Status, x => x.Count, ct);
+                var recentTask = q2.OrderByDescending(x => x.CreatedAt)
+                    .Select(x => new
+                    {
+                        x.Status,
+                        Card = new InquiryBoardCard(x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.Subject, x.Channel,
+                            x.Category != null ? x.Category.Name : null, x.Product != null ? x.Product.ProductName : null,
+                            x.CreatedAt, x.CreatedByName, x.BranchId)
+                    })
+                    .Take(cap * InquiryStatus.All.Length * 2)
+                    .ToListAsync(ct);
+                await Task.WhenAll(countsTask, recentTask);
+
+                var counts = await countsTask;
+                var grouped = (await recentTask).GroupBy(x => x.Status).ToDictionary(g => g.Key, g => g.Select(x => x.Card).Take(cap).ToList());
+                var columns = InquiryStatus.All.Select(st => new InquiryBoardColumn(
+                    st,
+                    counts.TryGetValue(st, out var n) ? n : 0,
+                    grouped.TryGetValue(st, out var list) ? list : new List<InquiryBoardCard>())).ToList();
+                return Results.Ok(new InquiryBoardResponse(scopeBranch, from?.Date, to?.Date, columns.Sum(c => c.Total), columns));
             });
 
             // Interaction log history: inquiries, complaints and feedback in one list (UI Guide P2).
             // overdueOnly: complaints not resolved within the store's time limit (Store settings, default 7 days).
-            tenant.MapGet("/interactions", async (string? q, string? type, string? status, int? customerId, DateTime? from, DateTime? to,
+            tenant.MapGet("/interactions", async (string? q, string? type, string? status, int? customerId, int? branchId, DateTime? from, DateTime? to,
                 bool? overdueOnly, int? categoryId, string? complaintType, int? page, int? size,
                 string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, InteractionSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 await using var countDb = await f.OpenAsync(u);
                 var overdueBefore = overdueOnly == true
                     ? StoreClock.Now.AddDays(-(await SettingsEndpoints.GetAsync(db)).ComplaintTimeLimitDays)
@@ -231,18 +292,21 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     var effectiveType = type;
                     // Same anonymous shape in all three, so EF can UNION them in SQL.
-                    var inquiries = ctx.Inquiries.AsNoTracking().Select(x => new
+                    var inqBase = ctx.Inquiries.AsNoTracking().Where(x => scopeBranch == null || x.BranchId == scopeBranch.Value);
+                    var cmpBase = ctx.Complaints.AsNoTracking().Where(x => scopeBranch == null || x.BranchId == scopeBranch.Value);
+                    var fbBase = ctx.Feedback.AsNoTracking().Where(x => scopeBranch == null || x.BranchId == scopeBranch.Value);
+                    var inquiries = inqBase.Select(x => new
                     {
                         Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
                         Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
                         x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
                     });
-                    var complaints = ctx.Complaints.AsNoTracking().Select(x => new
+                    var complaints = cmpBase.Select(x => new
                     {
                         Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
                         Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
                     });
-                    var feedback = ctx.Feedback.AsNoTracking().Select(x => new
+                    var feedback = fbBase.Select(x => new
                     {
                         Kind = "Feedback", Id = x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, Details = x.Comment ?? "",
                         Topic = "", Status = "Recorded", Priority = "", x.CreatedAt, x.CreatedByName, x.Rating
@@ -250,7 +314,7 @@ namespace Aperture.api.Endpoints.Tenant
 
                     if (overdueOnly == true)
                     {
-                        complaints = ctx.Complaints.AsNoTracking().Where(x => x.Status != ComplaintStatus.Resolved && x.CreatedAt < overdueBefore).Select(x => new
+                        complaints = cmpBase.Where(x => x.Status != ComplaintStatus.Resolved && x.CreatedAt < overdueBefore).Select(x => new
                         {
                             Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
                             Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
@@ -260,7 +324,7 @@ namespace Aperture.api.Endpoints.Tenant
                     // the dashboard's click-through (Lab 2, Phase 13): Graph 2 by inquiry category, Graph 3 by complaint type
                     if (categoryId != null)
                     {
-                        inquiries = ctx.Inquiries.AsNoTracking().Where(x => x.CategoryId == categoryId).Select(x => new
+                        inquiries = inqBase.Where(x => x.CategoryId == categoryId).Select(x => new
                         {
                             Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
                             Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
@@ -334,14 +398,17 @@ namespace Aperture.api.Endpoints.Tenant
             });
 
             // ================= Complaints (L1-R3) =================
-            tenant.MapGet("/complaints", async (string? q, int? customerId, bool? openOnly, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/complaints", async (string? q, int? customerId, bool? openOnly, int? branchId, int? page, int? size,
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, ComplaintSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 var query = db.Complaints.AsNoTracking()
                     .Where(x => customerId == null || x.CustomerId == customerId)
                     .Where(x => openOnly != true || x.Status != ComplaintStatus.Resolved);
+                if (scopeBranch != null) query = query.Where(x => x.BranchId == scopeBranch.Value);
                 if (Clean(q) is string term) query = query.Where(x => x.Details.Contains(term) || x.Customer!.CustomerName.Contains(term));
                 var ordered = sort.Key switch
                 {
@@ -413,12 +480,15 @@ namespace Aperture.api.Endpoints.Tenant
             });
 
             // ================= Feedback (L1-R4) =================
-            tenant.MapGet("/feedback", async (string? q, int? customerId, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/feedback", async (string? q, int? customerId, int? branchId, int? page, int? size,
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, FeedbackSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 var query = db.Feedback.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
+                if (scopeBranch != null) query = query.Where(x => x.BranchId == scopeBranch.Value);
                 if (Clean(q) is string term) query = query.Where(x => (x.Comment != null && x.Comment.Contains(term)) || x.Customer!.CustomerName.Contains(term));
                 var ordered = sort.Key switch
                 {

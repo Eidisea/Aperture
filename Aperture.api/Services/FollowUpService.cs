@@ -15,11 +15,12 @@ namespace Aperture.api.Services
         public int Total => Complaints + ReadyToCall + Inquiries + RetentionDue;
     }
 
-    /// <summary>Home's numbers that are plain counts (store-wide, like the lists they come from).</summary>
-    public sealed record HomeCounts(int OpenComplaints, int WaitingForStock, int NewThisMonth, int NewLastMonth);
+    /// <summary>Home's numbers that are plain counts (scoped by branch when set), plus the anchor branch name.</summary>
+    public sealed record HomeCounts(int OpenComplaints, int WaitingForStock, int NewThisMonth, int NewLastMonth, string? BranchName = null);
 
-    /// <summary>Who asks and which follow-ups they mean (scope, search), with the store's settings.</summary>
-    public sealed record FollowUpAsk(Actor Actor, bool Mine, string? Term, TenantSetting Settings, bool Retention, DateTime Now)
+    /// <summary>Who asks and which follow-ups they mean (scope, search, optional branch filter), with the store's settings.</summary>
+    public sealed record FollowUpAsk(Actor Actor, bool Mine, string? Term, TenantSetting Settings, bool Retention, DateTime Now,
+        int? BranchId = null)
     {
         public DateTime OverdueBefore => Now.AddDays(-Settings.ComplaintTimeLimitDays);
         public DateTime InquiryBefore => Now.AddDays(-Settings.InquiryFollowUpDays);
@@ -61,8 +62,9 @@ namespace Aperture.api.Services
         private static IQueryable<Complaint> Complaints(TenantCrmDbContext db, FollowUpAsk k)
         {
             var a = k.Actor;
+            var branch = k.BranchId;
             var q = db.Complaints.AsNoTracking()
-                .Where(c => c.BranchId == a.BranchId && c.Status != ComplaintStatus.Resolved && (!k.Mine || c.CreatedBy == a.UserId));
+                .Where(c => (branch == null || c.BranchId == branch.Value) && c.Status != ComplaintStatus.Resolved && (!k.Mine || c.CreatedBy == a.UserId));
             if (k.Term is string term) q = q.Where(c => c.Customer!.CustomerName.Contains(term) || c.Details.Contains(term));
             return q;
         }
@@ -70,8 +72,9 @@ namespace Aperture.api.Services
         private static IQueryable<ReadyRow> Ready(TenantCrmDbContext db, FollowUpAsk k)
         {
             var a = k.Actor;
+            var branch = k.BranchId;
             var q = db.Inquiries.AsNoTracking()
-                .Where(x => x.BranchId == a.BranchId && x.ProductId != null
+                .Where(x => (branch == null || x.BranchId == branch.Value) && x.ProductId != null
                     && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted)
                     && (!k.Mine || x.CreatedBy == a.UserId))
                 .Select(x => new ReadyRow
@@ -79,7 +82,7 @@ namespace Aperture.api.Services
                     InquiryId = x.InquiryId, CustomerId = x.CustomerId, CustomerName = x.Customer!.CustomerName, ContactNumber = x.Customer.ContactNumber,
                     ProductId = x.ProductId!.Value, ItemName = x.Product!.ProductName, WaitlistStatus = x.WaitlistStatus, CreatedAt = x.CreatedAt,
                     CreatedByName = x.CreatedByName,
-                    Qty = (int)(db.Inventories.Where(i => i.ProductId == x.ProductId && i.BranchId == a.BranchId)
+                    Qty = (int)(db.Inventories.Where(i => i.ProductId == x.ProductId && i.BranchId == x.BranchId)
                         .Select(i => (decimal?)i.QuantityOnHand).FirstOrDefault() ?? 0)
                 })
                 .Where(r => r.Qty > 0);
@@ -90,9 +93,10 @@ namespace Aperture.api.Services
         private static IQueryable<Inquiry> Inquiries(TenantCrmDbContext db, FollowUpAsk k)
         {
             var a = k.Actor;
+            var branch = k.BranchId;
             var before = k.InquiryBefore;
             var q = db.Inquiries.AsNoTracking()
-                .Where(x => x.BranchId == a.BranchId && x.Status == InquiryStatus.Open && x.WaitlistStatus == null
+                .Where(x => (branch == null || x.BranchId == branch.Value) && x.Status == InquiryStatus.Open && x.WaitlistStatus == null
                     && x.CreatedAt < before && (!k.Mine || x.CreatedBy == a.UserId));
             if (k.Term is string term) q = q.Where(x => x.Customer!.CustomerName.Contains(term) || x.Subject.Contains(term));
             return q;
@@ -102,6 +106,7 @@ namespace Aperture.api.Services
         private static IQueryable<RetentionAction> Due(TenantCrmDbContext db, FollowUpAsk k)
         {
             var q = RetentionEndpoints.DueFor(db, k.Actor.UserId);
+            if (k.BranchId is int bid) q = q.Where(a => a.BranchId == bid);
             if (k.Term is string term) q = q.Where(x => x.Customer!.CustomerName.Contains(term));
             return q;
         }
@@ -109,8 +114,8 @@ namespace Aperture.api.Services
         // ----- counts: one statement -----
 
         /// <summary>
-        /// The four counts and the overdue count in one statement: scalar subqueries over the actor's branch row (the one row every
-        /// tenant user's branch has). With <paramref name="withHome"/>, Home's store-wide counts ride along in the same statement.
+        /// The four counts and the overdue count in one statement: scalar subqueries over the anchor branch row.
+        /// With <paramref name="withHome"/>, Home's counts (respecting <see cref="FollowUpAsk.BranchId"/>) ride along in the same statement.
         /// </summary>
         public static async Task<(FollowUpCounts Counts, HomeCounts? Home)> CountsAsync(TenantCrmDbContext db, FollowUpAsk k, bool withHome,
             DateTime monthStart, CancellationToken ct)
@@ -121,33 +126,38 @@ namespace Aperture.api.Services
             var due = k.Retention ? Due(db, k) : db.RetentionActions.Where(x => false);
             var overdueBefore = k.OverdueBefore;
             var lastStart = monthStart.AddMonths(-1);
-            var row = await db.Branches.AsNoTracking().Where(b => b.BranchId == k.Actor.BranchId)
+            var branch = k.BranchId;
+            var anchorBranch = branch ?? Branch.MainBranchId;
+            var row = await db.Branches.AsNoTracking().Where(b => b.BranchId == anchorBranch)
                 .Select(b => new
                 {
+                    b.BranchName,
                     Complaints = complaints.Count(),
                     Overdue = complaints.Count(c => c.CreatedAt < overdueBefore),
                     Ready = ready.Count(),
                     Inquiries = inquiries.Count(),
                     Due = k.Retention ? due.Count() : 0,
-                    Open = withHome ? db.Complaints.Count(c => c.Status != ComplaintStatus.Resolved) : 0,
-                    Waiting = withHome ? db.Inquiries.Count(i => i.Status == InquiryStatus.WaitingForStock) : 0,
-                    NewNow = withHome ? db.Customers.Count(c => c.CreatedAt >= monthStart) : 0,
-                    NewBefore = withHome ? db.Customers.Count(c => c.CreatedAt >= lastStart && c.CreatedAt < monthStart) : 0
+                    Open = withHome ? db.Complaints.Count(c => (branch == null || c.BranchId == branch.Value) && c.Status != ComplaintStatus.Resolved) : 0,
+                    Waiting = withHome ? db.Inquiries.Count(i => (branch == null || i.BranchId == branch.Value) && i.Status == InquiryStatus.WaitingForStock) : 0,
+                    NewNow = withHome ? db.Customers.Count(c => (branch == null || c.BranchId == branch.Value) && c.CreatedAt >= monthStart) : 0,
+                    NewBefore = withHome ? db.Customers.Count(c => (branch == null || c.BranchId == branch.Value) && c.CreatedAt >= lastStart && c.CreatedAt < monthStart) : 0
                 }).FirstOrDefaultAsync(ct);
             if (row == null)   // no branch row: count each group on its own (never expected; keeps the numbers right if it happens)
             {
                 var counts = new FollowUpCounts(await complaints.CountAsync(ct), await complaints.CountAsync(c => c.CreatedAt < overdueBefore, ct),
                     await ready.CountAsync(ct), await inquiries.CountAsync(ct), k.Retention ? await due.CountAsync(ct) : 0);
                 HomeCounts? h = withHome
-                    ? new HomeCounts(await db.Complaints.CountAsync(c => c.Status != ComplaintStatus.Resolved, ct),
-                        await db.Inquiries.CountAsync(i => i.Status == InquiryStatus.WaitingForStock, ct),
-                        await db.Customers.CountAsync(c => c.CreatedAt >= monthStart, ct),
-                        await db.Customers.CountAsync(c => c.CreatedAt >= lastStart && c.CreatedAt < monthStart, ct))
+                    ? new HomeCounts(await db.Complaints.CountAsync(c => (branch == null || c.BranchId == branch.Value) && c.Status != ComplaintStatus.Resolved, ct),
+                        await db.Inquiries.CountAsync(i => (branch == null || i.BranchId == branch.Value) && i.Status == InquiryStatus.WaitingForStock, ct),
+                        await db.Customers.CountAsync(c => (branch == null || c.BranchId == branch.Value) && c.CreatedAt >= monthStart, ct),
+                        await db.Customers.CountAsync(c => (branch == null || c.BranchId == branch.Value) && c.CreatedAt >= lastStart && c.CreatedAt < monthStart, ct),
+                        branch == null ? "All branches" : $"Branch {branch.Value}")
                     : null;
                 return (counts, h);
             }
+            var bLabel = branch == null ? "All branches" : row.BranchName;
             return (new FollowUpCounts(row.Complaints, row.Overdue, row.Ready, row.Inquiries, row.Due),
-                withHome ? new HomeCounts(row.Open, row.Waiting, row.NewNow, row.NewBefore) : null);
+                withHome ? new HomeCounts(row.Open, row.Waiting, row.NewNow, row.NewBefore, bLabel) : new HomeCounts(0, 0, 0, 0, bLabel));
         }
 
         // ----- pages -----
@@ -193,7 +203,9 @@ namespace Aperture.api.Services
             async Task<(FollowUpCounts, List<ComplaintRow>, List<ReadyRow>)> First()
             {
                 var (counts, _) = await CountsAsync(db, k, false, k.Now.Date, ct);
-                return (counts, await ComplaintPageAsync(db, k, page, size, ct), await ReadyPageAsync(db, k, page, size, ct));
+                var cmp = counts.Complaints > 0 ? await ComplaintPageAsync(db, k, page, size, ct) : new List<ComplaintRow>();
+                var rdy = counts.ReadyToCall > 0 ? await ReadyPageAsync(db, k, page, size, ct) : new List<ReadyRow>();
+                return (counts, cmp, rdy);
             }
             async Task<(List<InquiryRow>, List<RetentionActionView>)> Second() =>
                 (await InquiryPageAsync(db2, k, page, size, ct), await DuePageAsync(db2, k, page, size, ct));

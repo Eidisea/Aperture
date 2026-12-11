@@ -24,16 +24,22 @@ namespace Aperture.api.Endpoints.Tenant
         {
             // segment: At risk, Lost, New, Active, or Both (At risk and Lost); empty = everyone in the view.
             // counts: the segment totals for the whole store, whatever the filter ("With these rules: 9 at risk, 3 lost").
-            tenant.MapGet("/risk", async (string? segment, string? q, int? page, int? size,
+            tenant.MapGet("/risk", async (string? segment, string? q, int? branchId, int? page, int? size,
                 string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("At-risk customers come with the Standard and Premium plans.");
                 if (!TryParseSort(sortBy, sortDir, RiskSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db1 = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db1, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 await using var db2 = await f.OpenAsync(u);
                 await using var db3 = await f.OpenAsync(u);
                 var pageTask = TenantApi.ToPagedAsync(Build(db1), Build(db2), page, size, ct);
-                var countsTask = db3.CustomerRisk.AsNoTracking().GroupBy(r => r.Segment)
+                var countsQuery = from r in db3.CustomerRisk.AsNoTracking()
+                                  join c in db3.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
+                                  where scopeBranch == null || c.BranchId == scopeBranch.Value
+                                  select r;
+                var countsTask = countsQuery.GroupBy(r => r.Segment)
                     .Select(g => new { Segment = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Segment, x => x.Count, ct);
                 await Task.WhenAll(pageTask, countsTask);
                 var page1 = await pageTask;
@@ -47,8 +53,11 @@ namespace Aperture.api.Endpoints.Tenant
 
                 IQueryable<RiskRow> Build(Aperture.infrastructure.data.TenantCrmDbContext db)
                 {
+                    // Store-wide invariant: LifetimeValue, Segment, DaysSinceLast come from vw_CustomerRisk store-wide;
+                    // branch scoping filters customers by their home branch (Customers.BranchId).
                     var rows = from r in db.CustomerRisk.AsNoTracking()
                                join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
+                               where scopeBranch == null || c.BranchId == scopeBranch.Value
                                select new { r, c.CustomerName, c.ContactNumber };
                     var seg = Clean(segment);
                     if (seg == "Both") rows = rows.Where(x => x.r.Segment == RiskSegments.AtRisk || x.r.Segment == RiskSegments.Lost);

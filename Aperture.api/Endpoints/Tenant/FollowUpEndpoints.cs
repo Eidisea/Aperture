@@ -30,14 +30,16 @@ namespace Aperture.api.Endpoints.Tenant
 
         public static void MapFollowUpEndpoints(this RouteGroupBuilder tenant)
         {
-            tenant.MapGet("/follow-ups", async (string? scope, string? q, int? page, int? size, bool? countsOnly, ITenantDbContextFactory f,
+            tenant.MapGet("/follow-ups", async (string? scope, string? q, int? branchId, int? page, int? size, bool? countsOnly, ITenantDbContextFactory f,
                 ClaimsPrincipal u, CancellationToken ct) =>
             {
                 var sc = (Clean(scope) ?? FollowUpAsk.DefaultScope(u)).ToLowerInvariant();
                 if (sc is not (Mine or Everyone)) return BadRequest("scope must be mine or everyone.");
                 await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 var settings = await SettingsEndpoints.GetAsync(db);
-                var ask = new FollowUpAsk(u.Actor(), sc == Mine, Clean(q), settings, u.IsStandardOrUp(), StoreClock.Now);
+                var ask = new FollowUpAsk(u.Actor(), sc == Mine, Clean(q), settings, u.IsStandardOrUp(), StoreClock.Now, scopeBranch);
                 if (countsOnly == true) return Results.Ok(await FollowUpService.PageAsync(db, null, sc, ask, page, size, ct));
                 await using var db2 = await f.OpenAsync(u);
                 return Results.Ok(await FollowUpService.PageAsync(db, db2, sc, ask, page, size, ct));

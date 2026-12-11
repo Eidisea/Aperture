@@ -80,13 +80,15 @@ namespace Aperture.api.Endpoints.Tenant
             // ----- One row per receipt -----
             // q: customer, receipt number or any item on it. Filters: customerId, from/to, payment, status (Recorded, Voided).
             tenant.MapGet("/sales", async (string? q, int? customerId, DateTime? from, DateTime? to, string? payment, string? status,
-                int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+                int? branchId, int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, SaleSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db1 = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db1, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 await using var db2 = await f.OpenAsync(u);
-                var totalsTask = TotalsAsync(SaleRows(db1, from, to, customerId, payment, q, status), ct);
-                var itemsTask = PageAsync(SaleRows(db2, from, to, customerId, payment, q, status), page, size, sort, ct);
+                var totalsTask = TotalsAsync(SaleRows(db1, from, to, customerId, payment, q, status, scopeBranch), ct);
+                var itemsTask = PageAsync(SaleRows(db2, from, to, customerId, payment, q, status, scopeBranch), page, size, sort, ct);
                 await Task.WhenAll(totalsTask, itemsTask);
                 var totals = await totalsTask;
                 return Results.Ok(new { items = await itemsTask, total = totals.Count, totalAmount = totals.Amount });
@@ -151,9 +153,10 @@ namespace Aperture.api.Endpoints.Tenant
         /// PDF prints it. Dates are inclusive; status is Recorded or Voided (null: both).
         /// </summary>
         public static IQueryable<SaleRow> SaleRows(TenantCrmDbContext db, DateTime? from = null, DateTime? to = null, int? customerId = null,
-            string? payment = null, string? q = null, string? status = null)
+            string? payment = null, string? q = null, string? status = null, int? branchId = null)
         {
             var firstLines = FirstLines(db);
+            if (branchId != null) firstLines = firstLines.Where(p => p.BranchId == branchId.Value);
             if (customerId != null) firstLines = firstLines.Where(p => p.CustomerId == customerId);
             if (from != null) firstLines = firstLines.Where(p => p.PurchaseDate >= from.Value.Date);
             if (to != null) firstLines = firstLines.Where(p => p.PurchaseDate <= to.Value.Date);
@@ -207,11 +210,12 @@ namespace Aperture.api.Endpoints.Tenant
         /// Home's "Sales this month" and last month's amount (recorded sales only), in one statement: the sales from the first
         /// of last month on, split at the first of this month.
         /// </summary>
-        public static async Task<(decimal ThisMonth, decimal LastMonth)> MonthSalesAsync(TenantCrmDbContext db, DateTime monthStart, CancellationToken ct = default)
+        public static async Task<(decimal ThisMonth, decimal LastMonth)> MonthSalesAsync(TenantCrmDbContext db, DateTime monthStart,
+            int? branchId = null, CancellationToken ct = default)
         {
             var lastStart = monthStart.AddMonths(-1);
             var lastEnd = monthStart.AddDays(-1);
-            var t = await SaleRows(db, lastStart, null, status: SaleStatus.Recorded).GroupBy(r => 1)
+            var t = await SaleRows(db, lastStart, null, status: SaleStatus.Recorded, branchId: branchId).GroupBy(r => 1)
                 .Select(g => new
                 {
                     Now = g.Sum(r => r.PurchaseDate >= monthStart ? r.RecordedTotal : 0m),
