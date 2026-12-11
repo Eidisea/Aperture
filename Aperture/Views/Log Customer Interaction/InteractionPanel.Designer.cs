@@ -16,6 +16,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.lblManagerNote = new System.Windows.Forms.Label();
             this.lblNext = new System.Windows.Forms.Label();
             this.cboNext = new System.Windows.Forms.ComboBox();
+            this.lblConvertedReceiptNo = new System.Windows.Forms.Label();
+            this.cboConvertedReceiptNo = new System.Windows.Forms.ComboBox();
+            this.errConvertedReceiptNo = new System.Windows.Forms.Label();
+            this.lblReceiptHelp = new System.Windows.Forms.Label();
             this.lblNotes = new System.Windows.Forms.Label();
             this.txtNotes = new System.Windows.Forms.TextBox();
             this.errNotes = new System.Windows.Forms.Label();
@@ -110,6 +114,44 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.cboNext.Name = "cboNext";
             this.cboNext.SelectionChangeCommitted += new System.EventHandler(this.cboNext_SelectionChangeCommitted);
             // 
+            // lblConvertedReceiptNo
+            // 
+            this.lblConvertedReceiptNo.AutoSize = true;
+            this.lblConvertedReceiptNo.Location = new System.Drawing.Point(18, 402);
+            this.lblConvertedReceiptNo.Size = new System.Drawing.Size(150, 17);
+            this.lblConvertedReceiptNo.Tag = "field";
+            this.lblConvertedReceiptNo.Text = "The sale it became (optional)";
+            this.lblConvertedReceiptNo.Visible = false;
+            this.lblConvertedReceiptNo.Name = "lblConvertedReceiptNo";
+            // 
+            // cboConvertedReceiptNo
+            // 
+            this.cboConvertedReceiptNo.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right));
+            this.cboConvertedReceiptNo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboConvertedReceiptNo.Location = new System.Drawing.Point(18, 426);
+            this.cboConvertedReceiptNo.Size = new System.Drawing.Size(404, 25);
+            this.cboConvertedReceiptNo.Visible = false;
+            this.cboConvertedReceiptNo.Name = "cboConvertedReceiptNo";
+            this.cboConvertedReceiptNo.SelectionChangeCommitted += new System.EventHandler(this.cboConvertedReceiptNo_SelectionChangeCommitted);
+            // 
+            // errConvertedReceiptNo
+            // 
+            this.errConvertedReceiptNo.AutoSize = true;
+            this.errConvertedReceiptNo.Location = new System.Drawing.Point(18, 456);
+            this.errConvertedReceiptNo.Size = new System.Drawing.Size(20, 17);
+            this.errConvertedReceiptNo.Tag = "field-error";
+            this.errConvertedReceiptNo.Text = "";
+            this.errConvertedReceiptNo.Name = "errConvertedReceiptNo";
+            // 
+            // lblReceiptHelp
+            // 
+            this.lblReceiptHelp.Location = new System.Drawing.Point(18, 476);
+            this.lblReceiptHelp.Size = new System.Drawing.Size(404, 34);
+            this.lblReceiptHelp.Tag = "hint";
+            this.lblReceiptHelp.Text = "";
+            this.lblReceiptHelp.Visible = false;
+            this.lblReceiptHelp.Name = "lblReceiptHelp";
+            // 
             // lblNotes
             // 
             this.lblNotes.AutoSize = true;
@@ -151,6 +193,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             this.pnlBody.Controls.Add(this.pnlManagerNote);
             this.pnlBody.Controls.Add(this.lblNext);
             this.pnlBody.Controls.Add(this.cboNext);
+            this.pnlBody.Controls.Add(this.lblConvertedReceiptNo);
+            this.pnlBody.Controls.Add(this.cboConvertedReceiptNo);
+            this.pnlBody.Controls.Add(this.errConvertedReceiptNo);
+            this.pnlBody.Controls.Add(this.lblReceiptHelp);
             this.pnlBody.Controls.Add(this.lblNotes);
             this.pnlBody.Controls.Add(this.txtNotes);
             this.pnlBody.Controls.Add(this.errNotes);
@@ -172,6 +218,10 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private System.Windows.Forms.Label lblManagerNote;
         private System.Windows.Forms.Label lblNext;
         private System.Windows.Forms.ComboBox cboNext;
+        private System.Windows.Forms.Label lblConvertedReceiptNo;
+        private System.Windows.Forms.ComboBox cboConvertedReceiptNo;
+        private System.Windows.Forms.Label errConvertedReceiptNo;
+        private System.Windows.Forms.Label lblReceiptHelp;
         private System.Windows.Forms.Label lblNotes;
         private System.Windows.Forms.TextBox txtNotes;
         private System.Windows.Forms.Label errNotes;

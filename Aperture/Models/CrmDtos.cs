@@ -174,6 +174,8 @@ namespace Aperture_CRM.Models
         public string Status { get; set; }
         public DateTime CreatedAt { get; set; }
         public string CreatedByName { get; set; }
+        /// <summary>The sale it became, when one was linked on Mark converted (Phase 7).</summary>
+        public string ConvertedReceiptNo { get; set; }
     }
 
     public sealed class ComplaintView
@@ -611,6 +613,8 @@ namespace Aperture_CRM.Models
         public string VoidReason { get; set; }
         public DateTime? VoidedAt { get; set; }
         public List<SaleLine> Lines { get; set; } = new List<SaleLine>();
+        /// <summary>The optional note given with the void reason (Phase 7).</summary>
+        public string VoidNote { get; set; }
     }
 
     public sealed class SaleLine
@@ -623,6 +627,7 @@ namespace Aperture_CRM.Models
         public short Quantity { get; set; }
         public decimal Amount { get; set; }
         public bool IsVoided { get; set; }
+        public string SerialNo { get; set; }
     }
 
     /// <summary>POST /tenant/sales: what was saved.</summary>

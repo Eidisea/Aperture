@@ -193,7 +193,7 @@ namespace Aperture_CRM.Controllers
         }
 
         /// <summary>Moves a complaint or an inquiry (or its waitlist entry) to the next status; resolving a complaint needs notes.</summary>
-        public async Task ChangeStatusAsync(bool isComplaint, int id, NextStatus next, string notes)
+        public async Task ChangeStatusAsync(bool isComplaint, int id, NextStatus next, string notes, string convertedReceiptNo = null)
         {
             notes = (notes ?? "").Trim();
             if (isComplaint && next.Value == "Resolved" && notes.Length == 0)
@@ -203,7 +203,8 @@ namespace Aperture_CRM.Controllers
             else if (next.Waitlist)
                 await SetWaitlistStatusAsync(id, next.Value);
             else
-                await ApiClient.PutAsync<InquiryView>($"tenant/inquiries/{id}/status", new { status = next.Value, resolutionNotes = notes.Length == 0 ? null : notes });
+                await ApiClient.PutAsync<InquiryView>($"tenant/inquiries/{id}/status", new { status = next.Value, resolutionNotes = notes.Length == 0 ? null : notes,
+                    convertedReceiptNo = string.IsNullOrEmpty(convertedReceiptNo) ? null : convertedReceiptNo });
         }
 
         // ---------------- status changes (Follow-ups, Home) ----------------

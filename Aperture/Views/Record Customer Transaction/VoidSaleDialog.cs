@@ -1,16 +1,18 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 
 namespace Aperture_CRM.Views.Record_Customer_Transaction
 {
     /// <summary>
-    /// Void sale (plan 5.6): "Void OR 1042?", a required reason, "Stock for these items is returned. This can't be
-    /// undone.", Void sale / Keep sale. Saving calls POST /tenant/sales/{receiptNo}/void.
+    /// Void sale (plan 5.6; Phase 7): "Void OR 1042?", one click on a reason (Wrong item, Wrong amount, Customer returned it,
+    /// Duplicate entry, Other), an optional one-line note, "Stock for these items is returned. This can't be undone.",
+    /// Void sale / Keep sale. Saving calls POST /tenant/sales/{receiptNo}/void with reason and voidNote.
     /// </summary>
     public partial class VoidSaleDialog : DialogBase
     {
@@ -25,6 +27,8 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             InitializeComponent();
             _receiptNo = receiptNo;
             lblTitle.Text = $"Void {FieldRules.ReceiptTitle(receiptNo)}?";
+            foreach (System.Windows.Forms.RadioButton chip in flpReason.Controls)
+                chip.CheckedChanged += (s, e) => { if (chip.Checked) UiTheme.SetFieldError(flpReason, null); };
         }
 
         protected override async Task<bool> SaveAsync()
@@ -32,20 +36,23 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             UiTheme.ClearFieldErrors(pnlFields);
             try
             {
-                await _controller.VoidSaleAsync(_receiptNo, txtReason.Text);
+                await _controller.VoidSaleAsync(_receiptNo, ChipGroup.SelectedChip(flpReason), txtVoidNote.Text);
                 return true;
             }
-            catch (InputException ex)
+            catch (InputException ex) { return Show(ex.Field, ex.Message); }
+            catch (ApiException ex) when (ex.Errors.Count > 0)
             {
-                UiTheme.SetFieldError(txtReason, ex.Message);
-                txtReason.Focus();
+                foreach (var e in ex.Errors) Show(e.Key, e.Value);   // errors.reason, errors.voidNote
                 return false;
             }
-            catch (ApiException ex) when (ex.Field == "reason")
-            {
-                UiTheme.SetFieldError(txtReason, ex.Message);
-                return false;
-            }
+        }
+
+        private bool Show(string field, string message)
+        {
+            var at = field == "voidNote" ? (System.Windows.Forms.Control)txtVoidNote : flpReason;
+            UiTheme.SetFieldError(at, message);
+            at.Focus();
+            return false;
         }
     }
 }

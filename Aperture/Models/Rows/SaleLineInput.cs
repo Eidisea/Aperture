@@ -6,5 +6,7 @@ namespace Aperture_CRM.Models.Rows
         public AvailabilityView Item { get; set; }
         public string Quantity { get; set; }
         public string Amount { get; set; }
+        /// <summary>Optional, product lines only (≤ 40).</summary>
+        public string SerialNo { get; set; }
     }
 }
