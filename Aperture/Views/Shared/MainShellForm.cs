@@ -86,6 +86,9 @@ namespace Aperture_CRM.Views.Shared
         /// <summary>True when the user chose Sign out (Program shows the sign-in window again).</summary>
         public bool LoggedOut { get; private set; }
 
+        /// <summary>Why the session ended under the user (a suspended store, an expired token); the sign-in window shows it.</summary>
+        public string EndedMessage { get; private set; }
+
         public MainShellForm()
         {
             InitializeComponent();
@@ -134,6 +137,44 @@ namespace Aperture_CRM.Views.Shared
             lblSyncPill.Visible = lnkSyncIssues.Visible = false;
             _sync.StateChanged += ShowSyncState;
             if (Session.Role != Roles.SuperAdmin) _sync.Start();
+            ApiClient.SessionEnded += OnSessionEnded;
+            Session.BranchChanged += OnBranchChanged;
+            if (!platform) _ = LoadBranchesAsync();
+        }
+
+        /// <summary>The store's branch names, for the role line and the branch switcher (Final Lab LF-R1).</summary>
+        private async Task LoadBranchesAsync()
+        {
+            try
+            {
+                var page = await ApiClient.GetAsync<Paged<BranchView>>("tenant/branches?page=1&size=50");
+                Session.SetBranches(page?.Items);
+                if (!IsDisposed) lblUserRole.Text = $"{RoleName(Session.Role)} · {Session.BranchName}";
+                BranchesLoaded?.Invoke();
+            }
+            catch (ApiException) { /* offline or an older API: the role line keeps "Main Branch" */ }
+        }
+
+        /// <summary>Raised once the branch list arrives (the top bar's switcher fills itself from it).</summary>
+        public event Action BranchesLoaded;
+
+        /// <summary>A 401 from a /tenant or /master call: sign out and say why on the sign-in window (FRONTEND-HANDOFF §5).</summary>
+        private void OnSessionEnded(string message)
+        {
+            if (IsDisposed || LoggedOut) return;
+            if (InvokeRequired) { BeginInvoke(new Action<string>(OnSessionEnded), message); return; }
+            EndedMessage = message;
+            SignOut();
+        }
+
+        /// <summary>The top bar's branch changed: every screen reloads, the open one now and the others when next shown.</summary>
+        private void OnBranchChanged()
+        {
+            if (IsDisposed) return;
+            if (InvokeRequired) { BeginInvoke(new Action(OnBranchChanged)); return; }
+            foreach (var f in _views.Keys) _stale.Add(f);
+            if (_views.TryGetValue(_current, out var shown) && !shown.IsDisposed) { _stale.Remove(_current); _ = shown.RefreshAsync(); }
+            _ = RefreshCountsAsync();
         }
 
         /// <summary>
@@ -471,6 +512,8 @@ namespace Aperture_CRM.Views.Shared
             _countsEvery.Dispose();
             _sync.StateChanged -= ShowSyncState;
             _sync.Stop();
+            ApiClient.SessionEnded -= OnSessionEnded;
+            Session.BranchChanged -= OnBranchChanged;
             AppEvents.Changed -= OnDataChanged;
             _userMenu.Dispose();
             _session.SignOut();

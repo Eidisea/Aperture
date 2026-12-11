@@ -8,6 +8,14 @@ namespace Aperture_CRM.Models
     // Client-side shapes of the /tenant API. Names match the API's JSON.
 
     /// <summary>List contract: one page of rows and the total number of matching rows.</summary>
+    /// <summary>A list's order for the API (?sortBy=&amp;sortDir=); the keys each list accepts are in FRONTEND-HANDOFF §3.</summary>
+    public sealed class ListSort
+    {
+        public ListSort(string by, string dir) { By = by; Dir = dir; }
+        public string By { get; }
+        public string Dir { get; }
+    }
+
     public class Paged<T>
     {
         public List<T> Items { get; set; } = new List<T>();

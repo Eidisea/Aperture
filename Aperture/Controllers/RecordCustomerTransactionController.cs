@@ -27,13 +27,13 @@ namespace Aperture_CRM.Controllers
         /// the period, payment and search include them (Revisions R1); offline, only those rows show.
         /// </summary>
         public async Task<(List<SaleListRow> Rows, int Total)> PageAsync(string query, int page, int size, CancellationToken ct,
-            Tuple<DateTime?, DateTime?> period, string payment)
+            Tuple<DateTime?, DateTime?> period, string payment, ListSort sort = null)
         {
             SalePage result;
             try
             {
                 result = await ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", query, page, size,
-                    ("from", period?.Item1), ("to", period?.Item2), ("payment", payment)), ct);
+                    ("from", period?.Item1), ("to", period?.Item2), ("payment", payment), ("sortBy", sort?.By), ("sortDir", sort?.Dir)), ct);
             }
             catch (ApiException ex) when (ex.IsUnreachable) { result = new SalePage(); }   // offline: only this computer's rows
             // offline sales are from today or earlier: they show when the period includes their date (the list opens on This month)

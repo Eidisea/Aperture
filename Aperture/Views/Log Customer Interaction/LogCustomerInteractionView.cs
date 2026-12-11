@@ -52,9 +52,15 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             if (AppEvents.Is(what, AppEvents.Interactions) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
+
+        protected override IReadOnlyDictionary<string, string> SortKeys { get; } = new Dictionary<string, string>
+        {
+            ["Date"] = "createdAt", ["Type"] = "kind", ["CustomerName"] = "customerName", ["Status"] = "status",
+        };
+
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue);
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue, Sort);
             dgvMain.ShowRows(rows);
             return total;
         }

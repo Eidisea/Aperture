@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -203,9 +204,35 @@ namespace Aperture_CRM.Views.Shared.Base
         /// </summary>
         protected bool ShowError(Exception ex, params (string Field, Control Control)[] map)
         {
+            if (ex is ApiException api && api.Errors.Count > 0)
+            {
+                // RFC 7807 errors: every key the panel has a control for gets its message under that control (FLD-03);
+                // keys with no control go to the footer, one line each. The first control with an error takes the focus.
+                Control first = null;
+                var rest = new List<string>();
+                foreach (var e in api.Errors)
+                {
+                    var at = ControlFor(e.Key, map);
+                    if (at == null) { rest.Add(e.Value); continue; }
+                    UiTheme.SetFieldError(at, e.Value);
+                    if (first == null) first = at;
+                }
+                UiTheme.ShowMessage(lblMessage, string.Join(Environment.NewLine, rest), isError: true);
+                first?.Focus();
+                return false;
+            }
             var field = (ex as InputException)?.Field ?? (ex as ApiException)?.Field;
-            var at = string.IsNullOrEmpty(field) ? null : map.FirstOrDefault(m => m.Field == field).Control ?? FieldControl(this, field);
-            return Fail(ex.Message, at);
+            return Fail(ex.Message, string.IsNullOrEmpty(field) ? null : ControlFor(field, map));
+        }
+
+        /// <summary>The control a request field belongs to: the map first, then a custom field ("fieldValues.12" is fld12), then by name.</summary>
+        private Control ControlFor(string field, (string Field, Control Control)[] map)
+        {
+            var mapped = map.FirstOrDefault(m => string.Equals(m.Field, field, StringComparison.OrdinalIgnoreCase)).Control;
+            if (mapped != null) return mapped;
+            if (field.StartsWith("fieldValues.", StringComparison.OrdinalIgnoreCase))
+                return Controls.Find("fld" + field.Substring("fieldValues.".Length), true).FirstOrDefault();
+            return FieldControl(this, field);
         }
 
         /// <summary>The control for a request field: its name without the type prefix (txt, cbo, nud…) is the field ("categoryId" also matches cboCategory).</summary>
@@ -299,7 +326,7 @@ namespace Aperture_CRM.Views.Shared.Base
             {
                 if (await SaveAsync()) ShowSaved();
             }
-            catch (ApiException ex) { Fail(ex.Message); }
+            catch (ApiException ex) { ShowError(ex); }   // each field the API names gets its message under the field
             finally
             {
                 UseWaitCursor = false;

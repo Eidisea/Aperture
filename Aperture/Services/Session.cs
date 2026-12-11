@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Aperture_CRM.Models;
 
 namespace Aperture_CRM.Services
@@ -21,6 +23,35 @@ namespace Aperture_CRM.Services
         public static DateTime? SubscriptionEnd { get; private set; }
 
         public static bool IsActive => !string.IsNullOrEmpty(Token);
+
+        // ---------------- branches (Final Lab LF-R1/LF-R2) ----------------
+        /// <summary>The store's active branches (GET /tenant/branches after sign-in); one "Main Branch" until then.</summary>
+        public static IReadOnlyList<BranchView> Branches { get; private set; } = new BranchView[0];
+
+        /// <summary>The signed-in user's own branch name.</summary>
+        public static string BranchName => NameOfBranch(BranchId);
+
+        public static string NameOfBranch(int branchId) =>
+            Branches.FirstOrDefault(b => b.BranchId == branchId)?.BranchName ?? (branchId == 1 ? "Main Branch" : $"Branch {branchId}");
+
+        /// <summary>The Admin Client of a Premium store picks the branch in the top bar; everyone else is locked to their own.</summary>
+        public static bool CanSwitchBranch => Role == "AdminClient" && PlanCode == "PREMIUM";
+
+        /// <summary>The branch the lists, Home, BI and reports show: null = all branches (only when <see cref="CanSwitchBranch"/>).</summary>
+        public static int? ActiveBranchId { get; private set; }
+
+        /// <summary>Raised on the UI thread when the top bar's branch changes; the shell reloads the screens.</summary>
+        public static event Action BranchChanged;
+
+        public static void SetBranches(IEnumerable<BranchView> branches) =>
+            Branches = (branches ?? Enumerable.Empty<BranchView>()).Where(b => b.IsActive).OrderBy(b => b.IsMain ? 0 : 1).ThenBy(b => b.BranchName).ToList();
+
+        public static void SetActiveBranch(int? branchId)
+        {
+            if (!CanSwitchBranch || branchId == ActiveBranchId) return;
+            ActiveBranchId = branchId;
+            BranchChanged?.Invoke();
+        }
 
         public static void Start(LoginResponse login)
         {
@@ -46,6 +77,8 @@ namespace Aperture_CRM.Services
             UserId = Username = FullName = Role = CompanyCode = CompanyName = PlanCode = "";
             CompanyId = null;
             BranchId = 1;
+            ActiveBranchId = null;
+            Branches = new BranchView[0];
             SubscriptionStart = SubscriptionEnd = null;
             ApiClient.SetToken(null);
         }

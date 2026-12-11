@@ -158,7 +158,7 @@ namespace Aperture_CRM.Controllers
             var ready = f.ReadyToCall.Items.Select(r => new FollowUpRow
             {
                 Group = FollowUpGroups.Ready, RecordId = r.InquiryId, CustomerId = r.CustomerId, ProductId = r.ProductId, WaitlistStatus = r.WaitlistStatus,
-                CustomerName = r.CustomerName, What = $"{r.ItemName} · {r.ContactNumber}", Status = r.WaitlistStatus, Age = Days(r.WaitedDays),
+                CustomerName = r.CustomerName, What = $"{r.ItemName} · {Formats.Mobile(r.ContactNumber)}", Status = r.WaitlistStatus, Age = Days(r.WaitedDays),
                 Action1 = r.WaitlistStatus == "Waiting" ? "Mark contacted" : "Sold", Action2 = r.WaitlistStatus == "Contacted" ? "Not interested" : null
             }).ToList();
             var inquiries = f.Inquiries.Items.Select(i => new FollowUpRow

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -63,9 +64,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             if (AppEvents.Is(what, AppEvents.Retention) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
+
+        protected override IReadOnlyDictionary<string, string> SortKeys { get; } = new Dictionary<string, string>
+        {
+            ["Date"] = "createdAt", ["CustomerName"] = "customerName", ["Due"] = "dueDate", ["Status"] = "status",
+        };
+
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.ActionsPageAsync(query, page, size, ct, FilterValue("status"), rbMine.Checked);
+            var (rows, total) = await _controller.ActionsPageAsync(query, page, size, ct, FilterValue("status"), rbMine.Checked, Sort);
             dgvMain.ShowRows(rows);
             return total;
         }

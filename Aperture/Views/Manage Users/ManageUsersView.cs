@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -42,9 +43,15 @@ namespace Aperture_CRM.Views.Manage_Users
             if (AppEvents.Is(what, AppEvents.Users) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
+
+        protected override IReadOnlyDictionary<string, string> SortKeys { get; } = new Dictionary<string, string>
+        {
+            ["FullName"] = "fullName", ["Username"] = "username", ["Role"] = "role", ["LastSignIn"] = "lastSignInAt", ["Status"] = "isActive",
+        };
+
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("role"));
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("role"), Sort);
             dgvMain.ShowRows(rows);
             return total;
         }

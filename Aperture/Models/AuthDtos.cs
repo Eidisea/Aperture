@@ -27,4 +27,16 @@ namespace Aperture_CRM.Models
         public DateTime? SubscriptionEnd { get; set; }
         public bool MustChangePassword { get; set; }   // signed in with a temporary password (plan 5.11)
     }
+
+    /// <summary>GET /tenant/branches (Final Lab UC-08): a store branch.</summary>
+    public sealed class BranchView
+    {
+        public int BranchId { get; set; }
+        public string BranchName { get; set; }
+        public string Address { get; set; }
+        public bool IsActive { get; set; }
+        public int UserCount { get; set; }
+        public bool IsMain { get; set; }
+        public override string ToString() => BranchName;
+    }
 }

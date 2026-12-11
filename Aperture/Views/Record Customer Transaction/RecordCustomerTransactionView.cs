@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -51,11 +52,16 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             if (AppEvents.Is(what, AppEvents.Sales) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
+        protected override IReadOnlyDictionary<string, string> SortKeys { get; } = new Dictionary<string, string>
+        {
+            ["Date"] = "saleDate", ["OrNumber"] = "receiptNo", ["CustomerName"] = "customerName", ["Payment"] = "paymentMethod", ["Total"] = "total", ["Status"] = "status",
+        };
+
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             // Revisions R1: sales saved offline show first, Not synced until they upload; a blank receipt reads "Number on upload"
             var (rows, total) = await _controller.PageAsync(query, page, size, ct,
-                FilterValue("period") as Tuple<DateTime?, DateTime?>, FilterValue("payment") as string);
+                FilterValue("period") as Tuple<DateTime?, DateTime?>, FilterValue("payment") as string, Sort);
             dgvMain.ShowRows(rows);   // the OR number column is wide enough for "Number on upload" (Revisions R1)
             return total;
         }

@@ -27,9 +27,10 @@ namespace Aperture_CRM
             }
 #endif
 
+            string notice = null;   // why the last session ended (a suspended store), shown on the sign-in window
             while (true)
             {
-                using (var login = new LoginForm())
+                using (var login = new LoginForm { Notice = notice })
                 {
                     if (login.ShowDialog() != DialogResult.OK) return;
                 }
@@ -38,6 +39,7 @@ namespace Aperture_CRM
                 {
                     Application.Run(shell);
                     if (!shell.LoggedOut) return;
+                    notice = shell.EndedMessage;
                 }
             }
         }

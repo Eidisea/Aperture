@@ -61,7 +61,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         {
             _c = await _controller.CustomerAsync(_customerId);
             var since = _c.FirstSaleDate != null && _c.Status == "Customer" ? $"Customer since {_c.FirstSaleDate:MMM yyyy}" : $"Added {_c.CreatedAt:MMM d, yyyy}";
-            var subtitle = string.Join(" · ", new[] { _c.ContactNumber, _c.EmailAddress, since }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            var subtitle = string.Join(" · ", new[] { Formats.Mobile(_c.ContactNumber), _c.EmailAddress, since }.Where(x => !string.IsNullOrWhiteSpace(x)));
             SetHeader(_c.CustomerName, _c.Status, subtitle, avatarName: _c.CustomerName);
             SetSecondStatus(_controller.SegmentOf(_c));   // New, Active, At risk, Lost (Lab 2)
             var flagged = _controller.IsFlagged(_c);
@@ -81,7 +81,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             pnlMissing.Visible = _c.MissingRequired.Count > 0;
             lblMissing.Text = "Missing: " + string.Join(", ", _c.MissingRequired);
             btnCompleteDetails.Visible = _c.IsActive;
-            UiTheme.SetKeyValues(pnlDetails, new[] { Pair("Mobile number", _c.ContactNumber), Pair("Email", _c.EmailAddress) });
+            UiTheme.SetKeyValues(pnlDetails, new[] { Pair("Mobile number", Formats.Mobile(_c.ContactNumber)), Pair("Email", _c.EmailAddress) });
             var more = _c.FieldValues.Where(f => f.IsActive || !string.IsNullOrEmpty(f.Value)).Select(f => Pair(f.Label, f.Value)).ToList();
             lblSecMore.Visible = pnlMore.Visible = more.Count > 0;
             UiTheme.SetKeyValues(pnlMore, more);

@@ -80,7 +80,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             var shown = rows.Where(open).OrderBy(w => w.CreatedAt)
                 .Concat(rows.Where(w => !open(w)).OrderByDescending(w => w.CreatedAt).Take(ClosedShown));
             TimelineView.SetTimeline(pnlWaitlist, shown.Select(w => new TimelineEntry(w.CustomerName,
-                    $"{(string.IsNullOrEmpty(w.ContactNumber) ? "no mobile" : w.ContactNumber)} · waiting since {w.CreatedAt.ToString("MMM d", CultureInfo.InvariantCulture)}",
+                    $"{(string.IsNullOrEmpty(w.ContactNumber) ? "no mobile" : Formats.Mobile(w.ContactNumber))} · waiting since {w.CreatedAt.ToString("MMM d", CultureInfo.InvariantCulture)}",
                     null, w.WaitlistStatus, open(w) ? TimelineDot.Amber : TimelineDot.Plain, value: w)
                 {
                     Actions = _controller.WaitlistActions(w.WaitlistStatus)

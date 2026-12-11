@@ -24,6 +24,9 @@ namespace Aperture_CRM.Views.Shared
             InitializeComponent();
         }
 
+        /// <summary>Why the previous session ended (a suspended store, an expired session), shown under the form on open.</summary>
+        public string Notice { get; set; }
+
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
@@ -31,6 +34,7 @@ namespace Aperture_CRM.Views.Shared
             var area = Screen.FromControl(this).WorkingArea;   // never wider than the screen
             if (Width > area.Width) { Width = area.Width; Left = area.Left; }
             ApplySplit();
+            if (!string.IsNullOrWhiteSpace(Notice)) UiTheme.ShowMessage(lblError, Notice, isError: true);
             txtUsername.Focus();
         }
 

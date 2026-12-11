@@ -54,9 +54,15 @@ namespace Aperture_CRM.Views.Manage_Customers
             if (AppEvents.Is(what, AppEvents.Customers) && !IsDisposed) await RefreshWhenShownAsync();
         }
 
+
+        protected override IReadOnlyDictionary<string, string> SortKeys { get; } = new Dictionary<string, string>
+        {
+            ["CustomerName"] = "name", ["LastSale"] = "lastPurchaseDate", ["LifetimeValue"] = "lifetimeValue",
+        };
+
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"), FilterValue("missing"), FilterValue("segment"));
+            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"), FilterValue("missing"), FilterValue("segment"), Sort);
             colSegment.Visible = _controller.ShowsSegments;   // Lab 2: not on Basic
             dgvMain.ShowRows(rows);
             return total;

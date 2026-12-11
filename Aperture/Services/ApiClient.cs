@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Configuration;
 using System.Net;
 using System.Net.Http;
@@ -66,7 +68,7 @@ namespace Aperture_CRM.Services
         /// <summary>Downloads a file (e.g. the locked PDF report).</summary>
         public static async Task<byte[]> GetBytesAsync(string path)
         {
-            using (var response = await Http.GetAsync(Trim(path)).ConfigureAwait(false))
+            using (var response = await Http.GetAsync(WithBranch(Trim(path))).ConfigureAwait(false))
             {
                 await EnsureSuccessAsync(response).ConfigureAwait(false);
                 return await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
@@ -76,7 +78,8 @@ namespace Aperture_CRM.Services
         private static async Task<T> SendAsync<T>(HttpMethod method, string path, object body,
             CancellationToken ct = default(CancellationToken))
         {
-            using (var request = new HttpRequestMessage(method, Trim(path)))
+            path = method == HttpMethod.Get ? WithBranch(Trim(path)) : Trim(path);
+            using (var request = new HttpRequestMessage(method, path))
             {
                 if (body != null)
                     request.Content = new StringContent(
@@ -111,7 +114,8 @@ namespace Aperture_CRM.Services
 
                 using (response)
                 {
-                    await EnsureSuccessAsync(response).ConfigureAwait(false);
+                    try { await EnsureSuccessAsync(response).ConfigureAwait(false); }
+                    catch (ApiException ex) when (ex.IsUnauthorized) { RaiseSessionEnded(path0, ex.Message); throw; }
                     var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     if (method == HttpMethod.Get && Services.Offline.Offline.IsStarted && Services.Offline.Offline.IsCachedPath(path0))
                         Services.Offline.OfflineStore.SaveResponse(path0, text);
@@ -122,6 +126,37 @@ namespace Aperture_CRM.Services
         }
 
         private static string Trim(string path) => path.TrimStart('/');
+
+        // ---------------- branch filter (Final Lab LF-R1/LF-R2) ----------------
+        /// <summary>
+        /// The routes that take ?branchId= (FRONTEND-HANDOFF §3): lists, Home, follow-ups, BI and the reports. Customer pickers,
+        /// a customer's detail and history stay store-wide (a customer's lifetime value never changes with the branch).
+        /// </summary>
+        private static readonly System.Text.RegularExpressions.Regex BranchScoped = new System.Text.RegularExpressions.Regex(
+            @"^tenant/(customers|sales|inquiries(/board)?|complaints|feedback|interactions|retention/actions|risk|availability|items/\d+/waitlist|home|follow-ups|bi/summary|bi/graphs/\d+/records|reports/(operational|bi)(/preview)?)(\?|$)");
+
+        /// <summary>Adds the top bar's branch (Admin Client on Premium, a branch picked) to a branch-scoped GET; others go as they are.</summary>
+        public static string WithBranch(string path)
+        {
+            var branch = Session.ActiveBranchId;
+            if (branch == null || path.Contains("branchId=") || !BranchScoped.IsMatch(path)) return path;
+            return path + (path.Contains("?") ? "&" : "?") + "branchId=" + branch.Value;
+        }
+
+        // ---------------- the session ending under the user ----------------
+        /// <summary>
+        /// A /tenant or /master call answered 401: the token expired, or the store was suspended or its subscription ended
+        /// (FRONTEND-HANDOFF §5, LF-R6). The shell signs out and the sign-in window shows the message. Raised once per session.
+        /// </summary>
+        public static event Action<string> SessionEnded;
+        private static string _endedToken;
+
+        private static void RaiseSessionEnded(string path, string message)
+        {
+            if (!(path.StartsWith("tenant/") || path.StartsWith("master/")) || !Session.IsActive || _endedToken == Session.Token) return;
+            _endedToken = Session.Token;
+            SessionEnded?.Invoke(message);
+        }
 
         /// <summary>A body as the API will receive it (camelCase), for the offline queue.</summary>
         public static JObject ToJObject(object body) => JObject.FromObject(body, JsonSerializer.Create(Json));
@@ -134,6 +169,7 @@ namespace Aperture_CRM.Services
             var status = (int)response.StatusCode;
             string message = null, field = null;
             JObject problem = null;
+            var map = new Dictionary<string, string>();
             try
             {
                 var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -145,10 +181,15 @@ namespace Aperture_CRM.Services
                     field = (string)json["field"];   // the field an error belongs to, when the API names one
                     if (json["errors"] is JObject errors)
                     {
-                        var sb = new StringBuilder();
+                        // RFC 7807 errors: { "qty": ["…"], "fieldValues.12": ["…"] }. Each key's first message goes under its control.
                         foreach (var e in errors.Properties())
-                            foreach (var m in e.Value) sb.AppendLine("• " + m);
-                        if (sb.Length > 0) message = sb.ToString().Trim();
+                        {
+                            var first = e.Value is JArray list ? list.Select(m => (string)m).FirstOrDefault(m => !string.IsNullOrWhiteSpace(m)) : (string)e.Value;
+                            if (first != null && !map.ContainsKey(e.Name)) map[e.Name] = first;
+                        }
+                        if (map.Count == 1) message = map.Values.First();
+                        else if (map.Count > 1) message = string.Join(Environment.NewLine, map.Values.Select(m => "• " + m));
+                        if (field == null && map.Count > 0) field = map.Keys.First();
                     }
                 }
             }
@@ -164,7 +205,7 @@ namespace Aperture_CRM.Services
                     default: message = $"The server returned {status} {response.ReasonPhrase}."; break;
                 }
             }
-            throw new ApiException(status, message) { Field = field, Problem = problem };
+            throw new ApiException(status, message) { Field = field, Problem = problem, Errors = map };
         }
     }
 
@@ -177,6 +218,14 @@ namespace Aperture_CRM.Services
 
         /// <summary>The request field the error is about ("receiptNo"), when the API names one; null otherwise.</summary>
         public string Field { get; set; }
+
+        /// <summary>Every field the API named (ProblemDetails.errors, else the single "field"), with its first message.</summary>
+        public IReadOnlyDictionary<string, string> Errors
+        {
+            get => _errors.Count > 0 || Field == null ? _errors : new Dictionary<string, string> { [Field] = Message };
+            set => _errors = value ?? new Dictionary<string, string>();
+        }
+        private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
 
         /// <summary>The whole problem response, for extra values such as a sale line's "line" and "onHand".</summary>
         public JObject Problem { get; set; }
