@@ -70,8 +70,8 @@ namespace Aperture_CRM.Views.Manage_Customers
         }
 
         protected override string EmptyText() => string.IsNullOrEmpty(Query)
-            ? (FilterValue("status") == null ? "No one here yet. Add a contact from the button above." : "No one with this status. Remove the filter to see everyone.")
-            : $"No one matches \"{Query}\". Check the spelling or add them as a contact.";
+            ? (IsFiltered ? "No one matches these filters." : "No contacts yet.")
+            : $"No one matches \"{Query}\".";
 
         // ---------------- opened from a dashboard tile (Phase 7, Task 7.1) ----------------
         /// <summary>Active customers: segment=New,Active, as one chip ("Segment: New or Active").</summary>

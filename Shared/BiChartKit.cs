@@ -360,6 +360,7 @@ namespace Aperture.Charts
             if (risk.Count > 0) plot.Add.Markers(risk.Select(d => d.Days).ToArray(), risk.Select(d => d.Value).ToArray(), MarkerShape.FilledCircle, 8, c.Amber.WithAlpha(0.92));
             if (lost.Count > 0) plot.Add.Markers(lost.Select(d => d.Days).ToArray(), lost.Select(d => d.Value).ToArray(), MarkerShape.FilledCircle, 8, c.Bad.WithAlpha(0.92));
             Legend(plot, Alignment.UpperLeft, ("At risk", c.Amber), ("Lost", c.Bad));
+            plot.Legend.Orientation = Orientation.Vertical;   // stacked in the corner, clear of the band labels on the right
             plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic { LabelFormatter = v => "₱" + (v / 1000).ToString("0", En) + "k", MaxTickCount = 5 };
             plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic { LabelFormatter = v => v.ToString("0", En) + " days", MaxTickCount = 5 };
             plot.Axes.SetLimitsX(0, maxDays);

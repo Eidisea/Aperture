@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -158,7 +158,7 @@ static class Program
         var bell = Find<Button>(_shell, "btnBell"); var updated = Find<Label>(_shell, "lblUpdated");
         var homeView = (ViewBase)_shell.Open(Feature.Home);
         await WaitFor(() => Subtitle(homeView).EndsWith("All branches"), 20);
-        Check("Home's date line says All branches", Subtitle(homeView).EndsWith("· All branches"), Subtitle(homeView));
+        Check("Home's line under the day says All branches", Subtitle(homeView) == "All branches", Subtitle(homeView));
         Check("the switcher sits left of the bell, Updated left of it", Switcher.Right <= bell.Left && updated.Right <= Switcher.Left,
             $"updated {updated.Left}-{updated.Right} switch {Switcher.Left}-{Switcher.Right} bell {bell.Left}");
 
@@ -313,7 +313,7 @@ static class Program
         var homeReq = await WaitRequest(mark, "GET", "tenant/home");
         Check("Home then asks for that branch", homeReq.Url != null && homeReq.Url.Contains("branchId=" + itPark.BranchId), homeReq.Url ?? "no request");
         await Task.Delay(500);
-        Check("and its date line names it", Subtitle(homeView).EndsWith("· " + itPark.BranchName), Subtitle(homeView));
+        Check("and the line under the day names it", Subtitle(homeView) == itPark.BranchName, Subtitle(homeView));
         addUser = await OpenPanel(new UserPanel(null));
         Check("Add user starts on the branch shown", (string)Find<ComboBox>(addUser, "cboBranch").SelectedItem == itPark.BranchName, (string)Find<ComboBox>(addUser, "cboBranch").SelectedItem);
         Call(SidePanel(), "ClosePanel");
@@ -333,7 +333,7 @@ static class Program
         Check("a read-only pill with their branch", Pill.Visible && Pill.Text == Session.BranchName, Pill.Text);
         var homeView = (ViewBase)_shell.Open(Feature.Home);
         await WaitFor(() => Subtitle(homeView).EndsWith(Session.BranchName), 20);
-        Check("Home's date line names their branch, not a number", Subtitle(homeView).EndsWith("· " + Session.BranchName) && !Subtitle(homeView).Contains("Branch 2"), Subtitle(homeView));
+        Check("Home's line under the day names their branch, not a number", Subtitle(homeView) == Session.BranchName && !Subtitle(homeView).Contains("Branch 2"), Subtitle(homeView));
         var bell = Find<Button>(_shell, "btnBell");
         Check("the pill sits left of the bell", Pill.Right <= bell.Left && Pill.Width > 20, $"pill {Pill.Left}-{Pill.Right} bell {bell.Left}");
     }

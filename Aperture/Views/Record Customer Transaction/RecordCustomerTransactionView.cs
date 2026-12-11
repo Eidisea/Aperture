@@ -67,8 +67,8 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query)
-            ? $"No sales match \"{Query}\". Check the OR number or the customer's name."
-            : "No sales in this period. Record one from the button above.";
+            ? $"No sales match \"{Query}\"."
+            : IsFiltered ? "No sales match these filters." : "No sales yet.";
 
         // ---------------- filters ----------------
         private void cboPeriod_SelectionChangeCommitted(object sender, EventArgs e) => ApplyPeriod((string)cboPeriod.SelectedItem, reload: true);
@@ -103,6 +103,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         public void ShowRange(DateTime from, DateTime to)
         {
             if (cboPeriod.Items.Count == 0) cboPeriod.BindStrings(Periods, "Custom");
+            ResetFilters();
             cboPeriod.SelectedItem = "Custom";
             dtpFrom.MaxDate = dtpTo.MaxDate = DateTime.Today;
             dtpFrom.Value = from.Date > DateTime.Today ? DateTime.Today : from.Date;

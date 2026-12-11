@@ -79,7 +79,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         }
 
         protected override string EmptyText() => !string.IsNullOrEmpty(Query) ? $"No actions match \"{Query}\"."
-            : rbMine.Checked ? "No actions assigned to you." : "No retention actions yet. Log one from the At risk tab.";
+            : IsFiltered ? "No actions match these filters."
+            : rbMine.Checked ? "No actions assigned to you." : "No retention actions yet.";
 
         private void cboStatus_SelectionChangeCommitted(object sender, EventArgs e)
         {
@@ -99,6 +100,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         public void ShowFiltered(string status, string actionType)
         {
             if (cboStatus.Items.Count == 0) cboStatus.BindStrings(ManageRetentionActionsController.Statuses, "All");
+            ResetFilters();
+            if (!_controller.StartsOnMine) { _loadingWhose = true; rbMine.Checked = false; rbEveryone.Checked = true; _loadingWhose = false; }
             cboStatus.SelectedItem = status;
             SetFilterSilently("status", "Status: " + status, status);
             txtSearch.Text = actionType;   // the search box runs the search, as when typed

@@ -33,6 +33,8 @@ namespace Aperture_CRM.Views.Shared
             this.txtPassword = new System.Windows.Forms.TextBox();
             this.btnReveal = new System.Windows.Forms.Button();
             this.lblError = new System.Windows.Forms.Label();
+            this.errUsername = new System.Windows.Forms.Label();
+            this.errPassword = new System.Windows.Forms.Label();
             this.btnSignIn = new System.Windows.Forms.Button();
             this.lblForgot = new System.Windows.Forms.Label();
             this.tlpSplit.SuspendLayout();
@@ -117,9 +119,11 @@ namespace Aperture_CRM.Views.Shared
             this.pnlFields.Controls.Add(this.lblHint);
             this.pnlFields.Controls.Add(this.lblUsername);
             this.pnlFields.Controls.Add(this.txtUsername);
+            this.pnlFields.Controls.Add(this.errUsername);
             this.pnlFields.Controls.Add(this.lblPassword);
             this.pnlFields.Controls.Add(this.txtPassword);
             this.pnlFields.Controls.Add(this.btnReveal);
+            this.pnlFields.Controls.Add(this.errPassword);
             this.pnlFields.Controls.Add(this.lblError);
             this.pnlFields.Controls.Add(this.btnSignIn);
             this.pnlFields.Controls.Add(this.lblForgot);
@@ -160,6 +164,15 @@ namespace Aperture_CRM.Views.Shared
             this.txtUsername.Size = new System.Drawing.Size(336, 25);
             this.txtUsername.Name = "txtUsername";
             // 
+            // errUsername
+            // 
+            this.errUsername.AutoSize = true;
+            this.errUsername.Location = new System.Drawing.Point(0, 147);
+            this.errUsername.Size = new System.Drawing.Size(20, 17);
+            this.errUsername.Tag = "field-error";
+            this.errUsername.Text = "";
+            this.errUsername.Name = "errUsername";
+            // 
             // lblPassword
             // 
             this.lblPassword.AutoSize = true;
@@ -186,10 +199,19 @@ namespace Aperture_CRM.Views.Shared
             this.btnReveal.TabStop = false;
             this.btnReveal.Name = "btnReveal";
             // 
+            // errPassword
+            // 
+            this.errPassword.AutoSize = true;
+            this.errPassword.Location = new System.Drawing.Point(0, 225);
+            this.errPassword.Size = new System.Drawing.Size(20, 17);
+            this.errPassword.Tag = "field-error";
+            this.errPassword.Text = "";
+            this.errPassword.Name = "errPassword";
+            // 
             // lblError
             // 
-            this.lblError.Location = new System.Drawing.Point(0, 238);
-            this.lblError.Size = new System.Drawing.Size(360, 40);
+            this.lblError.Location = new System.Drawing.Point(0, 245);
+            this.lblError.Size = new System.Drawing.Size(360, 36);
             this.lblError.Tag = "message";
             this.lblError.Text = "";
             this.lblError.Name = "lblError";
@@ -252,6 +274,8 @@ namespace Aperture_CRM.Views.Shared
         private System.Windows.Forms.TextBox txtPassword;
         private System.Windows.Forms.Button btnReveal;
         private System.Windows.Forms.Label lblError;
+        private System.Windows.Forms.Label errUsername;
+        private System.Windows.Forms.Label errPassword;
         private System.Windows.Forms.Button btnSignIn;
         private System.Windows.Forms.Label lblForgot;
     }

@@ -47,16 +47,13 @@ namespace Aperture_CRM.Views.Shared
 
         protected override async Task OnFirstShownAsync()
         {
-            var hour = DateTime.Now.Hour;
-            var part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-            lblTitle.Text = $"Good {part}, {_controller.FirstName}";
             ShowDateLine();
             if (MainShellForm.Current is MainShellForm shell)
             {
                 shell.BranchesLoaded += ShowDateLine;   // the branch names arrive just after sign-in
                 Disposed += (s, e) => shell.BranchesLoaded -= ShowDateLine;
             }
-            lblSubtitle.Top = lblTitle.Bottom + UiTheme.Px(this, 4);   // the large greeting needs more room above its date line
+            lblSubtitle.Top = lblTitle.Bottom + UiTheme.Px(this, 4);   // the large title needs more room above its line
             pnlTop.Height = lblSubtitle.Bottom + UiTheme.Px(this, Tokens.S4);
             btnRecordSale.Visible = btnLogInteraction.Visible = !IsAdmin;   // the Admin Client does not record sales
             pnlBigNums.Visible = !_controller.HidesNumberRow;                 // Staff see their list without the numbers
@@ -85,7 +82,9 @@ namespace Aperture_CRM.Views.Shared
         private void ShowDateLine()
         {
             if (IsDisposed) return;
-            lblSubtitle.Text = $"It's {DateTime.Today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture)} · {_controller.BranchName}";
+            // F7: the day is the title (no greeting); the branch, or the store on a plan without branches, under it
+            lblTitle.Text = DateTime.Today.ToString("dddd, MMMM d", CultureInfo.InvariantCulture);
+            lblSubtitle.Text = string.IsNullOrEmpty(_controller.BranchName) ? Session.CompanyName : _controller.BranchName;
         }
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
@@ -181,8 +180,8 @@ namespace Aperture_CRM.Views.Shared
         private void btnLogInteraction_Click(object sender, EventArgs e) => MainShellForm.Current?.OpenPanel(new LogInteractionPanel((PickItem)null));
 
         protected override string EmptyText() => IsAdmin
-            ? "You're all set. Reminders and people who have not signed in will appear here."
-            : "You're all caught up. New follow-ups will appear here.";
+            ? "Nothing needs you today."
+            : "You're all caught up.";
 
     }
 }
