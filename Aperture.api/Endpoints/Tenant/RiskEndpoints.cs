@@ -18,38 +18,59 @@ namespace Aperture.api.Endpoints.Tenant
     /// </summary>
     public static class RiskEndpoints
     {
+        private static readonly string[] RiskSortKeys = { "lifetimeValue", "daysSinceLast", "customerName", "lastSaleAt", "segment" };
+
         public static void MapRiskEndpoints(this RouteGroupBuilder tenant)
         {
             // segment: At risk, Lost, New, Active, or Both (At risk and Lost); empty = everyone in the view.
             // counts: the segment totals for the whole store, whatever the filter ("With these rules: 9 at risk, 3 lost").
-            tenant.MapGet("/risk", async (string? segment, string? q, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/risk", async (string? segment, string? q, int? page, int? size,
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("At-risk customers come with the Standard and Premium plans.");
-                await using var db = await f.OpenAsync(u);
-                var rows = from r in db.CustomerRisk.AsNoTracking()
-                           join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
-                           select new { r, c.CustomerName, c.ContactNumber };
-                var seg = Clean(segment);
-                if (seg == "Both") rows = rows.Where(x => x.r.Segment == RiskSegments.AtRisk || x.r.Segment == RiskSegments.Lost);
-                else if (seg != null) rows = rows.Where(x => x.r.Segment == seg);
-                if (Clean(q) is string term)
-                    rows = rows.Where(x => x.CustomerName.Contains(term) || (x.ContactNumber != null && x.ContactNumber.Contains(term)));
-
-                var page1 = await rows.OrderByDescending(x => x.r.LifetimeValue).ThenBy(x => x.CustomerName)
-                    .Select(x => new RiskRow(x.r.CustomerId, x.CustomerName, x.ContactNumber, x.r.Segment, x.r.LifetimeValue,
-                        x.r.FirstSaleAt, x.r.LastSaleAt, x.r.Receipts, x.r.DaysSinceLast, x.r.ExpectedCycleDays, x.r.CycleSource,
-                        x.r.Overdue, x.r.OpenComplaintPastLimit, x.r.RecentAvgRating, x.r.Reasons,
-                        db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => (int?)a.ActionId).FirstOrDefault(),
-                        db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => a.ActionType!.Name).FirstOrDefault()))
-                    .ToPagedAsync(page, size);
-                var counts = await db.CustomerRisk.AsNoTracking().GroupBy(r => r.Segment)
-                    .Select(g => new { Segment = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Segment, x => x.Count);
+                if (!TryParseSort(sortBy, sortDir, RiskSortKeys, true, out var sort, out var sortErr)) return sortErr!;
+                await using var db1 = await f.OpenAsync(u);
+                await using var db2 = await f.OpenAsync(u);
+                await using var db3 = await f.OpenAsync(u);
+                var pageTask = TenantApi.ToPagedAsync(Build(db1), Build(db2), page, size, ct);
+                var countsTask = db3.CustomerRisk.AsNoTracking().GroupBy(r => r.Segment)
+                    .Select(g => new { Segment = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Segment, x => x.Count, ct);
+                await Task.WhenAll(pageTask, countsTask);
+                var page1 = await pageTask;
+                var counts = await countsTask;
                 int n(string s) => counts.TryGetValue(s, out var v) ? v : 0;
                 return Results.Ok(new
                 {
                     items = page1.Items, total = page1.Total,
                     counts = new { atRisk = n(RiskSegments.AtRisk), lost = n(RiskSegments.Lost), @new = n(RiskSegments.New), active = n(RiskSegments.Active) }
                 });
+
+                IQueryable<RiskRow> Build(Aperture.infrastructure.data.TenantCrmDbContext db)
+                {
+                    var rows = from r in db.CustomerRisk.AsNoTracking()
+                               join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
+                               select new { r, c.CustomerName, c.ContactNumber };
+                    var seg = Clean(segment);
+                    if (seg == "Both") rows = rows.Where(x => x.r.Segment == RiskSegments.AtRisk || x.r.Segment == RiskSegments.Lost);
+                    else if (seg != null) rows = rows.Where(x => x.r.Segment == seg);
+                    if (Clean(q) is string term)
+                        rows = rows.Where(x => x.CustomerName.Contains(term) || (x.ContactNumber != null && x.ContactNumber.Contains(term)));
+
+                    var ordered = sort.Key switch
+                    {
+                        "daysSinceLast" => sort.Descending ? rows.OrderByDescending(x => x.r.DaysSinceLast).ThenBy(x => x.CustomerName) : rows.OrderBy(x => x.r.DaysSinceLast).ThenBy(x => x.CustomerName),
+                        "customerName" => sort.Descending ? rows.OrderByDescending(x => x.CustomerName) : rows.OrderBy(x => x.CustomerName),
+                        "lastSaleAt" => sort.Descending ? rows.OrderByDescending(x => x.r.LastSaleAt).ThenBy(x => x.CustomerName) : rows.OrderBy(x => x.r.LastSaleAt).ThenBy(x => x.CustomerName),
+                        "segment" => sort.Descending ? rows.OrderByDescending(x => x.r.Segment).ThenByDescending(x => x.r.LifetimeValue) : rows.OrderBy(x => x.r.Segment).ThenByDescending(x => x.r.LifetimeValue),
+                        "lifetimeValue" => sort.Descending ? rows.OrderByDescending(x => x.r.LifetimeValue).ThenBy(x => x.CustomerName) : rows.OrderBy(x => x.r.LifetimeValue).ThenBy(x => x.CustomerName),
+                        _ => sort.Descending ? rows.OrderByDescending(x => x.r.LifetimeValue).ThenBy(x => x.CustomerName) : rows.OrderBy(x => x.r.LifetimeValue).ThenBy(x => x.CustomerName)
+                    };
+                    return ordered.Select(x => new RiskRow(x.r.CustomerId, x.CustomerName, x.ContactNumber, x.r.Segment, x.r.LifetimeValue,
+                        x.r.FirstSaleAt, x.r.LastSaleAt, x.r.Receipts, x.r.DaysSinceLast, x.r.ExpectedCycleDays, x.r.CycleSource,
+                        x.r.Overdue, x.r.OpenComplaintPastLimit, x.r.RecentAvgRating, x.r.Reasons,
+                        db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => (int?)a.ActionId).FirstOrDefault(),
+                        db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => a.ActionType!.Name).FirstOrDefault()));
+                }
             }).RequireAuthorization(Policies.ManagerOrAdmin);
         }
     }

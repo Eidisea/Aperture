@@ -125,7 +125,7 @@ namespace Aperture.api.Endpoints.Tenant
         /// </summary>
         public static async Task<List<LabelCount>> InquiryTopicsAsync(TenantCrmDbContext db, DateTime start, DateTime until, CancellationToken ct = default)
         {
-            var rows = await db.Inquiries.Where(x => x.CreatedAt >= start && x.CreatedAt < until)
+            var rows = await db.Inquiries.AsNoTracking().Where(x => x.CreatedAt >= start && x.CreatedAt < until)
                 .GroupBy(x => new { x.CategoryId, Name = x.Category != null ? x.Category.Name : "No category" })
                 .Select(g => new LabelCount(g.Key.Name, g.Count(), g.Key.CategoryId)).ToListAsync(ct);
             return rows.OrderByDescending(x => x.Count).ThenBy(x => x.Label).ToList();

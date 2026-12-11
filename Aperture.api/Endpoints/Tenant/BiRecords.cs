@@ -32,13 +32,17 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     // "2026-05:new", "2026-05:returning", or "2026-05:all" (Revisions R5: a click above both bands of the area)
                     var parts = key.Split(':');
-                    if (parts.Length != 2 || !DateTime.TryParseExact(parts[0] + "-01", "yyyy-MM-dd", En, System.Globalization.DateTimeStyles.None, out _)
+                    if (parts.Length != 2 || !DateTime.TryParseExact(parts[0] + "-01", "yyyy-MM-dd", En, System.Globalization.DateTimeStyles.None, out var monthStart)
                         || (parts[1] != "new" && parts[1] != "returning" && parts[1] != "all")) return null;
                     var isNew = parts[1] == "new";
                     var all = parts[1] == "all";
-                    var chosen = (await ReceiptsAsync(db, start, end)).Where(r => MonthKey(r.Date) == parts[0] && (all || r.IsNew == isNew))
+                    // Restrict SQL reads to the clicked month (clamped to [start, end]) instead of fetching all 12 months
+                    var mFrom = monthStart < start ? start : monthStart;
+                    var monthLast = monthStart.AddMonths(1).AddDays(-1);
+                    var mTo = monthLast > end ? end : monthLast;
+                    var chosen = (await ReceiptsAsync(db, mFrom, mTo)).Where(r => all || r.IsNew == isNew)
                         .Select(r => r.ReceiptNo).ToHashSet();
-                    var rows = (await SalesEndpoints.SaleRows(db, start, end, status: SaleStatus.Recorded)
+                    var rows = (await SalesEndpoints.SaleRows(db, mFrom, mTo, status: SaleStatus.Recorded)
                             .Select(r => new { r.PurchaseId, r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName, r.ItemName, r.LineCount, r.RecordedTotal })
                             .ToListAsync())
                         .Where(r => chosen.Contains(r.ReceiptNo)).OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId).ToList();
@@ -72,7 +76,7 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     int? categoryId = null;
                     if (key != "none") { if (!int.TryParse(key, out var c)) return null; categoryId = c; }
-                    var name = categoryId == null ? "No category" : await db.ProductCategories.Where(c => c.CategoryId == categoryId).Select(c => c.Name).FirstOrDefaultAsync();
+                    var name = categoryId == null ? "No category" : await db.ProductCategories.AsNoTracking().Where(c => c.CategoryId == categoryId).Select(c => c.Name).FirstOrDefaultAsync();
                     if (name == null) return null;
                     var q = db.Inquiries.AsNoTracking().Where(i => i.CreatedAt >= start && i.CreatedAt < until && i.CategoryId == categoryId);
                     var total = await q.CountAsync();
@@ -85,7 +89,7 @@ namespace Aperture.api.Endpoints.Tenant
                 case 3:
                 {
                     if (!int.TryParse(key, out var typeId)) return null;
-                    var name = await db.ComplaintTypes.Where(c => c.ComplaintTypeId == typeId).Select(c => c.Name).FirstOrDefaultAsync();
+                    var name = await db.ComplaintTypes.AsNoTracking().Where(c => c.ComplaintTypeId == typeId).Select(c => c.Name).FirstOrDefaultAsync();
                     if (name == null) return null;
                     var q = db.Complaints.AsNoTracking().Where(c => c.CreatedAt >= start && c.CreatedAt < until && c.ComplaintTypeId == typeId);
                     var total = await q.CountAsync();
@@ -101,7 +105,7 @@ namespace Aperture.api.Endpoints.Tenant
                     var status = parts.Length != 2 ? null : parts[1] == "retained" ? RetentionStatus.Retained : parts[1] == "noresponse" ? RetentionStatus.NoResponse
                         : parts[1] == "lost" ? RetentionStatus.Lost : null;
                     if (status == null || !int.TryParse(parts[0], out var typeId)) return null;
-                    var name = await db.RetentionActionTypes.Where(t => t.ActionTypeId == typeId).Select(t => t.Name).FirstOrDefaultAsync();
+                    var name = await db.RetentionActionTypes.AsNoTracking().Where(t => t.ActionTypeId == typeId).Select(t => t.Name).FirstOrDefaultAsync();
                     if (name == null) return null;
                     var q = db.RetentionActions.AsNoTracking().Where(a => a.OutcomeAt >= start && a.OutcomeAt < until && a.ActionTypeId == typeId && a.Status == status);
                     var total = await q.CountAsync();

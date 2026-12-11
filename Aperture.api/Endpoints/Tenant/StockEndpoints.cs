@@ -38,6 +38,7 @@ namespace Aperture.api.Endpoints.Tenant
     public static class StockEndpoints
     {
         public const string InStock = "In Stock", LowStock = "Low Stock", OutOfStock = "Out of Stock", Service = "Service";
+        private static readonly string[] AvailabilitySortKeys = { "productName", "productCode", "quantityOnHand", "availability", "waitingCustomers" };
 
         public static string AvailabilityOf(int qty, int lowStockThreshold) =>
             qty <= 0 ? OutOfStock : qty <= lowStockThreshold ? LowStock : InStock;
@@ -49,8 +50,9 @@ namespace Aperture.api.Endpoints.Tenant
             // q: item name, code or category. availability: In Stock, Low Stock or Out of Stock.
             // Services have no stock, so they are left out unless includeServices=true (then shown as "Service").
             tenant.MapGet("/availability", async (string? q, string? search, string? availability, int? productId, bool? includeServices,
-                int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
+                if (!TryParseSort(sortBy, sortDir, AvailabilitySortKeys, false, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
                 var branch = u.Actor().BranchId;
                 var low = (await SettingsEndpoints.GetAsync(db)).LowStockThreshold;
@@ -72,15 +74,26 @@ namespace Aperture.api.Endpoints.Tenant
                         && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted))
                 }).Select(r => new
                 {
-                    r.ProductId, r.ProductCode, r.ProductName, r.CategoryId, r.CategoryName, r.Kind, r.Qty, r.Waiting,
+                    r.ProductId, r.ProductCode, r.ProductName, r.CategoryId, r.CategoryName, r.Kind,
+                    Qty = r.Kind == CategoryKinds.Service ? 0 : r.Qty,
+                    r.Waiting,
                     Availability = r.Kind == CategoryKinds.Service ? Service
                         : r.Qty <= 0 ? OutOfStock : r.Qty <= low ? LowStock : InStock
                 });
 
                 if (Clean(availability) is string av) rows = rows.Where(r => r.Availability == av);
-                return Results.Ok(await rows.OrderBy(r => r.ProductName)
+                var ordered = sort.Key switch
+                {
+                    "productCode" => sort.Descending ? rows.OrderByDescending(r => r.ProductCode).ThenBy(r => r.ProductId) : rows.OrderBy(r => r.ProductCode).ThenBy(r => r.ProductId),
+                    "quantityOnHand" => sort.Descending ? rows.OrderByDescending(r => r.Qty).ThenBy(r => r.ProductName) : rows.OrderBy(r => r.Qty).ThenBy(r => r.ProductName),
+                    "availability" => sort.Descending ? rows.OrderByDescending(r => r.Availability).ThenBy(r => r.ProductName) : rows.OrderBy(r => r.Availability).ThenBy(r => r.ProductName),
+                    "waitingCustomers" => sort.Descending ? rows.OrderByDescending(r => r.Waiting).ThenBy(r => r.ProductName) : rows.OrderBy(r => r.Waiting).ThenBy(r => r.ProductName),
+                    "productName" => sort.Descending ? rows.OrderByDescending(r => r.ProductName) : rows.OrderBy(r => r.ProductName),
+                    _ => sort.Descending ? rows.OrderByDescending(r => r.ProductName) : rows.OrderBy(r => r.ProductName)
+                };
+                return Results.Ok(await ordered
                     .Select(r => new AvailabilityView(r.ProductId, r.ProductCode, r.ProductName, r.CategoryId, r.CategoryName,
-                        r.Kind, r.Kind == CategoryKinds.Service ? 0 : r.Qty, r.Availability, r.Waiting))
+                        r.Kind, r.Qty, r.Availability, r.Waiting))
                     .ToPagedAsync(page, size));
             });
 
@@ -124,7 +137,7 @@ namespace Aperture.api.Endpoints.Tenant
             {
                 if (body.QuantityOnHand < 0) return BadRequest("A stock count cannot be negative.");
                 await using var db = await f.OpenAsync(u);
-                if (!await db.Products.AnyAsync(p => p.ProductId == body.ProductId && p.IsActive)) return NotFound("The product");
+                if (!await db.Products.AsNoTracking().AnyAsync(p => p.ProductId == body.ProductId && p.IsActive)) return NotFound("The product");
                 if (await StockProcedures.IsServiceAsync(db, body.ProductId)) return BadRequest("A service has no stock to count.");
                 var actor = u.Actor();
                 var branch = actor.BranchId;
@@ -150,7 +163,7 @@ namespace Aperture.api.Endpoints.Tenant
         }
 
         private static async Task<int> OnHandAsync(TenantCrmDbContext db, int productId, int branch) =>
-            (int)(await db.Inventories.Where(i => i.ProductId == productId && i.BranchId == branch)
+            (int)(await db.Inventories.AsNoTracking().Where(i => i.ProductId == productId && i.BranchId == branch)
                 .Select(i => (decimal?)i.QuantityOnHand).FirstOrDefaultAsync() ?? 0);
 
         private static async Task LogCountAsync(TenantCrmDbContext db, int productId, int counted, int previous, bool starting, Actor actor)
@@ -166,36 +179,58 @@ namespace Aperture.api.Endpoints.Tenant
         /// <summary>Plan 5.9 item panel and Add item: one item with its stock, its history, and creating a new one.</summary>
         private static void MapItemEndpoints(RouteGroupBuilder tenant)
         {
-            tenant.MapGet("/items/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/items/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 await using var db = await f.OpenAsync(u);
                 var branch = u.Actor().BranchId;
-                var p = await db.Products.AsNoTracking().Include(x => x.Category).FirstOrDefaultAsync(x => x.ProductId == id && x.IsActive);
-                if (p == null) return NotFound("The item");
-                var kind = p.Category?.Kind ?? CategoryKinds.Product;
-                var qty = kind == CategoryKinds.Service ? 0 : await OnHandAsync(db, id, branch);
                 var low = (await SettingsEndpoints.GetAsync(db)).LowStockThreshold;
-                var waiting = await db.Inquiries.CountAsync(x => x.ProductId == id && x.BranchId == branch
-                    && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted));
-                var last = await db.StockCountLogs.AsNoTracking().Where(c => c.ProductId == id && c.BranchId == branch)
-                    .OrderByDescending(c => c.CountedAt).ThenByDescending(c => c.StockCountLogId)
-                    .Select(c => new LastCount(c.CountedAt, c.CountedByName, c.CountedQty)).FirstOrDefaultAsync();
-                return Results.Ok(new ItemDetail(p.ProductId, p.ProductCode, p.ProductName, p.CategoryId, p.Category?.Name, kind, qty,
-                    kind == CategoryKinds.Service ? Service : AvailabilityOf(qty, low), waiting, last));
+                // Single projected query replaces 4 sequential round trips (product+category, inventory, waitlist count, last count)
+                var row = await db.Products.AsNoTracking().Where(x => x.ProductId == id && x.IsActive)
+                    .Select(p => new
+                    {
+                        p.ProductId, p.ProductCode, p.ProductName, p.CategoryId,
+                        CategoryName = p.Category != null ? p.Category.Name : null,
+                        Kind = p.Category != null ? p.Category.Kind : CategoryKinds.Product,
+                        Qty = (int)(db.Inventories.Where(i => i.ProductId == id && i.BranchId == branch)
+                            .Select(i => (decimal?)i.QuantityOnHand).FirstOrDefault() ?? 0),
+                        Waiting = db.Inquiries.Count(x => x.ProductId == id && x.BranchId == branch
+                            && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted)),
+                        Last = db.StockCountLogs.Where(c => c.ProductId == id && c.BranchId == branch)
+                            .OrderByDescending(c => c.CountedAt).ThenByDescending(c => c.StockCountLogId)
+                            .Select(c => new LastCount(c.CountedAt, c.CountedByName, c.CountedQty)).FirstOrDefault()
+                    })
+                    .FirstOrDefaultAsync(ct);
+                if (row == null) return NotFound("The item");
+                var qty = row.Kind == CategoryKinds.Service ? 0 : row.Qty;
+                return Results.Ok(new ItemDetail(row.ProductId, row.ProductCode, row.ProductName, row.CategoryId, row.CategoryName, row.Kind, qty,
+                    row.Kind == CategoryKinds.Service ? Service : AvailabilityOf(qty, low), row.Waiting, row.Last));
             });
 
             // Counts (with what the system had before), sales of the item and voids that put stock back; newest first.
-            tenant.MapGet("/items/{id:int}/history", async (int id, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/items/{id:int}/history", async (int id, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
-                await using var db = await f.OpenAsync(u);
                 var branch = u.Actor().BranchId;
-                if (!await db.Products.AnyAsync(p => p.ProductId == id)) return NotFound("The item");
-                var counts = await db.StockCountLogs.AsNoTracking().Where(c => c.ProductId == id && c.BranchId == branch)
-                    .Select(c => new StockMove(c.CountedAt, c.IsStartingCount ? "Start" : "Count", c.CountedQty, c.PreviousQty, null, null, c.CountedByName))
-                    .ToListAsync();
-                var lines = await db.Purchases.AsNoTracking().Where(x => x.ProductId == id && x.BranchId == branch)
+                await using var db1 = await f.OpenAsync(u);
+                await using var db2 = await f.OpenAsync(u);
+                var existsAndCounts = Task.Run(async () =>
+                {
+                    var exists = await db1.Products.AsNoTracking().AnyAsync(p => p.ProductId == id, ct);
+                    var counts = exists
+                        ? await db1.StockCountLogs.AsNoTracking().Where(c => c.ProductId == id && c.BranchId == branch)
+                            .OrderByDescending(c => c.CountedAt).Take(500)
+                            .Select(c => new StockMove(c.CountedAt, c.IsStartingCount ? "Start" : "Count", c.CountedQty, c.PreviousQty, null, null, c.CountedByName))
+                            .ToListAsync(ct)
+                        : new List<StockMove>();
+                    return (exists, counts);
+                }, ct);
+                var linesTask = db2.Purchases.AsNoTracking().Where(x => x.ProductId == id && x.BranchId == branch)
+                    .OrderByDescending(x => x.CreatedAt).Take(500)
                     .Select(x => new { x.CreatedAt, x.Quantity, x.ReceiptNo, x.Customer!.CustomerName, x.CreatedByName, x.IsVoided, x.VoidedAt })
-                    .ToListAsync();
+                    .ToListAsync(ct);
+                await Task.WhenAll(existsAndCounts, linesTask);
+                var (exists, counts) = await existsAndCounts;
+                if (!exists) return NotFound("The item");
+                var lines = await linesTask;
                 var moves = counts
                     .Concat(lines.Select(x => new StockMove(x.CreatedAt, "Sale", x.Quantity, null, x.ReceiptNo, x.CustomerName, x.CreatedByName)))
                     .Concat(lines.Where(x => x.IsVoided && x.VoidedAt != null)
@@ -214,9 +249,9 @@ namespace Aperture.api.Endpoints.Tenant
                 if (body.CategoryId == null) return Field("Pick a category.", "categoryId");
                 if (body.StartingCount is < 0) return Field("The starting count cannot be negative.", "startingCount");
                 await using var db = await f.OpenAsync(u);
-                var category = await db.ProductCategories.FirstOrDefaultAsync(c => c.CategoryId == body.CategoryId && c.IsActive);
+                var category = await db.ProductCategories.AsNoTracking().FirstOrDefaultAsync(c => c.CategoryId == body.CategoryId && c.IsActive);
                 if (category == null) return Field("Pick a category from the list.", "categoryId");
-                if (await db.Products.AnyAsync(p => p.IsActive && p.ProductName == name))
+                if (await db.Products.AsNoTracking().AnyAsync(p => p.IsActive && p.ProductName == name))
                     return Field($"There is already an item named {name}.", "name", 409);
 
                 var product = new Product { ProductName = name, CategoryId = category.CategoryId, ProductCode = "ITM-" + StoreClock.Now.ToString("yyMMddHHmmssfff") };

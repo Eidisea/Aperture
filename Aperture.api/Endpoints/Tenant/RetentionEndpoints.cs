@@ -11,6 +11,7 @@ using static Aperture.api.Endpoints.Tenant.TenantApi;
 namespace Aperture.api.Endpoints.Tenant
 {
     public sealed record ActionTypeSave(string Name, short SortOrder, bool IsActive);
+    public sealed record RetentionActionTypeDto(int ActionTypeId, string Name, string? Code, short SortOrder, bool IsActive);
 
     public sealed record ActionSave(int CustomerId, int ActionTypeId, string? InsightSource, string? Justification,
         string? AssignedToUserId, DateTime? DueDate);
@@ -43,6 +44,10 @@ namespace Aperture.api.Endpoints.Tenant
         private static IResult Field(string message, string field, int status = 400) =>
             Results.Problem(message, statusCode: status, extensions: new Dictionary<string, object?> { ["field"] = field });
 
+        private static readonly string[] ActionSortKeys = { "createdAt", "dueDate", "customerName", "status", "outcomeAt" };
+
+        private static RetentionActionTypeDto ToDto(RetentionActionType x) => new(x.ActionTypeId, x.Name, x.Code, x.SortOrder, x.IsActive);
+
         private static IResult? Gate(ClaimsPrincipal u) =>
             u.IsStandardOrUp() ? null : Forbidden("Retention comes with the Standard and Premium plans.");
 
@@ -55,7 +60,9 @@ namespace Aperture.api.Endpoints.Tenant
                 await using var db = await f.OpenAsync(u);
                 var query = db.RetentionActionTypes.AsNoTracking().Where(x => includeInactive == true || x.IsActive);
                 if (Clean(q) is string term) query = query.Where(x => x.Name.Contains(term));
-                return Results.Ok(await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ToPagedAsync(page, size));
+                return Results.Ok(await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Name)
+                    .Select(x => new RetentionActionTypeDto(x.ActionTypeId, x.Name, x.Code, x.SortOrder, x.IsActive))
+                    .ToPagedAsync(page, size));
             });
 
             tenant.MapPost("/retention/action-types", async (ActionTypeSave body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
@@ -64,11 +71,11 @@ namespace Aperture.api.Endpoints.Tenant
                 var name = Clean(body.Name);
                 if (name == null || name.Length > 60) return BadRequest("Enter an action name (60 characters or fewer).");
                 await using var db = await f.OpenAsync(u);
-                if (await db.RetentionActionTypes.AnyAsync(x => x.Name == name)) return Conflict($"An action named '{name}' already exists.");
+                if (await db.RetentionActionTypes.AsNoTracking().AnyAsync(x => x.Name == name)) return Conflict($"An action named '{name}' already exists.");
                 var row = new RetentionActionType { Name = name, SortOrder = body.SortOrder, IsActive = body.IsActive };
                 db.RetentionActionTypes.Add(row);
                 await db.SaveChangesAsync();
-                return Results.Created($"/tenant/retention/action-types/{row.ActionTypeId}", row);
+                return Results.Created($"/tenant/retention/action-types/{row.ActionTypeId}", ToDto(row));
             }).RequireAuthorization(Policies.AdminClient);
 
             tenant.MapPut("/retention/action-types/{id:int}", async (int id, ActionTypeSave body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
@@ -79,11 +86,11 @@ namespace Aperture.api.Endpoints.Tenant
                 await using var db = await f.OpenAsync(u);
                 var row = await db.RetentionActionTypes.FindAsync(id);
                 if (row == null) return NotFound("The action type");
-                if (await db.RetentionActionTypes.AnyAsync(x => x.Name == name && x.ActionTypeId != id)) return Conflict($"An action named '{name}' already exists.");
+                if (await db.RetentionActionTypes.AsNoTracking().AnyAsync(x => x.Name == name && x.ActionTypeId != id)) return Conflict($"An action named '{name}' already exists.");
                 if (row.Code != null && !body.IsActive) return BadRequest($"'{row.Name}' is used by the program and can't be turned off. You can rename it.");
                 row.Name = name; row.SortOrder = body.SortOrder; row.IsActive = body.IsActive;
                 await db.SaveChangesAsync();
-                return Results.Ok(row);
+                return Results.Ok(ToDto(row));
             }).RequireAuthorization(Policies.AdminClient);
 
             // ---------- who an action can be assigned to: the store's active Staff and Managers ----------
@@ -93,7 +100,7 @@ namespace Aperture.api.Endpoints.Tenant
                 var companyId = u.RequireCompanyId();
                 // the people and their roles in one statement (PERF-10)
                 var people = await UserEndpoints.WithRole(master,
-                    master.Users.AsNoTracking().Where(x => x.CompanyId == companyId && x.IsActive).OrderBy(x => x.FullName)).ToListAsync();
+                    master.Users.AsNoTracking().Where(x => x.CompanyId == companyId && x.IsActive).OrderBy(x => x.FullName).Take(200)).ToListAsync();
                 var list = new List<Assignee>();
                 foreach (var p in people)
                 {
@@ -106,9 +113,10 @@ namespace Aperture.api.Endpoints.Tenant
             // ---------- actions ----------
             // status: Pending, Retained, No response, Lost (empty: all). assigned: mine or everyone (Staff: always mine).
             tenant.MapGet("/retention/actions", async (string? status, string? assigned, int? customerId, string? q, int? page, int? size,
-                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
                 if (Gate(u) is IResult no) return no;
+                if (!TryParseSort(sortBy, sortDir, ActionSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
                 var me = u.GetUserId();
                 var query = db.RetentionActions.AsNoTracking().AsQueryable();
@@ -118,8 +126,16 @@ namespace Aperture.api.Endpoints.Tenant
                 if (customerId != null) query = query.Where(a => a.CustomerId == customerId);
                 if (Clean(q) is string term)
                     query = query.Where(a => a.Customer!.CustomerName.Contains(term) || a.ActionType!.Name.Contains(term) || a.Justification.Contains(term));
-                return Results.Ok(await Views(query.OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.ActionId), StoreClock.Today)
-                    .ToPagedAsync(page, size));
+                var ordered = sort.Key switch
+                {
+                    "dueDate" => sort.Descending ? query.OrderByDescending(a => a.DueDate).ThenByDescending(a => a.ActionId) : query.OrderBy(a => a.DueDate).ThenBy(a => a.ActionId),
+                    "customerName" => sort.Descending ? query.OrderByDescending(a => a.Customer!.CustomerName).ThenByDescending(a => a.ActionId) : query.OrderBy(a => a.Customer!.CustomerName).ThenBy(a => a.ActionId),
+                    "status" => sort.Descending ? query.OrderByDescending(a => a.Status).ThenByDescending(a => a.CreatedAt) : query.OrderBy(a => a.Status).ThenByDescending(a => a.CreatedAt),
+                    "outcomeAt" => sort.Descending ? query.OrderByDescending(a => a.OutcomeAt).ThenByDescending(a => a.ActionId) : query.OrderBy(a => a.OutcomeAt).ThenBy(a => a.ActionId),
+                    "createdAt" => sort.Descending ? query.OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.ActionId) : query.OrderBy(a => a.CreatedAt).ThenBy(a => a.ActionId),
+                    _ => sort.Descending ? query.OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.ActionId) : query.OrderBy(a => a.CreatedAt).ThenBy(a => a.ActionId)
+                };
+                return Results.Ok(await Views(ordered, StoreClock.Today).ToPagedAsync(page, size));
             });
 
             tenant.MapGet("/retention/actions/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>

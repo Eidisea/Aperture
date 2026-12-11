@@ -185,87 +185,120 @@ namespace Aperture.api.Endpoints.Tenant
         public static readonly Expression<Func<Feedback, FeedbackView>> FeedbackDto = x => new FeedbackView(
             x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, x.Rating, x.Comment, x.CreatedAt, x.CreatedByName);
 
+        private static readonly string[] InquirySortKeys = { "createdAt", "customerName", "status", "channel", "subject" };
+        private static readonly string[] InteractionSortKeys = { "createdAt", "customerName", "kind", "status", "priority", "rating" };
+        private static readonly string[] ComplaintSortKeys = { "createdAt", "customerName", "priority", "status", "resolvedAt", "openFirst" };
+        private static readonly string[] FeedbackSortKeys = { "createdAt", "customerName", "rating" };
+
         public static void MapInteractionEndpoints(this RouteGroupBuilder tenant)
         {
             // ================= Inquiries (L1-R2, L1-R8) =================
             tenant.MapGet("/inquiries", async (string? q, int? customerId, string? status, int? page, int? size,
-                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
+                if (!TryParseSort(sortBy, sortDir, InquirySortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
                 var query = db.Inquiries.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
                 if (Clean(status) is string s) query = query.Where(x => x.Status == s);
                 if (Clean(q) is string term) query = query.Where(x => x.Subject.Contains(term) || x.Customer!.CustomerName.Contains(term));
-                return Results.Ok(await query.OrderByDescending(x => x.CreatedAt).Select(InquiryDto).ToPagedAsync(page, size));
+                var ordered = sort.Key switch
+                {
+                    "customerName" => sort.Descending ? query.OrderByDescending(x => x.Customer!.CustomerName).ThenByDescending(x => x.InquiryId) : query.OrderBy(x => x.Customer!.CustomerName).ThenBy(x => x.InquiryId),
+                    "status" => sort.Descending ? query.OrderByDescending(x => x.Status).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Status).ThenByDescending(x => x.CreatedAt),
+                    "channel" => sort.Descending ? query.OrderByDescending(x => x.Channel).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Channel).ThenByDescending(x => x.CreatedAt),
+                    "subject" => sort.Descending ? query.OrderByDescending(x => x.Subject).ThenByDescending(x => x.InquiryId) : query.OrderBy(x => x.Subject).ThenBy(x => x.InquiryId),
+                    "createdAt" => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
+                    _ => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
+                };
+                return Results.Ok(await ordered.Select(InquiryDto).ToPagedAsync(page, size));
             });
 
             // Interaction log history: inquiries, complaints and feedback in one list (UI Guide P2).
             // overdueOnly: complaints not resolved within the store's time limit (Store settings, default 7 days).
             tenant.MapGet("/interactions", async (string? q, string? type, string? status, int? customerId, DateTime? from, DateTime? to,
                 bool? overdueOnly, int? categoryId, string? complaintType, int? page, int? size,
-                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
+                if (!TryParseSort(sortBy, sortDir, InteractionSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
-                var overdueBefore = StoreClock.Now.AddDays(-(await SettingsEndpoints.GetAsync(db)).ComplaintTimeLimitDays);
-                // Same anonymous shape in all three, so EF can UNION them in SQL.
-                var inquiries = db.Inquiries.AsNoTracking().Select(x => new
-                {
-                    Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
-                    Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
-                    x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
-                });
-                var complaints = db.Complaints.AsNoTracking().Select(x => new
-                {
-                    Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
-                    Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
-                });
-                var feedback = db.Feedback.AsNoTracking().Select(x => new
-                {
-                    Kind = "Feedback", Id = x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, Details = x.Comment ?? "",
-                    Topic = "", Status = "Recorded", Priority = "", x.CreatedAt, x.CreatedByName, x.Rating
-                });
+                await using var countDb = await f.OpenAsync(u);
+                var overdueBefore = overdueOnly == true
+                    ? StoreClock.Now.AddDays(-(await SettingsEndpoints.GetAsync(db)).ComplaintTimeLimitDays)
+                    : DateTime.MinValue;
+                return Results.Ok(await TenantApi.ToPagedAsync(Build(countDb), Build(db), page, size, ct));
 
-                if (overdueOnly == true)
+                IQueryable<InteractionRow> Build(TenantCrmDbContext ctx)
                 {
-                    complaints = db.Complaints.AsNoTracking().Where(x => x.Status != ComplaintStatus.Resolved && x.CreatedAt < overdueBefore).Select(x => new
-                    {
-                        Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
-                        Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
-                    });
-                    type = "Complaint";
-                }
-                // the dashboard's click-through (Lab 2, Phase 13): Graph 2 by inquiry category, Graph 3 by complaint type
-                if (categoryId != null)
-                {
-                    inquiries = db.Inquiries.AsNoTracking().Where(x => x.CategoryId == categoryId).Select(x => new
+                    var effectiveType = type;
+                    // Same anonymous shape in all three, so EF can UNION them in SQL.
+                    var inquiries = ctx.Inquiries.AsNoTracking().Select(x => new
                     {
                         Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
                         Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
                         x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
                     });
-                    type = "Inquiry";
+                    var complaints = ctx.Complaints.AsNoTracking().Select(x => new
+                    {
+                        Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
+                        Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                    });
+                    var feedback = ctx.Feedback.AsNoTracking().Select(x => new
+                    {
+                        Kind = "Feedback", Id = x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, Details = x.Comment ?? "",
+                        Topic = "", Status = "Recorded", Priority = "", x.CreatedAt, x.CreatedByName, x.Rating
+                    });
+
+                    if (overdueOnly == true)
+                    {
+                        complaints = ctx.Complaints.AsNoTracking().Where(x => x.Status != ComplaintStatus.Resolved && x.CreatedAt < overdueBefore).Select(x => new
+                        {
+                            Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
+                            Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                        });
+                        effectiveType = "Complaint";
+                    }
+                    // the dashboard's click-through (Lab 2, Phase 13): Graph 2 by inquiry category, Graph 3 by complaint type
+                    if (categoryId != null)
+                    {
+                        inquiries = ctx.Inquiries.AsNoTracking().Where(x => x.CategoryId == categoryId).Select(x => new
+                        {
+                            Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
+                            Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
+                            x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                        });
+                        effectiveType = "Inquiry";
+                    }
+                    if (Clean(complaintType) is string ctName)
+                    {
+                        complaints = complaints.Where(x => x.Topic == ctName);
+                        effectiveType = "Complaint";
+                    }
+                    var rows = Clean(effectiveType) switch
+                    {
+                        "Inquiry" => inquiries,
+                        "Complaint" => complaints,
+                        "Feedback" => feedback,
+                        _ => inquiries.Concat(complaints).Concat(feedback)
+                    };
+                    if (customerId != null) rows = rows.Where(r => r.CustomerId == customerId);
+                    if (from != null) rows = rows.Where(r => r.CreatedAt >= from.Value.Date);
+                    if (to != null) { var end = to.Value.Date.AddDays(1); rows = rows.Where(r => r.CreatedAt < end); }
+                    if (Clean(status) is string st) rows = rows.Where(r => r.Status == st);
+                    if (Clean(q) is string term)
+                        rows = rows.Where(r => r.CustomerName.Contains(term) || r.Details.Contains(term) || r.Topic.Contains(term));
+                    var ordered = sort.Key switch
+                    {
+                        "customerName" => sort.Descending ? rows.OrderByDescending(r => r.CustomerName).ThenByDescending(r => r.CreatedAt) : rows.OrderBy(r => r.CustomerName).ThenByDescending(r => r.CreatedAt),
+                        "kind" => sort.Descending ? rows.OrderByDescending(r => r.Kind).ThenByDescending(r => r.CreatedAt) : rows.OrderBy(r => r.Kind).ThenByDescending(r => r.CreatedAt),
+                        "status" => sort.Descending ? rows.OrderByDescending(r => r.Status).ThenByDescending(r => r.CreatedAt) : rows.OrderBy(r => r.Status).ThenByDescending(r => r.CreatedAt),
+                        "priority" => sort.Descending ? rows.OrderByDescending(r => r.Priority).ThenByDescending(r => r.CreatedAt) : rows.OrderBy(r => r.Priority).ThenByDescending(r => r.CreatedAt),
+                        "rating" => sort.Descending ? rows.OrderByDescending(r => r.Rating).ThenByDescending(r => r.CreatedAt) : rows.OrderBy(r => r.Rating).ThenByDescending(r => r.CreatedAt),
+                        "createdAt" => sort.Descending ? rows.OrderByDescending(r => r.CreatedAt) : rows.OrderBy(r => r.CreatedAt),
+                        _ => sort.Descending ? rows.OrderByDescending(r => r.CreatedAt) : rows.OrderBy(r => r.CreatedAt)
+                    };
+                    return ordered.Select(r => new InteractionRow(r.Kind, r.Id, r.CustomerId, r.CustomerName, r.Details, r.Topic,
+                        r.Status, r.Priority, r.CreatedAt, r.CreatedByName, r.Rating));
                 }
-                if (Clean(complaintType) is string ct)
-                {
-                    complaints = complaints.Where(x => x.Topic == ct);
-                    type = "Complaint";
-                }
-                var rows = Clean(type) switch
-                {
-                    "Inquiry" => inquiries,
-                    "Complaint" => complaints,
-                    "Feedback" => feedback,
-                    _ => inquiries.Concat(complaints).Concat(feedback)
-                };
-                if (customerId != null) rows = rows.Where(r => r.CustomerId == customerId);
-                if (from != null) rows = rows.Where(r => r.CreatedAt >= from.Value.Date);
-                if (to != null) { var end = to.Value.Date.AddDays(1); rows = rows.Where(r => r.CreatedAt < end); }
-                if (Clean(status) is string st) rows = rows.Where(r => r.Status == st);
-                if (Clean(q) is string term)
-                    rows = rows.Where(r => r.CustomerName.Contains(term) || r.Details.Contains(term) || r.Topic.Contains(term));
-                return Results.Ok(await rows.OrderByDescending(r => r.CreatedAt)
-                    .Select(r => new InteractionRow(r.Kind, r.Id, r.CustomerId, r.CustomerName, r.Details, r.Topic,
-                        r.Status, r.Priority, r.CreatedAt, r.CreatedByName, r.Rating))
-                    .ToPagedAsync(page, size));
             });
 
             tenant.MapPost("/inquiries", (InquirySave body, ITenantDbContextFactory f, ClaimsPrincipal u) => SaveInquiryAsync(body, f, u, null));
@@ -302,14 +335,29 @@ namespace Aperture.api.Endpoints.Tenant
 
             // ================= Complaints (L1-R3) =================
             tenant.MapGet("/complaints", async (string? q, int? customerId, bool? openOnly, int? page, int? size,
-                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
+                if (!TryParseSort(sortBy, sortDir, ComplaintSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
                 var query = db.Complaints.AsNoTracking()
                     .Where(x => customerId == null || x.CustomerId == customerId)
                     .Where(x => openOnly != true || x.Status != ComplaintStatus.Resolved);
                 if (Clean(q) is string term) query = query.Where(x => x.Details.Contains(term) || x.Customer!.CustomerName.Contains(term));
-                return Results.Ok(await query.OrderByDescending(x => x.CreatedAt).Select(ComplaintDto).ToPagedAsync(page, size));
+                var ordered = sort.Key switch
+                {
+                    "customerName" => sort.Descending ? query.OrderByDescending(x => x.Customer!.CustomerName).ThenByDescending(x => x.ComplaintId) : query.OrderBy(x => x.Customer!.CustomerName).ThenBy(x => x.ComplaintId),
+                    "priority" => sort.Descending
+                        ? query.OrderByDescending(x => x.Priority == ComplaintPriority.High ? 3 : x.Priority == ComplaintPriority.Medium ? 2 : 1).ThenByDescending(x => x.CreatedAt)
+                        : query.OrderBy(x => x.Priority == ComplaintPriority.High ? 3 : x.Priority == ComplaintPriority.Medium ? 2 : 1).ThenByDescending(x => x.CreatedAt),
+                    "status" => sort.Descending ? query.OrderByDescending(x => x.Status).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Status).ThenByDescending(x => x.CreatedAt),
+                    "resolvedAt" => sort.Descending ? query.OrderByDescending(x => x.ResolvedAt).ThenByDescending(x => x.ComplaintId) : query.OrderBy(x => x.ResolvedAt).ThenBy(x => x.ComplaintId),
+                    "openFirst" => sort.Descending
+                        ? query.OrderByDescending(x => x.Status == ComplaintStatus.Resolved ? 0 : 1).ThenByDescending(x => x.CreatedAt)
+                        : query.OrderBy(x => x.Status == ComplaintStatus.Resolved ? 1 : 0).ThenByDescending(x => x.CreatedAt),
+                    "createdAt" => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
+                    _ => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
+                };
+                return Results.Ok(await ordered.Select(ComplaintDto).ToPagedAsync(page, size));
             });
 
             tenant.MapGet("/complaints/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
@@ -365,12 +413,21 @@ namespace Aperture.api.Endpoints.Tenant
             });
 
             // ================= Feedback (L1-R4) =================
-            tenant.MapGet("/feedback", async (string? q, int? customerId, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/feedback", async (string? q, int? customerId, int? page, int? size,
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
             {
+                if (!TryParseSort(sortBy, sortDir, FeedbackSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
                 var query = db.Feedback.AsNoTracking().Where(x => customerId == null || x.CustomerId == customerId);
                 if (Clean(q) is string term) query = query.Where(x => (x.Comment != null && x.Comment.Contains(term)) || x.Customer!.CustomerName.Contains(term));
-                return Results.Ok(await query.OrderByDescending(x => x.CreatedAt).Select(FeedbackDto).ToPagedAsync(page, size));
+                var ordered = sort.Key switch
+                {
+                    "customerName" => sort.Descending ? query.OrderByDescending(x => x.Customer!.CustomerName).ThenByDescending(x => x.FeedbackId) : query.OrderBy(x => x.Customer!.CustomerName).ThenBy(x => x.FeedbackId),
+                    "rating" => sort.Descending ? query.OrderByDescending(x => x.Rating).ThenByDescending(x => x.CreatedAt) : query.OrderBy(x => x.Rating).ThenByDescending(x => x.CreatedAt),
+                    "createdAt" => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt),
+                    _ => sort.Descending ? query.OrderByDescending(x => x.CreatedAt) : query.OrderBy(x => x.CreatedAt)
+                };
+                return Results.Ok(await ordered.Select(FeedbackDto).ToPagedAsync(page, size));
             });
 
             tenant.MapGet("/feedback/{id:int}", async (int id, ITenantDbContextFactory f, ClaimsPrincipal u) =>
@@ -388,7 +445,7 @@ namespace Aperture.api.Endpoints.Tenant
                 if (k == null) return BadRequest("kind must be inquiry or complaint.");
                 await using var db = await f.OpenAsync(u);
                 return Results.Ok(await db.StatusChanges.AsNoTracking().Where(c => c.RecordKind == k && c.RecordId == id)
-                    .OrderBy(c => c.ChangedAt).ThenBy(c => c.StatusChangeId)
+                    .OrderBy(c => c.ChangedAt).ThenBy(c => c.StatusChangeId).Take(200)
                     .Select(c => new StatusChangeView(c.FromStatus, c.ToStatus, c.Notes, c.ChangedAt, c.ChangedByName)).ToListAsync());
             });
 

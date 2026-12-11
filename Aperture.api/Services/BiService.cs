@@ -124,7 +124,7 @@ namespace Aperture.api.Services
                 .Select(x => new { All = x.Count(), Prev = x.Count(r => r.PurchaseDate <= prevLast) })
                 .ToListAsync(ct);
 
-            var inq = await db.Inquiries.Where(x => x.CreatedAt >= prevStart && x.CreatedAt < until).GroupBy(x => 1)
+            var inq = await db.Inquiries.AsNoTracking().Where(x => x.CreatedAt >= prevStart && x.CreatedAt < until).GroupBy(x => 1)
                 .Select(x => new
                 {
                     Conv = x.Count(i => i.CreatedAt >= start && i.Status == InquiryStatus.Converted),
@@ -133,7 +133,7 @@ namespace Aperture.api.Services
                     PrevAll = x.Count(i => i.CreatedAt < start)
                 }).FirstOrDefaultAsync(ct);
 
-            var cmp = await db.Complaints.Where(x => x.CreatedAt >= prevStart && x.CreatedAt < until).GroupBy(x => 1)
+            var cmp = await db.Complaints.AsNoTracking().Where(x => x.CreatedAt >= prevStart && x.CreatedAt < until).GroupBy(x => 1)
                 .Select(x => new
                 {
                     Res = x.Count(c => c.CreatedAt >= start && c.Status == ComplaintStatus.Resolved),
@@ -142,7 +142,7 @@ namespace Aperture.api.Services
                     PrevAll = x.Count(c => c.CreatedAt < start)
                 }).FirstOrDefaultAsync(ct);
 
-            var rating = await db.Feedback.Where(x => x.CreatedAt >= prevStart && x.CreatedAt < until).GroupBy(x => 1)
+            var rating = await db.Feedback.AsNoTracking().Where(x => x.CreatedAt >= prevStart && x.CreatedAt < until).GroupBy(x => 1)
                 .Select(x => new
                 {
                     Sum = x.Sum(f => f.CreatedAt >= start ? (int)f.Rating : 0),
@@ -151,7 +151,7 @@ namespace Aperture.api.Services
                     PrevN = x.Count(f => f.CreatedAt < start)
                 }).FirstOrDefaultAsync(ct);
 
-            var ret = await db.RetentionActions.Where(x => x.OutcomeAt >= prevStart && x.OutcomeAt < until).GroupBy(x => 1)
+            var ret = await db.RetentionActions.AsNoTracking().Where(x => x.OutcomeAt >= prevStart && x.OutcomeAt < until).GroupBy(x => 1)
                 .Select(x => new
                 {
                     Ret = x.Count(a => a.OutcomeAt >= start && a.Status == RetentionStatus.Retained),
@@ -216,13 +216,13 @@ namespace Aperture.api.Services
 
             var g2 = await InquiryTopicsAsync(db, start, until, ct);
 
-            var g3 = await db.Complaints.Where(x => x.CreatedAt >= start && x.CreatedAt < until)
+            var g3 = await db.Complaints.AsNoTracking().Where(x => x.CreatedAt >= start && x.CreatedAt < until)
                 .GroupBy(x => new { x.ComplaintTypeId, x.ComplaintType!.Name })
                 .Select(x => new LabelCount(x.Key.Name, x.Count(), x.Key.ComplaintTypeId)).ToListAsync(ct);
             g3 = g3.OrderByDescending(x => x.Count).ThenBy(x => x.Label).ToList();
 
             // Graph 4: outcomes recorded in the period, by action type, the best share of Retained first
-            var outcomes = await db.RetentionActions.Where(x => x.OutcomeAt >= start && x.OutcomeAt < until && x.Status != RetentionStatus.Pending)
+            var outcomes = await db.RetentionActions.AsNoTracking().Where(x => x.OutcomeAt >= start && x.OutcomeAt < until && x.Status != RetentionStatus.Pending)
                 .GroupBy(x => new { x.ActionTypeId, x.ActionType!.Name, x.Status })
                 .Select(x => new { x.Key.ActionTypeId, x.Key.Name, x.Key.Status, N = x.Count() }).ToListAsync(ct);
             var g4 = outcomes.GroupBy(x => new { x.ActionTypeId, x.Name })
@@ -249,18 +249,18 @@ namespace Aperture.api.Services
                                   db.RetentionActions.Any(a => a.CustomerId == r.CustomerId && a.Status == RetentionStatus.Pending)))
                 .ToListAsync(ct);
 
-            var resolved = await db.Complaints.Where(x => x.CreatedAt >= start && x.CreatedAt < until && x.ResolvedAt != null)
+            var resolved = await db.Complaints.AsNoTracking().Where(x => x.CreatedAt >= start && x.CreatedAt < until && x.ResolvedAt != null)
                 .Select(x => new ResolvedComplaint(x.ComplaintType!.Name, x.CreatedAt, x.ResolvedAt!.Value)).ToListAsync(ct);
 
-            var askedNeverBought = await db.Customers.CountAsync(c => c.IsActive
+            var askedNeverBought = await db.Customers.AsNoTracking().CountAsync(c => c.IsActive
                 && db.Inquiries.Any(i => i.CustomerId == c.CustomerId && i.CreatedAt >= start && i.CreatedAt < until)
                 && !db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided), ct);
 
             var overdueBefore = StoreClock.Now.AddDays(-settings.ComplaintTimeLimitDays);
-            var pastLimit = await db.Complaints.CountAsync(c => c.Status != ComplaintStatus.Resolved && c.CreatedAt < overdueBefore, ct);
+            var pastLimit = await db.Complaints.AsNoTracking().CountAsync(c => c.Status != ComplaintStatus.Resolved && c.CreatedAt < overdueBefore, ct);
 
             var today = StoreClock.Today;
-            var duePast = await db.RetentionActions.CountAsync(a => a.Status == RetentionStatus.Pending && a.DueDate < today, ct);
+            var duePast = await db.RetentionActions.AsNoTracking().CountAsync(a => a.Status == RetentionStatus.Pending && a.DueDate < today, ct);
 
             return new RiskParts(rows, resolved, askedNeverBought, pastLimit, duePast);
         }
@@ -270,7 +270,7 @@ namespace Aperture.api.Services
         private static async Task<(string? Name, int N)> MostAskedAsync(TenantCrmDbContext db, DateTime start, DateTime until, int? categoryId,
             CancellationToken ct)
         {
-            var asked = await db.Inquiries.Where(i => i.CreatedAt >= start && i.CreatedAt < until && i.CategoryId == categoryId && i.ProductId != null)
+            var asked = await db.Inquiries.AsNoTracking().Where(i => i.CreatedAt >= start && i.CreatedAt < until && i.CategoryId == categoryId && i.ProductId != null)
                 .GroupBy(i => i.Product!.ProductName).Select(x => new { Name = x.Key, N = x.Count() })
                 .OrderByDescending(x => x.N).FirstOrDefaultAsync(ct);
             return asked == null ? (null, 0) : (asked.Name, asked.N);
@@ -279,11 +279,11 @@ namespace Aperture.api.Services
         private static Task<int> OpenInCategoryAsync(TenantCrmDbContext db, int? categoryId, TenantSetting settings, CancellationToken ct)
         {
             var stale = StoreClock.Now.AddDays(-settings.InquiryFollowUpDays);
-            return db.Inquiries.CountAsync(i => i.CategoryId == categoryId && i.Status == InquiryStatus.Open && i.CreatedAt < stale, ct);
+            return db.Inquiries.AsNoTracking().CountAsync(i => i.CategoryId == categoryId && i.Status == InquiryStatus.Open && i.CreatedAt < stale, ct);
         }
 
         private static Task<int> PeopleAsync(TenantCrmDbContext db, DateTime start, DateTime until, int? typeId, CancellationToken ct) =>
-            db.Complaints.Where(c => c.CreatedAt >= start && c.CreatedAt < until && c.ComplaintTypeId == typeId)
+            db.Complaints.AsNoTracking().Where(c => c.CreatedAt >= start && c.CreatedAt < until && c.ComplaintTypeId == typeId)
                 .Select(c => c.CustomerId).Distinct().CountAsync(ct);
     }
 }

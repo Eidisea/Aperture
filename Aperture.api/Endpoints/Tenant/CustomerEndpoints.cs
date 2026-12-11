@@ -15,7 +15,7 @@ namespace Aperture.api.Endpoints.Tenant
 
     public sealed record CustomerSummary(
         int CustomerId, string CustomerCode, string CustomerName, string? ContactNumber, string? EmailAddress,
-        bool IsActive, int PurchaseCount, decimal LifetimeValue, DateTime? LastPurchaseDate, string Segment,
+        bool IsActive, int PurchaseCount, decimal LifetimeValue, DateTime? LastPurchaseDate, string? Segment,
         string Status, int SalesCount);
 
     /// <summary>One sale line in a customer's detail (its Purchases list, and the totals worked out from it).</summary>
@@ -66,6 +66,8 @@ namespace Aperture.api.Endpoints.Tenant
     /// <summary>UC-03 customer profiles with lifetime value and the store's custom fields (UC-11).</summary>
     public static class CustomerEndpoints
     {
+        private static readonly string[] CustomerSortKeys = { "name", "code", "lifetimeValue", "lastPurchaseDate", "salesCount", "createdAt" };
+
         public static void MapCustomerEndpoints(this RouteGroupBuilder tenant)
         {
             // List and search (q: name, code, phone, email, or any custom field value). Segment (Standard and up):
@@ -73,9 +75,11 @@ namespace Aperture.api.Endpoints.Tenant
             // status: Contact, Customer or Inactive ("prospect" is accepted for Contact).
             // addedFrom / addedTo: people added in a period (Home's "New customers").
             tenant.MapGet("/customers", async (string? q, string? search, string? segment, string? status, bool? includeInactive,
-                DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u,
+                DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? page, int? size,
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u,
                 CancellationToken ct) =>
             {
+                if (!TryParseSort(sortBy, sortDir, CustomerSortKeys, false, out var sort, out var sortErr)) return sortErr!;
                 var segments = u.IsStandardOrUp();
                 // the count and the page run at the same time on two contexts (PERF-04 follow-up), over the same filters
                 await using var db = await f.OpenAsync(u);
@@ -110,8 +114,8 @@ namespace Aperture.api.Endpoints.Tenant
                     })
                     .Select(x => new
                     {
-                        x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber, x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last,
-                        x.Sales,
+                        x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber, x.EmailAddress, x.IsActive, x.CreatedAt,
+                        x.Count, x.Value, x.Last, x.Sales,
                         Status = !x.IsActive ? PersonStatus.Inactive : x.Count > 0 ? PersonStatus.Customer : PersonStatus.Contact,
                         Segment = x.IsActive ? x.Risk : null
                     });
@@ -124,7 +128,17 @@ namespace Aperture.api.Endpoints.Tenant
                         if (st.Equals("prospect", StringComparison.OrdinalIgnoreCase)) st = PersonStatus.Contact;
                         rows = rows.Where(r => r.Status == st);
                     }
-                    return rows.OrderBy(r => r.CustomerName)
+                    var ordered = sort.Key switch
+                    {
+                        "code" => sort.Descending ? rows.OrderByDescending(r => r.CustomerCode).ThenBy(r => r.CustomerId) : rows.OrderBy(r => r.CustomerCode).ThenBy(r => r.CustomerId),
+                        "lifetimeValue" => sort.Descending ? rows.OrderByDescending(r => r.Value).ThenBy(r => r.CustomerName) : rows.OrderBy(r => r.Value).ThenBy(r => r.CustomerName),
+                        "lastPurchaseDate" => sort.Descending ? rows.OrderByDescending(r => r.Last).ThenBy(r => r.CustomerName) : rows.OrderBy(r => r.Last).ThenBy(r => r.CustomerName),
+                        "salesCount" => sort.Descending ? rows.OrderByDescending(r => r.Sales).ThenBy(r => r.CustomerName) : rows.OrderBy(r => r.Sales).ThenBy(r => r.CustomerName),
+                        "createdAt" => sort.Descending ? rows.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.CustomerId) : rows.OrderBy(r => r.CreatedAt).ThenBy(r => r.CustomerId),
+                        "name" => sort.Descending ? rows.OrderByDescending(r => r.CustomerName) : rows.OrderBy(r => r.CustomerName),
+                        _ => sort.Descending ? rows.OrderByDescending(r => r.CustomerName) : rows.OrderBy(r => r.CustomerName)
+                    };
+                    return ordered
                         .Select(x => new CustomerSummary(x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber,
                             x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last, x.Segment, x.Status, x.Sales));
                 }
@@ -136,6 +150,7 @@ namespace Aperture.api.Endpoints.Tenant
             {
                 await using var db = await f.OpenAsync(u);
                 var items = await db.Customers.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.CustomerName)
+                    .Take(5000)
                     .Select(c => new CustomerPick(c.CustomerId, c.CustomerName, c.ContactNumber, c.EmailAddress,
                         db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided) ? PersonStatus.Customer : PersonStatus.Contact))
                     .ToListAsync(ct);
@@ -168,23 +183,48 @@ namespace Aperture.api.Endpoints.Tenant
             // One timeline (plan 5.4): sales (one per receipt), inquiries, waitlist entries, complaints and feedback,
             // newest first. kind: Sale, Inquiry, Waitlist, Complaint or Feedback; q searches the text.
             tenant.MapGet("/customers/{id:int}/history", async (int id, string? kind, string? q, int? page, int? size,
-                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 var k = Clean(kind);
                 if (k != null && !HistoryKinds.All.Contains(k)) return BadRequest("kind must be Sale, Inquiry, Waitlist, Complaint, Feedback or Retention.");
-                await using var db = await f.OpenAsync(u);
-                if (!await db.Customers.AnyAsync(c => c.CustomerId == id)) return NotFound("The customer");
-                var sales = k is null or HistoryKinds.Sale ? await SaleLines(db, id).ToListAsync() : null;
-                var inquiries = k is null or HistoryKinds.Inquiry or HistoryKinds.Waitlist
-                    ? await db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.InquiryDto).ToListAsync() : null;
-                var complaints = k is null or HistoryKinds.Complaint
-                    ? await db.Complaints.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.ComplaintDto).ToListAsync() : null;
-                var feedback = k is null or HistoryKinds.Feedback
-                    ? await db.Feedback.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.FeedbackDto).ToListAsync() : null;
-                var retention = (k is null or HistoryKinds.Retention) && u.IsStandardOrUp() ? await RetentionLines(db, id, u).ToListAsync() : null;
-                var entries = HistoryEntries(k, sales, inquiries, complaints, feedback, retention);
+                if (k != null)
+                {
+                    await using var db = await f.OpenAsync(u);
+                    if (!await db.Customers.AsNoTracking().AnyAsync(c => c.CustomerId == id, ct)) return NotFound("The customer");
+                    var sales = k == HistoryKinds.Sale ? await SaleLines(db, id).ToListAsync(ct) : null;
+                    var inquiries = k is HistoryKinds.Inquiry or HistoryKinds.Waitlist
+                        ? await db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.InquiryDto).ToListAsync(ct) : null;
+                    var complaints = k == HistoryKinds.Complaint
+                        ? await db.Complaints.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.ComplaintDto).ToListAsync(ct) : null;
+                    var feedback = k == HistoryKinds.Feedback
+                        ? await db.Feedback.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.FeedbackDto).ToListAsync(ct) : null;
+                    var retention = k == HistoryKinds.Retention && u.IsStandardOrUp() ? await RetentionLines(db, id, u).ToListAsync(ct) : null;
+                    return Results.Ok(HistoryPage(HistoryEntries(k, sales, inquiries, complaints, feedback, retention), q, page, size));
+                }
 
-                return Results.Ok(HistoryPage(entries, q, page, size));
+                // All kinds: run across three parallel contexts (cuts 6 sequential round trips to 2)
+                var segments = u.IsStandardOrUp();
+                await using var db1 = await f.OpenAsync(u);
+                await using var db2 = await f.OpenAsync(u);
+                await using var db3 = await f.OpenAsync(u);
+                async Task<(bool Exists, List<SaleLine> Sales)> First()
+                {
+                    var exists = await db1.Customers.AsNoTracking().AnyAsync(c => c.CustomerId == id, ct);
+                    return (exists, exists ? await SaleLines(db1, id).ToListAsync(ct) : new());
+                }
+                async Task<(List<InquiryView>, List<ComplaintView>)> Second() =>
+                    (await db2.Inquiries.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.InquiryDto).ToListAsync(ct),
+                     await db2.Complaints.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.ComplaintDto).ToListAsync(ct));
+                async Task<(List<FeedbackView>, List<RetentionLine>?)> Third() =>
+                    (await db3.Feedback.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.FeedbackDto).ToListAsync(ct),
+                     segments ? await RetentionLines(db3, id, u).ToListAsync(ct) : null);
+                var t1 = First(); var t2 = Second(); var t3 = Third();
+                await Task.WhenAll(t1, t2, t3);
+                var (found, allSales) = await t1;
+                if (!found) return NotFound("The customer");
+                var (allInq, allCmp) = await t2;
+                var (allFb, allRet) = await t3;
+                return Results.Ok(HistoryPage(HistoryEntries(null, allSales, allInq, allCmp, allFb, allRet), q, page, size));
             });
 
             // Detail: profile, lifetime value, additional details and the full interaction / purchase history.
