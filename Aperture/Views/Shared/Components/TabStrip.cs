@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -106,7 +106,7 @@ namespace Aperture_CRM.Views.Shared.Components
                 var r = t.GetTabRect(i);
                 var selected = i == t.SelectedIndex;
                 TextRenderer.DrawText(g, t.TabPages[i].Text, selected ? UiTheme.Font(Tokens.BodyStrong, t) : Body(t), r, selected ? Tokens.Text : Tokens.Muted,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);   // "&" is text, not a mnemonic
                 if (selected)
                     using (var amber = new SolidBrush(Tokens.Amber))
                         g.FillRectangle(amber, r.X + Px(t, Tokens.S2), bottom - bar, r.Width - Px(t, Tokens.S4), bar);

@@ -233,6 +233,31 @@ namespace Aperture.Charts
             plot.Axes.SetLimitsY(-0.6, Math.Max(0.6, n - 0.4));
         }
 
+        // =============================== Platform: monthly columns ===============================
+        /// <summary>
+        /// One column per month (the Super Admin's subscription revenue, 12 months): amber, the hovered month espresso. The left
+        /// axis reads as money ("₱10k"); the top leaves room above the tallest column.
+        /// </summary>
+        public static void DrawColumns(Plot plot, ChartColors c, double[] values, int hovered = -1)
+        {
+            var n = values.Length;
+            var bars = Enumerable.Range(0, n).Select(i => new Bar
+            {
+                Position = i, Value = values[i], Size = BarSize, FillColor = i == hovered ? c.Espresso : c.Amber, LineWidth = 0
+            }).ToList();
+            plot.Add.Bars(bars);
+            plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic { LabelFormatter = Compact };
+            plot.Axes.SetLimitsX(-0.6, Math.Max(0.6, n - 0.4));
+            plot.Axes.SetLimitsY(0, Math.Max(1, (n == 0 ? 0 : values.Max()) * 1.18));
+        }
+
+        /// <summary>The column under an x position, or -1.</summary>
+        public static int ColumnAt(int count, double x)
+        {
+            var i = (int)Math.Round(x);
+            return i >= 0 && i < count && Math.Abs(x - i) <= BarSize / 2 + 0.08 ? i : -1;
+        }
+
         // =============================== Graph 4: heatmap ===============================
         public static readonly string[] OutcomeColumns = { "Retained", "No response", "Lost" };
 

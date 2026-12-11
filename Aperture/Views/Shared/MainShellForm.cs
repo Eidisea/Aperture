@@ -56,7 +56,7 @@ namespace Aperture_CRM.Views.Shared
             new NavItem { Feature = Feature.ItemAvailability, Group = "Work", Icon = Icons.Box, Create = () => new ManageItemAvailabilityView() },
             new NavItem { Feature = Feature.Users, Group = "Store", Icon = Icons.Users, Create = () => new ManageUsersView() },
             new NavItem { Feature = Feature.StoreSettings, Group = "Store", Icon = Icons.Sliders, Create = () => new ConfigureStoreSettingsView() },
-            new NavItem { Feature = Feature.Platform, Group = "Platform", Icon = Icons.Chart, Create = () => new PlatformPlaceholderView() },
+            new NavItem { Feature = Feature.Platform, Group = "Platform", Icon = Icons.Chart, Create = () => new Manage_Tenants.PlatformView() },
             new NavItem { Feature = Feature.BusinessIntelligence, Group = "Insights", Icon = Icons.Chart, Create = () => new ViewBiDashboardView() },
             new NavItem { Feature = Feature.Retention, Group = "Insights", Icon = Icons.Users, Create = () => new ManageRetentionActionsView() },
             new NavItem { Feature = Feature.Reports, Group = "Insights", Icon = Icons.Chart, Create = () => new GeneratePdfReportView() },
