@@ -19,7 +19,7 @@ namespace Aperture.api.Services
     {
         public const int Rows = 8;
 
-        public static async Task<object> BuildAsync(ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct)
+        public static async Task<IResult> BuildAsync(ITenantDbContextFactory f, ClaimsPrincipal u, int? branchId, CancellationToken ct)
         {
             var admin = u.IsInRole(AppRoles.AdminClient);
             var numbers = !u.IsInRole(AppRoles.Staff);   // Manager and Admin Client
@@ -30,31 +30,36 @@ namespace Aperture.api.Services
             var monthStart = new DateTime(today.Year, today.Month, 1);
 
             await using var db1 = await f.OpenAsync(u);
+            var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db1, u, branchId, ct);
+            if (scopeErr != null) return scopeErr;
+
             await using var db2 = await f.OpenAsync(u);
             await using var db3 = lists ? await f.OpenAsync(u) : null;
             var settings = await SettingsEndpoints.GetAsync(db1);
-            var ask = new FollowUpAsk(u.Actor(), scope == FollowUpService.Mine, null, settings, u.IsStandardOrUp(), now);
+            var ask = new FollowUpAsk(u.Actor(), scope == FollowUpService.Mine, null, settings, u.IsStandardOrUp(), now, scopeBranch);
 
             // db1: the counts (with Home's plain counts) in one statement, then the complaint and ready rows
             async Task<(FollowUpCounts, HomeCounts?, List<FollowUpService.ComplaintRow>, List<FollowUpService.ReadyRow>)> First()
             {
                 var (counts, home) = await FollowUpService.CountsAsync(db1, ask, numbers, monthStart, ct);
                 if (!lists) return (counts, home, new(), new());
-                return (counts, home, await FollowUpService.ComplaintPageAsync(db1, ask, 1, Rows, ct), await FollowUpService.ReadyPageAsync(db1, ask, 1, Rows, ct));
+                var cmp = counts.Complaints > 0 ? await FollowUpService.ComplaintPageAsync(db1, ask, 1, Rows, ct) : new List<FollowUpService.ComplaintRow>();
+                var rdy = counts.ReadyToCall > 0 ? await FollowUpService.ReadyPageAsync(db1, ask, 1, Rows, ct) : new List<FollowUpService.ReadyRow>();
+                return (counts, home, cmp, rdy);
             }
             // db2: the inquiry and retention rows, then this month's and last month's sales
             async Task<(List<FollowUpService.InquiryRow>, List<RetentionActionView>, (decimal, decimal))> Second()
             {
                 var inquiries = lists ? await FollowUpService.InquiryPageAsync(db2, ask, 1, Rows, ct) : new();
                 var due = lists ? await FollowUpService.DuePageAsync(db2, ask, 1, Rows, ct) : new();
-                var sales = numbers ? await SalesEndpoints.MonthSalesAsync(db2, monthStart, ct) : (0m, 0m);
+                var sales = numbers ? await SalesEndpoints.MonthSalesAsync(db2, monthStart, scopeBranch, ct) : (0m, 0m);
                 return (inquiries, due, sales);
             }
             // db3: today's recorded sales, the count and amount in one statement, then the first rows
             async Task<(SaleTotals, List<SaleSummary>)> Third()
             {
                 if (db3 == null) return (new SaleTotals(0, 0.00m), new());
-                var rows = SalesEndpoints.SaleRows(db3, today, today, status: SaleStatus.Recorded);
+                var rows = SalesEndpoints.SaleRows(db3, today, today, status: SaleStatus.Recorded, branchId: scopeBranch);
                 return (await SalesEndpoints.TotalsAsync(rows, ct), await SalesEndpoints.PageAsync(rows, 1, Rows, ct));
             }
 
@@ -66,8 +71,9 @@ namespace Aperture.api.Services
             var (inquiries, due, (salesNow, salesBefore)) = await second;
             var (todayTotals, todayRows) = await third;
             var empty = new List<FollowUpService.ComplaintRow>();
+            var branchName = h?.BranchName ?? (scopeBranch == null ? "All branches" : $"Branch {scopeBranch.Value}");
 
-            return new
+            return Results.Ok(new
             {
                 numbers = numbers && h != null
                     ? new
@@ -79,11 +85,13 @@ namespace Aperture.api.Services
                     : null,
                 needs = lists ? FollowUpService.Answer(scope, ask, c, complaints, ready, inquiries, due) : null,
                 todaySales = lists ? new { items = todayRows, total = todayTotals.Count, totalAmount = todayTotals.Amount } : null,
-                counts = FollowUpService.Answer(scope, ask, c, empty, new(), new(), new())
-            };
+                counts = FollowUpService.Answer(scope, ask, c, empty, new(), new(), new()),
+                branchId = scopeBranch,
+                branchName
+            });
         }
 
         public static void MapHomeEndpoints(this RouteGroupBuilder tenant) =>
-            tenant.MapGet("/home", (ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) => BuildAsync(f, u, ct));
+            tenant.MapGet("/home", (int? branchId, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) => BuildAsync(f, u, branchId, ct));
     }
 }

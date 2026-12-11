@@ -89,24 +89,45 @@ namespace Aperture.api.Endpoints.Tenant
 
         public static void MapBiEndpoints(this RouteGroupBuilder tenant)
         {
-            tenant.MapGet("/bi/summary", async (DateTime? from, DateTime? to, BiService bi, ClaimsPrincipal u, CancellationToken ct) =>
+            tenant.MapGet("/bi/summary", async (DateTime? from, DateTime? to, int? branchId, BiService bi, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The dashboard comes with the Standard and Premium plans.");
                 var (start, end, error) = Period(from, to);
                 if (error != null) return error;
-                return Results.Ok(await bi.BuildAsync(u, start, end, ct));
+                int? scopeBranch;
+                if (!u.IsInRole(Aperture.infrastructure.identity.AppRoles.AdminClient))
+                {
+                    var own = u.GetBranchId();
+                    if (branchId != null && branchId.Value != own)
+                        return Forbidden("You can only view records for your own branch.");
+                    scopeBranch = own;
+                }
+                else if (branchId != null)
+                {
+                    await using var db = await f.OpenAsync(u);
+                    var (resolved, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                    if (scopeErr != null) return scopeErr;
+                    scopeBranch = resolved;
+                }
+                else
+                {
+                    scopeBranch = null;
+                }
+                return Results.Ok(await bi.BuildAsync(u, start, end, scopeBranch, ct));
             }).RequireAuthorization(Policies.ManagerOrAdmin);
 
             // the rows behind one point, bar or slice, with the plain-words rule (Revisions R3)
-            tenant.MapGet("/bi/graphs/{n:int}/records", async (int n, string? key, DateTime? from, DateTime? to, int? page, int? size,
-                ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/bi/graphs/{n:int}/records", async (int n, string? key, DateTime? from, DateTime? to, int? branchId, int? page, int? size,
+                ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!u.IsStandardOrUp()) return Forbidden("The dashboard comes with the Standard and Premium plans.");
                 var (start, end, error) = Period(from, to);
                 if (error != null) return error;
                 if (n < 1 || n > 6) return NotFound($"Graph {n}");
                 await using var db = await f.OpenAsync(u);
-                var result = await BiRecords.GetAsync(db, n, key ?? "", start, end, page, size);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
+                var result = await BiRecords.GetAsync(db, n, key ?? "", start, end, page, size, scopeBranch);
                 return result == null ? BadRequest($"Graph {n} has no part called '{key}'.") : Results.Ok(result);
             }).RequireAuthorization(Policies.ManagerOrAdmin);
         }
@@ -123,9 +144,10 @@ namespace Aperture.api.Endpoints.Tenant
         /// Graph 2's data: inquiries logged in the period by category, largest first then by name. The doughnut groups the smallest as
         /// "Other" from this same order (BiChartKit.GroupSlices), so the records behind "Other" are exactly the grouped categories.
         /// </summary>
-        public static async Task<List<LabelCount>> InquiryTopicsAsync(TenantCrmDbContext db, DateTime start, DateTime until, CancellationToken ct = default)
+        public static async Task<List<LabelCount>> InquiryTopicsAsync(TenantCrmDbContext db, DateTime start, DateTime until, int? branchId = null, CancellationToken ct = default)
         {
-            var rows = await db.Inquiries.AsNoTracking().Where(x => x.CreatedAt >= start && x.CreatedAt < until)
+            var rows = await db.Inquiries.AsNoTracking()
+                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= start && x.CreatedAt < until)
                 .GroupBy(x => new { x.CategoryId, Name = x.Category != null ? x.Category.Name : "No category" })
                 .Select(g => new LabelCount(g.Key.Name, g.Count(), g.Key.CategoryId)).ToListAsync(ct);
             return rows.OrderByDescending(x => x.Count).ThenBy(x => x.Label).ToList();
@@ -142,12 +164,13 @@ namespace Aperture.api.Endpoints.Tenant
         /// Recorded receipts in the period, each marked New when it falls on the customer's first-ever receipt day (Graph 1 and its
         /// records use this one rule). Voided receipts are left out.
         /// </summary>
-        public static async Task<List<ReceiptRow>> ReceiptsAsync(TenantCrmDbContext db, DateTime start, DateTime end, CancellationToken ct = default)
+        public static async Task<List<ReceiptRow>> ReceiptsAsync(TenantCrmDbContext db, DateTime start, DateTime end, int? branchId = null, CancellationToken ct = default)
         {
+            // Store-wide first-ever receipt determines New vs Returning even when filtered to one branch.
             var first = await SalesEndpoints.SaleRows(db, null, end, status: SaleStatus.Recorded)
                 .GroupBy(r => r.CustomerId).Select(g => new { CustomerId = g.Key, First = g.Min(r => r.PurchaseDate) })
                 .ToDictionaryAsync(x => x.CustomerId, x => x.First, ct);
-            var rows = await SalesEndpoints.SaleRows(db, start, end, status: SaleStatus.Recorded)
+            var rows = await SalesEndpoints.SaleRows(db, start, end, status: SaleStatus.Recorded, branchId: branchId)
                 .Select(r => new { r.ReceiptNo, r.PurchaseDate, r.CustomerId }).ToListAsync(ct);
             return rows.Select(r => new ReceiptRow(r.ReceiptNo, r.PurchaseDate, r.CustomerId,
                 first.TryGetValue(r.CustomerId, out var d) && d.Date == r.PurchaseDate.Date)).ToList();

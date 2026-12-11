@@ -1,21 +1,26 @@
 ﻿using System.Security.Claims;
 using Aperture.api.Auth;
+using Aperture.domain.entities;
 using Aperture.infrastructure.data;
 using Aperture.infrastructure.identity;
+using Aperture.infrastructure.services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using static Aperture.api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.api.Endpoints.Tenant
 {
-    /// <summary>Add user (plan 5.11): full name, username (suggested), role. The temporary password is made here.</summary>
-    public sealed record UserCreate(string? Username, string? FullName, string? Role);
+    /// <summary>Add user (plan 5.11, LF-R1): full name, username (suggested), role, optional branchId (defaults to 1).</summary>
+    public sealed record UserCreate(string? Username, string? FullName, string? Role, int? BranchId = null);
+
+    /// <summary>Edit user (LF-R1): full name, role, and branch assignment.</summary>
+    public sealed record UserUpdate(string? FullName, string? Role, int? BranchId = null);
 
     /// <summary>The new user and their temporary password: returned once, never stored in plain text.</summary>
     public sealed record UserCreated(UserView User, string TemporaryPassword);
 
     public sealed record UserView(string UserId, string Username, string FullName, string Role, bool IsActive, int BranchId,
-        DateTime? LastSignInAt = null);
+        DateTime? LastSignInAt = null, string? BranchName = null);
 
     /// <summary>UC-01: the Admin Client manages the users of THEIR OWN company only.</summary>
     public static class UserEndpoints
@@ -44,18 +49,29 @@ namespace Aperture.api.Endpoints.Tenant
         {
             var users = tenant.MapGroup("/users").RequireAuthorization(Policies.AdminClient);
 
-            // q: name or username. role: Staff, Manager or AdminClient. A store has few users, so the
-            // page is cut in memory after the roles are read (one statement with the users, PERF-10).
-            users.MapGet("", async (string? q, string? role, int? page, int? size,
-                string? sortBy, string? sortDir, MasterCrmDbContext master, ClaimsPrincipal u) =>
+            // q: name or username. role: Staff, Manager or AdminClient. branchId: optional branch filter.
+            users.MapGet("", async (string? q, string? role, int? branchId, int? page, int? size,
+                string? sortBy, string? sortDir, MasterCrmDbContext master, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, UserSortKeys, false, out var sort, out var sortErr)) return sortErr!;
                 var companyId = u.RequireCompanyId();
                 var query = master.Users.AsNoTracking().Where(x => x.CompanyId == companyId);
+                if (branchId != null) query = query.Where(x => x.BranchId == branchId.Value);
                 if (Clean(q) is string term) query = query.Where(x => x.FullName.Contains(term) || x.UserName!.Contains(term));
-                var list = await WithRole(master, query.OrderBy(x => x.FullName)).ToListAsync();
-                IEnumerable<UserView> views = list.Select(x => new UserView(x.User.Id, x.User.ShortName, x.User.FullName, x.Role ?? "",
-                    x.User.IsActive, x.User.BranchId, x.User.LastSignInAt));
+
+                await using var db = await f.OpenAsync(u);
+                var listTask = WithRole(master, query.OrderBy(x => x.FullName)).ToListAsync(ct);
+                var branchesTask = db.Branches.AsNoTracking().ToDictionaryAsync(b => b.BranchId, b => b.BranchName, ct);
+                await Task.WhenAll(listTask, branchesTask);
+
+                var branchMap = await branchesTask;
+                if (branchId != null && !branchMap.ContainsKey(branchId.Value))
+                    return FieldError("branchId", "The selected branch was not found.");
+
+                IEnumerable<UserView> views = (await listTask).Select(x => new UserView(
+                    x.User.Id, x.User.ShortName, x.User.FullName, x.Role ?? "",
+                    x.User.IsActive, x.User.BranchId, x.User.LastSignInAt,
+                    branchMap.TryGetValue(x.User.BranchId, out var bn) ? bn : null));
                 if (Clean(role) is string r) views = views.Where(v => v.Role == r);
                 views = sort.Key switch
                 {
@@ -70,7 +86,7 @@ namespace Aperture.api.Endpoints.Tenant
                 return Results.Ok(views.ToPaged(page, size));
             });
 
-            users.MapPost("", async (UserCreate body, UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
+            users.MapPost("", async (UserCreate body, UserManager<ApplicationUser> um, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (string.IsNullOrWhiteSpace(body.FullName)) return Field("Enter the full name.", "fullName");
                 if (body.FullName.Trim().Length > 100) return Field("Keep the name under 100 characters.", "fullName");
@@ -78,6 +94,11 @@ namespace Aperture.api.Endpoints.Tenant
                 if (body.Username.Trim().Length > 40 || !body.Username.Trim().All(ch => char.IsLetterOrDigit(ch) || ch is '.' or '-' or '_'))
                     return Field("Use letters, numbers, dots, dashes or underscores, 40 at most.", "username");
                 if (body.Role is not (AppRoles.Staff or AppRoles.Manager)) return Field("Pick Staff or Manager.", "role");
+
+                var targetBranchId = body.BranchId ?? Branch.MainBranchId;
+                await using var db = await f.OpenAsync(u);
+                var branch = await db.Branches.AsNoTracking().FirstOrDefaultAsync(b => b.BranchId == targetBranchId && b.IsActive, ct);
+                if (branch == null) return Field("Pick an active branch.", "branchId");
 
                 var userName = ApplicationUser.ToUserName(body.Username);
                 if (await um.FindByNameAsync(userName) != null)   // unique across ALL stores
@@ -93,7 +114,7 @@ namespace Aperture.api.Endpoints.Tenant
                     UserName = userName,
                     FullName = body.FullName.Trim(),
                     CompanyId = u.RequireCompanyId(),
-                    BranchId = u.GetBranchId(),
+                    BranchId = branch.BranchId,
                     EmailConfirmed = true,
                     LockoutEnabled = true,
                     MustChangePassword = true
@@ -103,7 +124,56 @@ namespace Aperture.api.Endpoints.Tenant
                     return BadRequest(string.Join(" ", result.Errors.Select(e => e.Description)));
                 await um.AddToRoleAsync(user, body.Role);
                 return Results.Created($"/tenant/users/{user.Id}", new UserCreated(
-                    new UserView(user.Id, user.ShortName, user.FullName, body.Role, true, user.BranchId), password));
+                    new UserView(user.Id, user.ShortName, user.FullName, body.Role, true, user.BranchId, null, branch.BranchName), password));
+            });
+
+            // Edit user (LF-R1): full name, role, and active branch assignment.
+            users.MapPut("/{id}", async (string id, UserUpdate body, UserManager<ApplicationUser> um, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+            {
+                var user = await um.FindByIdAsync(id);
+                if (user == null || user.CompanyId != u.RequireCompanyId()) return NotFound("The user");
+
+                var fullName = Clean(body.FullName);
+                if (fullName == null) return Field("Enter the full name.", "fullName");
+                if (fullName.Length > 100) return Field("Keep the name under 100 characters.", "fullName");
+
+                var currentRoles = await um.GetRolesAsync(user);
+                var currentRole = currentRoles.FirstOrDefault() ?? "";
+                var targetRole = Clean(body.Role) ?? currentRole;
+                if (user.Id == u.GetUserId())
+                {
+                    if (targetRole != currentRole)
+                        return Field("You cannot change your own role.", "role");
+                }
+                else if (targetRole is not (AppRoles.Staff or AppRoles.Manager))
+                {
+                    return Field("Pick Staff or Manager.", "role");
+                }
+
+                var targetBranchId = body.BranchId ?? user.BranchId;
+                await using var db = await f.OpenAsync(u);
+                var branch = await db.Branches.AsNoTracking().FirstOrDefaultAsync(b => b.BranchId == targetBranchId && b.IsActive, ct);
+                if (branch == null) return Field("Pick an active branch.", "branchId");
+
+                var branchChanged = user.BranchId != branch.BranchId;
+                var roleChanged = targetRole != currentRole;
+                user.FullName = fullName;
+                user.BranchId = branch.BranchId;
+
+                var upd = await um.UpdateAsync(user);
+                if (!upd.Succeeded)
+                    return BadRequest(string.Join(" ", upd.Errors.Select(e => e.Description)));
+
+                if (roleChanged)
+                {
+                    if (currentRoles.Count > 0) await um.RemoveFromRolesAsync(user, currentRoles);
+                    await um.AddToRoleAsync(user, targetRole);
+                }
+                if (branchChanged || roleChanged)
+                    await um.UpdateSecurityStampAsync(user);
+
+                return Results.Ok(new UserView(user.Id, user.ShortName, user.FullName, targetRole, user.IsActive,
+                    user.BranchId, user.LastSignInAt, branch.BranchName));
             });
 
             // The suggested username for a new user: from the full name, with a number added if any store has it.
@@ -117,8 +187,7 @@ namespace Aperture.api.Endpoints.Tenant
                 SetActiveAsync(id, true, um, u));
         }
 
-        private static IResult Field(string message, string field) =>
-            Results.Problem(message, statusCode: 400, extensions: new Dictionary<string, object?> { ["field"] = field });
+        private static IResult Field(string message, string field) => FieldError(field, message);
 
         /// <summary>Easy to read out and type: "Lens-4827-Kite" (no 0/O or 1/l look-alikes in the words).</summary>
         private static string TemporaryPassword()

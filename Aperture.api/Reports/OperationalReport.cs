@@ -30,27 +30,28 @@ namespace Aperture.api.Reports
         }
 
         public static async Task<byte[]> BuildAsync(TenantCrmDbContext db, string storeName, DateTime from, DateTime to,
-            string generatedBy, string? ownerPassword)
+            string generatedBy, string? ownerPassword, int? branchId = null, string? branchName = null)
         {
             var endExclusive = to.AddDays(1);
+            var branchLabel = string.IsNullOrWhiteSpace(branchName) ? "All branches" : branchName;
 
             var inquiries = await db.Inquiries.AsNoTracking()
-                .Where(x => x.CreatedAt >= from && x.CreatedAt < endExclusive)
+                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
                 .GroupBy(x => x.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
             var complaints = await db.Complaints.AsNoTracking()
-                .Where(x => x.CreatedAt >= from && x.CreatedAt < endExclusive)
+                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
                 .GroupBy(x => x.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
             var feedback = await db.Feedback.AsNoTracking()
-                .Where(x => x.CreatedAt >= from && x.CreatedAt < endExclusive)
+                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
                 .Select(x => (int)x.Rating).ToListAsync();
             var openComplaints = await db.Complaints.AsNoTracking()
-                .Where(x => x.Status != ComplaintStatus.Resolved)
+                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.Status != ComplaintStatus.Resolved)
                 .OrderByDescending(x => x.Priority == ComplaintPriority.High).ThenBy(x => x.CreatedAt)
                 .Select(x => new { x.ComplaintId, Customer = x.Customer!.CustomerName, Type = x.ComplaintType!.Name,
                     x.Priority, x.Status, x.CreatedAt, x.Details })
                 .ToListAsync();
             // the sales list as GET /sales reads it: one row per receipt (Lab 2 plan, Phase 9 item 3)
-            var sales = await Aperture.api.Endpoints.Tenant.SalesEndpoints.SaleRows(db, from, to)
+            var sales = await Aperture.api.Endpoints.Tenant.SalesEndpoints.SaleRows(db, from, to, branchId: branchId)
                 .OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId).ToListAsync();
 
             // ---------- Document ----------
@@ -77,7 +78,7 @@ namespace Aperture.api.Reports
             title.Format.Font.Size = 18;
             title.Format.Font.Bold = true;
             title.Format.Font.Color = Espresso;
-            var sub = section.AddParagraph($"Operational report  ·  {from:MMMM d, yyyy} to {to:MMMM d, yyyy}");
+            var sub = section.AddParagraph($"Operational report  ·  {branchLabel}  ·  {from:MMMM d, yyyy} to {to:MMMM d, yyyy}");
             sub.Format.Font.Size = 11;
             sub.Format.SpaceAfter = Unit.FromPoint(12);
             sub.Format.Borders.Bottom.Color = Amber;

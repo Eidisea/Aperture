@@ -50,11 +50,12 @@ namespace Aperture.api.Endpoints.Tenant
             // q: item name, code or category. availability: In Stock, Low Stock or Out of Stock.
             // Services have no stock, so they are left out unless includeServices=true (then shown as "Service").
             tenant.MapGet("/availability", async (string? q, string? search, string? availability, int? productId, bool? includeServices,
-                int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+                int? branchId, int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (!TryParseSort(sortBy, sortDir, AvailabilitySortKeys, false, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
-                var branch = u.Actor().BranchId;
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 var low = (await SettingsEndpoints.GetAsync(db)).LowStockThreshold;
                 var query = db.Products.AsNoTracking().Where(p => p.IsActive);
                 if (productId != null) query = query.Where(p => p.ProductId == productId);
@@ -68,9 +69,9 @@ namespace Aperture.api.Endpoints.Tenant
                     p.ProductId, p.ProductCode, p.ProductName, p.CategoryId,
                     CategoryName = p.Category != null ? p.Category.Name : null,
                     Kind = p.Category != null ? p.Category.Kind : CategoryKinds.Product,
-                    Qty = (int)(db.Inventories.Where(i => i.ProductId == p.ProductId && i.BranchId == branch)
-                        .Select(i => (decimal?)i.QuantityOnHand).FirstOrDefault() ?? 0),
-                    Waiting = db.Inquiries.Count(x => x.ProductId == p.ProductId && x.BranchId == branch
+                    Qty = (int)(db.Inventories.Where(i => i.ProductId == p.ProductId && (scopeBranch == null || i.BranchId == scopeBranch.Value))
+                        .Sum(i => (decimal?)i.QuantityOnHand) ?? 0),
+                    Waiting = db.Inquiries.Count(x => x.ProductId == p.ProductId && (scopeBranch == null || x.BranchId == scopeBranch.Value)
                         && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted))
                 }).Select(r => new
                 {
@@ -98,15 +99,17 @@ namespace Aperture.api.Endpoints.Tenant
             });
 
             // Who is waiting for an item (Waiting or Contacted), oldest first. status=All also lists Sold and Not interested.
-            Delegate waitlist = async (int id, string? q, string? status, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            Delegate waitlist = async (int id, string? q, string? status, int? branchId, int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 await using var db = await f.OpenAsync(u);
-                var query = WaitlistQuery(db, id, u.Actor().BranchId, Clean(status) == "All");
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
+                var query = WaitlistQuery(db, id, scopeBranch, Clean(status) == "All");
                 if (Clean(q) is string term)
                     query = query.Where(x => x.Customer!.CustomerName.Contains(term) || (x.Customer.ContactNumber != null && x.Customer.ContactNumber.Contains(term)));
                 return Results.Ok(await query.OrderBy(x => x.CreatedAt).Select(x => new WaitingCustomer(x.InquiryId, x.CustomerId,
                     x.Customer!.CustomerName, x.Customer.ContactNumber, x.Customer.EmailAddress, x.Subject, x.CreatedAt, x.WaitlistStatus))
-                    .ToPagedAsync(page, size));
+                    .ToPagedAsync(page, size, ct));
             };
             tenant.MapGet("/items/{id:int}/waitlist", waitlist);
 
@@ -270,8 +273,8 @@ namespace Aperture.api.Endpoints.Tenant
         private static IResult Field(string message, string field, int status = 400) =>
             Results.Problem(message, statusCode: status, extensions: new Dictionary<string, object?> { ["field"] = field });
 
-        private static IQueryable<Inquiry> WaitlistQuery(TenantCrmDbContext db, int productId, int branch, bool all) =>
-            db.Inquiries.AsNoTracking().Where(q => q.ProductId == productId && q.BranchId == branch && q.WaitlistStatus != null
+        private static IQueryable<Inquiry> WaitlistQuery(TenantCrmDbContext db, int productId, int? branch, bool all) =>
+            db.Inquiries.AsNoTracking().Where(q => q.ProductId == productId && (branch == null || q.BranchId == branch.Value) && q.WaitlistStatus != null
                 && (all || q.WaitlistStatus == WaitlistStatus.Waiting || q.WaitlistStatus == WaitlistStatus.Contacted));
     }
 }

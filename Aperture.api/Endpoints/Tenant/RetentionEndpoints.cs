@@ -112,14 +112,17 @@ namespace Aperture.api.Endpoints.Tenant
 
             // ---------- actions ----------
             // status: Pending, Retained, No response, Lost (empty: all). assigned: mine or everyone (Staff: always mine).
-            tenant.MapGet("/retention/actions", async (string? status, string? assigned, int? customerId, string? q, int? page, int? size,
-                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u) =>
+            tenant.MapGet("/retention/actions", async (string? status, string? assigned, int? customerId, int? branchId, string? q, int? page, int? size,
+                string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 if (Gate(u) is IResult no) return no;
                 if (!TryParseSort(sortBy, sortDir, ActionSortKeys, true, out var sort, out var sortErr)) return sortErr!;
                 await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 var me = u.GetUserId();
                 var query = db.RetentionActions.AsNoTracking().AsQueryable();
+                if (scopeBranch != null) query = query.Where(a => a.BranchId == scopeBranch.Value);
                 var mine = u.IsInRole(AppRoles.Staff) || string.Equals(Clean(assigned), "mine", StringComparison.OrdinalIgnoreCase);
                 if (mine) query = query.Where(a => a.AssignedToUserId == me);
                 if (Clean(status) is string st) query = query.Where(a => a.Status == st);

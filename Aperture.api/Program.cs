@@ -39,6 +39,7 @@ builder.Services.AddMemoryCache();   // PERF-04: tenant database locations and s
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
 builder.Services.AddScoped<Aperture.api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
+builder.Services.AddScoped<Aperture.api.Services.BranchService>();   // UC-08 branch management (Final Lab, LF-R1)
 
 // ---------- Retention emails (phase 8, D7): options, the server key, Gmail ----------
 var emailOptions = Aperture.api.Services.Email.EmailOptions.From(builder.Configuration);

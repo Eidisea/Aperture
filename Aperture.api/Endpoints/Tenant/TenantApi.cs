@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using Aperture.api.Auth;
+using Aperture.domain.entities;
 using Aperture.infrastructure.data;
+using Aperture.infrastructure.identity;
 using Aperture.infrastructure.services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Aperture.api.Endpoints.Tenant
 {
@@ -29,6 +32,38 @@ namespace Aperture.api.Endpoints.Tenant
 
         public static Actor Actor(this ClaimsPrincipal user) =>
             new(user.GetUserId(), user.GetFullName(), user.GetBranchId(), user.GetRole());
+
+        /// <summary>
+        /// Resolves the effective branch filter for a branch-scoped request (LF-R1):
+        /// - AdminClient: null (all branches) when omitted, or requestedBranchId after verifying it exists (400 if unknown).
+        /// - Manager / Staff: locked to their own BranchId; passing a different branchId returns 403 Forbidden.
+        /// Adds zero SQL queries on the common default path (omitted branchId or own branch).
+        /// </summary>
+        public static async Task<(int? BranchId, IResult? Error)> ResolveBranchScopeAsync(
+            TenantCrmDbContext db, ClaimsPrincipal u, int? requestedBranchId, CancellationToken ct = default)
+        {
+            if (!u.IsInRole(AppRoles.AdminClient))
+            {
+                var own = u.GetBranchId();
+                if (requestedBranchId != null && requestedBranchId.Value != own)
+                    return (null, Forbidden("You can only view records for your own branch."));
+                return (own, null);
+            }
+            if (requestedBranchId == null) return (null, null);
+            if (requestedBranchId.Value <= 0 || !await db.Branches.AsNoTracking().AnyAsync(b => b.BranchId == requestedBranchId.Value, ct))
+                return (null, FieldError("branchId", "The selected branch was not found."));
+            return (requestedBranchId.Value, null);
+        }
+
+        /// <summary>Human-readable branch label for Home and PDF headers ("All branches" when unscoped).</summary>
+        public static async Task<string> ResolveBranchNameAsync(TenantCrmDbContext db, int? branchId, CancellationToken ct = default)
+        {
+            if (branchId == null) return "All branches";
+            return await db.Branches.AsNoTracking()
+                .Where(b => b.BranchId == branchId.Value)
+                .Select(b => b.BranchName)
+                .FirstOrDefaultAsync(ct) ?? $"Branch {branchId.Value}";
+        }
 
         public static IResult BadRequest(string message) => Results.Problem(message, statusCode: 400);
         public static IResult Conflict(string message) => Results.Problem(message, statusCode: 409);
@@ -164,6 +199,7 @@ namespace Aperture.api.Endpoints.Tenant
             var tenant = app.MapGroup("/tenant").RequireAuthorization(Policies.TenantUser);
 
             tenant.MapStoreListEndpoints();
+            tenant.MapBranchEndpoints();
             tenant.MapCustomerEndpoints();
             tenant.MapInteractionEndpoints();
             tenant.MapSalesEndpoints();

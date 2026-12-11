@@ -16,7 +16,7 @@ namespace Aperture.api.Endpoints.Tenant
     public sealed record CustomerSummary(
         int CustomerId, string CustomerCode, string CustomerName, string? ContactNumber, string? EmailAddress,
         bool IsActive, int PurchaseCount, decimal LifetimeValue, DateTime? LastPurchaseDate, string? Segment,
-        string Status, int SalesCount);
+        string Status, int SalesCount, int BranchId = 1, string? BranchName = null);
 
     /// <summary>One sale line in a customer's detail (its Purchases list, and the totals worked out from it).</summary>
     public sealed record PurchaseView(int PurchaseId, int CustomerId, string CustomerName, string? ReceiptNo, int? ProductId,
@@ -75,7 +75,7 @@ namespace Aperture.api.Endpoints.Tenant
             // status: Contact, Customer or Inactive ("prospect" is accepted for Contact).
             // addedFrom / addedTo: people added in a period (Home's "New customers").
             tenant.MapGet("/customers", async (string? q, string? search, string? segment, string? status, bool? includeInactive,
-                DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? page, int? size,
+                DateTime? addedFrom, DateTime? addedTo, bool? detailsMissing, int? branchId, int? page, int? size,
                 string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u,
                 CancellationToken ct) =>
             {
@@ -83,6 +83,8 @@ namespace Aperture.api.Endpoints.Tenant
                 var segments = u.IsStandardOrUp();
                 // the count and the page run at the same time on two contexts (PERF-04 follow-up), over the same filters
                 await using var db = await f.OpenAsync(u);
+                var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+                if (scopeErr != null) return scopeErr;
                 await using var countDb = await f.OpenAsync(u);
                 return Results.Ok(await TenantApi.ToPagedAsync(List(countDb), List(db), page, size, ct));
 
@@ -90,6 +92,7 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     var query = db.Customers.AsNoTracking()
                         .Where(c => includeInactive == true || segment == CustomerSegments.Inactive || status == PersonStatus.Inactive || c.IsActive);
+                    if (scopeBranch != null) query = query.Where(c => c.BranchId == scopeBranch.Value);
                     if (addedFrom != null) query = query.Where(c => c.CreatedAt >= addedFrom.Value.Date);
                     // "Details missing" (Lab 2 plan, Phase 9): an active Required custom field with no value
                     if (detailsMissing == true)
@@ -105,7 +108,8 @@ namespace Aperture.api.Endpoints.Tenant
 
                     var rows = query.Select(c => new
                     {
-                        c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.IsActive, c.CreatedAt,
+                        c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.IsActive, c.CreatedAt, c.BranchId,
+                        BranchName = db.Branches.Where(b => b.BranchId == c.BranchId).Select(b => b.BranchName).FirstOrDefault(),
                         Count = db.Purchases.Count(p => p.CustomerId == c.CustomerId && !p.IsVoided),
                         Value = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Sum(p => (decimal?)p.Amount) ?? 0m,
                         Last = db.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Max(p => (DateTime?)p.PurchaseDate),
@@ -115,7 +119,7 @@ namespace Aperture.api.Endpoints.Tenant
                     .Select(x => new
                     {
                         x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber, x.EmailAddress, x.IsActive, x.CreatedAt,
-                        x.Count, x.Value, x.Last, x.Sales,
+                        x.BranchId, x.BranchName, x.Count, x.Value, x.Last, x.Sales,
                         Status = !x.IsActive ? PersonStatus.Inactive : x.Count > 0 ? PersonStatus.Customer : PersonStatus.Contact,
                         Segment = x.IsActive ? x.Risk : null
                     });
@@ -140,7 +144,7 @@ namespace Aperture.api.Endpoints.Tenant
                     };
                     return ordered
                         .Select(x => new CustomerSummary(x.CustomerId, x.CustomerCode, x.CustomerName, x.ContactNumber,
-                            x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last, x.Segment, x.Status, x.Sales));
+                            x.EmailAddress, x.IsActive, x.Count, x.Value, x.Last, x.Segment, x.Status, x.Sales, x.BranchId, x.BranchName));
                 }
             });
 
@@ -182,7 +186,7 @@ namespace Aperture.api.Endpoints.Tenant
 
             // One timeline (plan 5.4): sales (one per receipt), inquiries, waitlist entries, complaints and feedback,
             // newest first. kind: Sale, Inquiry, Waitlist, Complaint or Feedback; q searches the text.
-            tenant.MapGet("/customers/{id:int}/history", async (int id, string? kind, string? q, int? page, int? size,
+            tenant.MapGet("/customers/{id:int}/history", async (int id, string? kind, string? q, int? branchId, int? page, int? size,
                 ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
                 var k = Clean(kind);
@@ -191,14 +195,16 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     await using var db = await f.OpenAsync(u);
                     if (!await db.Customers.AsNoTracking().AnyAsync(c => c.CustomerId == id, ct)) return NotFound("The customer");
-                    var sales = k == HistoryKinds.Sale ? await SaleLines(db, id).ToListAsync(ct) : null;
+                    var sales = k == HistoryKinds.Sale
+                        ? await (branchId == null ? SaleLines(db, id) : SaleLines(db, id, branchId)).ToListAsync(ct) : null;
                     var inquiries = k is HistoryKinds.Inquiry or HistoryKinds.Waitlist
-                        ? await db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.InquiryDto).ToListAsync(ct) : null;
+                        ? await db.Inquiries.AsNoTracking().Where(x => x.CustomerId == id && (branchId == null || x.BranchId == branchId.Value)).Select(InteractionEndpoints.InquiryDto).ToListAsync(ct) : null;
                     var complaints = k == HistoryKinds.Complaint
-                        ? await db.Complaints.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.ComplaintDto).ToListAsync(ct) : null;
+                        ? await db.Complaints.AsNoTracking().Where(x => x.CustomerId == id && (branchId == null || x.BranchId == branchId.Value)).Select(InteractionEndpoints.ComplaintDto).ToListAsync(ct) : null;
                     var feedback = k == HistoryKinds.Feedback
-                        ? await db.Feedback.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.FeedbackDto).ToListAsync(ct) : null;
-                    var retention = k == HistoryKinds.Retention && u.IsStandardOrUp() ? await RetentionLines(db, id, u).ToListAsync(ct) : null;
+                        ? await db.Feedback.AsNoTracking().Where(x => x.CustomerId == id && (branchId == null || x.BranchId == branchId.Value)).Select(InteractionEndpoints.FeedbackDto).ToListAsync(ct) : null;
+                    var retention = k == HistoryKinds.Retention && u.IsStandardOrUp()
+                        ? await RetentionLines(db, id, u, branchId).ToListAsync(ct) : null;
                     return Results.Ok(HistoryPage(HistoryEntries(k, sales, inquiries, complaints, feedback, retention), q, page, size));
                 }
 
@@ -210,14 +216,14 @@ namespace Aperture.api.Endpoints.Tenant
                 async Task<(bool Exists, List<SaleLine> Sales)> First()
                 {
                     var exists = await db1.Customers.AsNoTracking().AnyAsync(c => c.CustomerId == id, ct);
-                    return (exists, exists ? await SaleLines(db1, id).ToListAsync(ct) : new());
+                    return (exists, exists ? await SaleLines(db1, id, branchId).ToListAsync(ct) : new());
                 }
                 async Task<(List<InquiryView>, List<ComplaintView>)> Second() =>
-                    (await db2.Inquiries.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.InquiryDto).ToListAsync(ct),
-                     await db2.Complaints.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.ComplaintDto).ToListAsync(ct));
+                    (await db2.Inquiries.AsNoTracking().Where(x => x.CustomerId == id && (branchId == null || x.BranchId == branchId.Value)).Select(InteractionEndpoints.InquiryDto).ToListAsync(ct),
+                     await db2.Complaints.AsNoTracking().Where(x => x.CustomerId == id && (branchId == null || x.BranchId == branchId.Value)).Select(InteractionEndpoints.ComplaintDto).ToListAsync(ct));
                 async Task<(List<FeedbackView>, List<RetentionLine>?)> Third() =>
-                    (await db3.Feedback.AsNoTracking().Where(x => x.CustomerId == id).Select(InteractionEndpoints.FeedbackDto).ToListAsync(ct),
-                     segments ? await RetentionLines(db3, id, u).ToListAsync(ct) : null);
+                    (await db3.Feedback.AsNoTracking().Where(x => x.CustomerId == id && (branchId == null || x.BranchId == branchId.Value)).Select(InteractionEndpoints.FeedbackDto).ToListAsync(ct),
+                     segments ? await RetentionLines(db3, id, u, branchId).ToListAsync(ct) : null);
                 var t1 = First(); var t2 = Second(); var t3 = Third();
                 await Task.WhenAll(t1, t2, t3);
                 var (found, allSales) = await t1;
@@ -502,17 +508,17 @@ namespace Aperture.api.Endpoints.Tenant
             public string? Value { get; init; }
         }
 
-        private static IQueryable<SaleLine> SaleLines(TenantCrmDbContext db, int id) =>
-            db.Purchases.AsNoTracking().Where(p => p.CustomerId == id && p.ReceiptNo != null)
+        private static IQueryable<SaleLine> SaleLines(TenantCrmDbContext db, int id, int? branchId = null) =>
+            db.Purchases.AsNoTracking().Where(p => p.CustomerId == id && p.ReceiptNo != null && (branchId == null || p.BranchId == branchId.Value))
                 .Select(p => new SaleLine { PurchaseId = p.PurchaseId, ReceiptNo = p.ReceiptNo!, PurchaseDate = p.PurchaseDate, CreatedAt = p.CreatedAt,
                     ItemName = p.ItemName, Amount = p.Amount, IsVoided = p.IsVoided, CreatedByName = p.CreatedByName });
 
         /// <summary>The customer's retention actions for the timeline; Staff see only their own (as before).</summary>
-        private static IQueryable<RetentionLine> RetentionLines(TenantCrmDbContext db, int id, ClaimsPrincipal u)
+        private static IQueryable<RetentionLine> RetentionLines(TenantCrmDbContext db, int id, ClaimsPrincipal u, int? branchId = null)
         {
             var me = u.GetUserId();
             var staff = u.IsInRole(Aperture.infrastructure.identity.AppRoles.Staff);
-            return db.RetentionActions.AsNoTracking().Where(a => a.CustomerId == id && (!staff || a.AssignedToUserId == me))
+            return db.RetentionActions.AsNoTracking().Where(a => a.CustomerId == id && (!staff || a.AssignedToUserId == me) && (branchId == null || a.BranchId == branchId.Value))
                 .Select(a => new RetentionLine { ActionId = a.ActionId, Type = a.ActionType!.Name, Justification = a.Justification, Status = a.Status,
                     CreatedAt = a.CreatedAt, CreatedByName = a.CreatedByName, AssignedToName = a.AssignedToName });
         }
