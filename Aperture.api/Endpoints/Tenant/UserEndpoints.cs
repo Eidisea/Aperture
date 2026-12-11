@@ -38,21 +38,35 @@ namespace Aperture.api.Endpoints.Tenant
                         select r.Name).FirstOrDefault()
             });
 
+        private static readonly string[] UserSortKeys = { "fullName", "username", "role", "branchId", "lastSignInAt", "isActive" };
+
         public static void MapUserEndpoints(this RouteGroupBuilder tenant)
         {
             var users = tenant.MapGroup("/users").RequireAuthorization(Policies.AdminClient);
 
             // q: name or username. role: Staff, Manager or AdminClient. A store has few users, so the
             // page is cut in memory after the roles are read (one statement with the users, PERF-10).
-            users.MapGet("", async (string? q, string? role, int? page, int? size, MasterCrmDbContext master, ClaimsPrincipal u) =>
+            users.MapGet("", async (string? q, string? role, int? page, int? size,
+                string? sortBy, string? sortDir, MasterCrmDbContext master, ClaimsPrincipal u) =>
             {
+                if (!TryParseSort(sortBy, sortDir, UserSortKeys, false, out var sort, out var sortErr)) return sortErr!;
                 var companyId = u.RequireCompanyId();
                 var query = master.Users.AsNoTracking().Where(x => x.CompanyId == companyId);
                 if (Clean(q) is string term) query = query.Where(x => x.FullName.Contains(term) || x.UserName!.Contains(term));
                 var list = await WithRole(master, query.OrderBy(x => x.FullName)).ToListAsync();
-                var views = list.Select(x => new UserView(x.User.Id, x.User.ShortName, x.User.FullName, x.Role ?? "",
-                    x.User.IsActive, x.User.BranchId, x.User.LastSignInAt)).ToList();
-                if (Clean(role) is string r) views = views.Where(v => v.Role == r).ToList();
+                IEnumerable<UserView> views = list.Select(x => new UserView(x.User.Id, x.User.ShortName, x.User.FullName, x.Role ?? "",
+                    x.User.IsActive, x.User.BranchId, x.User.LastSignInAt));
+                if (Clean(role) is string r) views = views.Where(v => v.Role == r);
+                views = sort.Key switch
+                {
+                    "username" => sort.Descending ? views.OrderByDescending(v => v.Username, StringComparer.OrdinalIgnoreCase) : views.OrderBy(v => v.Username, StringComparer.OrdinalIgnoreCase),
+                    "role" => sort.Descending ? views.OrderByDescending(v => v.Role, StringComparer.OrdinalIgnoreCase).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase) : views.OrderBy(v => v.Role, StringComparer.OrdinalIgnoreCase).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase),
+                    "branchId" => sort.Descending ? views.OrderByDescending(v => v.BranchId).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase) : views.OrderBy(v => v.BranchId).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase),
+                    "lastSignInAt" => sort.Descending ? views.OrderByDescending(v => v.LastSignInAt).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase) : views.OrderBy(v => v.LastSignInAt).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase),
+                    "isActive" => sort.Descending ? views.OrderByDescending(v => v.IsActive).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase) : views.OrderBy(v => v.IsActive).ThenBy(v => v.FullName, StringComparer.OrdinalIgnoreCase),
+                    "fullName" => sort.Descending ? views.OrderByDescending(v => v.FullName, StringComparer.OrdinalIgnoreCase) : views.OrderBy(v => v.FullName, StringComparer.OrdinalIgnoreCase),
+                    _ => sort.Descending ? views.OrderByDescending(v => v.FullName, StringComparer.OrdinalIgnoreCase) : views.OrderBy(v => v.FullName, StringComparer.OrdinalIgnoreCase)
+                };
                 return Results.Ok(views.ToPaged(page, size));
             });
 

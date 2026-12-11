@@ -34,6 +34,8 @@ namespace Aperture.api.Endpoints.Tenant
     /// configuration turns it off. Tokens never leave the API: the refresh token is stored encrypted (SecretProtector), the access
     /// token lives in memory, neither is logged.
     /// </summary>
+    public sealed record EmailTemplateDto(int TemplateId, string Name, string Subject, string Body, short SortOrder, bool IsActive);
+
     public static class EmailEndpoints
     {
         public const int MaxPerSend = 20;
@@ -141,7 +143,9 @@ namespace Aperture.api.Endpoints.Tenant
                 if (Gate(u) is IResult no) return no;
                 await using var db = await f.OpenAsync(u);
                 return Results.Ok(await db.EmailTemplates.AsNoTracking().Where(t => includeInactive == true || t.IsActive)
-                    .OrderBy(t => t.SortOrder).ThenBy(t => t.Name).ToPagedAsync(page, size));
+                    .OrderBy(t => t.SortOrder).ThenBy(t => t.Name)
+                    .Select(t => new EmailTemplateDto(t.TemplateId, t.Name, t.Subject, t.Body, t.SortOrder, t.IsActive))
+                    .ToPagedAsync(page, size));
             }).RequireAuthorization(Policies.ManagerOrAdmin);
 
             g.MapPost("/templates", async (TemplateSave body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
@@ -150,11 +154,11 @@ namespace Aperture.api.Endpoints.Tenant
                 if (CheckTemplate(body) is IResult bad) return bad;
                 await using var db = await f.OpenAsync(u);
                 var name = body.Name!.Trim();
-                if (await db.EmailTemplates.AnyAsync(t => t.Name == name)) return Field($"A template named '{name}' already exists.", "name", 409);
+                if (await db.EmailTemplates.AsNoTracking().AnyAsync(t => t.Name == name)) return Field($"A template named '{name}' already exists.", "name", 409);
                 var row = new EmailTemplate { Name = name, Subject = body.Subject!.Trim(), Body = body.Body!.Trim(), SortOrder = body.SortOrder, IsActive = body.IsActive };
                 db.EmailTemplates.Add(row);
                 await db.SaveChangesAsync();
-                return Results.Created($"/tenant/email/templates/{row.TemplateId}", row);
+                return Results.Created($"/tenant/email/templates/{row.TemplateId}", new EmailTemplateDto(row.TemplateId, row.Name, row.Subject, row.Body, row.SortOrder, row.IsActive));
             }).RequireAuthorization(Policies.AdminClient);
 
             g.MapPut("/templates/{id:int}", async (int id, TemplateSave body, ITenantDbContextFactory f, ClaimsPrincipal u) =>
@@ -165,10 +169,10 @@ namespace Aperture.api.Endpoints.Tenant
                 var row = await db.EmailTemplates.FindAsync(id);
                 if (row == null) return NotFound("The template");
                 var name = body.Name!.Trim();
-                if (await db.EmailTemplates.AnyAsync(t => t.Name == name && t.TemplateId != id)) return Field($"A template named '{name}' already exists.", "name", 409);
+                if (await db.EmailTemplates.AsNoTracking().AnyAsync(t => t.Name == name && t.TemplateId != id)) return Field($"A template named '{name}' already exists.", "name", 409);
                 row.Name = name; row.Subject = body.Subject!.Trim(); row.Body = body.Body!.Trim(); row.SortOrder = body.SortOrder; row.IsActive = body.IsActive;
                 await db.SaveChangesAsync();
-                return Results.Ok(row);
+                return Results.Ok(new EmailTemplateDto(row.TemplateId, row.Name, row.Subject, row.Body, row.SortOrder, row.IsActive));
             }).RequireAuthorization(Policies.AdminClient);
 
             // ---------- who can be emailed, and why not ----------
@@ -345,7 +349,7 @@ namespace Aperture.api.Endpoints.Tenant
                 {
                     try
                     {
-                        store = await master.Companies.Where(c => c.CompanyId == companyId).Select(c => c.CompanyName).FirstOrDefaultAsync() ?? store;
+                        store = await master.Companies.AsNoTracking().Where(c => c.CompanyId == companyId).Select(c => c.CompanyName).FirstOrDefaultAsync() ?? store;
                         await using var db = await f.CreateAsync(companyId);
                         var now = StoreClock.Now;
                         var n = await db.Customers.Where(c => c.UnsubscribeToken == token && c.EmailOptOutAt == null)

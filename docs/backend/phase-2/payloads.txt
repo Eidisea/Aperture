@@ -1,0 +1,17 @@
+﻿Endpoint | Status | Uncompressed (B) | Gzip (B) | Ratio | Encoding
+GET /tenant/home | 200 | 5534 | 2366 | 42.8% | gzip
+GET /tenant/bi/summary (12m) | 200 | 14372 | 5397 | 37.6% | gzip
+GET /tenant/customers (25) | 200 | 7591 | 1733 | 22.8% | gzip
+GET /tenant/customers/picks | 200 | 32189 | 6591 | 20.5% | gzip
+GET /tenant/customers/{id} | 200 | 8643 | 2421 | 28.0% | gzip
+GET /tenant/customers/{id}/history (50) | 200 | 2322 | 915 | 39.4% | gzip
+GET /tenant/sales (25) | 200 | 6019 | 1409 | 23.4% | gzip
+GET /tenant/interactions (25) | 200 | 6427 | 2115 | 32.9% | gzip
+GET /tenant/inquiries (25) | 200 | 8191 | 2212 | 27.0% | gzip
+GET /tenant/complaints (25) | 200 | 10824 | 2165 | 20.0% | gzip
+GET /tenant/feedback (25) | 200 | 4475 | 1191 | 26.6% | gzip
+GET /tenant/risk (25) | 200 | 10379 | 2059 | 19.8% | gzip
+GET /tenant/retention/actions (25) | 200 | 16015 | 2929 | 18.3% | gzip
+GET /tenant/availability (25) | 200 | 5198 | 1073 | 20.6% | gzip
+GET /tenant/follow-ups (everyone, 25) | 200 | 7099 | 2783 | 39.2% | gzip
+GET /tenant/users (25, admin) | 200 | 581 | 388 | 66.8% | gzip

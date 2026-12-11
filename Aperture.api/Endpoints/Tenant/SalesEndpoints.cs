@@ -70,6 +70,7 @@ namespace Aperture.api.Endpoints.Tenant
     public static class SalesEndpoints
     {
         public const int MaxLines = 50;
+        private static readonly string[] SaleSortKeys = { "saleDate", "receiptNo", "customerName", "total", "paymentMethod", "status" };
 
         public static void MapSalesEndpoints(this RouteGroupBuilder tenant)
         {
@@ -79,13 +80,16 @@ namespace Aperture.api.Endpoints.Tenant
             // ----- One row per receipt -----
             // q: customer, receipt number or any item on it. Filters: customerId, from/to, payment, status (Recorded, Voided).
             tenant.MapGet("/sales", async (string? q, int? customerId, DateTime? from, DateTime? to, string? payment, string? status,
-                int? page, int? size, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
+                int? page, int? size, string? sortBy, string? sortDir, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) =>
             {
-                await using var db = await f.OpenAsync(u);
-                var rows = SaleRows(db, from, to, customerId, payment, q, status);
-                var totals = await TotalsAsync(rows, ct);   // the count and the amount in one statement (PERF-13)
-                var items = await PageAsync(rows, page, size, ct);
-                return Results.Ok(new { items, total = totals.Count, totalAmount = totals.Amount });
+                if (!TryParseSort(sortBy, sortDir, SaleSortKeys, true, out var sort, out var sortErr)) return sortErr!;
+                await using var db1 = await f.OpenAsync(u);
+                await using var db2 = await f.OpenAsync(u);
+                var totalsTask = TotalsAsync(SaleRows(db1, from, to, customerId, payment, q, status), ct);
+                var itemsTask = PageAsync(SaleRows(db2, from, to, customerId, payment, q, status), page, size, sort, ct);
+                await Task.WhenAll(totalsTask, itemsTask);
+                var totals = await totalsTask;
+                return Results.Ok(new { items = await itemsTask, total = totals.Count, totalAmount = totals.Amount });
             });
 
             // ----- The receipt number a blank one would get now (the Record sale placeholder: "S-2026-0043 if left blank") -----
@@ -178,10 +182,26 @@ namespace Aperture.api.Endpoints.Tenant
             ?? new SaleTotals(0, 0.00m);   // 0.00 like SQL's SUM, so the answer reads as before
 
         /// <summary>One page of the sales list, newest first (no COUNT: <see cref="TotalsAsync"/> gives the total).</summary>
-        public static async Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, CancellationToken ct = default) =>
-            (await rows.OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId).ToPageItemsAsync(page, size, ct))
-            .Select(r => new SaleSummary(r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName,
-                r.Items, r.LineCount, r.PaymentMethod, r.Total, r.Status, r.CreatedByName)).ToList();
+        public static Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, CancellationToken ct = default) =>
+            PageAsync(rows, page, size, new SortRequest(null, true), ct);
+
+        public static async Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, SortRequest sort,
+            CancellationToken ct = default)
+        {
+            var ordered = sort.Key switch
+            {
+                "receiptNo" => sort.Descending ? rows.OrderByDescending(r => r.ReceiptNo).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.ReceiptNo).ThenBy(r => r.PurchaseId),
+                "customerName" => sort.Descending ? rows.OrderByDescending(r => r.CustomerName).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.CustomerName).ThenBy(r => r.PurchaseId),
+                "total" => sort.Descending ? rows.OrderByDescending(r => r.Total).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.Total).ThenBy(r => r.PurchaseId),
+                "paymentMethod" => sort.Descending ? rows.OrderByDescending(r => r.PaymentMethod).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.PaymentMethod).ThenBy(r => r.PurchaseId),
+                "status" => sort.Descending ? rows.OrderByDescending(r => r.Voided).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.Voided).ThenByDescending(r => r.PurchaseId),
+                "saleDate" => sort.Descending ? rows.OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId),
+                _ => sort.Descending ? rows.OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId) : rows.OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId)
+            };
+            return (await ordered.ToPageItemsAsync(page, size, ct))
+                .Select(r => new SaleSummary(r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName,
+                    r.Items, r.LineCount, r.PaymentMethod, r.Total, r.Status, r.CreatedByName)).ToList();
+        }
 
         /// <summary>
         /// Home's "Sales this month" and last month's amount (recorded sales only), in one statement: the sales from the first

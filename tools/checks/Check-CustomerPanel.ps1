@@ -42,7 +42,8 @@ foreach ($user in 'manager2', 'ana.lenslight', 'staff') {
         $newMs += $n.Ms; $oldMs += [math]::Max($r.Ms, $h.Ms) + $(if ($standard) { $sw.ElapsedMilliseconds - $r.Ms - $h.Ms } else { 0 })
         $hist = J $n.Json.history; $pa = $n.Json.pendingActionId
         $rec = $n.Json | Select-Object * -ExcludeProperty pendingActionId, history
-        Check ((J $rec) -eq (J $r.Json)) "customer $id record ($($n.Json.status), $(@($n.Json.purchases).Count) purchase lines)"
+        $refRec = $r.Json | Select-Object * -ExcludeProperty pendingActionId, history
+        Check ((J $rec) -eq (J $refRec)) "customer $id record ($($n.Json.status), $(@($n.Json.purchases).Count) purchase lines)"
         Check ($hist -eq (J $h.Json)) "customer $id history ($($n.Json.history.total) entries)"
         Check ("$pa" -eq "$pending") "customer $id pending action: '$pa'"
     }

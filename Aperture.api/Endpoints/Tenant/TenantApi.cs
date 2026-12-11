@@ -8,6 +8,15 @@ namespace Aperture.api.Endpoints.Tenant
     /// <summary>One page of a list: the rows of this page and the total number of matching rows.</summary>
     public sealed record Paged<T>(IReadOnlyList<T> Items, int Total);
 
+    /// <summary>Standard list query parameters shared across /tenant and /master list endpoints.</summary>
+    public sealed record ListQuery(
+        string? Q = null, int? Page = null, int? Size = null,
+        string? SortBy = null, string? SortDir = null,
+        int? BranchId = null, DateTime? From = null, DateTime? To = null);
+
+    /// <summary>Validated sort selection: Key is null when the caller omitted sortBy (keep endpoint default order).</summary>
+    public sealed record SortRequest(string? Key, bool Descending);
+
     /// <summary>Who is acting, taken from the token (never from the request body or URL).</summary>
     public sealed record Actor(string UserId, string Name, int BranchId, string Role);
 
@@ -26,10 +35,82 @@ namespace Aperture.api.Endpoints.Tenant
         public static IResult Forbidden(string message) => Results.Problem(message, statusCode: 403);
         public static IResult NotFound(string what) => Results.Problem($"{what} was not found.", statusCode: 404);
 
+        /// <summary>ProblemDetails with both detail, errors[field], and legacy field extension.</summary>
+        public static IResult FieldError(string field, string message, int status = 400, Dictionary<string, object?>? extra = null)
+        {
+            var ext = new Dictionary<string, object?>
+            {
+                ["field"] = field,
+                ["errors"] = new Dictionary<string, string[]> { [field] = new[] { message } }
+            };
+            if (extra != null)
+                foreach (var kv in extra) ext[kv.Key] = kv.Value;
+            return Results.Problem(message, statusCode: status, extensions: ext);
+        }
+
+        /// <summary>ProblemDetails carrying multiple field errors beside detail.</summary>
+        public static IResult ValidationErrors(Dictionary<string, string[]> errors, string? detail = null, int status = 400)
+        {
+            var first = errors.FirstOrDefault();
+            var message = detail ?? (first.Value is { Length: > 0 } ? first.Value[0] : "One or more fields are invalid.");
+            var ext = new Dictionary<string, object?> { ["errors"] = errors };
+            if (!string.IsNullOrEmpty(first.Key)) ext["field"] = first.Key;
+            return Results.Problem(message, statusCode: status, extensions: ext);
+        }
+
         public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         public const int DefaultPageSize = 25;
         public const int MaxPageSize = 100;
+
+        /// <summary>
+        /// Validates sortBy and sortDir against a per-endpoint whitelist. When sortBy is omitted, Key is null so the
+        /// endpoint keeps its exact default ordering; an unknown sortBy returns 400 with errors.sortBy.
+        /// </summary>
+        public static bool TryParseSort(string? sortBy, string? sortDir, IReadOnlyCollection<string> allowed,
+            bool defaultDesc, out SortRequest sort, out IResult? error)
+        {
+            var key = Clean(sortBy);
+            var dir = Clean(sortDir);
+            if (dir != null && !dir.Equals("asc", StringComparison.OrdinalIgnoreCase) && !dir.Equals("desc", StringComparison.OrdinalIgnoreCase))
+            {
+                sort = new SortRequest(null, defaultDesc);
+                error = FieldError("sortDir", "sortDir must be 'asc' or 'desc'.");
+                return false;
+            }
+            if (key != null)
+            {
+                var matched = allowed.FirstOrDefault(a => a.Equals(key, StringComparison.OrdinalIgnoreCase));
+                if (matched == null)
+                {
+                    sort = new SortRequest(null, defaultDesc);
+                    error = FieldError("sortBy", $"Unknown sort field '{key}'. Allowed: {string.Join(", ", allowed)}.");
+                    return false;
+                }
+                var desc = dir != null ? dir.Equals("desc", StringComparison.OrdinalIgnoreCase) : false;
+                sort = new SortRequest(matched, desc);
+                error = null;
+                return true;
+            }
+            var defaultDirection = dir != null ? dir.Equals("desc", StringComparison.OrdinalIgnoreCase) : defaultDesc;
+            sort = new SortRequest(null, defaultDirection);
+            error = null;
+            return true;
+        }
+
+        public static IOrderedQueryable<T> ApplySort<T>(this IQueryable<T> query, SortRequest sort,
+            IReadOnlyDictionary<string, Func<IQueryable<T>, bool, IOrderedQueryable<T>>> map,
+            Func<IQueryable<T>, bool, IOrderedQueryable<T>> defaultOrder) =>
+            sort.Key != null && map.TryGetValue(sort.Key, out var apply)
+                ? apply(query, sort.Descending)
+                : defaultOrder(query, sort.Descending);
+
+        public static IOrderedEnumerable<T> ApplySort<T>(this IEnumerable<T> rows, SortRequest sort,
+            IReadOnlyDictionary<string, Func<IEnumerable<T>, bool, IOrderedEnumerable<T>>> map,
+            Func<IEnumerable<T>, bool, IOrderedEnumerable<T>> defaultOrder) =>
+            sort.Key != null && map.TryGetValue(sort.Key, out var apply)
+                ? apply(rows, sort.Descending)
+                : defaultOrder(rows, sort.Descending);
 
         /// <summary>
         /// List contract (UI Guide): every list endpoint takes q, page and size and returns
