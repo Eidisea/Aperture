@@ -1,9 +1,13 @@
+using Aperture.Domain.Entities;
+using Aperture.Domain.Rules;
 using Aperture.Infrastructure.Data;
-using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
-namespace Aperture.Api.Auth
+namespace Aperture.Infrastructure.Identity
 {
     public sealed class SeedUser
     {
@@ -30,20 +34,19 @@ namespace Aperture.Api.Auth
             {
                 var old = user.UserName!;
                 var plain = old[..old.IndexOf('@')];
-                var candidate = await UsernameLookup.FirstFreeAsync(users, plain);
+                var candidate = await RepoHelpers.FirstFreeUsernameAsync(users, plain);
                 var result = await users.SetUserNameAsync(user, candidate);
                 if (result.Succeeded) logger.LogInformation("Username {Old} is now {New}", old, candidate);
                 else logger.LogWarning("Could not rename {Old}: {Errors}", old, string.Join("; ", result.Errors.Select(e => e.Description)));
             }
         }
 
-        public static async Task SeedAsync(IServiceProvider services, IConfiguration config, ILogger logger)
+        public static async Task SeedAsync(IServiceProvider services, IReadOnlyList<SeedUser> seedUsers, ILogger logger)
         {
             using var scope = services.CreateScope();
             var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var master = scope.ServiceProvider.GetRequiredService<MasterCrmDbContext>();
-            var seedUsers = config.GetSection("SeedUsers").Get<List<SeedUser>>() ?? new();
 
             // PERF-18: one statement says whether there is anything to do (every role there, no "name@code" username left, every
             // seed user there), so a normal start skips the 20 or so statements below. Program.cs runs this after the API listens.

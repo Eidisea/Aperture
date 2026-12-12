@@ -1,45 +1,22 @@
 using Aperture.Api.Auth;
-using Aperture.Domain.Entities;
-using Aperture.Infrastructure.Data;
-using Aperture.Infrastructure.Identity;
 using Aperture.Infrastructure.Security;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
     /// <summary>
-    /// UC-09 Mode B Onboarding (LF-R4, LF-R7): registers a pre-created tenant database and SQL login on MonsterASP,
-    /// tests connectivity, applies TenantCrmDbContext migrations + default seeds, encrypts the SQL password with
-    /// SecretProtector, and creates the Company, CompanyDatabase, and first AdminClient (MustChangePassword = true).
-    /// All-or-nothing from the caller's side: compensates master/Identity rows on failure and NEVER drops any database.
+    /// UC-09 Mode B Onboarding (LF-R4, LF-R7): validates input, encrypts the SQL password with SecretProtector,
+    /// and delegates connectivity check, tenant schema migration + default seeds, and Master/Identity creation to IOnboardingRepository.
     /// </summary>
     public sealed class OnboardingService
     {
-        private readonly MasterCrmDbContext _master;
-        private readonly UserManager<ApplicationUser> _users;
-        private readonly MasterTenantService _tenants;
+        private readonly IOnboardingRepository _repo;
         private readonly IConfiguration _config;
-        private readonly IMemoryCache _cache;
-        private readonly ILogger<OnboardingService> _logger;
 
-        public OnboardingService(
-            MasterCrmDbContext master,
-            UserManager<ApplicationUser> users,
-            MasterTenantService tenants,
-            IConfiguration config,
-            IMemoryCache cache,
-            ILogger<OnboardingService> logger)
+        public OnboardingService(IOnboardingRepository repo, IConfiguration config)
         {
-            _master = master;
-            _users = users;
-            _tenants = tenants;
+            _repo = repo;
             _config = config;
-            _cache = cache;
-            _logger = logger;
         }
 
         public async Task<IResult> OnboardModeBAsync(TenantOnboardRequest body, CancellationToken ct = default)
@@ -86,181 +63,28 @@ namespace Aperture.Api.Services
             if (protector == null)
                 return Results.Problem($"Server encryption key ({SecretProtector.ConfigKey}) is not configured.", statusCode: 503);
 
-            if (!await _master.Plans.AsNoTracking().AnyAsync(p => p.PlanCode == planCode, ct))
-                return FieldError("planCode", $"Unknown plan '{planCode}'.");
-            if (await _master.Companies.AsNoTracking().AnyAsync(c => c.CompanyCode == code, ct))
-                return FieldError("companyCode", $"Company code '{code}' already exists.", status: 409);
-
-            var adminUsername = ApplicationUser.ToUserName(adminRaw!);
-            if (await _users.FindByNameAsync(adminUsername) != null)
-            {
-                var free = await UsernameLookup.FirstFreeAsync(_users, adminUsername);
-                return FieldError("adminUsername", $"{adminUsername} is taken. Use {free}.", status: 409,
-                    extra: new Dictionary<string, object?> { ["suggestion"] = free });
-            }
-
-            // 1. Test SQL connection to pre-created tenant DB (Mode B)
-            var csBuilder = new SqlConnectionStringBuilder
-            {
-                DataSource = server,
-                InitialCatalog = database,
-                UserID = sqlUser,
-                Password = sqlPass,
-                Encrypt = true,
-                TrustServerCertificate = false,
-                MultipleActiveResultSets = true,
-                ConnectTimeout = 15
-            };
-            var connStr = csBuilder.ConnectionString;
-
-            try
-            {
-                await using var conn = new SqlConnection(connStr);
-                await conn.OpenAsync(ct);
-                await using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT 1";
-                await cmd.ExecuteScalarAsync(ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning("Onboarding DB connectivity check failed for {Code} ({Db}): {Msg}", code, database, ex.Message);
-                return FieldError("database", "Could not connect to the tenant database with the supplied SQL login.");
-            }
-
-            // 2. Run TenantCrmDbContext migrations and ensure default seed rows exist
-            try
-            {
-                var tenantOpts = new DbContextOptionsBuilder<TenantCrmDbContext>()
-                    .UseSqlServer(connStr)
-                    .Options;
-                await using var tenantDb = new TenantCrmDbContext(tenantOpts);
-                await tenantDb.Database.MigrateAsync(ct);
-                await EnsureTenantDefaultsAsync(tenantDb, ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Onboarding tenant migration/seed failed for {Code} ({Db})", code, database);
-                return FieldError("database", "Connected to the database, but applying tenant schema migrations failed.");
-            }
-
-            // 3. Encrypt SQL password and insert MasterCrm + Identity rows with compensating rollback
             var encryptedPassword = protector.Protect(sqlPass!);
             var tempPassword = PasswordGenerator.TemporaryPassword();
-            Company? createdCompany = null;
-            CompanyDatabase? createdDb = null;
-            ApplicationUser? createdUser = null;
 
-            try
-            {
-                createdCompany = new Company
-                {
-                    CompanyCode = code!,
-                    CompanyName = name!,
-                    PlanCode = planCode,
-                    Status = CompanyStatus.Active,
-                    IsActive = true,
-                    SubscriptionStart = body.SubscriptionStart!.Value.Date,
-                    SubscriptionEnd = body.SubscriptionEnd!.Value.Date,
-                    CreatedAt = DateTime.UtcNow
-                };
-                _master.Companies.Add(createdCompany);
-                await _master.SaveChangesAsync(ct);
+            var res = await _repo.OnboardModeBAsync(
+                code!,
+                name!,
+                planCode,
+                body.SubscriptionStart!.Value.Date,
+                body.SubscriptionEnd!.Value.Date,
+                adminFull!,
+                adminRaw!,
+                server!,
+                database!,
+                sqlUser!,
+                sqlPass!,
+                encryptedPassword,
+                tempPassword,
+                ct);
 
-                createdDb = new CompanyDatabase
-                {
-                    CompanyId = createdCompany.CompanyId,
-                    ServerName = server!,
-                    DatabaseName = database!,
-                    CredentialKey = code!,
-                    SqlUserId = sqlUser,
-                    SqlPasswordEnc = encryptedPassword,
-                    IsActive = true
-                };
-                _master.CompanyDatabases.Add(createdDb);
-                await _master.SaveChangesAsync(ct);
-
-                createdUser = new ApplicationUser
-                {
-                    UserName = adminUsername,
-                    FullName = adminFull!,
-                    CompanyId = createdCompany.CompanyId,
-                    BranchId = Branch.MainBranchId,
-                    EmailConfirmed = true,
-                    LockoutEnabled = true,
-                    MustChangePassword = true
-                };
-                var createResult = await _users.CreateAsync(createdUser, tempPassword);
-                if (!createResult.Succeeded)
-                {
-                    createdUser = null;
-                    throw new InvalidOperationException(string.Join(" ", createResult.Errors.Select(e => e.Description)));
-                }
-                var roleResult = await _users.AddToRoleAsync(createdUser, AppRoles.AdminClient);
-                if (!roleResult.Succeeded)
-                    throw new InvalidOperationException(string.Join(" ", roleResult.Errors.Select(e => e.Description)));
-
-                TenantStatusGuard.Invalidate(_cache, createdCompany.CompanyId);
-                _logger.LogInformation("Onboarded tenant {Code} (CompanyId {Id}, Admin {User})",
-                    createdCompany.CompanyCode, createdCompany.CompanyId, createdUser.ShortName);
-
-                var detail = (await _tenants.GetDetailAsync(createdCompany.CompanyId, ct))!;
-                return Results.Created($"/master/tenants/{createdCompany.CompanyId}", new TenantOnboarded(
-                    detail, createdUser.Id, createdUser.ShortName, createdUser.FullName, tempPassword));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Onboarding failed for {Code}; compensating master/Identity rows (database untouched).", code);
-                if (createdUser != null)
-                {
-                    try { await _users.DeleteAsync(createdUser); } catch { /* best-effort rollback */ }
-                }
-                if (createdDb != null)
-                {
-                    try
-                    {
-                        _master.CompanyDatabases.Remove(createdDb);
-                        await _master.SaveChangesAsync(CancellationToken.None);
-                    }
-                    catch { /* best-effort rollback */ }
-                }
-                if (createdCompany != null)
-                {
-                    try
-                    {
-                        _master.Companies.Remove(createdCompany);
-                        await _master.SaveChangesAsync(CancellationToken.None);
-                    }
-                    catch { /* best-effort rollback */ }
-                }
-                return Results.Problem($"Onboarding failed and was rolled back: {ex.Message}", statusCode: 500);
-            }
-        }
-
-        private static async Task EnsureTenantDefaultsAsync(TenantCrmDbContext db, CancellationToken ct)
-        {
-            if (!await db.TenantSettings.AnyAsync(ct))
-            {
-                db.TenantSettings.Add(new TenantSetting());
-                await db.SaveChangesAsync(ct);
-            }
-            if (!await db.ProductCategories.AnyAsync(ct))
-            {
-                db.ProductCategories.AddRange(
-                    new ProductCategory { Name = "Cameras", Kind = CategoryKinds.Product, SortOrder = 1, IsActive = true },
-                    new ProductCategory { Name = "Lenses", Kind = CategoryKinds.Product, SortOrder = 2, IsActive = true },
-                    new ProductCategory { Name = "Accessories", Kind = CategoryKinds.Product, SortOrder = 3, IsActive = true },
-                    new ProductCategory { Name = "Services", Kind = CategoryKinds.Service, SortOrder = 4, IsActive = true });
-                await db.SaveChangesAsync(ct);
-            }
-            if (!await db.ComplaintTypes.AnyAsync(ct))
-            {
-                db.ComplaintTypes.AddRange(
-                    new ComplaintType { Name = "Delay", SortOrder = 1, IsActive = true },
-                    new ComplaintType { Name = "Product defect", SortOrder = 2, IsActive = true },
-                    new ComplaintType { Name = "Staff service", SortOrder = 3, IsActive = true },
-                    new ComplaintType { Name = "Pricing", SortOrder = 4, IsActive = true });
-                await db.SaveChangesAsync(ct);
-            }
+            return res.IsError
+                ? ToErrorResult(res.Error!)
+                : Results.Created($"/master/tenants/{res.Value!.Tenant.Tenant.CompanyId}", res.Value);
         }
     }
 }

@@ -1,53 +1,14 @@
 using System.Security.Claims;
 using Aperture.Api.Auth;
-using Aperture.Infrastructure.Data;
-using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
-using Microsoft.EntityFrameworkCore;
 
 namespace Aperture.Api.Services
 {
-    /// <summary>Shared helpers for tenant services (DB/paging helpers move to Repositories in R5).</summary>
+    /// <summary>Shared HTTP/validation helpers for API services.</summary>
     public static class TenantApi
     {
-        /// <summary>Opens the caller's OWN tenant database: the company comes from the JWT.</summary>
-        public static Task<TenantCrmDbContext> OpenAsync(this ITenantDbContextFactory factory, ClaimsPrincipal user) =>
-            factory.CreateAsync(user.RequireCompanyId());
-
         public static Actor Actor(this ClaimsPrincipal user) =>
             new(user.GetUserId(), user.GetFullName(), user.GetBranchId(), user.GetRole());
-
-        /// <summary>
-        /// Resolves the effective branch filter for a branch-scoped request (LF-R1):
-        /// - AdminClient: null (all branches) when omitted, or requestedBranchId after verifying it exists (400 if unknown).
-        /// - Manager / Staff: locked to their own BranchId; passing a different branchId returns 403 Forbidden.
-        /// Adds zero SQL queries on the common default path (omitted branchId or own branch).
-        /// </summary>
-        public static async Task<(int? BranchId, IResult? Error)> ResolveBranchScopeAsync(
-            TenantCrmDbContext db, ClaimsPrincipal u, int? requestedBranchId, CancellationToken ct = default)
-        {
-            if (!u.IsInRole(AppRoles.AdminClient))
-            {
-                var own = u.GetBranchId();
-                if (requestedBranchId != null && requestedBranchId.Value != own)
-                    return (null, Forbidden("You can only view records for your own branch."));
-                return (own, null);
-            }
-            if (requestedBranchId == null) return (null, null);
-            if (requestedBranchId.Value <= 0 || !await db.Branches.AsNoTracking().AnyAsync(b => b.BranchId == requestedBranchId.Value, ct))
-                return (null, FieldError("branchId", "The selected branch was not found."));
-            return (requestedBranchId.Value, null);
-        }
-
-        /// <summary>Human-readable branch label for Home and PDF headers ("All branches" when unscoped).</summary>
-        public static async Task<string> ResolveBranchNameAsync(TenantCrmDbContext db, int? branchId, CancellationToken ct = default)
-        {
-            if (branchId == null) return "All branches";
-            return await db.Branches.AsNoTracking()
-                .Where(b => b.BranchId == branchId.Value)
-                .Select(b => b.BranchName)
-                .FirstOrDefaultAsync(ct) ?? $"Branch {branchId.Value}";
-        }
 
         public static IResult BadRequest(string message) => Results.Problem(message, statusCode: 400);
         public static IResult Conflict(string message) => Results.Problem(message, statusCode: 409);
@@ -139,52 +100,6 @@ namespace Aperture.Api.Services
             var end = (to ?? StoreClock.Today).Date;
             var start = (from ?? end.AddMonths(-defaultMonths).AddDays(1)).Date;
             return start > end ? (start, end, BadRequest("The start date must be on or before the end date.")) : (start, end, null);
-        }
-
-        /// <summary>
-        /// List contract (UI Guide): every list endpoint takes q, page and size and returns
-        /// { items, total }. Page starts at 1; size defaults to 25 and never exceeds 100.
-        /// </summary>
-        public static async Task<Paged<T>> ToPagedAsync<T>(this IQueryable<T> query, int? page, int? size, CancellationToken ct = default)
-        {
-            var s = Math.Clamp(size ?? DefaultPageSize, 1, MaxPageSize);
-            var p = Math.Max(page ?? 1, 1);
-            var total = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(query, ct);
-            var items = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-                query.Skip((p - 1) * s).Take(s), ct);
-            return new Paged<T>(items, total);
-        }
-
-        /// <summary>
-        /// The same page and total, with the COUNT and the page read at the same time on two contexts over the same filters
-        /// (PERF-04 follow-up: one round trip instead of two on the customer list). Both queries must be built the same way.
-        /// </summary>
-        public static async Task<Paged<T>> ToPagedAsync<T>(IQueryable<T> countQuery, IQueryable<T> pageQuery, int? page, int? size,
-            CancellationToken ct = default)
-        {
-            var s = Math.Clamp(size ?? DefaultPageSize, 1, MaxPageSize);
-            var p = Math.Max(page ?? 1, 1);
-            var total = Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(countQuery, ct);
-            var items = Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(pageQuery.Skip((p - 1) * s).Take(s), ct);
-            await Task.WhenAll(total, items);
-            return new Paged<T>(items.Result, total.Result);
-        }
-
-        /// <summary>Only the rows of one page (no COUNT), for callers that get the total another way (PERF-05).</summary>
-        public static Task<List<T>> ToPageItemsAsync<T>(this IQueryable<T> query, int? page, int? size, CancellationToken ct = default)
-        {
-            var s = Math.Clamp(size ?? DefaultPageSize, 1, MaxPageSize);
-            var p = Math.Max(page ?? 1, 1);
-            return Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(query.Skip((p - 1) * s).Take(s), ct);
-        }
-
-        /// <summary>Same contract for rows already in memory (small lists, e.g. users).</summary>
-        public static Paged<T> ToPaged<T>(this IEnumerable<T> rows, int? page, int? size)
-        {
-            var s = Math.Clamp(size ?? DefaultPageSize, 1, MaxPageSize);
-            var p = Math.Max(page ?? 1, 1);
-            var list = rows as IList<T> ?? rows.ToList();
-            return new Paged<T>(list.Skip((p - 1) * s).Take(s).ToList(), list.Count);
         }
     }
 }

@@ -1,26 +1,23 @@
-using Aperture.Api.Services;
-using Aperture.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace Aperture.Api.Auth
 {
     /// <summary>
-    /// LF-R6 runtime guard on /tenant/* controllers (replaces TenantStatusGuard.Filter):
-    /// checks the 60s cached MasterCrm company status and returns 401 ProblemDetails when ended/suspended.
+    /// LF-R6 runtime guard on /tenant/* controllers: checks the 60s cached MasterCrm company status
+    /// via ITenantStatusRepository and returns 401 ProblemDetails when ended or suspended.
     /// </summary>
     public sealed class TenantStatusActionFilter : IAsyncActionFilter
     {
-        private readonly IMemoryCache _cache;
-        private readonly MasterCrmDbContext _master;
+        public const string SubscriptionEndedMessage = "This store's subscription has ended. Ask your administrator.";
+
+        private readonly ITenantStatusRepository _tenantStatus;
         private readonly ProblemDetailsFactory _problems;
 
-        public TenantStatusActionFilter(IMemoryCache cache, MasterCrmDbContext master, ProblemDetailsFactory problems)
+        public TenantStatusActionFilter(ITenantStatusRepository tenantStatus, ProblemDetailsFactory problems)
         {
-            _cache = cache;
-            _master = master;
+            _tenantStatus = tenantStatus;
             _problems = problems;
         }
 
@@ -29,12 +26,12 @@ namespace Aperture.Api.Auth
             var companyId = context.HttpContext.User.GetCompanyId();
             if (companyId != null)
             {
-                if (!await TenantStatusGuard.IsAllowedAsync(companyId.Value, _master, _cache, context.HttpContext.RequestAborted))
+                if (!await _tenantStatus.IsAllowedAsync(companyId.Value, context.HttpContext.RequestAborted))
                 {
                     var pd = _problems.CreateProblemDetails(
                         context.HttpContext,
                         statusCode: StatusCodes.Status401Unauthorized,
-                        detail: TenantStatusGuard.SubscriptionEndedMessage);
+                        detail: SubscriptionEndedMessage);
                     context.Result = new ObjectResult(pd)
                     {
                         StatusCode = StatusCodes.Status401Unauthorized,
