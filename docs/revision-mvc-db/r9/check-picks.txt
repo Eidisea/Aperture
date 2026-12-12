@@ -1,0 +1,4 @@
+﻿PASS  staff: picks 45 people in 571 ms, one call; the list 45 people in 1 page(s)
+PASS  manager2: picks 224 people in 347 ms, one call; the list 224 people in 3 page(s)
+picks match the customer list
+EXIT Check-Picks=0
