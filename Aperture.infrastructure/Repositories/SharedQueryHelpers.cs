@@ -23,21 +23,21 @@ namespace Aperture.Infrastructure.Repositories
         public static readonly Expression<Func<Inquiry, InquiryView>> InquiryDto = x => new InquiryView(
             x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.CategoryId, x.Category != null ? x.Category.Name : null,
             x.ProductId, x.Product != null ? x.Product.ProductName : null, x.Subject, x.Channel, x.Status, x.CreatedAt,
-            x.CreatedByUser != null ? x.CreatedByUser.FullName : x.CreatedByName,
+            x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
             x.WaitlistStatus,
-            x.ConvertedReceipt != null ? x.ConvertedReceipt.ReceiptNo : x.ConvertedReceiptNo);
+            x.ConvertedReceipt != null ? x.ConvertedReceipt.ReceiptNo : null);
 
         public static readonly Expression<Func<Complaint, ComplaintView>> ComplaintDto = x => new ComplaintView(
             x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.ComplaintTypeId, x.ComplaintType!.Name,
             x.Priority, x.Details, x.Status, x.ResolutionNotes, x.CreatedAt,
-            x.CreatedByUser != null ? x.CreatedByUser.FullName : x.CreatedByName,
+            x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
             x.ResolvedAt,
-            x.ResolvedByUser != null ? x.ResolvedByUser.FullName : x.ResolvedByName,
-            x.Receipt != null ? x.Receipt.ReceiptNo : x.ReceiptNo);
+            x.ResolvedByUser != null ? x.ResolvedByUser.FullName : null,
+            x.Receipt != null ? x.Receipt.ReceiptNo : null);
 
         public static readonly Expression<Func<Feedback, FeedbackView>> FeedbackDto = x => new FeedbackView(
             x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, x.Rating, x.Comment, x.CreatedAt,
-            x.CreatedByUser != null ? x.CreatedByUser.FullName : x.CreatedByName);
+            x.CreatedByUser != null ? x.CreatedByUser.FullName : "");
 
         public static void AddStatusChange(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
             SyncStamp? sync = null)
@@ -59,12 +59,6 @@ namespace Aperture.Infrastructure.Repositories
                     ChangedAt = changedAt, ChangedBy = a.UserId, SyncedAt = sync?.SyncedAt
                 });
             }
-            // R6 expand dual-write: keep StatusChanges populated until R7 contract
-            db.StatusChanges.Add(new Aperture.Domain.Entities.StatusChange
-            {
-                RecordKind = kind, RecordId = id, FromStatus = from, ToStatus = to, Notes = notes,
-                ChangedAt = changedAt, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt
-            });
         }
 
         public static async Task RecordStatusChangeAsync(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
@@ -78,9 +72,11 @@ namespace Aperture.Infrastructure.Repositories
 
         public static IQueryable<RetentionActionView> RetentionViews(IQueryable<RetentionAction> q, DateTime today) =>
             q.Select(a => new RetentionActionView(a.ActionId, a.CustomerId, a.Customer!.CustomerName, a.ActionTypeId, a.ActionType!.Name,
-                a.InsightSource, a.RiskReasons, a.Justification, a.AssignedToUserId, a.AssignedToName, a.DueDate, a.Status,
-                a.Status == RetentionStatus.Pending && a.DueDate < today, a.OutcomeNotes, a.OutcomeAt, a.OutcomeByName,
-                a.CreatedByName, a.CreatedAt));
+                a.InsightSource, a.RiskReasons, a.Justification, a.AssignedToUserId,
+                a.AssignedToUser != null ? a.AssignedToUser.FullName : "", a.DueDate, a.Status,
+                a.Status == RetentionStatus.Pending && a.DueDate < today, a.OutcomeNotes, a.OutcomeAt,
+                a.OutcomeByUser != null ? a.OutcomeByUser.FullName : null,
+                a.CreatedByUser != null ? a.CreatedByUser.FullName : "", a.CreatedAt));
 
         public static IQueryable<RetentionAction> RetentionDueFor(TenantCrmDbContext db, string userId) =>
             db.RetentionActions.AsNoTracking().Where(a => a.Status == RetentionStatus.Pending && a.AssignedToUserId == userId
@@ -127,7 +123,7 @@ namespace Aperture.Infrastructure.Repositories
                 CustomerName = r.Customer!.CustomerName,
                 ItemName = r.Lines.OrderBy(o => o.PurchaseId).Select(o => o.ItemName).FirstOrDefault() ?? "",
                 PaymentMethod = r.PaymentMethod,
-                CreatedByName = r.CreatedByUser != null ? r.CreatedByUser.FullName : (r.Lines.OrderBy(o => o.PurchaseId).Select(o => o.CreatedByName).FirstOrDefault() ?? ""),
+                CreatedByName = r.CreatedByUser != null ? r.CreatedByUser.FullName : "",
                 PurchaseId = r.Lines.OrderBy(o => o.PurchaseId).Select(o => o.PurchaseId).FirstOrDefault(),
                 LineCount = r.Lines.Count(),
                 Total = r.Lines.Sum(o => o.Amount),

@@ -24,8 +24,6 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.Error).HasMaxLength(300);
             e.Property(x => x.SentByUserId).HasMaxLength(450).IsRequired();
             e.HasOne(x => x.SentByUser).WithMany().HasForeignKey(x => x.SentByUserId).OnDelete(DeleteBehavior.Restrict);
-            e.Property(x => x.SentByName).HasMaxLength(100).IsRequired();
-            e.ToTable(t => t.HasCheckConstraint("CK_EmailSends_Status", "[Status] IN (N'Sending', N'Sent', N'Failed')"));
         }
     }
 }

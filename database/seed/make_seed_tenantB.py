@@ -83,8 +83,8 @@ complaint_types = ["Delay", "Product defect", "Staff service", "Pricing", "Repai
 for i, name in enumerate(complaint_types, 1):
     w(f"INSERT dbo.ComplaintTypes (Name, SortOrder, IsActive) VALUES ({q(name)}, {i}, 1);")
 systems = ["Canon", "Nikon", "Sony", "Fujifilm", "Other"]
-w("INSERT dbo.CustomFields (Label, FieldType, Choices, SortOrder, IsActive, IsRequired) "
-  f"VALUES (N'Camera system', 'Choice', {q('|'.join(systems))}, 1, 1, 1);")
+w("INSERT dbo.CustomFields (Label, FieldType, SortOrder, IsActive, IsRequired) "
+  "VALUES (N'Camera system', 'Choice', 1, 1, 1);")
 for idx_opt, opt in enumerate(systems, 1):
     w("INSERT dbo.CustomFieldOptions (FieldId, OptionValue, SortOrder) "
       f"VALUES ((SELECT FieldId FROM dbo.CustomFields WHERE Label = N'Camera system'), {q(opt)}, {idx_opt});")
@@ -155,8 +155,8 @@ for code, name, c, qty, amount, _ in products:
 for code, name, c, qty, amount, _ in products:
     if dict(categories)[c] == "Service":
         continue
-    w(f"INSERT dbo.Inventories (ProductId, QuantityOnHand, ReorderLevel, LastUpdatedAt, BranchId) "
-      f"SELECT ProductId, {qty}, 0, SYSUTCDATETIME(), 1 FROM dbo.Products WHERE ProductCode = '{code}';")
+    w(f"INSERT dbo.Inventories (ProductId, QuantityOnHand, LastUpdatedAt, BranchId) "
+      f"SELECT ProductId, {qty}, DATEADD(HOUR, 8, SYSUTCDATETIME()), 1 FROM dbo.Products WHERE ProductCode = '{code}';")
 by_cat = defaultdict(list)
 for p in products:
     by_cat[p[2]].append(p)
@@ -372,11 +372,11 @@ for n, c, lines, voided in receipts:
     w("INSERT dbo.Receipts (BranchId, CustomerId, ReceiptNo, PurchaseDate, PaymentMethod, CreatedAt, CreatedBy) VALUES "
       f"(1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), '{or_no}', {D(n)}, '{pay}', {DT(n, minute)}, '{user[0]}');")
     for p, qty in lines:
-        w("INSERT dbo.Purchases (ReceiptId, BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, PaymentMethod, "
-          "PurchaseDate, IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt, CreatedBy, CreatedByName) VALUES "
-          f"((SELECT ReceiptId FROM dbo.Receipts WHERE ReceiptNo = '{or_no}'), 1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), '{or_no}', "
-          f"(SELECT ProductId FROM dbo.Products WHERE ProductCode = '{p[0]}'), {q(p[1])}, {cat(p[2])}, {qty}, {p[4] * qty:.2f}, "
-          f"'{pay}', {D(n)}{void}, {DT(n, minute)}, {by(user)});")
+        w("INSERT dbo.Purchases (ReceiptId, ProductId, ItemName, CategoryId, Quantity, Amount, "
+          "IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt) VALUES "
+          f"((SELECT ReceiptId FROM dbo.Receipts WHERE ReceiptNo = '{or_no}'), "
+          f"(SELECT ProductId FROM dbo.Products WHERE ProductCode = '{p[0]}'), {q(p[1])}, {cat(p[2])}, {qty}, {p[4] * qty:.2f}"
+          f"{void}, {DT(n, minute)});")
         line_count += 1
         live_lines += 0 if voided else 1
     if not voided:
@@ -447,11 +447,11 @@ while len(inq_rows) < 240:
     inq_rows.append((n, c, "Lenses", p, f"Is the {p[1]} in stock?", random.choice(["Converted", "Closed"]), None))
 for n, c, category, p, subject, status, wls in inq_rows:
     who = random.choice(STAFF + [MANAGER])
-    w("INSERT dbo.Inquiries (BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status, CreatedAt, CreatedBy, CreatedByName, "
+    w("INSERT dbo.Inquiries (BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status, CreatedAt, CreatedBy, "
       "WaitlistStatus, WaitlistUpdatedAt) VALUES "
       f"(1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), {cat(category)}, "
       f"{('(SELECT ProductId FROM dbo.Products WHERE ProductCode = ' + q(p[0]) + ')') if p else 'NULL'}, {q(subject[:150])}, "
-      f"'{random.choice(channels)}', '{status}', {DT(n, random.randint(540, 1140))}, {by(who)}, "
+      f"'{random.choice(channels)}', '{status}', {DT(n, random.randint(540, 1140))}, '{who[0]}', "
       f"{q(wls) if wls else 'NULL'}, {DT(n, 1150) if wls else 'NULL'});")
     c["inquiries"].append(n)
     first_seen[c["code"]] = min(first_seen[c["code"]], n)
@@ -495,14 +495,14 @@ for n, c, ctype, priority, status, days in cmp_rows:
     if status == "Resolved":
         resolver = MANAGER if priority == "High" else random.choice(STAFF + [MANAGER])
         resolved_n = max(n - days, 0)
-        extra = f", N'Apologised, explained the delay and fixed it; customer satisfied.', {DT(resolved_n, minute + 60)}, {by(resolver)}"
+        extra = f", N'Apologised, explained the delay and fixed it; customer satisfied.', {DT(resolved_n, minute + 60)}, '{resolver[0]}'"
     else:
-        extra = ", NULL, NULL, NULL, NULL"
+        extra = ", NULL, NULL, NULL"
     w("INSERT dbo.Complaints (BranchId, CustomerId, ComplaintTypeId, Priority, Details, Status, ResolutionNotes, ResolvedAt, "
-      "ResolvedBy, ResolvedByName, CreatedAt, CreatedBy, CreatedByName) VALUES "
+      "ResolvedBy, CreatedAt, CreatedBy) VALUES "
       f"(1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), "
       f"(SELECT ComplaintTypeId FROM dbo.ComplaintTypes WHERE Name = {q(ctype)}), '{priority}', "
-      f"{q(random.choice(complaint_text[ctype]))}, '{status}'{extra}, {DT(n, minute)}, {by(random.choice(STAFF))});")
+      f"{q(random.choice(complaint_text[ctype]))}, '{status}'{extra}, {DT(n, minute)}, '{random.choice(STAFF)[0]}');")
     c["complaints"].append((n, status))
     first_seen[c["code"]] = min(first_seen[c["code"]], n)
 
@@ -533,9 +533,9 @@ for code, rows in per.items():
     while sum(r[2] for r in last3) / len(last3) < SET["LowRatingThreshold"]:
         min(last3, key=lambda r: r[2])[2] += 1
 for n, c, rating in fb_rows:
-    w("INSERT dbo.Feedback (BranchId, CustomerId, Rating, Comment, CreatedAt, CreatedBy, CreatedByName) VALUES "
+    w("INSERT dbo.Feedback (BranchId, CustomerId, Rating, Comment, CreatedAt, CreatedBy) VALUES "
       f"(1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), {rating}, "
-      f"{q(comments[rating]) if random.random() < 0.8 else 'NULL'}, {DT(n, random.randint(600, 1140))}, {by(random.choice(STAFF))});")
+      f"{q(comments[rating]) if random.random() < 0.8 else 'NULL'}, {DT(n, random.randint(600, 1140))}, '{random.choice(STAFF)[0]}');")
     c["feedback"].append((n, rating))
     first_seen[c["code"]] = min(first_seen[c["code"]], n)
 
@@ -559,7 +559,7 @@ out[marker:marker] = cust_sql
 
 w("COMMIT;")
 w("SELECT (SELECT COUNT(*) FROM dbo.Customers) AS Customers, (SELECT COUNT(*) FROM dbo.Products) AS Items, "
-  "(SELECT COUNT(DISTINCT ReceiptNo) FROM dbo.Purchases WHERE IsVoided = 0) AS Receipts, "
+  "(SELECT COUNT(DISTINCT ReceiptId) FROM dbo.Purchases WHERE IsVoided = 0) AS Receipts, "
   "(SELECT COUNT(*) FROM dbo.Purchases WHERE IsVoided = 0) AS NonVoidedPurchases, (SELECT COUNT(*) FROM dbo.Purchases WHERE IsVoided = 1) AS VoidedLines, "
   "(SELECT COUNT(*) FROM dbo.Inquiries) AS Inquiries, (SELECT COUNT(*) FROM dbo.Complaints) AS Complaints, "
   "(SELECT COUNT(*) FROM dbo.Feedback) AS Feedback;")
@@ -666,13 +666,13 @@ rout = ["/* Aperture CRM - Tenant B (COMP002) Lens & Light: 210 retention action
         "    SET NOEXEC ON;", "END;", "DECLARE @T date = CAST(GETDATE() AS date);", "BEGIN TRANSACTION;"]
 for c, t, src, reasons, why, u, created, due, status, outcome, notes in ret_rows:
     out_at = f"DATEADD(hour, 16, CAST(DATEADD(day, -{outcome}, @T) AS datetime2))" if outcome is not None else "NULL"
-    rout.append("INSERT dbo.RetentionActions (CustomerId, ActionTypeId, InsightSource, RiskReasons, Justification, AssignedToUserId, AssignedToName, "
-                "DueDate, Status, OutcomeNotes, CreatedByUserId, CreatedByName, CreatedAt, OutcomeAt, OutcomeByUserId, OutcomeByName, BranchId) VALUES ("
+    rout.append("INSERT dbo.RetentionActions (CustomerId, ActionTypeId, InsightSource, RiskReasons, Justification, AssignedToUserId, "
+                "DueDate, Status, OutcomeNotes, CreatedByUserId, CreatedAt, OutcomeAt, OutcomeByUserId, BranchId) VALUES ("
                 f"(SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), "
                 f"(SELECT ActionTypeId FROM dbo.RetentionActionTypes WHERE Name = {q(t)}), {q(src)}, {q(reasons)}, {q(why)}, "
-                f"'{u[0]}', {q(u[1])}, DATEADD(day, -{created - due}, @T), '{status}', {q(notes) if notes else 'NULL'}, "
-                f"'{MANAGER[0]}', {q(MANAGER[1])}, {DT(created, random.randint(540, 1020))}, {out_at}, "
-                f"{repr(u[0]) if outcome is not None else 'NULL'}, {q(u[1]) if outcome is not None else 'NULL'}, 1);")
+                f"'{u[0]}', DATEADD(day, -{created - due}, @T), '{status}', {q(notes) if notes else 'NULL'}, "
+                f"'{MANAGER[0]}', {DT(created, random.randint(540, 1020))}, {out_at}, "
+                f"{repr(u[0]) if outcome is not None else 'NULL'}, 1);")
 rout += ["IF (SELECT COUNT(*) FROM dbo.RetentionActions) <> 210", "BEGIN", "    ROLLBACK TRANSACTION;",
          "    THROW 50103, 'Expected 210 retention actions (a customer code did not match). Nothing was added.', 1;", "END;",
          "COMMIT TRANSACTION;", "SELECT Status, COUNT(*) AS Actions FROM dbo.RetentionActions GROUP BY Status;", "SET NOEXEC OFF;"]

@@ -34,7 +34,6 @@ namespace Aperture.Domain.Entities
         public bool TestMode { get; set; }
         public DateTime SentAt { get; set; }
         public string SentByUserId { get; set; } = string.Empty;
-        public string SentByName { get; set; } = string.Empty;
         public short Attempts { get; set; } = 1;
 
         public RetentionAction? Action { get; set; }
@@ -57,7 +56,6 @@ namespace Aperture.Domain.Entities
         public string RefreshTokenEnc { get; set; } = string.Empty;
         public DateTime ConnectedAt { get; set; }
         public string? ConnectedByUserId { get; set; }
-        public string ConnectedByName { get; set; } = string.Empty;
         public string Status { get; set; } = GmailStatus.Connected;
         public string? LastError { get; set; }
         public DateTime? LastErrorAt { get; set; }

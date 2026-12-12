@@ -28,7 +28,13 @@ namespace Aperture.Infrastructure.Repositories
         public async Task<EmailStatusData> GetStatusDataAsync(int companyId, string callerUserId)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            var c = await db.GmailConnections.AsNoTracking().FirstOrDefaultAsync();
+            var c = await db.GmailConnections.AsNoTracking()
+                .Select(x => new
+                {
+                    x.Status, x.ConnectedAt, x.LastError,
+                    ConnectedByName = x.ConnectedByUser != null ? x.ConnectedByUser.FullName : null
+                })
+                .FirstOrDefaultAsync();
             var s = await db.TenantSettings.AsNoTracking().FirstAsync();
             var today = StoreClock.Today;
             var sent = await db.EmailSends.CountAsync(x => x.SentAt >= today && x.Status != EmailSendStatus.Failed);
@@ -37,7 +43,7 @@ namespace Aperture.Infrastructure.Repositories
                 c?.LastError, sent, s.PromoDailyCap, s.PromoCooldownDays, callerEmail);
         }
 
-        public async Task SaveConnectionAsync(int companyId, string refreshTokenEnc, string connectedByUserId, string connectedByName, CancellationToken ct = default)
+        public async Task SaveConnectionAsync(int companyId, string refreshTokenEnc, string connectedByUserId, CancellationToken ct = default)
         {
             await using var db = await _factory.CreateAsync(companyId);
             var row = await db.GmailConnections.FindAsync(new object[] { GmailConnection.SingleRowId }, ct);
@@ -45,7 +51,6 @@ namespace Aperture.Infrastructure.Repositories
             row.RefreshTokenEnc = refreshTokenEnc;
             row.ConnectedAt = StoreClock.Now;
             row.ConnectedByUserId = connectedByUserId;
-            row.ConnectedByName = connectedByName;
             row.Status = GmailStatus.Connected;
             row.LastError = null;
             row.LastErrorAt = null;
@@ -181,15 +186,15 @@ namespace Aperture.Infrastructure.Repositories
                     var action = new RetentionAction
                     {
                         CustomerId = r.CustomerId, ActionTypeId = typeId.Value, InsightSource = input.InsightSource, RiskReasons = r.Reasons,
-                        Justification = input.Justification, AssignedToUserId = assignee.Id, AssignedToName = assignee.FullName, DueDate = input.DueDate.Date,
-                        Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedByName = actor.Name, CreatedAt = StoreClock.Now,
+                        Justification = input.Justification, AssignedToUserId = assignee.Id, DueDate = input.DueDate.Date,
+                        Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedAt = StoreClock.Now,
                         BranchId = actor.BranchId
                     };
                     var send = new EmailSend
                     {
                         Action = action, CustomerId = r.CustomerId, ToAddress = to, IntendedAddress = r.Email!, Subject = subject, Body = text,
                         Status = EmailSendStatus.Sending, TestMode = input.TestMode, SentAt = StoreClock.Now,
-                        SentByUserId = actor.UserId, SentByName = actor.Name
+                        SentByUserId = actor.UserId
                     };
                     db.RetentionActions.Add(action);
                     db.EmailSends.Add(send);
@@ -214,7 +219,7 @@ namespace Aperture.Infrastructure.Repositories
             CancellationToken ct = default)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            var send = await db.EmailSends.FirstOrDefaultAsync(s => s.SendId == sendId, ct);
+            var send = await db.EmailSends.Include(s => s.SentByUser).FirstOrDefaultAsync(s => s.SendId == sendId, ct);
             if (send == null) return RepoResult<(SendView, Guid?, string?)>.Fail(RepoErrors.NotFound("The email"));
             var stale = send.Status == EmailSendStatus.Sending && StoreClock.Now - send.SentAt > staleSending;
             if (send.Status != EmailSendStatus.Failed && !stale)
@@ -250,7 +255,7 @@ namespace Aperture.Infrastructure.Repositories
         public async Task<SendView?> UpdateSendOutcomeAsync(int companyId, int sendId, string status, string? gmailMessageId, string? error, TimeSpan staleSending)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            var send = await db.EmailSends.FirstOrDefaultAsync(s => s.SendId == sendId);
+            var send = await db.EmailSends.Include(s => s.SentByUser).FirstOrDefaultAsync(s => s.SendId == sendId);
             if (send == null) return null;
             send.Status = status;
             if (gmailMessageId != null) send.GmailMessageId = gmailMessageId;
@@ -270,7 +275,7 @@ namespace Aperture.Infrastructure.Repositories
         public async Task<List<SendView>> ListSendsAsync(int companyId, int? actionId, int? customerId, TimeSpan staleSending)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            var q = db.EmailSends.AsNoTracking();
+            var q = db.EmailSends.AsNoTracking().Include(s => s.SentByUser).AsQueryable();
             if (actionId != null) q = q.Where(s => s.ActionId == actionId);
             if (customerId != null) q = q.Where(s => s.CustomerId == customerId);
             return (await q.OrderByDescending(s => s.SentAt).Take(50).ToListAsync()).Select(s => ToView(s, staleSending)).ToList();
@@ -292,7 +297,7 @@ namespace Aperture.Infrastructure.Repositories
             var status = s.Status == EmailSendStatus.Sending && StoreClock.Now - s.SentAt > staleSending ? "Not confirmed" : s.Status;
             var error = status == "Not confirmed" ? "Not confirmed: check the account's Sent folder before sending again." : s.Error;
             return new SendView(s.SendId, s.ActionId, s.CustomerId, s.ToAddress, s.IntendedAddress, s.Subject, s.Body, status, error,
-                s.GmailMessageId, s.TestMode, s.SentAt, s.SentByName, s.Attempts);
+                s.GmailMessageId, s.TestMode, s.SentAt, s.SentByUser?.FullName ?? "", s.Attempts);
         }
 
         private static Task<List<EmailEligibility>> EligibilityAsync(TenantCrmDbContext db, List<int> ids) =>
@@ -302,7 +307,7 @@ namespace Aperture.Infrastructure.Repositories
                 db.CustomerRisk.Where(r => r.CustomerId == c.CustomerId).Select(r => r.Reasons).FirstOrDefault(),
                 db.RetentionActions.Any(a => a.CustomerId == c.CustomerId && a.Status == RetentionStatus.Pending),
                 db.EmailSends.Where(s => s.CustomerId == c.CustomerId && s.Status != EmailSendStatus.Failed).Max(s => (DateTime?)s.SentAt),
-                db.Purchases.Where(x => x.CustomerId == c.CustomerId && !x.IsVoided).OrderByDescending(x => x.PurchaseDate)
+                db.Purchases.Where(x => x.Receipt!.CustomerId == c.CustomerId && !x.IsVoided).OrderByDescending(x => x.Receipt!.PurchaseDate)
                     .Select(x => x.Category!.Name).FirstOrDefault()))
             .ToListAsync();
     }

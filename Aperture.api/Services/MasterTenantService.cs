@@ -84,7 +84,7 @@ namespace Aperture.Api.Services
                 return FieldError("companyId", "Company was not found.", status: 404);
             if (server == null || server.Length > 200) return FieldError("serverName", "Enter a valid server name.");
             if (database == null || database.Length > 128) return FieldError("databaseName", "Enter a valid database name.");
-            if (key == null || key.Length > 64) return FieldError("credentialKey", "Enter a credential key.");
+            if (key == null || key.Length > 60) return FieldError("credentialKey", "Enter a credential key.");
 
             var view = await _repo.CreateCompanyDatabaseAsync(body.CompanyId, server, database, key, body.IsActive, ct);
             return Results.Created($"/company-databases/{view.CompanyDatabaseId}", view);

@@ -22,7 +22,6 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             entity.Property(x => x.CreatedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
             entity.Property(x => x.EmailOptIn).HasDefaultValue(false);
             entity.Property(x => x.EmailOptInSource).HasMaxLength(20);
-            entity.Property(x => x.EmailOptInBy).HasMaxLength(100);
             entity.Property(x => x.EmailOptInByUserId).HasMaxLength(450);
             entity.HasOne(x => x.EmailOptInByUser).WithMany().HasForeignKey(x => x.EmailOptInByUserId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(x => x.UnsubscribeToken).IsUnique().HasFilter("[UnsubscribeToken] IS NOT NULL");

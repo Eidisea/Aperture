@@ -51,8 +51,8 @@ complaint_types = ["Product defect", "Delay", "Staff service", "Pricing", "Repai
 for i, name in enumerate(complaint_types, 1):
     w(f"INSERT dbo.ComplaintTypes (Name, SortOrder, IsActive) VALUES ({q(name)}, {i}, 1);")
 
-w("INSERT dbo.CustomFields (Label, FieldType, Choices, SortOrder, IsActive) "
-  "VALUES (N'Preferred contact time', 'Choice', N'Morning|Afternoon|Evening', 1, 1);")
+w("INSERT dbo.CustomFields (Label, FieldType, SortOrder, IsActive) "
+  "VALUES (N'Preferred contact time', 'Choice', 1, 1);")
 for idx_opt, opt in enumerate(["Morning", "Afternoon", "Evening"], 1):
     w("INSERT dbo.CustomFieldOptions (FieldId, OptionValue, SortOrder) "
       f"VALUES ((SELECT FieldId FROM dbo.CustomFields WHERE Label = N'Preferred contact time'), N'{opt}', {idx_opt});")
@@ -106,8 +106,8 @@ w(f"UPDATE dbo.Products SET CategoryId = {cat('Accessories')} WHERE ProductCode 
 for code, name, c, qty, amount in products:
     w(f"INSERT dbo.Products (ProductCode, ProductName, UnitPrice, IsActive, CreatedAt, CategoryId) "
       f"VALUES ('{code}', {q(name)}, 0, 1, {dt(datetime(2024, 10, 1, 9, 0))}, {cat(c)});")
-w("INSERT dbo.Inventories (ProductId, QuantityOnHand, ReorderLevel, LastUpdatedAt, BranchId) "
-  "SELECT ProductId, 0, 0, SYSUTCDATETIME(), 1 FROM dbo.Products;")
+w("INSERT dbo.Inventories (ProductId, QuantityOnHand, LastUpdatedAt, BranchId) "
+  "SELECT ProductId, 0, DATEADD(HOUR, 8, SYSUTCDATETIME()), 1 FROM dbo.Products;")
 for code, name, c, qty, amount in products:
     w(f"UPDATE dbo.Inventories SET QuantityOnHand = {qty} "
       f"WHERE ProductId = (SELECT ProductId FROM dbo.Products WHERE ProductCode = '{code}');")
@@ -191,10 +191,10 @@ for n, (day, c, code, name, catname, qty, amount) in enumerate(rows, 1):
     pay = random.choice(methods)
     w(f"INSERT dbo.Receipts (BranchId, CustomerId, ReceiptNo, PurchaseDate, PaymentMethod, CreatedAt, CreatedBy) VALUES "
       f"(1, {cust(c)}, '{receipt}', {d(day)}, '{pay}', {dt(created)}, '{user[0]}');")
-    w(f"INSERT dbo.Purchases (ReceiptId, BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, "
-      f"PaymentMethod, PurchaseDate, IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt, CreatedBy, CreatedByName) VALUES "
-      f"((SELECT ReceiptId FROM dbo.Receipts WHERE ReceiptNo = '{receipt}'), 1, {cust(c)}, '{receipt}', {prod(code) if code else 'NULL'}, {q(name)}, {cat(catname)}, {qty}, {amount:.2f}, "
-      f"'{pay}', {d(day)}{void_cols}, {dt(created)}, {by(user)});")
+    w(f"INSERT dbo.Purchases (ReceiptId, ProductId, ItemName, CategoryId, Quantity, Amount, "
+      f"IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt) VALUES "
+      f"((SELECT ReceiptId FROM dbo.Receipts WHERE ReceiptNo = '{receipt}'), {prod(code) if code else 'NULL'}, {q(name)}, {cat(catname)}, {qty}, {amount:.2f}"
+      f"{void_cols}, {dt(created)});")
 
 # ---------------- Inquiries (~70) ----------------
 subjects = [
@@ -215,15 +215,15 @@ for i in range(70):
     if status == "Converted" and not code:
         status = "Closed"
     created = datetime.combine(rand_day(), datetime.min.time()) + timedelta(hours=random.randint(9, 19))
-    w(f"INSERT dbo.Inquiries (BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status, CreatedAt, CreatedBy, CreatedByName) "
+    w(f"INSERT dbo.Inquiries (BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status, CreatedAt, CreatedBy) "
       f"VALUES (1, {cust(c)}, {cat(catname) if catname else 'NULL'}, {prod(code) if code else 'NULL'}, {q(subject)}, "
-      f"'{random.choice(channels)}', '{status}', {dt(created)}, {by(random.choice([STAFF, MANAGER]))});")
+      f"'{random.choice(channels)}', '{status}', {dt(created)}, '{random.choice([STAFF, MANAGER])[0]}');")
 # Two customers already waiting for the out-of-stock Sony FE 50mm f/1.8 (UC-12 waitlist)
 for c, days_ago in (("CUST007", 12), ("CUST019", 5)):
     created = datetime.combine(TODAY - timedelta(days=days_ago), datetime.min.time()) + timedelta(hours=15)
-    w(f"INSERT dbo.Inquiries (BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status, CreatedAt, CreatedBy, CreatedByName) "
+    w(f"INSERT dbo.Inquiries (BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status, CreatedAt, CreatedBy) "
       f"VALUES (1, {cust(c)}, {cat('Lenses')}, {prod('SC-LEN-001')}, N'Waiting for the Sony FE 50mm f/1.8', 'Phone', "
-      f"'Waiting for Stock', {dt(created)}, {by(STAFF)});")
+      f"'Waiting for Stock', {dt(created)}, '{STAFF[0]}');")
 
 # ---------------- Complaints (~25) ----------------
 complaint_text = {
@@ -245,13 +245,13 @@ for i in range(25):
     resolver = MANAGER if priority == "High" else random.choice([STAFF, MANAGER])
     if status == "Resolved":
         resolved = created + timedelta(days=random.randint(0, 6), hours=random.randint(1, 6))
-        extra = (f", N'Apologised and fixed on the spot; customer satisfied.', {dt(resolved)}, '{resolver[0]}', {q(resolver[1])}")
+        extra = f", N'Apologised and fixed on the spot; customer satisfied.', {dt(resolved)}, '{resolver[0]}'"
     else:
-        extra = ", NULL, NULL, NULL, NULL"
+        extra = ", NULL, NULL, NULL"
     w(f"INSERT dbo.Complaints (BranchId, CustomerId, ComplaintTypeId, Priority, Details, Status, ResolutionNotes, ResolvedAt, "
-      f"ResolvedBy, ResolvedByName, CreatedAt, CreatedBy, CreatedByName) VALUES (1, {cust(c)}, "
+      f"ResolvedBy, CreatedAt, CreatedBy) VALUES (1, {cust(c)}, "
       f"(SELECT ComplaintTypeId FROM dbo.ComplaintTypes WHERE Name = {q(ctype)}), '{priority}', {q(complaint_text[ctype])}, "
-      f"'{status}'{extra}, {dt(created)}, {by(STAFF)});")
+      f"'{status}'{extra}, {dt(created)}, '{STAFF[0]}');")
 
 # ---------------- Feedback (~60) ----------------
 comments = {5: "Very helpful staff and fair prices.", 4: "Good service, a bit of a wait.", 3: "Okay, nothing special.",
@@ -261,8 +261,8 @@ for i in range(60):
     rating = random.choices([5, 4, 3, 2, 1], [45, 30, 13, 8, 4])[0]
     created = datetime.combine(rand_day(), datetime.min.time()) + timedelta(hours=random.randint(10, 19))
     comment = q(comments[rating]) if random.random() < 0.8 else "NULL"
-    w(f"INSERT dbo.Feedback (BranchId, CustomerId, Rating, Comment, CreatedAt, CreatedBy, CreatedByName) "
-      f"VALUES (1, {cust(c)}, {rating}, {comment}, {dt(created)}, {by(STAFF)});")
+    w(f"INSERT dbo.Feedback (BranchId, CustomerId, Rating, Comment, CreatedAt, CreatedBy) "
+      f"VALUES (1, {cust(c)}, {rating}, {comment}, {dt(created)}, '{STAFF[0]}');")
 
 w("COMMIT;")
 w("SELECT (SELECT COUNT(*) FROM dbo.Customers) AS Customers, (SELECT COUNT(*) FROM dbo.Products) AS Products, "

@@ -3,7 +3,6 @@ namespace Aperture.Domain.Entities
     public class Customer : ISyncTracked
     {
         // ----- sync (Revisions R1): see ISyncTracked -----
-        public bool IsSynced { get; set; } = true;
         public System.DateTime? SyncedAt { get; set; }
         public System.Guid? ClientRowId { get; set; }
 
@@ -33,9 +32,6 @@ namespace Aperture.Domain.Entities
 
         /// <summary><see cref="ConsentSources"/>: Counter (asked when the contact was added) or Edit (changed later).</summary>
         public string? EmailOptInSource { get; set; }
-
-        /// <summary>Who ticked it (legacy display name; dual-written in R6, dropped in R7).</summary>
-        public string? EmailOptInBy { get; set; }
 
         /// <summary>User who recorded consent (D2 FK -> dbo.Users).</summary>
         public string? EmailOptInByUserId { get; set; }

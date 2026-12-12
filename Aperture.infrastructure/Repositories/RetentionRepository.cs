@@ -143,8 +143,8 @@ namespace Aperture.Infrastructure.Repositories
             var row = new RetentionAction
             {
                 CustomerId = customer.CustomerId, ActionTypeId = type.ActionTypeId, InsightSource = insightSource, RiskReasons = reasons,
-                Justification = justification, AssignedToUserId = assignee.Id, AssignedToName = assignee.FullName, DueDate = dueDate.Date,
-                Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedByName = actor.Name, CreatedAt = StoreClock.Now,
+                Justification = justification, AssignedToUserId = assignee.Id, DueDate = dueDate.Date,
+                Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedAt = StoreClock.Now,
                 BranchId = actor.BranchId
             };
             db.RetentionActions.Add(row);
@@ -169,7 +169,6 @@ namespace Aperture.Infrastructure.Repositories
             row.OutcomeNotes = notes;
             row.OutcomeAt = StoreClock.Now;
             row.OutcomeByUserId = actor.UserId;
-            row.OutcomeByName = actor.Name;
             await db.SaveChangesAsync();
             return RepoResult<RetentionActionView>.Ok(await RetentionViews(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == id), StoreClock.Today).FirstAsync());
         }

@@ -123,7 +123,6 @@ namespace Aperture.Infrastructure.Repositories
                     CompanyName = companyName,
                     PlanCode = planCode,
                     Status = CompanyStatus.Active,
-                    IsActive = true,
                     SubscriptionStart = subscriptionStart,
                     SubscriptionEnd = subscriptionEnd,
                     CreatedAt = DateTime.UtcNow

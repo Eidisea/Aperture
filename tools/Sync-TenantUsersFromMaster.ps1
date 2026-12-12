@@ -61,21 +61,13 @@ ELSE
 "@
     }
     $lines += @"
--- Re-link any EmailOptInBy / OutcomeByName / ConnectedByName rows that now match synced Users
-UPDATE c SET c.EmailOptInByUserId = u.UserId
-FROM dbo.Customers c
-JOIN dbo.Users u ON u.FullName = c.EmailOptInBy
-WHERE c.EmailOptInBy IS NOT NULL AND c.EmailOptInByUserId IS NULL;
-
-UPDATE r SET r.OutcomeByUserId = u.UserId
-FROM dbo.RetentionActions r
-JOIN dbo.Users u ON u.FullName = r.OutcomeByName
-WHERE r.OutcomeByName IS NOT NULL AND r.OutcomeByUserId IS NULL;
-
-UPDATE g SET g.ConnectedByUserId = u.UserId
-FROM dbo.GmailConnections g
-JOIN dbo.Users u ON u.FullName = g.ConnectedByName
-WHERE g.ConnectedByName IS NOT NULL AND g.ConnectedByUserId IS NULL;
+-- Re-link any legacy name columns if still present (pre-R7 schemas only)
+IF COL_LENGTH(N'dbo.Customers', N'EmailOptInBy') IS NOT NULL
+    EXEC(N'UPDATE c SET c.EmailOptInByUserId = u.UserId FROM dbo.Customers c JOIN dbo.Users u ON u.FullName = c.EmailOptInBy WHERE c.EmailOptInBy IS NOT NULL AND c.EmailOptInByUserId IS NULL;');
+IF COL_LENGTH(N'dbo.RetentionActions', N'OutcomeByName') IS NOT NULL
+    EXEC(N'UPDATE r SET r.OutcomeByUserId = u.UserId FROM dbo.RetentionActions r JOIN dbo.Users u ON u.FullName = r.OutcomeByName WHERE r.OutcomeByName IS NOT NULL AND r.OutcomeByUserId IS NULL;');
+IF COL_LENGTH(N'dbo.GmailConnections', N'ConnectedByName') IS NOT NULL
+    EXEC(N'UPDATE g SET g.ConnectedByUserId = u.UserId FROM dbo.GmailConnections g JOIN dbo.Users u ON u.FullName = g.ConnectedByName WHERE g.ConnectedByName IS NOT NULL AND g.ConnectedByUserId IS NULL;');
 
 COMMIT TRANSACTION;
 SELECT COUNT(*) AS SyncedUsers FROM dbo.Users;

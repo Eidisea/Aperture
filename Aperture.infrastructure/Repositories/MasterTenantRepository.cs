@@ -36,14 +36,14 @@ namespace Aperture.Infrastructure.Repositories
                     c.CompanyId, c.CompanyCode, c.CompanyName, c.PlanCode,
                     PlanName = c.Plan != null ? c.Plan.PlanName : c.PlanCode,
                     MonthlyFee = c.Plan != null ? c.Plan.MonthlyFee : 0m,
-                    c.Status, c.IsActive, c.SubscriptionStart, c.SubscriptionEnd, c.CreatedAt,
+                    c.Status, c.SubscriptionStart, c.SubscriptionEnd, c.CreatedAt,
                     UserCount = _master.Users.Count(u => u.CompanyId == c.CompanyId)
                 })
                 .ToListAsync(ct);
 
             IEnumerable<TenantSummary> rows = raw.Select(c => ToSummary(
                 c.CompanyId, c.CompanyCode, c.CompanyName, c.PlanCode, c.PlanName, c.MonthlyFee,
-                c.Status, c.IsActive, c.SubscriptionStart, c.SubscriptionEnd, c.UserCount, c.CreatedAt, today));
+                c.Status, c.Status == CompanyStatus.Active, c.SubscriptionStart, c.SubscriptionEnd, c.UserCount, c.CreatedAt, today));
 
             if (q is string term)
                 rows = rows.Where(x => x.CompanyName.Contains(term, StringComparison.OrdinalIgnoreCase)
@@ -92,7 +92,7 @@ namespace Aperture.Infrastructure.Repositories
                     c.CompanyId, c.CompanyCode, c.CompanyName, c.PlanCode,
                     PlanName = c.Plan != null ? c.Plan.PlanName : c.PlanCode,
                     MonthlyFee = c.Plan != null ? c.Plan.MonthlyFee : 0m,
-                    c.Status, c.IsActive, c.SubscriptionStart, c.SubscriptionEnd, c.CreatedAt,
+                    c.Status, c.SubscriptionStart, c.SubscriptionEnd, c.CreatedAt,
                     ActiveUsers = _master.Users.Count(u => u.CompanyId == c.CompanyId && u.IsActive),
                     DisabledUsers = _master.Users.Count(u => u.CompanyId == c.CompanyId && !u.IsActive),
                     Db = _master.CompanyDatabases
@@ -110,7 +110,7 @@ namespace Aperture.Infrastructure.Repositories
             if (row == null) return null;
             var summary = ToSummary(
                 row.CompanyId, row.CompanyCode, row.CompanyName, row.PlanCode, row.PlanName, row.MonthlyFee,
-                row.Status, row.IsActive, row.SubscriptionStart, row.SubscriptionEnd,
+                row.Status, row.Status == CompanyStatus.Active, row.SubscriptionStart, row.SubscriptionEnd,
                 row.ActiveUsers + row.DisabledUsers, row.CreatedAt, today);
             return new TenantDetail(summary, row.Db, row.ActiveUsers, row.DisabledUsers);
         }
@@ -147,16 +147,7 @@ namespace Aperture.Infrastructure.Repositories
             var company = await _master.Companies.FirstOrDefaultAsync(c => c.CompanyId == companyId, ct);
             if (company == null) return RepoResult<TenantDetail>.Fail(RepoErrors.NotFound("The tenant"));
 
-            if (suspend)
-            {
-                company.Status = CompanyStatus.Suspended;
-                company.IsActive = false;
-            }
-            else
-            {
-                company.Status = CompanyStatus.Active;
-                company.IsActive = true;
-            }
+            company.Status = suspend ? CompanyStatus.Suspended : CompanyStatus.Active;
             await _master.SaveChangesAsync(ct);
             _tenantStatus.Invalidate(companyId);
             return RepoResult<TenantDetail>.Ok((await GetDetailAsync(companyId, ct))!);
@@ -176,7 +167,6 @@ namespace Aperture.Infrastructure.Repositories
                 CompanyName = name,
                 PlanCode = planCode,
                 Status = CompanyStatus.Active,
-                IsActive = true,
                 SubscriptionStart = start,
                 SubscriptionEnd = end,
                 CreatedAt = DateTime.UtcNow

@@ -18,6 +18,11 @@ namespace Aperture.Infrastructure.Data.Configurations.Master
                 .HasMaxLength(200)
                 .IsRequired();
 
+            entity.Property(x => x.CredentialKey)
+                .HasMaxLength(60)
+                .IsRequired()
+                .HasDefaultValue("");
+
             entity.Property(x => x.SqlUserId)
                 .HasMaxLength(128);
 

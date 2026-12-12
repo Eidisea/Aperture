@@ -56,13 +56,14 @@ namespace Aperture.Infrastructure.Repositories
                 if (hasRepeatFilter)
                 {
                     query = query.Where(c =>
-                        ctx.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided && p.ReceiptNo != null
-                            && (scopeBranch == null || p.BranchId == scopeBranch.Value)
-                            && (rStart == null || p.PurchaseDate >= rStart.Value)
-                            && (rEnd == null || p.PurchaseDate <= rEnd.Value))
-                        && ctx.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided && p.ReceiptNo != null
-                            && (rEnd == null || p.PurchaseDate <= rEnd.Value))
-                            .Select(p => p.ReceiptNo).Distinct().Count() >= 2);
+                        ctx.Receipts.Any(r => r.CustomerId == c.CustomerId
+                            && (scopeBranch == null || r.BranchId == scopeBranch.Value)
+                            && (rStart == null || r.PurchaseDate >= rStart.Value)
+                            && (rEnd == null || r.PurchaseDate <= rEnd.Value)
+                            && r.Lines.Any(p => !p.IsVoided))
+                        && ctx.Receipts.Count(r => r.CustomerId == c.CustomerId
+                            && (rEnd == null || r.PurchaseDate <= rEnd.Value)
+                            && r.Lines.Any(p => !p.IsVoided)) >= 2);
                 }
                 var term = Clean(q) ?? Clean(search);
                 if (term != null)
@@ -80,10 +81,10 @@ namespace Aperture.Infrastructure.Repositories
                 {
                     c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.IsActive, c.CreatedAt, c.BranchId,
                     BranchName = ctx.Branches.Where(b => b.BranchId == c.BranchId).Select(b => b.BranchName).FirstOrDefault(),
-                    Count = ctx.Purchases.Count(p => p.CustomerId == c.CustomerId && !p.IsVoided),
-                    Value = ctx.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Sum(p => (decimal?)p.Amount) ?? 0m,
-                    Last = ctx.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Max(p => (DateTime?)p.PurchaseDate),
-                    Sales = ctx.Purchases.Where(p => p.CustomerId == c.CustomerId && !p.IsVoided).Select(p => p.ReceiptNo).Distinct().Count(),
+                    Count = ctx.Purchases.Count(p => p.Receipt!.CustomerId == c.CustomerId && !p.IsVoided),
+                    Value = ctx.Purchases.Where(p => p.Receipt!.CustomerId == c.CustomerId && !p.IsVoided).Sum(p => (decimal?)p.Amount) ?? 0m,
+                    Last = ctx.Receipts.Where(r => r.CustomerId == c.CustomerId && r.Lines.Any(p => !p.IsVoided)).Max(r => (DateTime?)r.PurchaseDate),
+                    Sales = ctx.Receipts.Count(r => r.CustomerId == c.CustomerId && r.Lines.Any(p => !p.IsVoided)),
                     Risk = ctx.CustomerRisk.Where(r => segments && r.CustomerId == c.CustomerId).Select(r => r.Segment).FirstOrDefault()
                 })
                 .Select(x => new
@@ -133,7 +134,7 @@ namespace Aperture.Infrastructure.Repositories
             var items = await db.Customers.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.CustomerName)
                 .Take(5000)
                 .Select(c => new CustomerPick(c.CustomerId, c.CustomerName, c.ContactNumber, c.EmailAddress,
-                    db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided) ? PersonStatus.Customer : PersonStatus.Contact))
+                    db.Receipts.Any(r => r.CustomerId == c.CustomerId && r.Lines.Any(p => !p.IsVoided)) ? PersonStatus.Customer : PersonStatus.Contact))
                 .ToListAsync(ct);
             return new CustomerPicksResponse(items, items.Count);
         }
@@ -148,7 +149,7 @@ namespace Aperture.Infrastructure.Repositories
                 .Select(c => new
                 {
                     c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.IsActive,
-                    Bought = db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided)
+                    Bought = db.Receipts.Any(r => r.CustomerId == c.CustomerId && r.Lines.Any(p => !p.IsVoided))
                 }).ToListAsync();
             var match = candidates.FirstOrDefault(c => MobileNumber.DuplicateKey(c.ContactNumber) == duplicateKey);
             if (match == null) return null;
@@ -331,7 +332,7 @@ namespace Aperture.Infrastructure.Repositories
             if (optIn == true && !c.EmailOptIn)
             {
                 c.EmailOptIn = true; c.EmailOptInAt = now; c.EmailOptInSource = source;
-                c.EmailOptInByUserId = byUserId; c.EmailOptInBy = byName;
+                c.EmailOptInByUserId = byUserId;
                 c.EmailOptOutAt = null;
                 c.UnsubscribeToken ??= Guid.NewGuid();
             }
@@ -377,7 +378,7 @@ namespace Aperture.Infrastructure.Repositories
                 if (!values.TryGetValue(req.FieldId, out var given) || string.IsNullOrWhiteSpace(given))
                     return RepoErrors.Field($"fieldValues.{req.FieldId}", $"Enter {req.Label}.");
             if (values.Count == 0) return null;
-            var fields = await db.CustomFields.Where(x => values.Keys.Contains(x.FieldId)).ToDictionaryAsync(x => x.FieldId);
+            var fields = await db.CustomFields.Include(x => x.Options).Where(x => values.Keys.Contains(x.FieldId)).ToDictionaryAsync(x => x.FieldId);
             var existing = await db.CustomerFieldValues.Where(v => v.CustomerId == customerId).ToDictionaryAsync(v => v.FieldId);
 
             foreach (var (fieldId, raw) in values)
@@ -437,6 +438,7 @@ namespace Aperture.Infrastructure.Repositories
         private sealed class DetailHead
         {
             public Customer Customer { get; init; } = null!;
+            public string? EmailOptInByName { get; init; }
             public RiskBit? Risk { get; init; }
             public int? PendingActionId { get; init; }
         }
@@ -450,16 +452,18 @@ namespace Aperture.Infrastructure.Repositories
         private sealed class FieldRow
         {
             public CustomField Field { get; init; } = null!;
+            public List<string> Options { get; init; } = new();
             public bool Has { get; init; }
             public string? Value { get; init; }
         }
 
         private static IQueryable<SaleLine> SaleLines(TenantCrmDbContext db, int id, int? branchId = null) =>
-            db.Purchases.AsNoTracking().Where(p => p.CustomerId == id && p.ReceiptNo != null && (branchId == null || p.BranchId == branchId.Value))
+            db.Purchases.AsNoTracking().Where(p => p.Receipt!.CustomerId == id && (branchId == null || p.Receipt.BranchId == branchId.Value))
                 .Select(p => new SaleLine
                 {
-                    PurchaseId = p.PurchaseId, ReceiptNo = p.ReceiptNo!, PurchaseDate = p.PurchaseDate, CreatedAt = p.CreatedAt,
-                    ItemName = p.ItemName, Amount = p.Amount, IsVoided = p.IsVoided, CreatedByName = p.CreatedByName
+                    PurchaseId = p.PurchaseId, ReceiptNo = p.Receipt!.ReceiptNo, PurchaseDate = p.Receipt.PurchaseDate, CreatedAt = p.CreatedAt,
+                    ItemName = p.ItemName, Amount = p.Amount, IsVoided = p.IsVoided,
+                    CreatedByName = p.Receipt.CreatedByUser != null ? p.Receipt.CreatedByUser.FullName : ""
                 });
 
         private static IQueryable<RetentionLine> RetentionLines(TenantCrmDbContext db, int id, Actor actor, int? branchId = null)
@@ -470,7 +474,9 @@ namespace Aperture.Infrastructure.Repositories
                 .Select(a => new RetentionLine
                 {
                     ActionId = a.ActionId, Type = a.ActionType!.Name, Justification = a.Justification, Status = a.Status,
-                    CreatedAt = a.CreatedAt, CreatedByName = a.CreatedByName, AssignedToName = a.AssignedToName
+                    CreatedAt = a.CreatedAt,
+                    CreatedByName = a.CreatedByUser != null ? a.CreatedByUser.FullName : "",
+                    AssignedToName = a.AssignedToUser != null ? a.AssignedToUser.FullName : ""
                 });
         }
 
@@ -482,6 +488,7 @@ namespace Aperture.Infrastructure.Repositories
                 .Select(c => new DetailHead
                 {
                     Customer = c,
+                    EmailOptInByName = c.EmailOptInByUser != null ? c.EmailOptInByUser.FullName : null,
                     Risk = db.CustomerRisk.Where(r => r.CustomerId == id && segments && c.IsActive)
                         .Select(r => new RiskBit { Segment = r.Segment, Reasons = r.Reasons }).FirstOrDefault(),
                     PendingActionId = segments
@@ -493,12 +500,13 @@ namespace Aperture.Infrastructure.Repositories
         }
 
         private static Task<List<PurchaseRow>> PurchasesAsync(TenantCrmDbContext db, int id, CancellationToken ct) =>
-            db.Purchases.AsNoTracking().Where(p => p.CustomerId == id)
-                .OrderByDescending(p => p.PurchaseDate).ThenByDescending(p => p.PurchaseId)
+            db.Purchases.AsNoTracking().Where(p => p.Receipt!.CustomerId == id)
+                .OrderByDescending(p => p.Receipt!.PurchaseDate).ThenByDescending(p => p.PurchaseId)
                 .Select(p => new PurchaseRow
                 {
-                    View = new PurchaseView(p.PurchaseId, p.CustomerId, p.Customer!.CustomerName, p.ReceiptNo, p.ProductId, p.ItemName, p.CategoryId,
-                        p.Category!.Name, p.Quantity, p.Amount, p.PaymentMethod, p.PurchaseDate, p.IsVoided, p.VoidReason, p.VoidedAt, p.CreatedByName),
+                    View = new PurchaseView(p.PurchaseId, p.Receipt!.CustomerId, p.Receipt.Customer!.CustomerName, p.Receipt.ReceiptNo, p.ProductId, p.ItemName, p.CategoryId,
+                        p.Category!.Name, p.Quantity, p.Amount, p.Receipt.PaymentMethod, p.Receipt.PurchaseDate, p.IsVoided, p.VoidReason, p.VoidedAt,
+                        p.Receipt.CreatedByUser != null ? p.Receipt.CreatedByUser.FullName : ""),
                     CreatedAt = p.CreatedAt
                 })
                 .ToListAsync(ct);
@@ -508,6 +516,7 @@ namespace Aperture.Infrastructure.Repositories
                 .Select(x => new FieldRow
                 {
                     Field = x,
+                    Options = x.Options.OrderBy(o => o.SortOrder).Select(o => o.OptionValue).ToList(),
                     Has = db.CustomerFieldValues.Any(v => v.CustomerId == id && v.FieldId == x.FieldId),
                     Value = db.CustomerFieldValues.Where(v => v.CustomerId == id && v.FieldId == x.FieldId).Select(v => v.Value).FirstOrDefault()
                 })
@@ -549,7 +558,7 @@ namespace Aperture.Infrastructure.Repositories
             return new CustomerDetail(
                 c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress,
                 c.IsActive, c.CreatedAt, c.BranchId,
-                c.EmailOptIn, c.EmailOptInAt, c.EmailOptInSource, c.EmailOptInBy, c.EmailOptOutAt,
+                c.EmailOptIn, c.EmailOptInAt, c.EmailOptInSource, head?.EmailOptInByName, c.EmailOptOutAt,
                 live.Count,
                 live.Select(p => p.ReceiptNo).Distinct().Count(),
                 live.Count == 0 ? null : live.Min(p => p.PurchaseDate),
@@ -560,7 +569,8 @@ namespace Aperture.Infrastructure.Repositories
                 head?.Risk?.Segment,
                 head?.Risk?.Reasons,
                 fields.Where(x => x.Field.IsActive && x.Field.IsRequired && !x.Has).Select(x => x.Field.Label).ToList(),
-                fields.Select(x => new FieldValueDto(x.Field.FieldId, x.Field.Label, x.Field.FieldType, x.Field.Choices, x.Field.IsActive,
+                fields.Select(x => new FieldValueDto(x.Field.FieldId, x.Field.Label, x.Field.FieldType,
+                    x.Options.Count > 0 ? string.Join("|", x.Options) : null, x.Field.IsActive,
                     x.Has ? x.Value : null)).ToList(),
                 inquiries,
                 complaints,

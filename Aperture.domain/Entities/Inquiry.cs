@@ -4,7 +4,6 @@ namespace Aperture.Domain.Entities
     public class Inquiry : ISyncTracked
     {
         // ----- sync (Revisions R1): see ISyncTracked -----
-        public bool IsSynced { get; set; } = true;
         public System.DateTime? SyncedAt { get; set; }
         public System.Guid? ClientRowId { get; set; }
 
@@ -34,14 +33,9 @@ namespace Aperture.Domain.Entities
         /// <summary>Optional receipt header FK when the inquiry is marked Converted (D5).</summary>
         public int? ConvertedReceiptId { get; set; }
 
-        /// <summary>Legacy receipt number text (dual-written in R6, dropped in R7).</summary>
-        public string? ConvertedReceiptNo { get; set; }
-
         public DateTime CreatedAt { get; set; }
 
         public string CreatedBy { get; set; } = string.Empty;        // user id (FK -> dbo.Users)
-
-        public string CreatedByName { get; set; } = string.Empty;
 
         public Customer? Customer { get; set; }
 

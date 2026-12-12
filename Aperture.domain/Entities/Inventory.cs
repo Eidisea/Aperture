@@ -6,9 +6,7 @@ namespace Aperture.Domain.Entities
 
         public int ProductId { get; set; }
 
-        public decimal QuantityOnHand { get; set; }
-
-        public decimal ReorderLevel { get; set; }
+        public int QuantityOnHand { get; set; }
 
         public DateTime LastUpdatedAt { get; set; }
 

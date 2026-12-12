@@ -20,7 +20,7 @@ namespace Aperture.Domain.Rules
                     return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
                         ? (d.ToString("yyyy-MM-dd"), null) : (null, $"{field.Label} must be a date (yyyy-MM-dd).");
                 case CustomFieldTypes.Choice:
-                    var options = (field.Choices ?? "").Split('|');
+                    var options = field.Options.OrderBy(o => o.SortOrder).Select(o => o.OptionValue).ToArray();
                     return options.Contains(value) ? (value, null) : (null, $"{field.Label} must be one of: {string.Join(", ", options)}.");
                 default:
                     return (value, null);

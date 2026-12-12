@@ -50,7 +50,7 @@ namespace Aperture.Infrastructure.Repositories
         public async Task<RepoResult<SaleDetail>> VoidAsync(int companyId, Actor a, string receiptNo, string reason, string? voidNote)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            var lines = await db.Purchases.AsNoTracking().Where(p => p.ReceiptNo == receiptNo)
+            var lines = await db.Purchases.AsNoTracking().Where(p => p.Receipt!.ReceiptNo == receiptNo)
                 .Select(p => new { p.PurchaseId, p.ProductId, p.IsVoided, Kind = p.Category!.Kind }).ToListAsync();
             if (lines.Count == 0) return RepoResult<SaleDetail>.Fail(RepoErrors.NotFound($"OR {receiptNo}"));
             if (lines.All(l => l.IsVoided)) return RepoResult<SaleDetail>.Fail(RepoErrors.Conflict($"OR {receiptNo} is already voided."));
@@ -68,7 +68,7 @@ namespace Aperture.Infrastructure.Repositories
                                 .SetProperty(p => p.VoidedAt, StoreClock.Now).SetProperty(p => p.VoidedBy, a.UserId));
                 }
                 if (voidNote != null)
-                    await db.Purchases.Where(p => p.ReceiptNo == receiptNo && p.IsVoided)
+                    await db.Purchases.Where(p => p.Receipt!.ReceiptNo == receiptNo && p.IsVoided)
                         .ExecuteUpdateAsync(s => s.SetProperty(p => p.VoidNote, voidNote));
                 await tx.CommitAsync();
             }
@@ -98,12 +98,15 @@ namespace Aperture.Infrastructure.Repositories
 
         public static async Task<SaleDetail?> DetailAsync(TenantCrmDbContext db, string receiptNo)
         {
-            var lines = await db.Purchases.AsNoTracking().Where(p => p.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId)
+            var lines = await db.Purchases.AsNoTracking().Where(p => p.Receipt!.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId)
                 .Select(p => new
                 {
                     p.PurchaseId, p.ProductId, p.ItemName, CategoryName = p.Category!.Name, p.Category.Kind, p.Quantity, p.Amount,
-                    p.IsVoided, p.VoidReason, p.VoidNote, p.VoidedAt, p.SerialNo, p.PurchaseDate, p.CustomerId, p.Customer!.CustomerName,
-                    p.Customer.ContactNumber, p.PaymentMethod, p.CreatedByName, p.CreatedAt
+                    p.IsVoided, p.VoidReason, p.VoidNote, p.VoidedAt, p.SerialNo,
+                    p.Receipt!.PurchaseDate, p.Receipt.CustomerId, p.Receipt.Customer!.CustomerName,
+                    p.Receipt.Customer.ContactNumber, p.Receipt.PaymentMethod,
+                    CreatedByName = p.Receipt.CreatedByUser != null ? p.Receipt.CreatedByUser.FullName : "",
+                    p.CreatedAt
                 }).ToListAsync();
             if (lines.Count == 0) return null;
             var first = lines[0];
@@ -201,12 +204,11 @@ namespace Aperture.Infrastructure.Repositories
                     }
                     var row = new Purchase
                     {
-                        Receipt = receiptEntity, ReceiptId = receiptId,
-                        BranchId = a.BranchId, CustomerId = body.CustomerId, ReceiptNo = receiptNo, ProductId = line.ProductId,
+                        Receipt = receiptEntity, ReceiptId = receiptId ?? 0,
+                        ProductId = line.ProductId,
                         ItemName = item.ProductName.Length > 200 ? item.ProductName[..200] : item.ProductName,
                         CategoryId = item.CategoryId!.Value, Quantity = line.Quantity, Amount = line.Amount,
-                        PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = createdAt,
-                        CreatedBy = a.UserId, CreatedByName = a.Name
+                        CreatedAt = createdAt
                     };
                     db.Purchases.Add(row);
                     serviceLines.Add(row);
@@ -234,9 +236,9 @@ namespace Aperture.Infrastructure.Repositories
                     await StockProcedures.EndQuietlyAsync(tx);
                     var onHand = await db.Inventories.AsNoTracking()
                         .Where(x => x.ProductId == line.ProductId && x.BranchId == a.BranchId)
-                        .Select(x => (decimal?)x.QuantityOnHand).FirstOrDefaultAsync() ?? 0;
+                        .Select(x => (int?)x.QuantityOnHand).FirstOrDefaultAsync() ?? 0;
                     return RepoResult<SaleSaved>.Fail(LineError(i, 409, $"Only {onHand:0} on hand. Lower the quantity or count the stock again.",
-                        new Dictionary<string, object?> { ["onHand"] = (int)onHand }));
+                        new Dictionary<string, object?> { ["onHand"] = onHand }));
                 }
                 if (receiptId == null && receiptEntity == null && i + 1 < body.Lines.Count)
                 {
@@ -264,7 +266,7 @@ namespace Aperture.Infrastructure.Repositories
                     header.SyncedAt = sync.SyncedAt;
                     header.CreatedAt = sync.CreatedAt;
                 }
-                var lines = await db.Purchases.Where(p => p.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId).ToListAsync();
+                var lines = await db.Purchases.Where(p => p.Receipt!.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId).ToListAsync();
                 for (var i = 0; i < lines.Count; i++)
                 {
                     lines[i].ClientRowId = SyncLineId(sync.ClientRowId, i);
