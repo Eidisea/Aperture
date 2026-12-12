@@ -1,3 +1,4 @@
+global using Aperture.Domain.Interfaces;
 global using Aperture.Domain.Rules;
 global using Aperture.Domain.Models.Common;
 global using Aperture.Domain.Models.Auth;

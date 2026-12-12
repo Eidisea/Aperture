@@ -133,7 +133,7 @@ namespace Aperture.Api.Services
             await using var kpiDb = await _factory.CreateAsync(companyId);
             await using var graphDb = await _factory.CreateAsync(companyId);
             await using var riskDb = await _factory.CreateAsync(companyId);
-            var settings = await SettingsService.GetAsync(kpiDb);
+            var settings = await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(kpiDb);
 
             var kpiTask = KpisAsync(kpiDb, start, until, prevStart, prevEnd, branchId, ct);
             var graphTask = GraphsAsync(graphDb, start, end, until, branchId, ct);

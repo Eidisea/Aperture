@@ -248,7 +248,7 @@ namespace Aperture.Api.Services
             if (scopeErr != null) return scopeErr;
             await using var countDb = await _factory.OpenAsync(u);
             var overdueBefore = overdueOnly == true
-                ? StoreClock.Now.AddDays(-(await SettingsService.GetAsync(db)).ComplaintTimeLimitDays)
+                ? StoreClock.Now.AddDays(-(await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(db)).ComplaintTimeLimitDays)
                 : DateTime.MinValue;
             return Results.Ok(await TenantApi.ToPagedAsync(Build(countDb), Build(db), page, size, ct));
 

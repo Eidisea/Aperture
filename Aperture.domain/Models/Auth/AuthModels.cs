@@ -10,4 +10,10 @@ namespace Aperture.Domain.Models.Auth
 
     /// <summary>The signed-in user's own password change (the user card's Change password).</summary>
     public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+    /// <summary>Verified user + company snapshot returned by IAuthRepository for JWT creation.</summary>
+    public sealed record AuthenticatedUser(
+        string UserId, string ShortName, string FullName, string Role, int BranchId,
+        bool MustChangePassword, int? CompanyId, string? CompanyCode, string? CompanyName,
+        string? PlanCode, DateTime? SubscriptionStart, DateTime? SubscriptionEnd);
 }

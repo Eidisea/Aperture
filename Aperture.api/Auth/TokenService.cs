@@ -24,25 +24,25 @@ namespace Aperture.Api.Auth
 
         public TokenService(JwtOptions options) => _options = options;
 
-        public (string Token, DateTime ExpiresAt) Create(ApplicationUser user, string role, Company? company)
+        public (string Token, DateTime ExpiresAt) Create(AuthenticatedUser auth)
         {
             var expires = DateTime.UtcNow.AddHours(_options.ExpiresHours);
             var claims = new List<Claim>
             {
-                new(JwtRegisteredClaimNames.Sub, user.Id),
-                new(AppClaims.UserId, user.Id),
-                new(AppClaims.UserName, user.ShortName),
-                new(AppClaims.FullName, user.FullName),
-                new(ClaimTypes.Role, role),
-                new(AppClaims.BranchId, user.BranchId.ToString())
+                new(JwtRegisteredClaimNames.Sub, auth.UserId),
+                new(AppClaims.UserId, auth.UserId),
+                new(AppClaims.UserName, auth.ShortName),
+                new(AppClaims.FullName, auth.FullName),
+                new(ClaimTypes.Role, auth.Role),
+                new(AppClaims.BranchId, auth.BranchId.ToString())
             };
 
-            if (company != null)
+            if (auth.CompanyId != null)
             {
-                claims.Add(new(AppClaims.CompanyId, company.CompanyId.ToString()));
-                claims.Add(new(AppClaims.CompanyCode, company.CompanyCode));
-                claims.Add(new(AppClaims.CompanyName, company.CompanyName));
-                claims.Add(new(AppClaims.Plan, company.PlanCode));
+                claims.Add(new(AppClaims.CompanyId, auth.CompanyId.Value.ToString()));
+                claims.Add(new(AppClaims.CompanyCode, auth.CompanyCode ?? ""));
+                claims.Add(new(AppClaims.CompanyName, auth.CompanyName ?? ""));
+                claims.Add(new(AppClaims.Plan, auth.PlanCode ?? ""));
             }
 
             var token = new JwtSecurityToken(
@@ -54,5 +54,10 @@ namespace Aperture.Api.Auth
 
             return (new JwtSecurityTokenHandler().WriteToken(token), expires);
         }
+
+        public (string Token, DateTime ExpiresAt) Create(ApplicationUser user, string role, Company? company) =>
+            Create(new AuthenticatedUser(user.Id, user.ShortName, user.FullName, role, user.BranchId, user.MustChangePassword,
+                company?.CompanyId, company?.CompanyCode, company?.CompanyName, company?.PlanCode,
+                company?.SubscriptionStart, company?.SubscriptionEnd));
     }
 }
