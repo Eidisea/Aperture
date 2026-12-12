@@ -116,7 +116,10 @@ static class Program
         var st = Find<ComboBox>(i, c => c.Name == "cboStatus");
         st.SelectedItem = "Waiting for stock"; Invoke(i, "cboStatus_SelectionChangeCommitted", st); await Settle();
         Check("status filter", Chips(i).Contains("Status: Waiting for stock"), $"total={i.Total} chips={Chips(i)}");
-        Find<Button>(i, c => c.Name == "btnLog").PerformClick(); await Settle();
+        // U4: with Follow-ups on, Interactions is a Follow-ups tab whose own header (and btnLog) is hidden; the
+        // visible button is then Follow-ups' btnLogInteraction. PerformClick does nothing on a hidden button.
+        (Find<Button>(i, c => c.Name == "btnLog" && c.Visible) ?? Find<Button>(shell, c => c.Name == "btnLogInteraction" && c.Visible))
+            .PerformClick(); await Settle();
         var panel = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel>().First();
         var picker = Find<ComboBox>(panel, c => c.Name == "cboCustomer");
         var pickers = typeof(SearchPicker).GetField("Pickers", Any).GetValue(null);
