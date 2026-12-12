@@ -200,7 +200,7 @@ namespace Aperture.Infrastructure.Repositories
             if (await db.Products.AsNoTracking().AnyAsync(p => p.IsActive && p.ProductName == name))
                 return RepoResult<ItemCreatedResponse>.Fail(RepoErrors.Field("name", $"There is already an item named {name}.", 409));
 
-            var product = new Product { ProductName = name, CategoryId = category.CategoryId, ProductCode = "ITM-" + StoreClock.Now.ToString("yyMMddHHmmssfff") };
+            var product = new Product { ProductName = name, CategoryId = category.CategoryId, ProductCode = "ITM-" + StoreClock.Now.ToString("yyMMddHHmmssfff"), CreatedAt = StoreClock.Now };
             db.Products.Add(product);
             await db.SaveChangesAsync();
             if (category.Kind != CategoryKinds.Service)

@@ -244,7 +244,7 @@ namespace Aperture.Infrastructure.Repositories
             customer.CustomerName = body.CustomerName.Trim();
             customer.ContactNumber = MobileNumber.Normalize(body.ContactNumber)!;
             customer.EmailAddress = Clean(body.EmailAddress);
-            ApplyConsent(customer, body.EmailOptIn, actor.Name, ConsentSources.Edit, StoreClock.Now);
+            ApplyConsent(customer, body.EmailOptIn, actor.UserId, actor.Name, ConsentSources.Edit, StoreClock.Now);
 
             await using var tx = await db.Database.BeginTransactionAsync();
             await db.SaveChangesAsync();
@@ -285,7 +285,7 @@ namespace Aperture.Infrastructure.Repositories
                 CreatedAt = sync?.CreatedAt ?? StoreClock.Now,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId
             };
-            ApplyConsent(customer, body.EmailOptIn, actor.Name, ConsentSources.Counter, customer.CreatedAt);
+            ApplyConsent(customer, body.EmailOptIn, actor.UserId, actor.Name, ConsentSources.Counter, customer.CreatedAt);
 
             var values = body.FieldValues is { Count: 0 } ? null : body.FieldValues;
             if (values == null)
@@ -325,12 +325,14 @@ namespace Aperture.Infrastructure.Repositories
             return null;
         }
 
-        public static void ApplyConsent(Customer c, bool? optIn, string by, string source, DateTime now)
+        public static void ApplyConsent(Customer c, bool? optIn, string byUserId, string byName, string source, DateTime now)
         {
             if (c.EmailAddress == null && c.EmailOptIn) optIn = false;
             if (optIn == true && !c.EmailOptIn)
             {
-                c.EmailOptIn = true; c.EmailOptInAt = now; c.EmailOptInSource = source; c.EmailOptInBy = by; c.EmailOptOutAt = null;
+                c.EmailOptIn = true; c.EmailOptInAt = now; c.EmailOptInSource = source;
+                c.EmailOptInByUserId = byUserId; c.EmailOptInBy = byName;
+                c.EmailOptOutAt = null;
                 c.UnsubscribeToken ??= Guid.NewGuid();
             }
             else if (optIn == false && c.EmailOptIn)

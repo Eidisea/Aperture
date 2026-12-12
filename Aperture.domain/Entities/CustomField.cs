@@ -20,6 +20,8 @@ namespace Aperture.Domain.Entities
         public bool IsActive { get; set; } = true;
 
         public bool IsRequired { get; set; }                             // Add contact asks for it (plan 5.12)
+
+        public List<CustomFieldOption> Options { get; set; } = new();
     }
 
     /// <summary>One value per customer per filled-in field (stored as text; dates as yyyy-MM-dd).</summary>

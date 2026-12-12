@@ -23,7 +23,7 @@ namespace Aperture.Domain.Entities
 
         public string? Notes { get; set; }
 
-        public DateTime ChangedAt { get; set; } = DateTime.Now;
+        public DateTime ChangedAt { get; set; }
 
         public string ChangedBy { get; set; } = string.Empty;
 

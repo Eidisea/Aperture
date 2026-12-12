@@ -14,6 +14,8 @@ namespace Aperture.Infrastructure.Data
 
         public DbSet<Plan> Plans => Set<Plan>();
 
+        public DbSet<CompanyStatusLookup> CompanyStatuses => Set<CompanyStatusLookup>();
+
         public MasterCrmDbContext(DbContextOptions<MasterCrmDbContext> options) : base(options) { }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -23,6 +25,7 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new CompanyConfiguration());
             builder.ApplyConfiguration(new ApplicationUserConfiguration());
             builder.ApplyConfiguration(new PlanConfiguration());
+            builder.ApplyConfiguration(new CompanyStatusLookupConfiguration());
             builder.ApplyConfiguration(new CompanyDatabaseConfiguration());
         }
     }

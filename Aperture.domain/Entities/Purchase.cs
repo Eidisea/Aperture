@@ -17,7 +17,9 @@ namespace Aperture.Domain.Entities
 
         public int CustomerId { get; set; }
 
-        public string? ReceiptNo { get; set; }          // the store's receipt / OR number
+        public int? ReceiptId { get; set; }            // D1: FK -> Receipts header (non-null after R7 contract)
+
+        public string? ReceiptNo { get; set; }          // legacy header column (dual-written in R6, dropped in R7)
 
         public int? ProductId { get; set; }            // null for services and unlisted items
 
@@ -31,7 +33,7 @@ namespace Aperture.Domain.Entities
 
         public string PaymentMethod { get; set; } = PaymentMethods.Cash;
 
-        public DateTime PurchaseDate { get; set; } = DateTime.Today;
+        public DateTime PurchaseDate { get; set; }
 
         public bool IsVoided { get; set; }
 
@@ -45,17 +47,23 @@ namespace Aperture.Domain.Entities
 
         public string? VoidedBy { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; }
 
         public string CreatedBy { get; set; } = string.Empty;
 
         public string CreatedByName { get; set; } = string.Empty;
+
+        public Receipt? Receipt { get; set; }
 
         public Customer? Customer { get; set; }
 
         public Product? Product { get; set; }
 
         public ProductCategory? Category { get; set; }
+
+        public TenantUser? CreatedByUser { get; set; }
+
+        public TenantUser? VoidedByUser { get; set; }
     }
 
     public static class PaymentMethods

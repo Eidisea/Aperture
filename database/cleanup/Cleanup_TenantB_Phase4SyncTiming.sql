@@ -31,13 +31,28 @@ UNION ALL SELECT 'StatusChange', s.StatusChangeId, s.RecordKind, CONVERT(varchar
 DECLARE @Counts TABLE (TableName nvarchar(40), Expected int, Deleted int);
 BEGIN TRANSACTION;
 DECLARE @e int;
-SELECT @e = COUNT(*) FROM dbo.StatusChanges s
-    WHERE (s.RecordKind = N'Inquiry' AND s.RecordId IN (SELECT InquiryId FROM dbo.Inquiries WHERE CustomerId IN (SELECT CustomerId FROM @C)))
-       OR (s.RecordKind = N'Complaint' AND s.RecordId IN (SELECT ComplaintId FROM dbo.Complaints WHERE CustomerId IN (SELECT CustomerId FROM @C)));
-DELETE s FROM dbo.StatusChanges s
-    WHERE (s.RecordKind = N'Inquiry' AND s.RecordId IN (SELECT InquiryId FROM dbo.Inquiries WHERE CustomerId IN (SELECT CustomerId FROM @C)))
-       OR (s.RecordKind = N'Complaint' AND s.RecordId IN (SELECT ComplaintId FROM dbo.Complaints WHERE CustomerId IN (SELECT CustomerId FROM @C)));
-INSERT @Counts VALUES (N'StatusChanges', @e, @@ROWCOUNT);
+IF OBJECT_ID(N'dbo.InquiryStatusChanges', N'U') IS NOT NULL
+BEGIN
+    SELECT @e = COUNT(*) FROM dbo.InquiryStatusChanges WHERE InquiryId IN (SELECT InquiryId FROM dbo.Inquiries WHERE CustomerId IN (SELECT CustomerId FROM @C));
+    DELETE FROM dbo.InquiryStatusChanges WHERE InquiryId IN (SELECT InquiryId FROM dbo.Inquiries WHERE CustomerId IN (SELECT CustomerId FROM @C));
+    INSERT @Counts VALUES (N'InquiryStatusChanges', @e, @@ROWCOUNT);
+END;
+IF OBJECT_ID(N'dbo.ComplaintStatusChanges', N'U') IS NOT NULL
+BEGIN
+    SELECT @e = COUNT(*) FROM dbo.ComplaintStatusChanges WHERE ComplaintId IN (SELECT ComplaintId FROM dbo.Complaints WHERE CustomerId IN (SELECT CustomerId FROM @C));
+    DELETE FROM dbo.ComplaintStatusChanges WHERE ComplaintId IN (SELECT ComplaintId FROM dbo.Complaints WHERE CustomerId IN (SELECT CustomerId FROM @C));
+    INSERT @Counts VALUES (N'ComplaintStatusChanges', @e, @@ROWCOUNT);
+END;
+IF OBJECT_ID(N'dbo.StatusChanges', N'U') IS NOT NULL
+BEGIN
+    SELECT @e = COUNT(*) FROM dbo.StatusChanges s
+        WHERE (s.RecordKind = N'Inquiry' AND s.RecordId IN (SELECT InquiryId FROM dbo.Inquiries WHERE CustomerId IN (SELECT CustomerId FROM @C)))
+           OR (s.RecordKind = N'Complaint' AND s.RecordId IN (SELECT ComplaintId FROM dbo.Complaints WHERE CustomerId IN (SELECT CustomerId FROM @C)));
+    DELETE s FROM dbo.StatusChanges s
+        WHERE (s.RecordKind = N'Inquiry' AND s.RecordId IN (SELECT InquiryId FROM dbo.Inquiries WHERE CustomerId IN (SELECT CustomerId FROM @C)))
+           OR (s.RecordKind = N'Complaint' AND s.RecordId IN (SELECT ComplaintId FROM dbo.Complaints WHERE CustomerId IN (SELECT CustomerId FROM @C)));
+    INSERT @Counts VALUES (N'StatusChanges', @e, @@ROWCOUNT);
+END;
 SELECT @e = COUNT(*) FROM dbo.Feedback WHERE CustomerId IN (SELECT CustomerId FROM @C);
 DELETE FROM dbo.Feedback WHERE CustomerId IN (SELECT CustomerId FROM @C);
 INSERT @Counts VALUES (N'Feedback', @e, @@ROWCOUNT);
@@ -50,6 +65,12 @@ INSERT @Counts VALUES (N'Inquiries', @e, @@ROWCOUNT);
 SELECT @e = COUNT(*) FROM dbo.Purchases WHERE CustomerId IN (SELECT CustomerId FROM @C);
 DELETE FROM dbo.Purchases WHERE CustomerId IN (SELECT CustomerId FROM @C);
 INSERT @Counts VALUES (N'Purchases', @e, @@ROWCOUNT);
+IF OBJECT_ID(N'dbo.Receipts', N'U') IS NOT NULL
+BEGIN
+    SELECT @e = COUNT(*) FROM dbo.Receipts WHERE CustomerId IN (SELECT CustomerId FROM @C);
+    DELETE FROM dbo.Receipts WHERE CustomerId IN (SELECT CustomerId FROM @C);
+    INSERT @Counts VALUES (N'Receipts', @e, @@ROWCOUNT);
+END;
 SELECT @e = COUNT(*) FROM dbo.CustomerFieldValues WHERE CustomerId IN (SELECT CustomerId FROM @C);
 DELETE FROM dbo.CustomerFieldValues WHERE CustomerId IN (SELECT CustomerId FROM @C);
 INSERT @Counts VALUES (N'CustomerFieldValues', @e, @@ROWCOUNT);

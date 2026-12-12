@@ -26,13 +26,24 @@ namespace Aperture.Infrastructure.Data.Configurations.Master
                 .IsRequired()
                 .HasDefaultValue(PlanCodes.Basic);
 
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
             entity.Property(x => x.Status)
                 .HasMaxLength(10)
                 .IsRequired()
                 .HasDefaultValue(CompanyStatus.Active);
 
-            entity.ToTable(t => t.HasCheckConstraint(
-                "CK_Companies_Status", "[Status] IN ('Active', 'Suspended')"));
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Companies_Status", "[Status] IN ('Active', 'Suspended')");
+                t.HasCheckConstraint("CK_Companies_SubscriptionDates", "[SubscriptionEnd] >= [SubscriptionStart]");
+            });
+
+            entity.HasOne<CompanyStatusLookup>()
+                .WithMany()
+                .HasForeignKey(x => x.Status)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(x => x.Plan)
                 .WithMany()

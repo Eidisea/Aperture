@@ -92,7 +92,7 @@ namespace Aperture.Infrastructure.Repositories
             var pattern = prefix + "%";
             var last = await db.Database.SqlQuery<int>($@"
                 SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(ReceiptNo, {prefix.Length + 1}, 10) AS int)), 0) AS [Value]
-                FROM dbo.Purchases WITH (UPDLOCK, HOLDLOCK) WHERE ReceiptNo LIKE {pattern}").SingleAsync();
+                FROM dbo.Receipts WITH (UPDLOCK, HOLDLOCK) WHERE ReceiptNo LIKE {pattern}").SingleAsync();
             return $"{prefix}{last + 1:0000}";
         }
 
@@ -166,7 +166,7 @@ namespace Aperture.Infrastructure.Repositories
             string receiptNo;
             if (wanted != null)
             {
-                if (await db.Purchases.AnyAsync(p => p.ReceiptNo == wanted))
+                if (await db.Receipts.AnyAsync(r => r.ReceiptNo == wanted))
                 {
                     await tx.RollbackAsync();
                     return RepoResult<SaleSaved>.Fail(RepoErrors.Field("receiptNo", $"Receipt {wanted} is already used by another sale. Check the number on the receipt.", 409));
@@ -175,22 +175,37 @@ namespace Aperture.Infrastructure.Repositories
             }
             else receiptNo = await NextReceiptNoAsync(db, date.Year);
 
+            var createdAt = sync?.CreatedAt ?? StoreClock.Now;
             var waitlistClosed = 0;
             var unsaved = false;
             var serviceLines = new List<Purchase>();
             var stockLines = false;
+            Receipt? receiptEntity = null;
+            int? receiptId = null;
+
             for (var i = 0; i < body.Lines.Count; i++)
             {
                 var line = body.Lines[i];
                 var item = items[line.ProductId];
                 if (item.Kind == CategoryKinds.Service)
                 {
+                    if (receiptEntity == null && receiptId == null)
+                    {
+                        receiptEntity = new Receipt
+                        {
+                            BranchId = a.BranchId, CustomerId = body.CustomerId, ReceiptNo = receiptNo,
+                            PurchaseDate = date, PaymentMethod = body.PaymentMethod, CreatedAt = createdAt,
+                            CreatedBy = a.UserId, ClientRowId = sync?.ClientRowId, SyncedAt = sync?.SyncedAt
+                        };
+                        db.Receipts.Add(receiptEntity);
+                    }
                     var row = new Purchase
                     {
+                        Receipt = receiptEntity, ReceiptId = receiptId,
                         BranchId = a.BranchId, CustomerId = body.CustomerId, ReceiptNo = receiptNo, ProductId = line.ProductId,
                         ItemName = item.ProductName.Length > 200 ? item.ProductName[..200] : item.ProductName,
                         CategoryId = item.CategoryId!.Value, Quantity = line.Quantity, Amount = line.Amount,
-                        PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = StoreClock.Now,
+                        PaymentMethod = body.PaymentMethod, PurchaseDate = date, CreatedAt = createdAt,
                         CreatedBy = a.UserId, CreatedByName = a.Name
                     };
                     db.Purchases.Add(row);
@@ -198,7 +213,12 @@ namespace Aperture.Infrastructure.Repositories
                     unsaved = true;
                     continue;
                 }
-                if (unsaved) { await db.SaveChangesAsync(); unsaved = false; }
+                if (unsaved)
+                {
+                    await db.SaveChangesAsync();
+                    receiptId = receiptEntity?.ReceiptId;
+                    unsaved = false;
+                }
                 stockLines = true;
                 try
                 {
@@ -218,6 +238,10 @@ namespace Aperture.Infrastructure.Repositories
                     return RepoResult<SaleSaved>.Fail(LineError(i, 409, $"Only {onHand:0} on hand. Lower the quantity or count the stock again.",
                         new Dictionary<string, object?> { ["onHand"] = (int)onHand }));
                 }
+                if (receiptId == null && receiptEntity == null && i + 1 < body.Lines.Count)
+                {
+                    receiptId = await db.Receipts.AsNoTracking().Where(x => x.ReceiptNo == receiptNo).Select(x => (int?)x.ReceiptId).FirstOrDefaultAsync();
+                }
             }
             var stamped = false;
             if (sync != null && !stockLines)
@@ -233,6 +257,13 @@ namespace Aperture.Infrastructure.Repositories
             if (unsaved) await db.SaveChangesAsync();
             if (sync != null && !stamped)
             {
+                var header = await db.Receipts.FirstOrDefaultAsync(r => r.ReceiptNo == receiptNo);
+                if (header != null)
+                {
+                    header.ClientRowId = sync.ClientRowId;
+                    header.SyncedAt = sync.SyncedAt;
+                    header.CreatedAt = sync.CreatedAt;
+                }
                 var lines = await db.Purchases.Where(p => p.ReceiptNo == receiptNo).OrderBy(p => p.PurchaseId).ToListAsync();
                 for (var i = 0; i < lines.Count; i++)
                 {

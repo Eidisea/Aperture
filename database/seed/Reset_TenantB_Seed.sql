@@ -9,18 +9,23 @@ SET XACT_ABORT ON;
 SET QUOTED_IDENTIFIER ON;
 
 BEGIN TRANSACTION;
+IF OBJECT_ID('dbo.EmailSends') IS NOT NULL EXEC (N'DELETE FROM dbo.EmailSends;');
 IF OBJECT_ID('dbo.RetentionActions') IS NOT NULL EXEC (N'DELETE FROM dbo.RetentionActions;');   -- the action types stay
-DELETE FROM dbo.StatusChanges;
+IF OBJECT_ID('dbo.InquiryStatusChanges') IS NOT NULL EXEC (N'DELETE FROM dbo.InquiryStatusChanges;');
+IF OBJECT_ID('dbo.ComplaintStatusChanges') IS NOT NULL EXEC (N'DELETE FROM dbo.ComplaintStatusChanges;');
+IF OBJECT_ID('dbo.StatusChanges') IS NOT NULL EXEC (N'DELETE FROM dbo.StatusChanges;');
 DELETE FROM dbo.StockCountLogs;
 DELETE FROM dbo.Feedback;
 DELETE FROM dbo.Complaints;
 DELETE FROM dbo.Inquiries;
 DELETE FROM dbo.Purchases;
+IF OBJECT_ID('dbo.Receipts') IS NOT NULL EXEC (N'DELETE FROM dbo.Receipts;');
 DELETE FROM dbo.CustomerFieldValues;
 DELETE FROM dbo.Inventories;
 UPDATE dbo.Products SET ProductName = N'Tenant B Product', CategoryId = NULL WHERE ProductCode = 'PROD001';
 DELETE FROM dbo.Products WHERE ProductCode <> 'PROD001';
 DELETE FROM dbo.Customers WHERE CustomerCode <> 'CUST001';
+IF OBJECT_ID('dbo.CustomFieldOptions') IS NOT NULL EXEC (N'DELETE FROM dbo.CustomFieldOptions;');
 DELETE FROM dbo.CustomFields;
 DELETE FROM dbo.ComplaintTypes;
 DELETE FROM dbo.ProductCategories;
@@ -32,11 +37,15 @@ DBCC CHECKIDENT ('dbo.Products', RESEED, 1) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.ProductCategories', RESEED, 0) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.ComplaintTypes', RESEED, 0) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.CustomFields', RESEED, 0) WITH NO_INFOMSGS;
+IF OBJECT_ID('dbo.CustomFieldOptions') IS NOT NULL DBCC CHECKIDENT ('dbo.CustomFieldOptions', RESEED, 0) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.Inventories', RESEED, 0) WITH NO_INFOMSGS;
+IF OBJECT_ID('dbo.Receipts') IS NOT NULL DBCC CHECKIDENT ('dbo.Receipts', RESEED, 0) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.Purchases', RESEED, 0) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.Inquiries', RESEED, 0) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.Complaints', RESEED, 0) WITH NO_INFOMSGS;
 DBCC CHECKIDENT ('dbo.Feedback', RESEED, 0) WITH NO_INFOMSGS;
+IF OBJECT_ID('dbo.InquiryStatusChanges') IS NOT NULL DBCC CHECKIDENT ('dbo.InquiryStatusChanges', RESEED, 0) WITH NO_INFOMSGS;
+IF OBJECT_ID('dbo.ComplaintStatusChanges') IS NOT NULL DBCC CHECKIDENT ('dbo.ComplaintStatusChanges', RESEED, 0) WITH NO_INFOMSGS;
 
 SELECT (SELECT COUNT(*) FROM dbo.Customers) AS Customers, (SELECT COUNT(*) FROM dbo.Products) AS Products,
        (SELECT COUNT(*) FROM dbo.Purchases) AS Purchases, (SELECT COUNT(*) FROM dbo.Inquiries) AS Inquiries;

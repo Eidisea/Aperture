@@ -23,10 +23,12 @@ namespace Aperture.Domain.Entities
 
         public bool IsStartingCount { get; set; }
 
-        public DateTime CountedAt { get; set; } = DateTime.Now;
+        public DateTime CountedAt { get; set; }
 
         public string CountedBy { get; set; } = string.Empty;
 
         public string CountedByName { get; set; } = string.Empty;
+
+        public TenantUser? CountedByUser { get; set; }
     }
 }

@@ -22,23 +22,50 @@ namespace Aperture.Infrastructure.Repositories
 
         public static readonly Expression<Func<Inquiry, InquiryView>> InquiryDto = x => new InquiryView(
             x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.CategoryId, x.Category != null ? x.Category.Name : null,
-            x.ProductId, x.Product != null ? x.Product.ProductName : null, x.Subject, x.Channel, x.Status, x.CreatedAt, x.CreatedByName, x.WaitlistStatus,
-            x.ConvertedReceiptNo);
+            x.ProductId, x.Product != null ? x.Product.ProductName : null, x.Subject, x.Channel, x.Status, x.CreatedAt,
+            x.CreatedByUser != null ? x.CreatedByUser.FullName : x.CreatedByName,
+            x.WaitlistStatus,
+            x.ConvertedReceipt != null ? x.ConvertedReceipt.ReceiptNo : x.ConvertedReceiptNo);
 
         public static readonly Expression<Func<Complaint, ComplaintView>> ComplaintDto = x => new ComplaintView(
             x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.ComplaintTypeId, x.ComplaintType!.Name,
-            x.Priority, x.Details, x.Status, x.ResolutionNotes, x.CreatedAt, x.CreatedByName, x.ResolvedAt, x.ResolvedByName, x.ReceiptNo);
+            x.Priority, x.Details, x.Status, x.ResolutionNotes, x.CreatedAt,
+            x.CreatedByUser != null ? x.CreatedByUser.FullName : x.CreatedByName,
+            x.ResolvedAt,
+            x.ResolvedByUser != null ? x.ResolvedByUser.FullName : x.ResolvedByName,
+            x.Receipt != null ? x.Receipt.ReceiptNo : x.ReceiptNo);
 
         public static readonly Expression<Func<Feedback, FeedbackView>> FeedbackDto = x => new FeedbackView(
-            x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, x.Rating, x.Comment, x.CreatedAt, x.CreatedByName);
+            x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, x.Rating, x.Comment, x.CreatedAt,
+            x.CreatedByUser != null ? x.CreatedByUser.FullName : x.CreatedByName);
 
         public static void AddStatusChange(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
-            SyncStamp? sync = null) =>
+            SyncStamp? sync = null)
+        {
+            var changedAt = sync?.CreatedAt ?? StoreClock.Now;
+            if (kind == StatusChangeKinds.Inquiry)
+            {
+                db.InquiryStatusChanges.Add(new InquiryStatusChange
+                {
+                    InquiryId = id, FromStatus = from, ToStatus = to, Notes = notes,
+                    ChangedAt = changedAt, ChangedBy = a.UserId, SyncedAt = sync?.SyncedAt
+                });
+            }
+            else if (kind == StatusChangeKinds.Complaint)
+            {
+                db.ComplaintStatusChanges.Add(new ComplaintStatusChange
+                {
+                    ComplaintId = id, FromStatus = from, ToStatus = to, Notes = notes,
+                    ChangedAt = changedAt, ChangedBy = a.UserId, SyncedAt = sync?.SyncedAt
+                });
+            }
+            // R6 expand dual-write: keep StatusChanges populated until R7 contract
             db.StatusChanges.Add(new Aperture.Domain.Entities.StatusChange
             {
                 RecordKind = kind, RecordId = id, FromStatus = from, ToStatus = to, Notes = notes,
-                ChangedAt = sync?.CreatedAt ?? StoreClock.Now, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt
+                ChangedAt = changedAt, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt
             });
+        }
 
         public static async Task RecordStatusChangeAsync(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
             SyncStamp? sync = null)
@@ -81,32 +108,31 @@ namespace Aperture.Infrastructure.Repositories
             public string Status => Voided ? SaleStatus.Voided : SaleStatus.Recorded;
         }
 
-        public static IQueryable<Purchase> FirstLines(TenantCrmDbContext db) =>
-            db.Purchases.AsNoTracking().Where(p => p.ReceiptNo != null
-                && !db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo && o.PurchaseId < p.PurchaseId));
-
         public static IQueryable<SaleRow> SaleRows(TenantCrmDbContext db, DateTime? from = null, DateTime? to = null, int? customerId = null,
             string? payment = null, string? q = null, string? status = null, int? branchId = null)
         {
-            var firstLines = FirstLines(db);
-            if (branchId != null) firstLines = firstLines.Where(p => p.BranchId == branchId.Value);
-            if (customerId != null) firstLines = firstLines.Where(p => p.CustomerId == customerId);
-            if (from != null) firstLines = firstLines.Where(p => p.PurchaseDate >= from.Value.Date);
-            if (to != null) firstLines = firstLines.Where(p => p.PurchaseDate <= to.Value.Date);
-            if (Clean(payment) is string pay) firstLines = firstLines.Where(p => p.PaymentMethod == pay);
+            var receipts = db.Receipts.AsNoTracking().AsQueryable();
+            if (branchId != null) receipts = receipts.Where(r => r.BranchId == branchId.Value);
+            if (customerId != null) receipts = receipts.Where(r => r.CustomerId == customerId);
+            if (from != null) receipts = receipts.Where(r => r.PurchaseDate >= from.Value.Date);
+            if (to != null) receipts = receipts.Where(r => r.PurchaseDate <= to.Value.Date);
+            if (Clean(payment) is string pay) receipts = receipts.Where(r => r.PaymentMethod == pay);
             if (Clean(q) is string term)
-                firstLines = firstLines.Where(p => p.ReceiptNo!.Contains(term) || p.Customer!.CustomerName.Contains(term)
-                    || db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo
-                        && (o.ItemName.Contains(term) || (o.SerialNo != null && o.SerialNo.Contains(term)))));
+                receipts = receipts.Where(r => r.ReceiptNo.Contains(term) || r.Customer!.CustomerName.Contains(term)
+                    || r.Lines.Any(o => o.ItemName.Contains(term) || (o.SerialNo != null && o.SerialNo.Contains(term))));
 
-            var rows = firstLines.Select(p => new SaleRow
+            var rows = receipts.Select(r => new SaleRow
             {
-                ReceiptNo = p.ReceiptNo!, PurchaseDate = p.PurchaseDate, CustomerId = p.CustomerId, BranchId = p.BranchId, CustomerName = p.Customer!.CustomerName,
-                ItemName = p.ItemName, PaymentMethod = p.PaymentMethod, CreatedByName = p.CreatedByName, PurchaseId = p.PurchaseId,
-                LineCount = db.Purchases.Count(o => o.ReceiptNo == p.ReceiptNo),
-                Total = db.Purchases.Where(o => o.ReceiptNo == p.ReceiptNo).Sum(o => o.Amount),
-                RecordedTotal = db.Purchases.Where(o => o.ReceiptNo == p.ReceiptNo && !o.IsVoided).Sum(o => (decimal?)o.Amount) ?? 0m,
-                Voided = !db.Purchases.Any(o => o.ReceiptNo == p.ReceiptNo && !o.IsVoided)
+                ReceiptNo = r.ReceiptNo, PurchaseDate = r.PurchaseDate, CustomerId = r.CustomerId, BranchId = r.BranchId,
+                CustomerName = r.Customer!.CustomerName,
+                ItemName = r.Lines.OrderBy(o => o.PurchaseId).Select(o => o.ItemName).FirstOrDefault() ?? "",
+                PaymentMethod = r.PaymentMethod,
+                CreatedByName = r.CreatedByUser != null ? r.CreatedByUser.FullName : (r.Lines.OrderBy(o => o.PurchaseId).Select(o => o.CreatedByName).FirstOrDefault() ?? ""),
+                PurchaseId = r.Lines.OrderBy(o => o.PurchaseId).Select(o => o.PurchaseId).FirstOrDefault(),
+                LineCount = r.Lines.Count(),
+                Total = r.Lines.Sum(o => o.Amount),
+                RecordedTotal = r.Lines.Where(o => !o.IsVoided).Sum(o => (decimal?)o.Amount) ?? 0m,
+                Voided = !r.Lines.Any(o => !o.IsVoided)
             });
             if (Clean(status) is string st)
                 rows = st == SaleStatus.Voided ? rows.Where(r => r.Voided) : rows.Where(r => !r.Voided);

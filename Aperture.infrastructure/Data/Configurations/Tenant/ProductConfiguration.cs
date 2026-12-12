@@ -21,6 +21,9 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             entity.Property(x => x.UnitPrice)
                 .HasPrecision(18, 2);
 
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
+
             entity.HasIndex(x => x.ProductCode)
                 .IsUnique();
 

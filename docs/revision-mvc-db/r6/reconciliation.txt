@@ -1,0 +1,24 @@
+﻿=== MasterCrm ===
+Companies CompanyStatuses CompanyDatabases ActiveDbs AutoNamedDefaults
+--------- --------------- ---------------- --------- -----------------
+3 2 3 3 0
+
+(1 rows affected)
+=== TenantC_Aperture ===
+Receipts DistinctPurchaseReceipts TotalLines ActiveLines NullReceiptIds SumPurchases SumJoined TenantUsers DemoSeedUsers CustomFieldOptions RetentionActions RiskRows AvailRows AutoNamedDefaults
+-------- ------------------------ ---------- ----------- -------------- ------------ --------- ----------- ------------- ------------------ ---------------- -------- --------- -----------------
+401 401 654 644 0 10382460.00 10382460.00 7 0 5 90 94 114 0
+
+(1 rows affected)
+=== TenantA_Aperture ===
+Receipts DistinctPurchaseReceipts TotalLines ActiveLines NullReceiptIds SumPurchases SumJoined TenantUsers DemoSeedUsers CustomFieldOptions RetentionActions RiskRows AvailRows AutoNamedDefaults
+-------- ------------------------ ---------- ----------- -------------- ------------ --------- ----------- ------------- ------------------ ---------------- -------- --------- -----------------
+221 221 221 214 0 4400770.00 4400770.00 3 0 3 0 41 30 0
+
+(1 rows affected)
+=== TenantB_Aperture ===
+Receipts DistinctPurchaseReceipts TotalLines ActiveLines NullReceiptIds SumPurchases SumJoined TenantUsers DemoSeedUsers CustomFieldOptions RetentionActions RiskRows AvailRows AutoNamedDefaults
+-------- ------------------------ ---------- ----------- -------------- ------------ --------- ----------- ------------- ------------------ ---------------- -------- --------- -----------------
+1104 1104 1676 1665 0 26783410.00 26783410.00 4 0 5 210 206 38 0
+
+(1 rows affected)

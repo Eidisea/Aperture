@@ -41,7 +41,9 @@ namespace Aperture.Infrastructure.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -73,9 +75,13 @@ namespace Aperture.Infrastructure.Migrations
 
                     b.HasIndex("PlanCode");
 
-                    b.ToTable("Companies", null, t =>
+                    b.HasIndex("Status");
+
+                    b.ToTable("Companies", t =>
                         {
                             t.HasCheckConstraint("CK_Companies_Status", "[Status] IN ('Active', 'Suspended')");
+
+                            t.HasCheckConstraint("CK_Companies_SubscriptionDates", "[SubscriptionEnd] >= [SubscriptionStart]");
                         });
                 });
 
@@ -117,9 +123,48 @@ namespace Aperture.Infrastructure.Migrations
 
                     b.HasKey("CompanyDatabaseId");
 
-                    b.HasIndex("CompanyId");
+                    b.HasIndex("CompanyId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CompanyDatabases_ActiveCompany")
+                        .HasFilter("[IsActive] = 1");
 
-                    b.ToTable("CompanyDatabases", (string)null);
+                    b.ToTable("CompanyDatabases", t =>
+                        {
+                            t.HasCheckConstraint("CK_CompanyDatabases_Encrypted", "[SqlPasswordEnc] IS NULL OR [SqlPasswordEnc] LIKE N'v1:%'");
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.CompanyStatusLookup", b =>
+                {
+                    b.Property<string>("StatusCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("StatusCode");
+
+                    b.ToTable("CompanyStatuses", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            StatusCode = "Active",
+                            DisplayName = "Active",
+                            SortOrder = (short)1
+                        },
+                        new
+                        {
+                            StatusCode = "Suspended",
+                            DisplayName = "Suspended",
+                            SortOrder = (short)2
+                        });
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Plan", b =>
@@ -139,7 +184,7 @@ namespace Aperture.Infrastructure.Migrations
 
                     b.HasKey("PlanCode");
 
-                    b.ToTable("Plans", (string)null);
+                    b.ToTable("Plans");
 
                     b.HasData(
                         new
@@ -183,7 +228,9 @@ namespace Aperture.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
@@ -394,6 +441,12 @@ namespace Aperture.Infrastructure.Migrations
                     b.HasOne("Aperture.Domain.Entities.Plan", "Plan")
                         .WithMany()
                         .HasForeignKey("PlanCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.CompanyStatusLookup", null)
+                        .WithMany()
+                        .HasForeignKey("Status")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

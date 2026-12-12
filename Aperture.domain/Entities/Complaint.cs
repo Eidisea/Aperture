@@ -24,7 +24,7 @@ namespace Aperture.Domain.Entities
 
         public string? ResolutionNotes { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; }
 
         public DateTime? ResolvedAt { get; set; }
 
@@ -36,12 +36,21 @@ namespace Aperture.Domain.Entities
 
         public string? ResolvedByName { get; set; }
 
-        /// <summary>Optional: the receipt (sale) this complaint is about.</summary>
+        /// <summary>Optional receipt header FK (D5).</summary>
+        public int? ReceiptId { get; set; }
+
+        /// <summary>Legacy receipt number text (dual-written in R6, dropped in R7).</summary>
         public string? ReceiptNo { get; set; }
 
         public Customer? Customer { get; set; }
 
         public ComplaintType? ComplaintType { get; set; }
+
+        public Receipt? Receipt { get; set; }
+
+        public TenantUser? CreatedByUser { get; set; }
+
+        public TenantUser? ResolvedByUser { get; set; }
     }
 
     public static class ComplaintPriority

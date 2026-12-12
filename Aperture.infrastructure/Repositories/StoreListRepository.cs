@@ -85,9 +85,19 @@ namespace Aperture.Infrastructure.Repositories
             await using var db = await _factory.CreateAsync(companyId);
             var query = db.CustomFields.AsNoTracking().Where(x => includeInactive || x.IsActive);
             if (Clean(q) is string term) query = query.Where(x => x.Label.Contains(term) || x.FieldType.Contains(term));
-            return await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Label)
-                .Select(x => new CustomFieldDto(x.FieldId, x.Label, x.FieldType, x.Choices, x.SortOrder, x.IsActive, x.IsRequired))
+            var paged = await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Label)
+                .Select(x => new
+                {
+                    x.FieldId, x.Label, x.FieldType, x.Choices, x.SortOrder, x.IsActive, x.IsRequired,
+                    Options = x.Options.OrderBy(o => o.SortOrder).Select(o => o.OptionValue).ToList()
+                })
                 .ToPagedAsync(page, size);
+            return new Paged<CustomFieldDto>(
+                paged.Items.Select(x => new CustomFieldDto(
+                    x.FieldId, x.Label, x.FieldType,
+                    x.Options.Count > 0 ? string.Join("|", x.Options) : x.Choices,
+                    x.SortOrder, x.IsActive, x.IsRequired)).ToList(),
+                paged.Total);
         }
 
         public async Task<RepoResult<CustomFieldDto>> CreateCustomFieldAsync(int companyId, string label, string fieldType,
@@ -103,6 +113,7 @@ namespace Aperture.Infrastructure.Repositories
                 Label = label, FieldType = fieldType, Choices = choices,
                 SortOrder = sortOrder, IsActive = isActive, IsRequired = isRequired
             };
+            SyncOptions(row, fieldType, choices);
             db.CustomFields.Add(row);
             await db.SaveChangesAsync();
             return RepoResult<CustomFieldDto>.Ok(new CustomFieldDto(row.FieldId, row.Label, row.FieldType, row.Choices, row.SortOrder, row.IsActive, row.IsRequired));
@@ -112,7 +123,7 @@ namespace Aperture.Infrastructure.Repositories
             string? choices, short sortOrder, bool isActive, bool isRequired, int maxCustomFields)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            var row = await db.CustomFields.FindAsync(id);
+            var row = await db.CustomFields.Include(x => x.Options).FirstOrDefaultAsync(x => x.FieldId == id);
             if (row == null) return RepoResult<CustomFieldDto>.Fail(RepoErrors.NotFound("The custom field"));
             if (await db.CustomFields.AsNoTracking().AnyAsync(x => x.Label == label && x.FieldId != id))
                 return RepoResult<CustomFieldDto>.Fail(RepoErrors.Field("label", $"A custom field named '{label}' already exists.", 409));
@@ -122,8 +133,28 @@ namespace Aperture.Infrastructure.Repositories
                 return RepoResult<CustomFieldDto>.Fail(RepoErrors.Conflict($"A store can have up to {maxCustomFields} custom fields. Deactivate one first."));
             row.Label = label; row.FieldType = fieldType; row.Choices = choices;
             row.SortOrder = sortOrder; row.IsActive = isActive; row.IsRequired = isRequired;
+            db.CustomFieldOptions.RemoveRange(row.Options);
+            row.Options.Clear();
+            SyncOptions(row, fieldType, choices);
             await db.SaveChangesAsync();
             return RepoResult<CustomFieldDto>.Ok(new CustomFieldDto(row.FieldId, row.Label, row.FieldType, row.Choices, row.SortOrder, row.IsActive, row.IsRequired));
+        }
+
+        private static void SyncOptions(CustomField row, string fieldType, string? choices)
+        {
+            if (fieldType != CustomFieldTypes.Choice || string.IsNullOrWhiteSpace(choices)) return;
+            short order = 1;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var raw in choices.Split('|'))
+            {
+                var opt = raw.Trim();
+                if (opt.Length == 0 || !seen.Add(opt)) continue;
+                row.Options.Add(new CustomFieldOption
+                {
+                    OptionValue = opt.Length > 80 ? opt[..80] : opt,
+                    SortOrder = order++
+                });
+            }
         }
     }
 }

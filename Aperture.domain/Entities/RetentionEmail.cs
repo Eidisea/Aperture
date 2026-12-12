@@ -38,6 +38,7 @@ namespace Aperture.Domain.Entities
         public short Attempts { get; set; } = 1;
 
         public RetentionAction? Action { get; set; }
+        public TenantUser? SentByUser { get; set; }
     }
 
     public static class EmailSendStatus
@@ -55,10 +56,13 @@ namespace Aperture.Domain.Entities
         public int ConnectionId { get; set; } = SingleRowId;
         public string RefreshTokenEnc { get; set; } = string.Empty;
         public DateTime ConnectedAt { get; set; }
+        public string? ConnectedByUserId { get; set; }
         public string ConnectedByName { get; set; } = string.Empty;
         public string Status { get; set; } = GmailStatus.Connected;
         public string? LastError { get; set; }
         public DateTime? LastErrorAt { get; set; }
+
+        public TenantUser? ConnectedByUser { get; set; }
     }
 
     public static class GmailStatus

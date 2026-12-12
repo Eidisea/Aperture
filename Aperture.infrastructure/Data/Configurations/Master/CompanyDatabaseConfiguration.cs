@@ -28,6 +28,15 @@ namespace Aperture.Infrastructure.Data.Configurations.Master
                 .WithMany()
                 .HasForeignKey(x => x.CompanyId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.CompanyId)
+                .IsUnique()
+                .HasFilter("[IsActive] = 1")
+                .HasDatabaseName("UQ_CompanyDatabases_ActiveCompany");
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_CompanyDatabases_Encrypted",
+                "[SqlPasswordEnc] IS NULL OR [SqlPasswordEnc] LIKE N'v1:%'"));
         }
     }
 }

@@ -79,7 +79,8 @@ namespace Aperture.Api.Services
                 return Results.Problem("Google didn't give a lasting connection. Remove Aperture from the account's third-party access and connect again.", statusCode: 502);
 
             var companyId = u.RequireCompanyId();
-            await _repo.SaveConnectionAsync(companyId, p.Protect(tokens.RefreshToken), u.Actor().Name, ct);
+            var actor = u.Actor();
+            await _repo.SaveConnectionAsync(companyId, p.Protect(tokens.RefreshToken), actor.UserId, actor.Name, ct);
             _cache.Set(CacheKey(companyId), tokens.AccessToken, TimeSpan.FromSeconds(Math.Max(60, tokens.ExpiresInSeconds - 60)));
             _loggerFactory.CreateLogger("Email").LogInformation("gmail connected company={Company} by={User}", companyId, u.GetUserId());
             return Results.Ok(await BuildStatusAsync(companyId, u.GetUserId()));

@@ -18,12 +18,14 @@ namespace Aperture.Domain.Entities
 
         public string? Comment { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; }
 
         public string CreatedBy { get; set; } = string.Empty;
 
         public string CreatedByName { get; set; } = string.Empty;
 
         public Customer? Customer { get; set; }
+
+        public TenantUser? CreatedByUser { get; set; }
     }
 }

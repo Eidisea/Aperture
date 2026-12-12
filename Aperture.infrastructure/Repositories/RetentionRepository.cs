@@ -168,6 +168,7 @@ namespace Aperture.Infrastructure.Repositories
             row.Status = outcome;
             row.OutcomeNotes = notes;
             row.OutcomeAt = StoreClock.Now;
+            row.OutcomeByUserId = actor.UserId;
             row.OutcomeByName = actor.Name;
             await db.SaveChangesAsync();
             return RepoResult<RetentionActionView>.Ok(await RetentionViews(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == id), StoreClock.Today).FirstAsync());

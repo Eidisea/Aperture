@@ -31,12 +31,15 @@ namespace Aperture.Domain.Entities
         public string? WaitlistStatus { get; set; }
         public DateTime? WaitlistUpdatedAt { get; set; }
 
-        /// <summary>Optional receipt number when the inquiry is marked Converted (revision task 6.5).</summary>
+        /// <summary>Optional receipt header FK when the inquiry is marked Converted (D5).</summary>
+        public int? ConvertedReceiptId { get; set; }
+
+        /// <summary>Legacy receipt number text (dual-written in R6, dropped in R7).</summary>
         public string? ConvertedReceiptNo { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; }
 
-        public string CreatedBy { get; set; } = string.Empty;        // user id (master AspNetUsers)
+        public string CreatedBy { get; set; } = string.Empty;        // user id (FK -> dbo.Users)
 
         public string CreatedByName { get; set; } = string.Empty;
 
@@ -45,6 +48,10 @@ namespace Aperture.Domain.Entities
         public ProductCategory? Category { get; set; }
 
         public Product? Product { get; set; }
+
+        public Receipt? ConvertedReceipt { get; set; }
+
+        public TenantUser? CreatedByUser { get; set; }
     }
 
     public static class InquiryStatus

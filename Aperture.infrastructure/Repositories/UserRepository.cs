@@ -88,6 +88,7 @@ namespace Aperture.Infrastructure.Repositories
             if (!result.Succeeded)
                 return RepoResult<UserCreated>.Fail(RepoErrors.BadRequest(string.Join(" ", result.Errors.Select(e => e.Description))));
             await _um.AddToRoleAsync(user, body.Role!);
+            await UpsertTenantUserAsync(db, user, body.Role!, ct);
             return RepoResult<UserCreated>.Ok(new UserCreated(
                 new UserView(user.Id, user.ShortName, user.FullName, body.Role!, true, user.BranchId, null, branch.BranchName), temporaryPassword));
         }
@@ -137,6 +138,8 @@ namespace Aperture.Infrastructure.Repositories
             if (branchChanged || roleChanged)
                 await _um.UpdateSecurityStampAsync(user);
 
+            await UpsertTenantUserAsync(db, user, targetRole, ct);
+
             return RepoResult<UserView>.Ok(new UserView(user.Id, user.ShortName, user.FullName, targetRole, user.IsActive,
                 user.BranchId, user.LastSignInAt, branch.BranchName));
         }
@@ -152,6 +155,9 @@ namespace Aperture.Infrastructure.Repositories
             user.IsActive = active;
             await _um.UpdateAsync(user);
             if (!active) await _um.UpdateSecurityStampAsync(user);
+            var role = (await _um.GetRolesAsync(user)).FirstOrDefault() ?? AppRoles.Staff;
+            await using var db = await _factory.CreateAsync(companyId);
+            await UpsertTenantUserAsync(db, user, role);
             return null;
         }
     }

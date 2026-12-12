@@ -20,9 +20,14 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.ResolvedBy).HasMaxLength(450);
             e.Property(x => x.ResolvedByName).HasMaxLength(100);
             e.Property(x => x.ReceiptNo).HasMaxLength(30);
-            e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIME()");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
             e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.ComplaintType).WithMany().HasForeignKey(x => x.ComplaintTypeId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Receipt).WithMany().HasForeignKey(x => x.ReceiptId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.CreatedByUser).WithMany().HasForeignKey(x => x.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ResolvedByUser).WithMany().HasForeignKey(x => x.ResolvedBy).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ComplaintPriorityLookup>().WithMany().HasForeignKey(x => x.Priority).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ComplaintStatusLookup>().WithMany().HasForeignKey(x => x.Status).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.CreatedAt);
             e.ToTable(t =>
             {

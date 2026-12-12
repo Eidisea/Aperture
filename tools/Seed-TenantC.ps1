@@ -11,6 +11,16 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $settings = Get-Content 'Aperture.api\appsettings.json' -Raw | ConvertFrom-Json
 
+function Get-ConnStr($name) {
+    $cs = [string]$settings.ConnectionStrings.$name
+    if ([string]::IsNullOrWhiteSpace($cs)) {
+        $prefix = "ConnectionStrings:$name = "
+        $line = (& dotnet user-secrets list --project 'Aperture.api\Aperture.api.csproj' 2>$null | Where-Object { $_.StartsWith($prefix) } | Select-Object -First 1)
+        if ($line) { $cs = $line.Substring($prefix.Length).Trim() }
+    }
+    if ([string]::IsNullOrWhiteSpace($cs)) { throw "No connection string named '$name' in Aperture.api\appsettings.json or user-secrets." }
+    $cs
+}
 function Parse($cs) {
     $map = @{}
     foreach ($part in $cs -split ';') { $kv = $part -split '=', 2; if ($kv.Count -eq 2) { $map[$kv[0].Trim()] = $kv[1].Trim() } }
@@ -31,7 +41,7 @@ function Run-Sql($cs, $query, $file, $vars) {
 
 $needed = 'manager.main', 'staff.main', 'manager.itpark', 'staff.itpark', 'manager.seaside', 'staff.seaside'
 $inList = ($needed | ForEach-Object { "'$_'" }) -join ', '
-$ids = Run-Sql $settings.ConnectionStrings.MasterCrm `
+$ids = Run-Sql (Get-ConnStr 'MasterCrm') `
     "SET NOCOUNT ON; SELECT UserName + '|' + Id FROM dbo.AspNetUsers WHERE UserName IN ($inList)" $null @{}
 $map = @{}
 foreach ($line in $ids) {
@@ -54,6 +64,8 @@ $vars = @{
     StaffSeasideId = $map['staff.seaside']
 }
 
-Run-Sql $settings.ConnectionStrings.TenantC_Aperture $null 'database\seed\Seed_TenantC_ApertureDigital.sql' $vars
-Run-Sql $settings.ConnectionStrings.TenantC_Aperture $null 'database\seed\Seed_TenantC_Retention.sql' $vars
+$tenantCs = Get-ConnStr 'TenantC_Aperture'
+Run-Sql $tenantCs $null 'database\seed\Seed_TenantC_ApertureDigital.sql' $vars
+Run-Sql $tenantCs $null 'database\seed\Seed_TenantC_Retention.sql' $vars
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Sync-TenantUsersFromMaster.ps1 -Databases TenantC_Aperture
 Write-Host 'Tenant C seed finished.' -ForegroundColor Green

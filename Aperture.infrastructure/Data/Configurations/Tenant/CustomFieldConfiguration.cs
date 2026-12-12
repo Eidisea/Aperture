@@ -12,6 +12,7 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.Label).HasMaxLength(60).IsRequired();
             e.HasIndex(x => x.Label).IsUnique();
             e.Property(x => x.FieldType).HasMaxLength(8).IsRequired().HasDefaultValue(CustomFieldTypes.Text);
+            e.HasOne<CustomFieldTypeLookup>().WithMany().HasForeignKey(x => x.FieldType).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Choices).HasMaxLength(400);
             e.ToTable(t =>
             {

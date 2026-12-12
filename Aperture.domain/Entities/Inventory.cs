@@ -10,7 +10,7 @@ namespace Aperture.Domain.Entities
 
         public decimal ReorderLevel { get; set; }
 
-        public DateTime LastUpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime LastUpdatedAt { get; set; }
 
         public int BranchId { get; set; } = Branch.MainBranchId;
 

@@ -12,6 +12,7 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.Name).HasMaxLength(60).IsRequired();
             e.HasIndex(x => x.Name).IsUnique();
             e.Property(x => x.Kind).HasMaxLength(8).IsRequired().HasDefaultValue(CategoryKinds.Product);
+            e.HasOne<CategoryKindLookup>().WithMany().HasForeignKey(x => x.Kind).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_ProductCategories_Kind", "[Kind] IN ('Product', 'Service')"));
         }
     }

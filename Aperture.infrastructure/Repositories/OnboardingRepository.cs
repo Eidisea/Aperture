@@ -164,6 +164,13 @@ namespace Aperture.Infrastructure.Repositories
                 if (!roleResult.Succeeded)
                     throw new InvalidOperationException(string.Join(" ", roleResult.Errors.Select(e => e.Description)));
 
+                // D2: mirror the initial AdminClient into the tenant's dbo.Users table
+                var syncOpts = new DbContextOptionsBuilder<TenantCrmDbContext>().UseSqlServer(connStr).Options;
+                await using (var syncDb = new TenantCrmDbContext(syncOpts))
+                {
+                    await RepoHelpers.UpsertTenantUserAsync(syncDb, createdUser, AppRoles.AdminClient, ct);
+                }
+
                 _tenantStatus.Invalidate(createdCompany.CompanyId);
                 _logger.LogInformation("Onboarded tenant {Code} (CompanyId {Id}, Admin {User})",
                     createdCompany.CompanyCode, createdCompany.CompanyId, createdUser.ShortName);
