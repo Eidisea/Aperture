@@ -16,4 +16,10 @@ namespace Aperture.Domain.Entities
         public Inquiry? Inquiry { get; set; }
         public TenantUser? ChangedByUser { get; set; }
     }
+
+    public static class StatusChangeKinds
+    {
+        public const string Inquiry = "Inquiry";
+        public const string Complaint = "Complaint";
+    }
 }

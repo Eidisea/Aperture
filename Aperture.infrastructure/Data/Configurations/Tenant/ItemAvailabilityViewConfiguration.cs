@@ -10,7 +10,6 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
         {
             e.HasNoKey();
             e.ToView("vw_ItemAvailability");
-            e.Property(x => x.QuantityOnHand).HasPrecision(18, 2);
         }
     }
 }

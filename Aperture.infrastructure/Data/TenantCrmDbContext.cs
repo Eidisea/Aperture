@@ -36,7 +36,6 @@ namespace Aperture.Infrastructure.Data
         public DbSet<Inquiry> Inquiries => Set<Inquiry>();
         public DbSet<Complaint> Complaints => Set<Complaint>();
         public DbSet<Feedback> Feedback => Set<Feedback>();
-        public DbSet<StatusChange> StatusChanges => Set<StatusChange>();
         public DbSet<InquiryStatusChange> InquiryStatusChanges => Set<InquiryStatusChange>();
         public DbSet<ComplaintStatusChange> ComplaintStatusChanges => Set<ComplaintStatusChange>();
         public DbSet<StockCountLog> StockCountLogs => Set<StockCountLog>();
@@ -81,7 +80,6 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new CustomerFieldValueConfiguration());
             builder.ApplyConfiguration(new InquiryConfiguration());
             builder.ApplyConfiguration(new ComplaintConfiguration());
-            builder.ApplyConfiguration(new StatusChangeConfiguration());
             builder.ApplyConfiguration(new InquiryStatusChangeConfiguration());
             builder.ApplyConfiguration(new ComplaintStatusChangeConfiguration());
             builder.ApplyConfiguration(new StockCountLogConfiguration());
@@ -96,11 +94,10 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new CustomerRiskConfiguration());
             builder.ApplyConfiguration(new ItemAvailabilityViewConfiguration());
 
-            // Revisions R1: IsSynced, SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
+            // Revisions R1 / R7 (D9): SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
             foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())
             {
                 var e = builder.Entity(type.ClrType);
-                e.Property(nameof(ISyncTracked.IsSynced)).HasDefaultValue(true).ValueGeneratedNever();
                 e.Property(nameof(ISyncTracked.SyncedAt)).HasColumnType("datetime2");
                 e.HasIndex(nameof(ISyncTracked.ClientRowId)).IsUnique()
                     .HasFilter("[ClientRowId] IS NOT NULL").HasDatabaseName($"UX_{type.GetTableName()}_ClientRowId");

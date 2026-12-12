@@ -8,8 +8,6 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
     {
         public void Configure(EntityTypeBuilder<Inventory> entity)
         {
-            entity.Property(x => x.QuantityOnHand).HasPrecision(18, 2);
-            entity.Property(x => x.ReorderLevel).HasPrecision(18, 2);
             entity.Property(x => x.LastUpdatedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
             entity.Property(x => x.BranchId).HasDefaultValue(Branch.MainBranchId);
             entity.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId)

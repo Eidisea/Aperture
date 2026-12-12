@@ -378,7 +378,7 @@ namespace Aperture.Infrastructure.Repositories
 
             var askedNeverBought = await db.Customers.AsNoTracking().CountAsync(c => c.IsActive
                 && db.Inquiries.Any(i => i.CustomerId == c.CustomerId && (branchId == null || i.BranchId == branchId.Value) && i.CreatedAt >= start && i.CreatedAt < until)
-                && !db.Purchases.Any(p => p.CustomerId == c.CustomerId && !p.IsVoided), ct);
+                && !db.Receipts.Any(r => r.CustomerId == c.CustomerId && r.Lines.Any(p => !p.IsVoided)), ct);
 
             var overdueBefore = StoreClock.Now.AddDays(-settings.ComplaintTimeLimitDays);
             var pastLimit = await db.Complaints.AsNoTracking()

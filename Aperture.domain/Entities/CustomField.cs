@@ -13,8 +13,6 @@ namespace Aperture.Domain.Entities
 
         public string FieldType { get; set; } = CustomFieldTypes.Text;   // Text, Number, Date, Choice
 
-        public string? Choices { get; set; }                             // Choice only: options separated by '|'
-
         public short SortOrder { get; set; }
 
         public bool IsActive { get; set; } = true;
@@ -28,7 +26,6 @@ namespace Aperture.Domain.Entities
     public class CustomerFieldValue : ISyncTracked
     {
         // ----- sync (Revisions R1): see ISyncTracked -----
-        public bool IsSynced { get; set; } = true;
         public System.DateTime? SyncedAt { get; set; }
         public System.Guid? ClientRowId { get; set; }
 

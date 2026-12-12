@@ -45,9 +45,6 @@ namespace Aperture.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
                     b.Property<string>("PlanCode")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -79,8 +76,6 @@ namespace Aperture.Infrastructure.Migrations
 
                     b.ToTable("Companies", t =>
                         {
-                            t.HasCheckConstraint("CK_Companies_Status", "[Status] IN ('Active', 'Suspended')");
-
                             t.HasCheckConstraint("CK_Companies_SubscriptionDates", "[SubscriptionEnd] >= [SubscriptionStart]");
                         });
                 });
@@ -98,7 +93,10 @@ namespace Aperture.Infrastructure.Migrations
 
                     b.Property<string>("CredentialKey")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .HasDefaultValue("");
 
                     b.Property<string>("DatabaseName")
                         .IsRequired()

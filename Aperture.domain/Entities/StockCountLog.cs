@@ -7,7 +7,6 @@ namespace Aperture.Domain.Entities
     public class StockCountLog : ISyncTracked
     {
         // ----- sync (Revisions R1): see ISyncTracked -----
-        public bool IsSynced { get; set; } = true;
         public System.DateTime? SyncedAt { get; set; }
         public System.Guid? ClientRowId { get; set; }
 
@@ -26,8 +25,6 @@ namespace Aperture.Domain.Entities
         public DateTime CountedAt { get; set; }
 
         public string CountedBy { get; set; } = string.Empty;
-
-        public string CountedByName { get; set; } = string.Empty;
 
         public TenantUser? CountedByUser { get; set; }
     }

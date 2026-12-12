@@ -8,7 +8,8 @@
 
         public string CompanyName { get; set; } = string.Empty;
 
-        public bool IsActive { get; set; } = true;
+        /// <summary>Derived from Status (D9: single source of truth; Companies.IsActive dropped in R7).</summary>
+        public bool IsActive => Status == CompanyStatus.Active;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

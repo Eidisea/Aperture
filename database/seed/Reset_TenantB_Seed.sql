@@ -13,7 +13,6 @@ IF OBJECT_ID('dbo.EmailSends') IS NOT NULL EXEC (N'DELETE FROM dbo.EmailSends;')
 IF OBJECT_ID('dbo.RetentionActions') IS NOT NULL EXEC (N'DELETE FROM dbo.RetentionActions;');   -- the action types stay
 IF OBJECT_ID('dbo.InquiryStatusChanges') IS NOT NULL EXEC (N'DELETE FROM dbo.InquiryStatusChanges;');
 IF OBJECT_ID('dbo.ComplaintStatusChanges') IS NOT NULL EXEC (N'DELETE FROM dbo.ComplaintStatusChanges;');
-IF OBJECT_ID('dbo.StatusChanges') IS NOT NULL EXEC (N'DELETE FROM dbo.StatusChanges;');
 DELETE FROM dbo.StockCountLogs;
 DELETE FROM dbo.Feedback;
 DELETE FROM dbo.Complaints;

@@ -43,7 +43,7 @@ namespace Aperture.Infrastructure.Repositories
             var rows = await db.Database.SqlQuery<RecordResult>($@"EXEC dbo.usp_RecordPurchase
                 @BranchId = {a.BranchId}, @CustomerId = {customerId}, @ReceiptNo = {receiptNo}, @ProductId = {productId},
                 @Quantity = {quantity}, @Amount = {amount}, @PaymentMethod = {paymentMethod}, @PurchaseDate = {saleDate.Date},
-                @CreatedBy = {a.UserId}, @CreatedByName = {a.Name}, @Now = {StoreClock.Now}").ToListAsync();
+                @CreatedBy = {a.UserId}, @Now = {StoreClock.Now}").ToListAsync();
             return rows.Single();
         }
 

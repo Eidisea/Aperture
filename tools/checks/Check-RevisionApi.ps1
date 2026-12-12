@@ -335,17 +335,17 @@ try {
 }
 finally {
     Write-Host '=== Cleanup Tenant C test rows ===' -ForegroundColor Cyan
-    if ($createdReceipts.Count -gt 0) {
-        $inRec = ($createdReceipts | ForEach-Object { "N'$($_ -replace "'","''")'" }) -join ','
-        SqlC "DELETE FROM dbo.Purchases WHERE ReceiptNo IN ($inRec);" | Out-Null
-    }
     if ($createdInquiryIds.Count -gt 0) {
         $inInq = ($createdInquiryIds) -join ','
-        SqlC "DELETE FROM dbo.StatusChanges WHERE RecordKind = N'Inquiry' AND RecordId IN ($inInq); DELETE FROM dbo.Inquiries WHERE InquiryId IN ($inInq);" | Out-Null
+        SqlC "DELETE FROM dbo.InquiryStatusChanges WHERE InquiryId IN ($inInq); DELETE FROM dbo.Inquiries WHERE InquiryId IN ($inInq);" | Out-Null
     }
     if ($createdComplaintIds.Count -gt 0) {
         $inCmp = ($createdComplaintIds) -join ','
-        SqlC "DELETE FROM dbo.StatusChanges WHERE RecordKind = N'Complaint' AND RecordId IN ($inCmp); DELETE FROM dbo.Complaints WHERE ComplaintId IN ($inCmp);" | Out-Null
+        SqlC "DELETE FROM dbo.ComplaintStatusChanges WHERE ComplaintId IN ($inCmp); DELETE FROM dbo.Complaints WHERE ComplaintId IN ($inCmp);" | Out-Null
+    }
+    if ($createdReceipts.Count -gt 0) {
+        $inRec = ($createdReceipts | ForEach-Object { "N'$($_ -replace "'","''")'" }) -join ','
+        SqlC "DELETE p FROM dbo.Purchases p JOIN dbo.Receipts r ON r.ReceiptId = p.ReceiptId WHERE r.ReceiptNo IN ($inRec); DELETE FROM dbo.Receipts WHERE ReceiptNo IN ($inRec);" | Out-Null
     }
     if ($createdCustomerIds.Count -gt 0) {
         $inCust = ($createdCustomerIds) -join ','

@@ -7,19 +7,12 @@ namespace Aperture.Domain.Entities
     public class Purchase : ISyncTracked
     {
         // ----- sync (Revisions R1): see ISyncTracked -----
-        public bool IsSynced { get; set; } = true;
         public System.DateTime? SyncedAt { get; set; }
         public System.Guid? ClientRowId { get; set; }
 
         public int PurchaseId { get; set; }
 
-        public int BranchId { get; set; } = Branch.MainBranchId;
-
-        public int CustomerId { get; set; }
-
-        public int? ReceiptId { get; set; }            // D1: FK -> Receipts header (non-null after R7 contract)
-
-        public string? ReceiptNo { get; set; }          // legacy header column (dual-written in R6, dropped in R7)
+        public int ReceiptId { get; set; }             // D1: FK -> Receipts header
 
         public int? ProductId { get; set; }            // null for services and unlisted items
 
@@ -30,10 +23,6 @@ namespace Aperture.Domain.Entities
         public short Quantity { get; set; } = 1;
 
         public decimal Amount { get; set; }            // total paid for this line
-
-        public string PaymentMethod { get; set; } = PaymentMethods.Cash;
-
-        public DateTime PurchaseDate { get; set; }
 
         public bool IsVoided { get; set; }
 
@@ -49,19 +38,11 @@ namespace Aperture.Domain.Entities
 
         public DateTime CreatedAt { get; set; }
 
-        public string CreatedBy { get; set; } = string.Empty;
-
-        public string CreatedByName { get; set; } = string.Empty;
-
         public Receipt? Receipt { get; set; }
-
-        public Customer? Customer { get; set; }
 
         public Product? Product { get; set; }
 
         public ProductCategory? Category { get; set; }
-
-        public TenantUser? CreatedByUser { get; set; }
 
         public TenantUser? VoidedByUser { get; set; }
     }

@@ -20,7 +20,6 @@ namespace Aperture.Domain.Entities
     public class RetentionAction : ISyncTracked
     {
         // ----- sync (Revisions R1): see ISyncTracked -----
-        public bool IsSynced { get; set; } = true;
         public System.DateTime? SyncedAt { get; set; }
         public System.Guid? ClientRowId { get; set; }
 
@@ -31,16 +30,13 @@ namespace Aperture.Domain.Entities
         public string? RiskReasons { get; set; }
         public string Justification { get; set; } = string.Empty;
         public string AssignedToUserId { get; set; } = string.Empty;
-        public string AssignedToName { get; set; } = string.Empty;
         public DateTime DueDate { get; set; }
         public string Status { get; set; } = RetentionStatus.Pending;
         public string? OutcomeNotes { get; set; }
         public string CreatedByUserId { get; set; } = string.Empty;
-        public string CreatedByName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public DateTime? OutcomeAt { get; set; }
         public string? OutcomeByUserId { get; set; }
-        public string? OutcomeByName { get; set; }
         public int BranchId { get; set; } = Branch.MainBranchId;
 
         public Customer? Customer { get; set; }

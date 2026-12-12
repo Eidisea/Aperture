@@ -88,14 +88,14 @@ namespace Aperture.Infrastructure.Repositories
             var paged = await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Label)
                 .Select(x => new
                 {
-                    x.FieldId, x.Label, x.FieldType, x.Choices, x.SortOrder, x.IsActive, x.IsRequired,
+                    x.FieldId, x.Label, x.FieldType, x.SortOrder, x.IsActive, x.IsRequired,
                     Options = x.Options.OrderBy(o => o.SortOrder).Select(o => o.OptionValue).ToList()
                 })
                 .ToPagedAsync(page, size);
             return new Paged<CustomFieldDto>(
                 paged.Items.Select(x => new CustomFieldDto(
                     x.FieldId, x.Label, x.FieldType,
-                    x.Options.Count > 0 ? string.Join("|", x.Options) : x.Choices,
+                    x.Options.Count > 0 ? string.Join("|", x.Options) : null,
                     x.SortOrder, x.IsActive, x.IsRequired)).ToList(),
                 paged.Total);
         }
@@ -110,13 +110,14 @@ namespace Aperture.Infrastructure.Repositories
                 return RepoResult<CustomFieldDto>.Fail(RepoErrors.Conflict($"A store can have up to {maxCustomFields} custom fields. Deactivate one first."));
             var row = new CustomField
             {
-                Label = label, FieldType = fieldType, Choices = choices,
+                Label = label, FieldType = fieldType,
                 SortOrder = sortOrder, IsActive = isActive, IsRequired = isRequired
             };
             SyncOptions(row, fieldType, choices);
             db.CustomFields.Add(row);
             await db.SaveChangesAsync();
-            return RepoResult<CustomFieldDto>.Ok(new CustomFieldDto(row.FieldId, row.Label, row.FieldType, row.Choices, row.SortOrder, row.IsActive, row.IsRequired));
+            var joined = row.Options.Count > 0 ? string.Join("|", row.Options.OrderBy(o => o.SortOrder).Select(o => o.OptionValue)) : null;
+            return RepoResult<CustomFieldDto>.Ok(new CustomFieldDto(row.FieldId, row.Label, row.FieldType, joined, row.SortOrder, row.IsActive, row.IsRequired));
         }
 
         public async Task<RepoResult<CustomFieldDto>> UpdateCustomFieldAsync(int companyId, int id, string label, string fieldType,
@@ -131,13 +132,14 @@ namespace Aperture.Infrastructure.Repositories
                 return RepoResult<CustomFieldDto>.Fail(RepoErrors.Field("fieldType", "Customers already have values for this field, so its type cannot change. Deactivate it and add a new field instead.", 409));
             if (isActive && !row.IsActive && await db.CustomFields.AsNoTracking().CountAsync(x => x.IsActive) >= maxCustomFields)
                 return RepoResult<CustomFieldDto>.Fail(RepoErrors.Conflict($"A store can have up to {maxCustomFields} custom fields. Deactivate one first."));
-            row.Label = label; row.FieldType = fieldType; row.Choices = choices;
+            row.Label = label; row.FieldType = fieldType;
             row.SortOrder = sortOrder; row.IsActive = isActive; row.IsRequired = isRequired;
             db.CustomFieldOptions.RemoveRange(row.Options);
             row.Options.Clear();
             SyncOptions(row, fieldType, choices);
             await db.SaveChangesAsync();
-            return RepoResult<CustomFieldDto>.Ok(new CustomFieldDto(row.FieldId, row.Label, row.FieldType, row.Choices, row.SortOrder, row.IsActive, row.IsRequired));
+            var joined = row.Options.Count > 0 ? string.Join("|", row.Options.OrderBy(o => o.SortOrder).Select(o => o.OptionValue)) : null;
+            return RepoResult<CustomFieldDto>.Ok(new CustomFieldDto(row.FieldId, row.Label, row.FieldType, joined, row.SortOrder, row.IsActive, row.IsRequired));
         }
 
         private static void SyncOptions(CustomField row, string fieldType, string? choices)

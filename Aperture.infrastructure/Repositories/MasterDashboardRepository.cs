@@ -23,23 +23,23 @@ namespace Aperture.Infrastructure.Repositories
             var companies = await _master.Companies.AsNoTracking()
                 .Select(c => new
                 {
-                    c.CompanyId, c.PlanCode, c.Status, c.IsActive, c.SubscriptionStart, c.SubscriptionEnd
+                    c.CompanyId, c.PlanCode, c.Status, c.SubscriptionStart, c.SubscriptionEnd
                 })
                 .ToListAsync(ct);
 
             var feeByPlan = plans.ToDictionary(p => p.PlanCode, p => p.MonthlyFee, StringComparer.OrdinalIgnoreCase);
 
             var totalTenants = companies.Count;
-            var activeTenants = companies.Count(c => c.IsActive && c.Status == CompanyStatus.Active && c.SubscriptionEnd.Date >= today);
+            var activeTenants = companies.Count(c => c.Status == CompanyStatus.Active && c.SubscriptionEnd.Date >= today);
             var expiringSoon = companies.Count(c =>
-                c.IsActive && c.Status == CompanyStatus.Active
+                c.Status == CompanyStatus.Active
                 && c.SubscriptionEnd.Date >= today && c.SubscriptionEnd.Date <= today.AddDays(30));
             var expiredOrSuspended = totalTenants - activeTenants;
 
             var byPlan = plans.Select(p =>
             {
                 var inPlan = companies.Where(c => c.PlanCode.Equals(p.PlanCode, StringComparison.OrdinalIgnoreCase)).ToList();
-                var activeInPlan = inPlan.Count(c => c.IsActive && c.Status == CompanyStatus.Active && c.SubscriptionEnd.Date >= today);
+                var activeInPlan = inPlan.Count(c => c.Status == CompanyStatus.Active && c.SubscriptionEnd.Date >= today);
                 return new PlanBreakdown(p.PlanCode, p.PlanName, p.MonthlyFee, inPlan.Count, activeInPlan, activeInPlan * p.MonthlyFee);
             }).ToList();
 
@@ -52,7 +52,7 @@ namespace Aperture.Infrastructure.Repositories
                 var monthStart = currentMonth.AddMonths(-i);
                 var monthEnd = monthStart.AddMonths(1).AddDays(-1);
                 var activeInMonth = companies.Where(c =>
-                    c.IsActive && c.Status == CompanyStatus.Active
+                    c.Status == CompanyStatus.Active
                     && c.SubscriptionStart.Date <= monthEnd
                     && c.SubscriptionEnd.Date >= monthStart).ToList();
                 var rev = activeInMonth.Sum(c => feeByPlan.TryGetValue(c.PlanCode, out var f) ? f : 0m);

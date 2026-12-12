@@ -4,7 +4,6 @@ namespace Aperture.Domain.Entities
     public class Complaint : ISyncTracked
     {
         // ----- sync (Revisions R1): see ISyncTracked -----
-        public bool IsSynced { get; set; } = true;
         public System.DateTime? SyncedAt { get; set; }
         public System.Guid? ClientRowId { get; set; }
 
@@ -30,17 +29,10 @@ namespace Aperture.Domain.Entities
 
         public string CreatedBy { get; set; } = string.Empty;
 
-        public string CreatedByName { get; set; } = string.Empty;
-
         public string? ResolvedBy { get; set; }
-
-        public string? ResolvedByName { get; set; }
 
         /// <summary>Optional receipt header FK (D5).</summary>
         public int? ReceiptId { get; set; }
-
-        /// <summary>Legacy receipt number text (dual-written in R6, dropped in R7).</summary>
-        public string? ReceiptNo { get; set; }
 
         public Customer? Customer { get; set; }
 

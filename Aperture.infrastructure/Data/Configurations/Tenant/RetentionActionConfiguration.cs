@@ -13,14 +13,11 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.RiskReasons).HasMaxLength(500);
             e.Property(x => x.Justification).HasMaxLength(500).IsRequired();
             e.Property(x => x.AssignedToUserId).HasMaxLength(450).IsRequired();
-            e.Property(x => x.AssignedToName).HasMaxLength(100).IsRequired();
             e.Property(x => x.DueDate).HasColumnType("date");
             e.Property(x => x.Status).HasMaxLength(20).IsRequired().HasDefaultValue(RetentionStatus.Pending);
             e.Property(x => x.OutcomeNotes).HasMaxLength(500);
             e.Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
-            e.Property(x => x.CreatedByName).HasMaxLength(100).IsRequired();
             e.Property(x => x.OutcomeByUserId).HasMaxLength(450);
-            e.Property(x => x.OutcomeByName).HasMaxLength(100);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
             e.Property(x => x.BranchId).HasDefaultValue(Branch.MainBranchId);
             e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
@@ -36,7 +33,6 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.HasIndex(x => x.OutcomeAt);
             e.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_RetentionActions_Status", "[Status] IN (N'Pending', N'Retained', N'No response', N'Lost')");
                 t.HasCheckConstraint("CK_RetentionActions_Justification", "LEN([Justification]) >= 15");
                 t.HasCheckConstraint("CK_RetentionActions_LostNotes", "[Status] <> N'Lost' OR LEN(ISNULL([OutcomeNotes], N'')) > 0");
             });

@@ -29,6 +29,8 @@ namespace Aperture.Infrastructure.Data.Configurations.Master
             entity.Property(x => x.CreatedAt)
                 .HasDefaultValueSql("SYSUTCDATETIME()");
 
+            entity.Ignore(x => x.IsActive);
+
             entity.Property(x => x.Status)
                 .HasMaxLength(10)
                 .IsRequired()
@@ -36,7 +38,6 @@ namespace Aperture.Infrastructure.Data.Configurations.Master
 
             entity.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_Companies_Status", "[Status] IN ('Active', 'Suspended')");
                 t.HasCheckConstraint("CK_Companies_SubscriptionDates", "[SubscriptionEnd] >= [SubscriptionStart]");
             });
 

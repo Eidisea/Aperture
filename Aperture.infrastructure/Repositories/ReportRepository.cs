@@ -102,7 +102,7 @@ namespace Aperture.Infrastructure.Repositories
                     && ((a.CreatedAt >= start && a.CreatedAt < until) || (a.OutcomeAt >= start && a.OutcomeAt < until)))
                 .OrderBy(a => a.CreatedAt)
                 .Select(a => new ActionRow(a.CreatedAt, a.Customer!.CustomerName, a.ActionType!.Name, a.InsightSource, a.Justification,
-                    a.AssignedToName, a.Status, a.OutcomeNotes, a.OutcomeAt))
+                    a.AssignedToUser != null ? a.AssignedToUser.FullName : "", a.Status, a.OutcomeNotes, a.OutcomeAt))
                 .ToListAsync(ct);
 
             return RepoResult<BiReportData>.Ok(new BiReportData(branchName, scopeBranch, atRisk, actions));

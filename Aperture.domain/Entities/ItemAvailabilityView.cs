@@ -11,7 +11,7 @@ namespace Aperture.Domain.Entities
         public string? CategoryKind { get; set; }
         public int BranchId { get; set; }
         public string BranchName { get; set; } = string.Empty;
-        public decimal QuantityOnHand { get; set; }
+        public int QuantityOnHand { get; set; }
         public string StockStatus { get; set; } = string.Empty;
         public int WaitingCount { get; set; }
         public DateTime? LastUpdatedAt { get; set; }

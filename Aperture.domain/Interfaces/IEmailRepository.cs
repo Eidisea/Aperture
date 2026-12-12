@@ -6,7 +6,7 @@ namespace Aperture.Domain.Interfaces
     public interface IEmailRepository
     {
         Task<EmailStatusData> GetStatusDataAsync(int companyId, string callerUserId);
-        Task SaveConnectionAsync(int companyId, string refreshTokenEnc, string connectedByUserId, string connectedByName, CancellationToken ct = default);
+        Task SaveConnectionAsync(int companyId, string refreshTokenEnc, string connectedByUserId, CancellationToken ct = default);
         Task<string?> RemoveConnectionAsync(int companyId, CancellationToken ct = default);
         Task<RepoResult<PromoSettingsResponse>> UpdatePromoSettingsAsync(int companyId, PromoSettingsSave body);
 

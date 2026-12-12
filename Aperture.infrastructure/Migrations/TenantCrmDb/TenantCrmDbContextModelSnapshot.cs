@@ -121,11 +121,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("CreatedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
@@ -134,10 +129,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasMaxLength(6)
@@ -145,10 +136,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.Property<int?>("ReceiptId")
                         .HasColumnType("int");
-
-                    b.Property<string>("ReceiptNo")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("ResolutionNotes")
                         .HasMaxLength(500)
@@ -160,10 +147,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<string>("ResolvedBy")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("ResolvedByName")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -200,12 +183,7 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.HasIndex("Status");
 
-                    b.ToTable("Complaints", t =>
-                        {
-                            t.HasCheckConstraint("CK_Complaints_Priority", "[Priority] IN ('Low', 'Medium', 'High')");
-
-                            t.HasCheckConstraint("CK_Complaints_Status", "[Status] IN ('Open', 'In Progress', 'Resolved')");
-                        });
+                    b.ToTable("Complaints");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.ComplaintPriorityLookup", b =>
@@ -380,10 +358,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FieldId"));
 
-                    b.Property<string>("Choices")
-                        .HasMaxLength(400)
-                        .HasColumnType("nvarchar(400)");
-
                     b.Property<string>("FieldType")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -412,12 +386,7 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.HasIndex("Label")
                         .IsUnique();
 
-                    b.ToTable("CustomFields", t =>
-                        {
-                            t.HasCheckConstraint("CK_CustomFields_Choices", "([FieldType] = 'Choice' AND [Choices] IS NOT NULL) OR ([FieldType] <> 'Choice' AND [Choices] IS NULL)");
-
-                            t.HasCheckConstraint("CK_CustomFields_Type", "[FieldType] IN ('Text', 'Number', 'Date', 'Choice')");
-                        });
+                    b.ToTable("CustomFields");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.CustomFieldOption", b =>
@@ -541,10 +510,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<DateTime?>("EmailOptInAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("EmailOptInBy")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<string>("EmailOptInByUserId")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
@@ -558,10 +523,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
-
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
 
                     b.Property<DateTime?>("SyncedAt")
                         .HasColumnType("datetime2");
@@ -607,10 +568,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.Property<Guid?>("ClientRowId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
 
                     b.Property<DateTime?>("SyncedAt")
                         .HasColumnType("datetime2");
@@ -721,11 +678,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<DateTime>("SentAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("SentByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<string>("SentByUserId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -760,10 +712,7 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.HasIndex("Status", "SentAt");
 
-                    b.ToTable("EmailSends", t =>
-                        {
-                            t.HasCheckConstraint("CK_EmailSends_Status", "[Status] IN (N'Sending', N'Sent', N'Failed')");
-                        });
+                    b.ToTable("EmailSends");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.EmailSendStatusLookup", b =>
@@ -872,17 +821,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("CreatedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
-
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
 
                     b.Property<byte>("Rating")
                         .HasColumnType("tinyint");
@@ -919,11 +859,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<DateTime>("ConnectedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("ConnectedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<string>("ConnectedByUserId")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
@@ -956,8 +891,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                             t.HasCheckConstraint("CK_GmailConnections_Encrypted", "[RefreshTokenEnc] LIKE N'v1:%'");
 
                             t.HasCheckConstraint("CK_GmailConnections_SingleRow", "[ConnectionId] = 1");
-
-                            t.HasCheckConstraint("CK_GmailConnections_Status", "[Status] IN (N'Connected', N'Expired')");
                         });
                 });
 
@@ -1021,10 +954,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<int?>("ConvertedReceiptId")
                         .HasColumnType("int");
 
-                    b.Property<string>("ConvertedReceiptNo")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -1035,17 +964,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("CreatedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
-
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
 
                     b.Property<int?>("ProductId")
                         .HasColumnType("int");
@@ -1103,13 +1023,7 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.ToTable("Inquiries", t =>
                         {
-                            t.HasCheckConstraint("CK_Inquiries_Channel", "[Channel] IN ('Walk-in', 'Phone', 'Chat', 'Email')");
-
-                            t.HasCheckConstraint("CK_Inquiries_Status", "[Status] IN ('Open', 'Waiting for Stock', 'Converted', 'Closed')");
-
                             t.HasCheckConstraint("CK_Inquiries_Waiting", "[Status] <> 'Waiting for Stock' OR [ProductId] IS NOT NULL");
-
-                            t.HasCheckConstraint("CK_Inquiries_WaitlistStatus", "[WaitlistStatus] IS NULL OR [WaitlistStatus] IN ('Waiting', 'Contacted', 'Sold', 'Not interested')");
                         });
                 });
 
@@ -1383,13 +1297,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("QuantityOnHand")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("ReorderLevel")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("QuantityOnHand")
+                        .HasColumnType("int");
 
                     b.HasKey("InventoryId");
 
@@ -1436,9 +1345,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<decimal>("QuantityOnHand")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("QuantityOnHand")
+                        .HasColumnType("int");
 
                     b.Property<string>("StockStatus")
                         .IsRequired()
@@ -1573,10 +1481,7 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("ProductCategories", t =>
-                        {
-                            t.HasCheckConstraint("CK_ProductCategories_Kind", "[Kind] IN ('Product', 'Service')");
-                        });
+                    b.ToTable("ProductCategories");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Purchase", b =>
@@ -1591,11 +1496,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
-                    b.Property<int>("BranchId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(1);
-
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
@@ -1607,23 +1507,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
 
-                    b.Property<string>("CreatedBy")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("CreatedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("CustomerId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
                     b.Property<bool>("IsVoided")
                         .HasColumnType("bit");
 
@@ -1632,28 +1515,14 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("PaymentMethod")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)")
-                        .HasDefaultValue("Cash");
-
                     b.Property<int?>("ProductId")
                         .HasColumnType("int");
-
-                    b.Property<DateTime>("PurchaseDate")
-                        .HasColumnType("date");
 
                     b.Property<short>("Quantity")
                         .HasColumnType("smallint");
 
-                    b.Property<int?>("ReceiptId")
+                    b.Property<int>("ReceiptId")
                         .HasColumnType("int");
-
-                    b.Property<string>("ReceiptNo")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("SerialNo")
                         .HasMaxLength(40)
@@ -1679,8 +1548,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.HasKey("PurchaseId");
 
-                    b.HasIndex("BranchId");
-
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("ClientRowId")
@@ -1688,21 +1555,9 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasDatabaseName("UX_Purchases_ClientRowId")
                         .HasFilter("[ClientRowId] IS NOT NULL");
 
-                    b.HasIndex("CreatedBy");
-
-                    b.HasIndex("PaymentMethod");
-
                     b.HasIndex("ProductId");
 
-                    b.HasIndex("PurchaseDate");
-
-                    b.HasIndex("ReceiptNo");
-
                     b.HasIndex("VoidedBy");
-
-                    b.HasIndex("CustomerId", "IsVoided");
-
-                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CustomerId", "IsVoided"), new[] { "Amount", "PurchaseDate", "ReceiptNo" });
 
                     b.HasIndex("ReceiptId", "IsVoided")
                         .HasDatabaseName("IX_Purchases_ReceiptId_IsVoided");
@@ -1712,8 +1567,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToTable("Purchases", t =>
                         {
                             t.HasCheckConstraint("CK_Purchases_Amount", "[Amount] > 0");
-
-                            t.HasCheckConstraint("CK_Purchases_Payment", "[PaymentMethod] IN ('Cash', 'Card', 'E-Wallet', 'Bank Transfer')");
 
                             t.HasCheckConstraint("CK_Purchases_Quantity", "[Quantity] > 0");
                         });
@@ -1801,11 +1654,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<int>("ActionTypeId")
                         .HasColumnType("int");
 
-                    b.Property<string>("AssignedToName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<string>("AssignedToUserId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -1824,11 +1672,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
 
-                    b.Property<string>("CreatedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<string>("CreatedByUserId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -1845,10 +1688,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
                     b.Property<string>("Justification")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -1856,10 +1695,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.Property<DateTime?>("OutcomeAt")
                         .HasColumnType("datetime2");
-
-                    b.Property<string>("OutcomeByName")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("OutcomeByUserId")
                         .HasMaxLength(450)
@@ -1916,8 +1751,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                             t.HasCheckConstraint("CK_RetentionActions_Justification", "LEN([Justification]) >= 15");
 
                             t.HasCheckConstraint("CK_RetentionActions_LostNotes", "[Status] <> N'Lost' OR LEN(ISNULL([OutcomeNotes], N'')) > 0");
-
-                            t.HasCheckConstraint("CK_RetentionActions_Status", "[Status] IN (N'Pending', N'Retained', N'No response', N'Lost')");
                         });
                 });
 
@@ -2045,73 +1878,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         });
                 });
 
-            modelBuilder.Entity("Aperture.Domain.Entities.StatusChange", b =>
-                {
-                    b.Property<int>("StatusChangeId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StatusChangeId"));
-
-                    b.Property<DateTime>("ChangedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ChangedBy")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("ChangedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<Guid?>("ClientRowId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("FromStatus")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("RecordId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("RecordKind")
-                        .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("nvarchar(12)");
-
-                    b.Property<DateTime?>("SyncedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ToStatus")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.HasKey("StatusChangeId");
-
-                    b.HasIndex("ClientRowId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_StatusChanges_ClientRowId")
-                        .HasFilter("[ClientRowId] IS NOT NULL");
-
-                    b.HasIndex("RecordKind", "RecordId", "ChangedAt");
-
-                    b.ToTable("StatusChanges", t =>
-                        {
-                            t.HasCheckConstraint("CK_StatusChanges_RecordKind", "[RecordKind] IN ('Inquiry', 'Complaint')");
-                        });
-                });
-
             modelBuilder.Entity("Aperture.Domain.Entities.StockCountLog", b =>
                 {
                     b.Property<int>("StockCountLogId")
@@ -2136,20 +1902,11 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("CountedByName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<int>("CountedQty")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsStartingCount")
                         .HasColumnType("bit");
-
-                    b.Property<bool>("IsSynced")
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
 
                     b.Property<int>("PreviousQty")
                         .HasColumnType("int");
@@ -2727,33 +2484,9 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
             modelBuilder.Entity("Aperture.Domain.Entities.Purchase", b =>
                 {
-                    b.HasOne("Aperture.Domain.Entities.Branch", null)
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Aperture.Domain.Entities.ProductCategory", "Category")
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Aperture.Domain.Entities.TenantUser", "CreatedByUser")
-                        .WithMany()
-                        .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Aperture.Domain.Entities.Customer", "Customer")
-                        .WithMany()
-                        .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Aperture.Domain.Entities.PaymentMethodLookup", null)
-                        .WithMany()
-                        .HasForeignKey("PaymentMethod")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -2765,7 +2498,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.HasOne("Aperture.Domain.Entities.Receipt", "Receipt")
                         .WithMany("Lines")
                         .HasForeignKey("ReceiptId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("Aperture.Domain.Entities.TenantUser", "VoidedByUser")
                         .WithMany()
@@ -2773,10 +2507,6 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
-
-                    b.Navigation("CreatedByUser");
-
-                    b.Navigation("Customer");
 
                     b.Navigation("Product");
 

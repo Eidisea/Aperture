@@ -129,7 +129,7 @@ namespace Aperture.Infrastructure.Repositories
                         .Select(x => new BatchRow { Kind = SyncKinds.Feedback, ClientRowId = x.ClientRowId, ServerId = x.FeedbackId, ReceiptNo = null }));
                 if (sales.Count > 0)
                     Union(db.Purchases.Where(x => sales.Contains(x.ClientRowId!.Value))
-                        .Select(x => new BatchRow { Kind = SyncKinds.Sale, ClientRowId = x.ClientRowId, ServerId = x.PurchaseId, ReceiptNo = x.ReceiptNo }));
+                        .Select(x => new BatchRow { Kind = SyncKinds.Sale, ClientRowId = x.ClientRowId, ServerId = x.PurchaseId, ReceiptNo = x.Receipt!.ReceiptNo }));
                 if (pointed.Count > 0)
                     Union(db.Customers.Where(x => pointed.Contains(x.ClientRowId!.Value))
                         .Select(x => new BatchRow { Kind = "pointed", ClientRowId = x.ClientRowId, ServerId = x.CustomerId, ReceiptNo = null }));
@@ -253,7 +253,12 @@ namespace Aperture.Infrastructure.Repositories
                 case SyncKinds.Feedback: serverId = db.ChangeTracker.Entries<Feedback>().Where(e => e.Entity.ClientRowId == id).Select(e => (int?)e.Entity.FeedbackId).FirstOrDefault(); break;
                 default:
                     var line = db.ChangeTracker.Entries<Purchase>().Select(e => e.Entity).FirstOrDefault(p => p.ClientRowId == id);
-                    serverId = line?.PurchaseId; receiptNo = line?.ReceiptNo;
+                    serverId = line?.PurchaseId;
+                    receiptNo = line?.Receipt?.ReceiptNo
+                        ?? (line != null
+                            ? db.ChangeTracker.Entries<Receipt>().Select(e => e.Entity).FirstOrDefault(r => r.ReceiptId == line.ReceiptId)?.ReceiptNo
+                            : null);
+                    if (receiptNo == null) serverId = null;
                     break;
             }
             return serverId is null or <= 0 ? null : new SyncResult(id, item.Kind, "Duplicate", serverId, receiptNo, null, null, null, null);
@@ -274,7 +279,7 @@ namespace Aperture.Infrastructure.Repositories
                 case SyncKinds.Complaint: serverId = await db.Complaints.Where(x => x.ClientRowId == id).Select(x => (int?)x.ComplaintId).FirstOrDefaultAsync(); break;
                 case SyncKinds.Feedback: serverId = await db.Feedback.Where(x => x.ClientRowId == id).Select(x => (int?)x.FeedbackId).FirstOrDefaultAsync(); break;
                 default:
-                    var line = await db.Purchases.Where(x => x.ClientRowId == id).Select(x => new { x.PurchaseId, x.ReceiptNo }).FirstOrDefaultAsync();
+                    var line = await db.Purchases.Where(x => x.ClientRowId == id).Select(x => new { x.PurchaseId, x.Receipt!.ReceiptNo }).FirstOrDefaultAsync();
                     serverId = line?.PurchaseId;
                     receiptNo = line?.ReceiptNo;
                     break;

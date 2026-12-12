@@ -43,8 +43,8 @@ namespace Aperture.Infrastructure.Repositories
                 p.ProductId, p.ProductCode, p.ProductName, p.CategoryId,
                 CategoryName = p.Category != null ? p.Category.Name : null,
                 Kind = p.Category != null ? p.Category.Kind : CategoryKinds.Product,
-                Qty = (int)(db.Inventories.Where(i => i.ProductId == p.ProductId && (scopeBranch == null || i.BranchId == scopeBranch.Value))
-                    .Sum(i => (decimal?)i.QuantityOnHand) ?? 0),
+                Qty = db.Inventories.Where(i => i.ProductId == p.ProductId && (scopeBranch == null || i.BranchId == scopeBranch.Value))
+                    .Sum(i => (int?)i.QuantityOnHand) ?? 0,
                 Waiting = db.Inquiries.Count(x => x.ProductId == p.ProductId && (scopeBranch == null || x.BranchId == scopeBranch.Value)
                     && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted))
             }).Select(r => new
@@ -145,13 +145,13 @@ namespace Aperture.Infrastructure.Repositories
                     p.ProductId, p.ProductCode, p.ProductName, p.CategoryId,
                     CategoryName = p.Category != null ? p.Category.Name : null,
                     Kind = p.Category != null ? p.Category.Kind : CategoryKinds.Product,
-                    Qty = (int)(db.Inventories.Where(i => i.ProductId == id && i.BranchId == branch)
-                        .Select(i => (decimal?)i.QuantityOnHand).FirstOrDefault() ?? 0),
+                    Qty = db.Inventories.Where(i => i.ProductId == id && i.BranchId == branch)
+                        .Select(i => (int?)i.QuantityOnHand).FirstOrDefault() ?? 0,
                     Waiting = db.Inquiries.Count(x => x.ProductId == id && x.BranchId == branch
                         && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted)),
                     Last = db.StockCountLogs.Where(c => c.ProductId == id && c.BranchId == branch)
                         .OrderByDescending(c => c.CountedAt).ThenByDescending(c => c.StockCountLogId)
-                        .Select(c => new LastCount(c.CountedAt, c.CountedByName, c.CountedQty)).FirstOrDefault()
+                        .Select(c => new LastCount(c.CountedAt, c.CountedByUser != null ? c.CountedByUser.FullName : "", c.CountedQty)).FirstOrDefault()
                 })
                 .FirstOrDefaultAsync(ct);
             if (row == null) return null;
@@ -171,14 +171,20 @@ namespace Aperture.Infrastructure.Repositories
                 var counts = exists
                     ? await db1.StockCountLogs.AsNoTracking().Where(c => c.ProductId == id && c.BranchId == branch)
                         .OrderByDescending(c => c.CountedAt).Take(500)
-                        .Select(c => new StockMove(c.CountedAt, c.IsStartingCount ? "Start" : "Count", c.CountedQty, c.PreviousQty, null, null, c.CountedByName))
+                        .Select(c => new StockMove(c.CountedAt, c.IsStartingCount ? "Start" : "Count", c.CountedQty, c.PreviousQty, null, null,
+                            c.CountedByUser != null ? c.CountedByUser.FullName : ""))
                         .ToListAsync(ct)
                     : new List<StockMove>();
                 return (exists, counts);
             }, ct);
-            var linesTask = db2.Purchases.AsNoTracking().Where(x => x.ProductId == id && x.BranchId == branch)
+            var linesTask = db2.Purchases.AsNoTracking().Where(x => x.ProductId == id && x.Receipt!.BranchId == branch)
                 .OrderByDescending(x => x.CreatedAt).Take(500)
-                .Select(x => new { x.CreatedAt, x.Quantity, x.ReceiptNo, x.Customer!.CustomerName, x.CreatedByName, x.IsVoided, x.VoidedAt })
+                .Select(x => new
+                {
+                    x.CreatedAt, x.Quantity, x.Receipt!.ReceiptNo, x.Receipt.Customer!.CustomerName,
+                    CreatedByName = x.Receipt.CreatedByUser != null ? x.Receipt.CreatedByUser.FullName : "",
+                    x.IsVoided, x.VoidedAt
+                })
                 .ToListAsync(ct);
             await Task.WhenAll(existsAndCounts, linesTask);
             var (exists, counts) = await existsAndCounts;
@@ -213,15 +219,15 @@ namespace Aperture.Infrastructure.Repositories
         }
 
         private static async Task<int> OnHandAsync(TenantCrmDbContext db, int productId, int branch) =>
-            (int)(await db.Inventories.AsNoTracking().Where(i => i.ProductId == productId && i.BranchId == branch)
-                .Select(i => (decimal?)i.QuantityOnHand).FirstOrDefaultAsync() ?? 0);
+            await db.Inventories.AsNoTracking().Where(i => i.ProductId == productId && i.BranchId == branch)
+                .Select(i => (int?)i.QuantityOnHand).FirstOrDefaultAsync() ?? 0;
 
         private static async Task LogCountAsync(TenantCrmDbContext db, int productId, int counted, int previous, bool starting, Actor actor)
         {
             db.StockCountLogs.Add(new StockCountLog
             {
                 ProductId = productId, BranchId = actor.BranchId, CountedQty = counted, PreviousQty = previous,
-                IsStartingCount = starting, CountedAt = StoreClock.Now, CountedBy = actor.UserId, CountedByName = actor.Name
+                IsStartingCount = starting, CountedAt = StoreClock.Now, CountedBy = actor.UserId
             });
             await db.SaveChangesAsync();
         }

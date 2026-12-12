@@ -51,9 +51,9 @@ Check ($bad403.Count -eq 0) ("Non-SuperAdmin users get 403 on all $($masterRoute
 # 2. Ground truth from MasterCrm SQL
 $sqlPlans = [int](MasterSql "SELECT COUNT(*) FROM dbo.Plans")
 $sqlTotal = [int](MasterSql "SELECT COUNT(*) FROM dbo.Companies")
-$sqlActive = [int](MasterSql "DECLARE @T date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Singapore Standard Time' AS date); SELECT COUNT(*) FROM dbo.Companies WHERE IsActive = 1 AND Status = 'Active' AND CAST(SubscriptionEnd AS date) >= @T")
-$sqlExpiring = [int](MasterSql "DECLARE @T date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Singapore Standard Time' AS date); SELECT COUNT(*) FROM dbo.Companies WHERE IsActive = 1 AND Status = 'Active' AND CAST(SubscriptionEnd AS date) >= @T AND CAST(SubscriptionEnd AS date) <= DATEADD(day, 30, @T)")
-$sqlRev = [decimal](MasterSql "DECLARE @T date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Singapore Standard Time' AS date); SELECT ISNULL(SUM(p.MonthlyFee), 0) FROM dbo.Companies c JOIN dbo.Plans p ON p.PlanCode = c.PlanCode WHERE c.IsActive = 1 AND c.Status = 'Active' AND CAST(c.SubscriptionEnd AS date) >= @T")
+$sqlActive = [int](MasterSql "DECLARE @T date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Singapore Standard Time' AS date); SELECT COUNT(*) FROM dbo.Companies WHERE Status = 'Active' AND CAST(SubscriptionEnd AS date) >= @T")
+$sqlExpiring = [int](MasterSql "DECLARE @T date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Singapore Standard Time' AS date); SELECT COUNT(*) FROM dbo.Companies WHERE Status = 'Active' AND CAST(SubscriptionEnd AS date) >= @T AND CAST(SubscriptionEnd AS date) <= DATEADD(day, 30, @T)")
+$sqlRev = [decimal](MasterSql "DECLARE @T date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Singapore Standard Time' AS date); SELECT ISNULL(SUM(p.MonthlyFee), 0) FROM dbo.Companies c JOIN dbo.Plans p ON p.PlanCode = c.PlanCode WHERE c.Status = 'Active' AND CAST(c.SubscriptionEnd AS date) >= @T")
 $sqlUsersC = [int](MasterSql "SELECT COUNT(*) FROM dbo.AspNetUsers WHERE CompanyId = 3 AND IsActive = 1")
 $sqlDbC = MasterSql "SELECT TOP (1) DatabaseName FROM dbo.CompanyDatabases WHERE CompanyId = 3 ORDER BY IsActive DESC, CompanyDatabaseId"
 

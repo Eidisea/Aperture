@@ -44,11 +44,10 @@ namespace Aperture.Infrastructure.Repositories
             var today = StoreClock.Today;
             var company = await _master.Companies.AsNoTracking()
                 .Where(c => c.CompanyId == companyId)
-                .Select(c => new { c.IsActive, c.Status, c.SubscriptionEnd })
+                .Select(c => new { c.Status, c.SubscriptionEnd })
                 .FirstOrDefaultAsync(ct);
 
             var ok = company != null
-                && company.IsActive
                 && company.Status == CompanyStatus.Active
                 && company.SubscriptionEnd.Date >= today;
 

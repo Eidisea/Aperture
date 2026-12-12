@@ -14,7 +14,7 @@ DECLARE @Today date = CONVERT(date, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+08:00'))
 DECLARE @Ids TABLE (CustomerId int PRIMARY KEY);
 INSERT @Ids SELECT CustomerId FROM dbo.Customers WHERE CustomerName LIKE N'Revision test %' AND CAST(CreatedAt AS date) = @Today;
 
-IF EXISTS (SELECT 1 FROM dbo.Purchases WHERE CustomerId IN (SELECT CustomerId FROM @Ids))
+IF EXISTS (SELECT 1 FROM dbo.Receipts WHERE CustomerId IN (SELECT CustomerId FROM @Ids))
    OR EXISTS (SELECT 1 FROM dbo.Inquiries WHERE CustomerId IN (SELECT CustomerId FROM @Ids))
    OR EXISTS (SELECT 1 FROM dbo.Complaints WHERE CustomerId IN (SELECT CustomerId FROM @Ids))
    OR EXISTS (SELECT 1 FROM dbo.Feedback WHERE CustomerId IN (SELECT CustomerId FROM @Ids))

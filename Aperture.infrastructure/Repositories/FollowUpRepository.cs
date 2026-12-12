@@ -83,9 +83,9 @@ namespace Aperture.Infrastructure.Repositories
                 {
                     InquiryId = x.InquiryId, CustomerId = x.CustomerId, CustomerName = x.Customer!.CustomerName, ContactNumber = x.Customer.ContactNumber,
                     ProductId = x.ProductId!.Value, ItemName = x.Product!.ProductName, WaitlistStatus = x.WaitlistStatus, CreatedAt = x.CreatedAt,
-                    CreatedByName = x.CreatedByName,
-                    Qty = (int)(db.Inventories.Where(i => i.ProductId == x.ProductId && i.BranchId == x.BranchId)
-                        .Select(i => (decimal?)i.QuantityOnHand).FirstOrDefault() ?? 0)
+                    CreatedByName = x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
+                    Qty = db.Inventories.Where(i => i.ProductId == x.ProductId && i.BranchId == x.BranchId)
+                        .Select(i => (int?)i.QuantityOnHand).FirstOrDefault() ?? 0
                 })
                 .Where(r => r.Qty > 0);
             if (k.Term is string term) q = q.Where(r => r.CustomerName.Contains(term) || r.ItemName.Contains(term));
@@ -163,7 +163,8 @@ namespace Aperture.Infrastructure.Repositories
                 .ThenBy(c => c.Priority == ComplaintPriority.High ? 0 : c.Priority == ComplaintPriority.Medium ? 1 : 2)
                 .ThenBy(c => c.CreatedAt)
                 .Select(c => new ComplaintRow(c.ComplaintId, c.CustomerId, c.Customer!.CustomerName, c.Customer.ContactNumber, c.ComplaintType!.Name,
-                    c.Priority, c.Details, c.Status, c.ReceiptNo, c.CreatedAt, c.CreatedByName))
+                    c.Priority, c.Details, c.Status, c.Receipt != null ? c.Receipt.ReceiptNo : null, c.CreatedAt,
+                    c.CreatedByUser != null ? c.CreatedByUser.FullName : ""))
                 .ToPageItemsAsync(page, size, ct);
         }
 
@@ -173,7 +174,8 @@ namespace Aperture.Infrastructure.Repositories
         internal static Task<List<InquiryRow>> InquiryPageAsync(TenantCrmDbContext db, Ask k, int? page, int? size, CancellationToken ct) =>
             Inquiries(db, k).OrderBy(x => x.CreatedAt)
                 .Select(x => new InquiryRow(x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.Customer.ContactNumber, x.Subject,
-                    x.Product != null ? x.Product.ProductName : null, x.CreatedAt, x.CreatedByName))
+                    x.Product != null ? x.Product.ProductName : null, x.CreatedAt,
+                    x.CreatedByUser != null ? x.CreatedByUser.FullName : ""))
                 .ToPageItemsAsync(page, size, ct);
 
         internal static Task<List<RetentionActionView>> DuePageAsync(TenantCrmDbContext db, Ask k, int? page, int? size, CancellationToken ct) =>

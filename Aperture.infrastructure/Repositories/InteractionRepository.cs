@@ -65,7 +65,7 @@ namespace Aperture.Infrastructure.Repositories
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, CategoryId = body.CategoryId, ProductId = body.ProductId,
                 Subject = body.Subject.Trim(), Channel = body.Channel, Status = status,
-                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId
             };
             if (status == InquiryStatus.WaitingForStock)
@@ -103,8 +103,8 @@ namespace Aperture.Infrastructure.Repositories
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, ComplaintTypeId = body.ComplaintTypeId,
                 Priority = priority, Details = body.Details.Trim(), Status = ComplaintStatus.Open,
-                ReceiptId = check.ReceiptId, ReceiptNo = receiptNo,
-                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                ReceiptId = check.ReceiptId,
+                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId
             };
             db.Complaints.Add(row);
@@ -126,7 +126,7 @@ namespace Aperture.Infrastructure.Repositories
             var row = new Feedback
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, Rating = body.Rating, Comment = Clean(body.Comment),
-                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
+                CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId
             };
             db.Feedback.Add(row);
@@ -187,7 +187,7 @@ namespace Aperture.Infrastructure.Repositories
                     x.Status,
                     Card = new InquiryBoardCard(x.InquiryId, x.CustomerId, x.Customer!.CustomerName, x.Subject, x.Channel,
                         x.Category != null ? x.Category.Name : null, x.Product != null ? x.Product.ProductName : null,
-                        x.CreatedAt, x.CreatedByName, x.BranchId)
+                        x.CreatedAt, x.CreatedByUser != null ? x.CreatedByUser.FullName : "", x.BranchId)
                 })
                 .Take(cap * InquiryStatus.All.Length * 2)
                 .ToListAsync(ct);
@@ -226,17 +226,23 @@ namespace Aperture.Infrastructure.Repositories
                 {
                     Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
                     Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
-                    x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                    x.Status, Priority = "", x.CreatedAt,
+                    CreatedByName = x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
+                    Rating = (byte)0
                 });
                 var complaints = cmpBase.Select(x => new
                 {
                     Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
-                    Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                    Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt,
+                    CreatedByName = x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
+                    Rating = (byte)0
                 });
                 var feedback = fbBase.Select(x => new
                 {
                     Kind = "Feedback", Id = x.FeedbackId, x.CustomerId, x.Customer!.CustomerName, Details = x.Comment ?? "",
-                    Topic = "", Status = "Recorded", Priority = "", x.CreatedAt, x.CreatedByName, x.Rating
+                    Topic = "", Status = "Recorded", Priority = "", x.CreatedAt,
+                    CreatedByName = x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
+                    x.Rating
                 });
 
                 if (overdueOnly == true)
@@ -244,7 +250,9 @@ namespace Aperture.Infrastructure.Repositories
                     complaints = cmpBase.Where(x => x.Status != ComplaintStatus.Resolved && x.CreatedAt < overdueBefore).Select(x => new
                     {
                         Kind = "Complaint", Id = x.ComplaintId, x.CustomerId, x.Customer!.CustomerName, x.Details,
-                        Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                        Topic = x.ComplaintType!.Name, x.Status, x.Priority, x.CreatedAt,
+                        CreatedByName = x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
+                        Rating = (byte)0
                     });
                     effectiveType = "Complaint";
                 }
@@ -254,7 +262,9 @@ namespace Aperture.Infrastructure.Repositories
                     {
                         Kind = "Inquiry", Id = x.InquiryId, x.CustomerId, x.Customer!.CustomerName, Details = x.Subject,
                         Topic = x.Product != null ? x.Product.ProductName : (x.Category != null ? x.Category.Name : ""),
-                        x.Status, Priority = "", x.CreatedAt, x.CreatedByName, Rating = (byte)0
+                        x.Status, Priority = "", x.CreatedAt,
+                        CreatedByName = x.CreatedByUser != null ? x.CreatedByUser.FullName : "",
+                        Rating = (byte)0
                     });
                     effectiveType = "Inquiry";
                 }
@@ -313,7 +323,6 @@ namespace Aperture.Infrastructure.Repositories
                 if (receiptId == null)
                     return RepoResult<InquiryView>.Fail(RepoErrors.Field("convertedReceiptNo", $"OR {convertedReceiptNo} is not a recorded sale for this customer."));
                 row.ConvertedReceiptId = receiptId;
-                row.ConvertedReceiptNo = convertedReceiptNo;
             }
             row.Status = body.Status;
             if (body.Status == InquiryStatus.WaitingForStock && row.WaitlistStatus is null or WaitlistStatus.NotInterested)
@@ -387,7 +396,6 @@ namespace Aperture.Infrastructure.Repositories
             {
                 row.ResolvedAt = StoreClock.Now;
                 row.ResolvedBy = actor.UserId;
-                row.ResolvedByName = actor.Name;
             }
             if (Clean(body.ResolutionNotes) is string notes)
             {
