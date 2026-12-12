@@ -1,0 +1,8 @@
+﻿PASS  consent given at the counter is stored with date, source and who  -- HTTP 201 optIn=True at=2026-12-12T23:15:05.5454918 source=Counter by=Paolo Lim optOut=
+PASS  consent without an email is refused  -- HTTP 400 field=emailAddress 'Add the email address before ticking OK to send promos by email.'
+PASS  a save without emailOptIn keeps the consent  -- HTTP 200 optIn=True at=2026-12-12T23:15:05.5454918 source=Counter by=Paolo Lim optOut=
+PASS  unticking sets the opt-out date  -- HTTP 200 optIn=False at=2026-12-12T23:15:05.5454918 source=Counter by=Paolo Lim optOut=2026-12-12T23:15:15.0654473
+PASS  ticking again on Edit gives consent, source Edit  -- HTTP 200 optIn=True at=2026-12-12T23:15:18.8600272 source=Edit by=Paolo Lim optOut=
+PASS  an old offline contact syncs with consent not given  -- Accepted optIn=False at= source= by= optOut=
+PASS  an offline contact with consent keeps it, source Counter  -- Accepted optIn=True at=2026-12-12T23:15:25 source=Counter by=Paolo Lim optOut=
+ALL PASSED
