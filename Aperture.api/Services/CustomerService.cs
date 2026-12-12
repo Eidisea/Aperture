@@ -222,9 +222,8 @@ namespace Aperture.api.Services
             if (await DuplicateMobileAsync(db, body.ContactNumber, id) is IResult taken) return taken;
 
             customer.CustomerName = body.CustomerName.Trim();
-            customer.ContactNumber = MobileNumber.Normalize(body.ContactNumber);
+            customer.ContactNumber = MobileNumber.Normalize(body.ContactNumber)!;
             customer.EmailAddress = Clean(body.EmailAddress);
-            customer.Address = Clean(body.Address);
             ApplyConsent(customer, body.EmailOptIn, u.Actor().Name, ConsentSources.Edit, StoreClock.Now);
 
             await using var tx = await db.Database.BeginTransactionAsync();
@@ -261,9 +260,8 @@ namespace Aperture.api.Services
             {
                 CustomerCode = codes?.Next() ?? await NextCodeAsync(db),
                 CustomerName = body.CustomerName.Trim(),
-                ContactNumber = MobileNumber.Normalize(body.ContactNumber),
+                ContactNumber = MobileNumber.Normalize(body.ContactNumber)!,
                 EmailAddress = Clean(body.EmailAddress),
-                Address = Clean(body.Address),
                 BranchId = u.Actor().BranchId,
                 IsActive = true,
                 CreatedAt = sync?.CreatedAt ?? StoreClock.Now,
@@ -547,7 +545,7 @@ namespace Aperture.api.Services
             }).ToList();
             return new
             {
-                c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress, c.Address,
+                c.CustomerId, c.CustomerCode, c.CustomerName, c.ContactNumber, c.EmailAddress,
                 c.IsActive, c.CreatedAt, c.BranchId,
                 c.EmailOptIn, c.EmailOptInAt, c.EmailOptInSource, c.EmailOptInBy, c.EmailOptOutAt,
                 PurchaseCount = live.Count,

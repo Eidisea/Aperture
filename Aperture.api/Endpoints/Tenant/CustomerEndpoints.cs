@@ -5,7 +5,7 @@ using Aperture.api.Services;
 namespace Aperture.api.Endpoints.Tenant
 {
     public sealed record CustomerSave(
-        string CustomerName, string? ContactNumber, string? EmailAddress, string? Address,
+        string CustomerName, string? ContactNumber, string? EmailAddress,
         Dictionary<int, string?>? FieldValues, bool? EmailOptIn = null);
 
     public sealed record CustomerSummary(
