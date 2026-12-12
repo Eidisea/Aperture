@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Views.Shared.Base;
@@ -15,7 +14,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// </summary>
     public partial class AddItemPanel : SidePanelBase
     {
-        private readonly ManageItemAvailabilityController _controller = new ManageItemAvailabilityController();
+        private readonly ManageItemAvailabilityClient _client = new ManageItemAvailabilityClient();
 
         public AddItemPanel()
         {
@@ -24,12 +23,12 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         }
 
         private Category Picked => cboCategory.SelectedItem as Category;
-        private bool IsService => _controller.IsService(Picked);
+        private bool IsService => _client.IsService(Picked);
 
         protected override async Task OnLoadDataAsync()
         {
             SetHeader("Add item", null, "Something the store sells. A service has no stock.");
-            cboCategory.BindItems(await _controller.CategoriesAsync(), nameof(Category.ItemCategoryName), nameof(Category.CategoryId), "Pick a category");
+            cboCategory.BindItems(await _client.CategoriesAsync(), nameof(Category.ItemCategoryName), nameof(Category.CategoryId), "Pick a category");
             ShowKind();
         }
 
@@ -46,7 +45,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         {
             try
             {
-                SavedMessage = await _controller.AddItemAsync(txtName.Text, Picked, (int)nudStart.Value);
+                SavedMessage = await _client.AddItemAsync(txtName.Text, Picked, (int)nudStart.Value);
                 AppEvents.Raise(AppEvents.Stock);
                 return true;
             }

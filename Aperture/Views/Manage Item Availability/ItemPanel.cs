@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -22,7 +21,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// </summary>
     public partial class ItemPanel : SidePanelBase
     {
-        private readonly ManageItemAvailabilityController _controller = new ManageItemAvailabilityController();
+        private readonly ManageItemAvailabilityClient _client = new ManageItemAvailabilityClient();
 
         private const int HistorySize = 8, ClosedShown = 5;
         private readonly int _productId;
@@ -44,7 +43,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private async Task LoadItemAsync()
         {
-            var (item, waitlist, history) = await _controller.ItemAsync(_productId, HistorySize);
+            var (item, waitlist, history) = await _client.ItemAsync(_productId, HistorySize);
             _item = item;
             var service = _item.Kind == "Service";
 
@@ -76,14 +75,14 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         private void ShowWaitlist(IList<WaitingCustomer> rows)
         {
-            bool open(WaitingCustomer w) => ManageItemAvailabilityController.IsOpen(w);
+            bool open(WaitingCustomer w) => ManageItemAvailabilityClient.IsOpen(w);
             var shown = rows.Where(open).OrderBy(w => w.CreatedAt)
                 .Concat(rows.Where(w => !open(w)).OrderByDescending(w => w.CreatedAt).Take(ClosedShown));
             TimelineView.SetTimeline(pnlWaitlist, shown.Select(w => new TimelineEntry(w.CustomerName,
                     $"{(string.IsNullOrEmpty(w.ContactNumber) ? "no mobile" : Formats.Mobile(w.ContactNumber))} · waiting since {w.CreatedAt.ToString("MMM d", CultureInfo.InvariantCulture)}",
                     null, w.WaitlistStatus, open(w) ? TimelineDot.Amber : TimelineDot.Plain, value: w)
                 {
-                    Actions = _controller.WaitlistActions(w.WaitlistStatus)
+                    Actions = _client.WaitlistActions(w.WaitlistStatus)
                 }),
                 e => SwitchTo(new InteractionPanel(InteractionPanel.Inquiry, ((WaitingCustomer)e.Value).InquiryId)),
                 "Nobody is waiting for this item.", OnWaitlistAction);
@@ -146,7 +145,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             }
             try
             {
-                var status = await _controller.WaitlistStepAsync(w.InquiryId, action);
+                var status = await _client.WaitlistStepAsync(w.InquiryId, action);
                 AppEvents.Raise(AppEvents.Interactions);   // Follow-ups, Home and the sidebar counts
                 await LoadItemAsync();
                 UiTheme.ShowMessage(lblMessage, $"{w.CustomerName}: {status}.", isError: false);

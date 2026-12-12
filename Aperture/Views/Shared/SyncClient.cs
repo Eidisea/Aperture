@@ -5,15 +5,15 @@ using System.Linq;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services.Offline;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Shared
 {
     /// <summary>
     /// Offline mode (Revisions R1): starting and stopping the sync, its state for the shell, and the records saved on this
     /// computer for Sync issues (MainShellForm, SyncIssuesPanel).
     /// </summary>
-    public sealed class SyncController
+    public sealed class SyncClient
     {
-        public SyncController() { }
+        public SyncClient() { }
 
         public event Action StateChanged
         {

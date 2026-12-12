@@ -1,5 +1,4 @@
 ﻿using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -14,7 +13,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
     /// </summary>
     public partial class ListItemDialog : DialogBase
     {
-        private readonly ConfigureStoreSettingsController _controller = new ConfigureStoreSettingsController();
+        private readonly ConfigureStoreSettingsClient _client = new ConfigureStoreSettingsClient();
 
         private readonly ListEditorMode _mode;
         private readonly object _item;
@@ -63,7 +62,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             UiTheme.ClearFieldErrors(pnlFields);
             try
             {
-                await _controller.SaveListItemAsync(_mode, _item, txtName.Text, IsCategory ? ChipGroup.SelectedChip(flpKind) : null);
+                await _client.SaveListItemAsync(_mode, _item, txtName.Text, IsCategory ? ChipGroup.SelectedChip(flpKind) : null);
             }
             catch (InputException ex) { return FieldError(ex.Message); }
             catch (ApiException ex) when (!ex.IsUnreachable) { return FieldError(ex.Message); }   // "A category named … already exists."

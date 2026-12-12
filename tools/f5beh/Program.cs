@@ -12,12 +12,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Controllers;
+using Aperture_CRM.Views.Log_Customer_Interaction;
+using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Log_Customer_Interaction;
-using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
@@ -149,7 +148,7 @@ static class Program
 
     static async Task Part()
     {
-        var sales = new RecordCustomerTransactionController();
+        var sales = new RecordCustomerTransactionClient();
 
         // an Open inquiry (not a waitlist entry): its customer gets the test sale
         var open = (await ApiClient.GetAsync<Paged<InquiryView>>("tenant/inquiries?status=Open&page=1&size=50")).Items
@@ -256,7 +255,7 @@ static class Program
         var mine = await sales.ReceiptsOfAsync(open.CustomerId);
         var shown = pick.Items.Cast<string>().ToList();
         Check("Mark converted: the picker lists No receipt, then their recorded receipts", pick.Visible && shown.Count == mine.Count + 1 && shown[0] == "No receipt"
-            && shown.Skip(1).SequenceEqual(mine.Select(RecordCustomerTransactionController.ReceiptText)), string.Join(" | ", shown));
+            && shown.Skip(1).SequenceEqual(mine.Select(RecordCustomerTransactionClient.ReceiptText)), string.Join(" | ", shown));
         Check("the receipt list is asked with customerId and Recorded", Since(mark).Any(l => l.Url.StartsWith("tenant/sales?") && l.Url.Contains("customerId=" + open.CustomerId) && l.Url.Contains("status=Recorded")));
         Check("the new receipt is in the list", shown.Any(s => s.StartsWith(Aperture_CRM.Models.Rules.FieldRules.ReceiptTitle(receipt) + " ·")), receipt);
         Check("No receipt starts picked", (string)pick.SelectedItem == "No receipt");
@@ -286,7 +285,7 @@ static class Program
         await Save(ip);
         Check("No receipt sends convertedReceiptNo null", putBody != null && JObject.Parse(putBody)["convertedReceiptNo"].Type == JTokenType.Null, putBody);
         Fake = null;
-        var still = await new LogCustomerInteractionController().InquiryAsync(open.InquiryId);
+        var still = await new LogCustomerInteractionClient().InquiryAsync(open.InquiryId);
         Check("the inquiry is unchanged (still Open)", still.Status == "Open", still.Status);
 
         // an inquiry that already became a sale names it
@@ -307,7 +306,7 @@ static class Program
             await Task.Delay(1500);
             var chips = Find<FlowLayoutPanel>(dialog, "flpReason");
             var labels = chips.Controls.OfType<RadioButton>().Select(r => r.Text).ToList();
-            Check("five reason chips in the API's order", labels.SequenceEqual(RecordCustomerTransactionController.VoidReasons), string.Join(", ", labels));
+            Check("five reason chips in the API's order", labels.SequenceEqual(RecordCustomerTransactionClient.VoidReasons), string.Join(", ", labels));
             Check("no reason is picked when the dialog opens", ChipGroup.SelectedChip(chips) == null, ChipGroup.SelectedChip(chips));
             Check("the title names the receipt", Find<Label>(dialog, "lblTitle").Text == $"Void {Aperture_CRM.Models.Rules.FieldRules.ReceiptTitle(receipt)}?");
             mark = Mark();

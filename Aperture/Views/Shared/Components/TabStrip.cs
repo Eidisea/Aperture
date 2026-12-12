@@ -108,7 +108,7 @@ namespace Aperture_CRM.Views.Shared.Components
                 TextRenderer.DrawText(g, t.TabPages[i].Text, selected ? UiTheme.Font(Tokens.BodyStrong, t) : Body(t), r, selected ? Tokens.Text : Tokens.Muted,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);   // "&" is text, not a mnemonic
                 if (selected)
-                    using (var amber = new SolidBrush(Tokens.Amber))
+                    using (var amber = new SolidBrush(Tokens.Amber))   // U1: amber accent under the current tab
                         g.FillRectangle(amber, r.X + Px(t, Tokens.S2), bottom - bar, r.Width - Px(t, Tokens.S4), bar);
             }
         }

@@ -69,7 +69,7 @@ namespace Aperture_CRM.Views.Manage_Users
             // colUsername
             // 
             this.colUsername.DataPropertyName = "Username";
-            this.colUsername.FillWeight = 130F;
+            this.colUsername.FillWeight = 110F;
             this.colUsername.HeaderText = "Username";
             this.colUsername.MinimumWidth = 60;
             this.colUsername.Name = "colUsername";
@@ -87,7 +87,7 @@ namespace Aperture_CRM.Views.Manage_Users
             // colBranch
             // 
             this.colBranch.DataPropertyName = "Branch";
-            this.colBranch.FillWeight = 120F;
+            this.colBranch.FillWeight = 150F;
             this.colBranch.HeaderText = "Branch";
             this.colBranch.MinimumWidth = 80;
             this.colBranch.Name = "colBranch";
@@ -97,7 +97,7 @@ namespace Aperture_CRM.Views.Manage_Users
             // colLastSignIn
             // 
             this.colLastSignIn.DataPropertyName = "LastSignIn";
-            this.colLastSignIn.FillWeight = 120F;
+            this.colLastSignIn.FillWeight = 115F;
             this.colLastSignIn.HeaderText = "Last sign-in";
             this.colLastSignIn.MinimumWidth = 60;
             this.colLastSignIn.Name = "colLastSignIn";

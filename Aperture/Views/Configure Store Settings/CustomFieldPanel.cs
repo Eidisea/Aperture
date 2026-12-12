@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -17,7 +16,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
     /// </summary>
     public partial class CustomFieldPanel : SidePanelBase
     {
-        private readonly ConfigureStoreSettingsController _controller = new ConfigureStoreSettingsController();
+        private readonly ConfigureStoreSettingsClient _client = new ConfigureStoreSettingsClient();
 
         private readonly CustomFieldItem _field;
 
@@ -42,9 +41,9 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             }
             btnSave.Text = _field == null ? "Add field" : "Save";
             ShowChoices();
-            var inUse = await _controller.CustomFieldsInUseAsync();
-            lblUsage.Text = $"{inUse} of {ConfigureStoreSettingsController.MaxCustomFields} custom fields in use.";
-            if (_field == null && inUse >= ConfigureStoreSettingsController.MaxCustomFields)
+            var inUse = await _client.CustomFieldsInUseAsync();
+            lblUsage.Text = $"{inUse} of {ConfigureStoreSettingsClient.MaxCustomFields} custom fields in use.";
+            if (_field == null && inUse >= ConfigureStoreSettingsClient.MaxCustomFields)
             {
                 btnSave.Enabled = false;   // the API refuses an 11th too
                 UiTheme.ShowMessage(lblMessage, "The store already has 10 custom fields. Deactivate one first.", isError: true);
@@ -69,7 +68,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             var label = txtLabel.Text.Trim();
             try
             {
-                await _controller.SaveCustomFieldAsync(_field, label, ChipGroup.SelectedChip(flpType), txtChoices.Lines, chkRequired.Checked);
+                await _client.SaveCustomFieldAsync(_field, label, ChipGroup.SelectedChip(flpType), txtChoices.Lines, chkRequired.Checked);
             }
             catch (InputException ex) { return Fail(ex.Message, ex.Field == "label" ? (Control)txtLabel : txtChoices); }
             catch (ApiException ex) when (ex.Message.StartsWith("A custom field named")) { return Fail(ex.Message, txtLabel); }

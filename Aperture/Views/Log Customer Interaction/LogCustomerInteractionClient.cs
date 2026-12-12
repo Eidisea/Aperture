@@ -11,18 +11,18 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Newtonsoft.Json.Linq;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Log_Customer_Interaction
 {
     /// <summary>
     /// UC Log customer interaction: the Interactions list, Log interaction (inquiry, complaint, feedback; online, offline or
     /// fixed from Sync issues), an interaction's panel and its status transitions, and the waitlist steps
     /// (LogCustomerInteractionView, LogInteractionPanel, InteractionPanel; Follow-ups and Home use the status changes).
     /// </summary>
-    public sealed class LogCustomerInteractionController
+    public sealed class LogCustomerInteractionClient
     {
         public const string WaitingForStock = "Waiting for Stock";
 
-        public LogCustomerInteractionController() { }
+        public LogCustomerInteractionClient() { }
 
         // ---------------- the list ----------------
         /// <summary>One page of interactions; filter gives the list's filter values by key (type, status, overdue, period, category, complaintType).</summary>

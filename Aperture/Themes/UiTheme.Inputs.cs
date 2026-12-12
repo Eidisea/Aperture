@@ -285,7 +285,7 @@ namespace Aperture_CRM.Themes
                 int w = Px(cb, 36), h = Px(cb, 20), y = (cb.Height - h) / 2;
                 var track = new Rectangle(0, y, w, h);
                 using (var path = Rounded(Half(track), h / 2f))
-                using (var fill = new SolidBrush(cb.Checked ? Tokens.Amber : Tokens.LineStrong))
+                using (var fill = new SolidBrush(cb.Checked ? Tokens.Graphite : Tokens.LineStrong))
                     g.FillPath(fill, path);
                 var d = h - Px(cb, 4);
                 var knob = new RectangleF(cb.Checked ? w - d - Px(cb, 2) : Px(cb, 2), y + Px(cb, 2), d, d);
@@ -294,7 +294,7 @@ namespace Aperture_CRM.Themes
                 TextRenderer.DrawText(g, cb.Text, cb.Font, text, cb.Enabled ? Tokens.Text : Tokens.Muted,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                 if (cb.Focused)
-                    using (var ring = new Pen(Tokens.Amber)) using (var path = Rounded(Half(new Rectangle(0, y, w - 1, h - 1)), h / 2f)) g.DrawPath(ring, path);
+                    using (var ring = new Pen(Tokens.FocusRingColor, Px(cb, Tokens.FocusEdge))) using (var path = Rounded(Half(new Rectangle(0, y, w - 1, h - 1)), h / 2f)) g.DrawPath(ring, path);
             };
         }
 
@@ -327,7 +327,7 @@ namespace Aperture_CRM.Themes
             input.VisibleChanged += (s, e) => input.Parent?.Invalidate();
         }
 
-        /// <summary>The parent paints a rounded border round each borderless box and a soft amber ring round the focused input.</summary>
+        /// <summary>The parent paints a rounded border round each borderless box and a soft grey halo round the focused input.</summary>
         private static void PaintInputFrames(Control parent, Graphics g)
         {
             Hq(g);
@@ -353,7 +353,7 @@ namespace Aperture_CRM.Themes
                     var grow = ring / 2 + 1;
                     var ringRect = Rectangle.Inflate(bounds, grow, grow);
                     using (var path = Rounded(Half(new Rectangle(ringRect.X, ringRect.Y, ringRect.Width - 1, ringRect.Height - 1)), radius + grow))
-                    using (var pen = new Pen(bad ? Tokens.Bad.Back : Tokens.AmberSoft, ring))
+                    using (var pen = new Pen(bad ? Tokens.Bad.Back : Tokens.Mist, ring))   // U1: a soft grey halo outside the graphite edge
                         g.DrawPath(pen, path);
                 }
             }

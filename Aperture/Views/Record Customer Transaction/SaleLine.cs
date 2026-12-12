@@ -7,7 +7,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 {
     /// <summary>
     /// The controls of one item line in Record sale (item picker, quantity, amount, remove, and a serial number under a product). Lines repeat, so the panel
-    /// builds them in code; Input is what the line holds, for RecordCustomerTransactionController's rules.
+    /// builds them in code; Input is what the line holds, for RecordCustomerTransactionClient's rules.
     /// </summary>
     internal sealed class SaleLine
     {

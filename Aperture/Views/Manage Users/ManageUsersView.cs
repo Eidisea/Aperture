@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 
@@ -21,7 +20,7 @@ namespace Aperture_CRM.Views.Manage_Users
 
         protected override Task OnFirstShownAsync()
         {
-            if (ManageUsersController.ShowsBranches)
+            if (ManageUsersClient.ShowsBranches)
             {
                 lblTitle.Text = "Users & Branches";
                 lblSubtitle.Text = "Who can sign in, and the branch each one works at";

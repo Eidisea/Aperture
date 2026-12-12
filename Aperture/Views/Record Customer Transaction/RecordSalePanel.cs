@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
@@ -24,7 +23,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
     /// </summary>
     public partial class RecordSalePanel : SidePanelBase
     {
-        private readonly RecordCustomerTransactionController _controller = new RecordCustomerTransactionController();
+        private readonly RecordCustomerTransactionClient _client = new RecordCustomerTransactionClient();
 
         private readonly PickItem _fixedCustomer;
         private readonly AvailabilityView _startItem;
@@ -53,14 +52,14 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         protected override async Task OnLoadDataAsync()
         {
-            SetHeader("Record sale", null, $"{_controller.BranchName} · one receipt, one line per item");
+            SetHeader("Record sale", null, $"{_client.BranchName} · one receipt, one line per item");
             btnSave.Text = "Save sale";
             dtpDate.MaxDate = DateTime.Today;
-            dtpDate.MinDate = RecordCustomerTransactionController.EarliestSaleDate;   // the API takes a year back at most
+            dtpDate.MinDate = RecordCustomerTransactionClient.EarliestSaleDate;   // the API takes a year back at most
             dtpDate.Value = DateTime.Today;
             newContact.ContactCreated += NewContactCreated;
             newContact.Cancelled += Relayout;
-            SearchPicker.BindPicker(cboCustomer, _controller.CustomerPicksAsync, "Add contact", () =>
+            SearchPicker.BindPicker(cboCustomer, _client.CustomerPicksAsync, "Add contact", () =>
             {
                 ShowNewContact(true);
                 return Task.FromResult<PickItem>(null);
@@ -68,7 +67,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             cboCustomer.SelectionChangeCommitted += async (s, e) => { if (SearchPicker.Picked(cboCustomer) != null) { UiTheme.SetFieldError(cboCustomer, null); await LoadWaitingAsync(); } };
             if (_fixedCustomer != null) SearchPicker.SetPicked(cboCustomer, _fixedCustomer);
             var first = AddLine();
-            if (_startItem != null) { SearchPicker.SetPicked(first.Item, _controller.SalePick(_startItem)); LineChanged(first); }
+            if (_startItem != null) { SearchPicker.SetPicked(first.Item, _client.SalePick(_startItem)); LineChanged(first); }
             if (_fix != null) Prefill();
             Relayout();
             await Task.WhenAll(ShowNextReceiptAsync(), LoadWaitingAsync());
@@ -78,14 +77,14 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         /// <summary>The placeholder names the number a blank receipt will get: "S-2026-0043 if left blank".</summary>
         private async Task ShowNextReceiptAsync()
         {
-            txtReceipt.AccessibleDescription = await _controller.NextReceiptHintAsync(dtpDate.Value.Date);
+            txtReceipt.AccessibleDescription = await _client.NextReceiptHintAsync(dtpDate.Value.Date);
             UiTheme.Apply(txtReceipt);
         }
 
         /// <summary>Sync issues → Fix: puts back the customer, receipt, date, payment and lines that were saved offline.</summary>
         private void Prefill()
         {
-            var fix = _controller.Fix(_fix);
+            var fix = _client.Fix(_fix);
             SearchPicker.SetPicked(cboCustomer, fix.Customer);
             txtReceipt.Text = fix.ReceiptNo;
             if (fix.Date is DateTime d) dtpDate.Value = d;
@@ -93,7 +92,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             for (var i = 0; i < fix.Lines.Count; i++)
             {
                 var line = i == 0 ? _lines[0] : AddLine();
-                if (fix.Lines[i].Item is AvailabilityView item) SearchPicker.SetPicked(line.Item, _controller.SalePick(item));
+                if (fix.Lines[i].Item is AvailabilityView item) SearchPicker.SetPicked(line.Item, _client.SalePick(item));
                 line.Qty.Text = fix.Lines[i].Quantity;
                 line.Amount.Text = fix.Lines[i].Amount;
                 LineChanged(line);
@@ -121,7 +120,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
                 Item = new ComboBox { Tag = "picker", AccessibleDescription = "Search items", Location = new Point(px(1), px(8)), Width = px(226) },
                 Qty = new TextBox { Text = "1", MaxLength = 3, TextAlign = HorizontalAlignment.Right, Location = new Point(px(246), px(10)), Width = px(30) },
                 Amount = new TextBox { AccessibleDescription = "₱0.00", TextAlign = HorizontalAlignment.Right, Location = new Point(px(300), px(10)), Width = px(76) },
-                Serial = new TextBox { AccessibleDescription = "Serial no. (optional)", MaxLength = RecordCustomerTransactionController.MaxSerial,
+                Serial = new TextBox { AccessibleDescription = "Serial no. (optional)", MaxLength = RecordCustomerTransactionClient.MaxSerial,
                     Location = new Point(px(9), px(46)), Width = px(210), Visible = false },
                 Remove = new Button { Tag = "close", Text = "Remove line", Location = new Point(px(384), px(10)), Size = new Size(px(20), px(22)), TabStop = false },
             };
@@ -129,7 +128,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             pnlLines.Controls.Add(row);
             UiTheme.Apply(row);
             line.Item.DropDownWidth = px(380);
-            SearchPicker.BindPicker(line.Item, _controller.SaleItemPicksAsync);
+            SearchPicker.BindPicker(line.Item, _client.SaleItemPicksAsync);
             line.Item.SelectionChangeCommitted += async (s, e) => { await Task.Yield(); LineChanged(line); };
             line.Qty.TextChanged += (s, e) => LineChanged(line);
             line.Amount.TextChanged += (s, e) => LineChanged(line);
@@ -155,7 +154,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         {
             ShowSerial(line);
             UiTheme.ShowFieldError(errLines, null, line.Qty, line.Amount, line.Item, line.Serial);
-            if (_controller.OnHandError(line.Input) is string stock) UiTheme.ShowFieldError(errLines, stock, line.Qty);
+            if (_client.OnHandError(line.Input) is string stock) UiTheme.ShowFieldError(errLines, stock, line.Qty);
             UpdateTotal();
             UpdateWaitlistNote();
             Relayout();
@@ -164,7 +163,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         /// <summary>A product line gets a Serial no. box under its item; a service line, or no item yet, doesn't (Phase 7).</summary>
         private void ShowSerial(SaleLine line)
         {
-            var show = RecordCustomerTransactionController.TakesSerial(line.Picked);
+            var show = RecordCustomerTransactionClient.TakesSerial(line.Picked);
             if (line.SerialShown == show) return;
             line.SerialShown = line.Serial.Visible = show;
             if (!show) line.Serial.Text = "";
@@ -173,7 +172,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private void UpdateTotal()
         {
-            var (count, total) = _controller.Totals(_lines.Select(l => l.Input));
+            var (count, total) = _client.Totals(_lines.Select(l => l.Input));
             lblTotalCaption.Text = count == 1 ? "Total · 1 line" : $"Total · {count} lines";
             lblTotal.Text = "₱" + total.ToString("#,##0.00", CultureInfo.InvariantCulture);
         }
@@ -182,14 +181,14 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         private async Task LoadWaitingAsync()
         {
             _waiting = new List<InquiryView>();
-            _waiting = await _controller.WaitingAsync(SearchPicker.Picked(cboCustomer));
+            _waiting = await _client.WaitingAsync(SearchPicker.Picked(cboCustomer));
             if (!IsDisposed) UpdateWaitlistNote();
         }
 
         /// <summary>"Bea is on the waitlist for the XF 23mm. Saving marks that entry Sold." (UI Guide S3)</summary>
         private void UpdateWaitlistNote()
         {
-            var note = _controller.WaitlistNote(SearchPicker.Picked(cboCustomer)?.Text, _waiting, _lines.Select(l => l.Input));
+            var note = _client.WaitlistNote(SearchPicker.Picked(cboCustomer)?.Text, _waiting, _lines.Select(l => l.Input));
             pnlWaitlist.Visible = note.Length > 0;
             lblWaitlist.Text = note;
             Relayout();
@@ -218,7 +217,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             SaleOutcome outcome;
             try
             {
-                outcome = await _controller.SaveSaleAsync(SearchPicker.Picked(cboCustomer), txtReceipt.Text, dtpDate.Value,
+                outcome = await _client.SaveSaleAsync(SearchPicker.Picked(cboCustomer), txtReceipt.Text, dtpDate.Value,
                     ChipGroup.SelectedChip(flpPayment), _lines.Select(l => l.Input).ToList(), _fix);
             }
             catch (LineInputException ex)

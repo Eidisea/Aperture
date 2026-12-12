@@ -2,12 +2,12 @@ using System.Threading.Tasks;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Shared
 {
     /// <summary>Sign in, sign out and choosing a password (LoginForm, ChangePasswordDialog).</summary>
-    public sealed class SessionController
+    public sealed class SessionClient
     {
-        public SessionController() { }
+        public SessionClient() { }
 
         /// <summary>
         /// POST /auth/login and starts the session. Returns true when the user signed in with a temporary password

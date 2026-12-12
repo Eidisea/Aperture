@@ -4,13 +4,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Record_Customer_Transaction
@@ -22,7 +22,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
     /// </summary>
     public partial class RecordCustomerTransactionView : ViewBase
     {
-        private readonly RecordCustomerTransactionController _controller = new RecordCustomerTransactionController();
+        private readonly RecordCustomerTransactionClient _client = new RecordCustomerTransactionClient();
 
         private static readonly string[] Periods = { "All time", "Today", "This week", "This month", "Custom" };
         private const string DefaultPeriod = "This month";
@@ -44,7 +44,30 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             dtpTo.Value = DateTime.Today;
             ApplyPeriod(DefaultPeriod, reload: false);
+            // U10: Period and Payment as pills; the two Custom dates sit on row one, after the search
+            FilterPills.Build(pnlTools, txtSearch, lblCount,
+                new FilterPills.Group { Combo = cboPeriod, Label = lblFilter, Commit = () => ApplyPeriod((string)cboPeriod.SelectedItem, reload: true) },
+                new FilterPills.Group { Combo = cboPayment, Label = lblPayment, Commit = () => cboPayment_SelectionChangeCommitted(cboPayment, EventArgs.Empty), Text = t => t == "All" ? "Any payment" : t });
+            dtpFrom.Location = new System.Drawing.Point(txtSearch.Right + Themes.UiTheme.Px(this, 16), txtSearch.Top);
+            dtpTo.Location = new System.Drawing.Point(dtpFrom.Right + Themes.UiTheme.Px(this, 8), txtSearch.Top);
+            dgvMain.CellFormatting += MuteVoided;
+            Disposed += (s, e) => _struck?.Dispose();
             return RefreshAsync();
+        }
+
+        private System.Drawing.Font _struck;
+
+        /// <summary>U10 status rules: a voided sale's row is muted and its amount struck through.</summary>
+        private void MuteVoided(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || !(dgvMain.Rows[e.RowIndex].DataBoundItem is SaleListRow row) || row.Status != "Voided") return;
+            e.CellStyle.ForeColor = e.CellStyle.SelectionForeColor = Themes.Tokens.Muted;
+            if (dgvMain.Columns[e.ColumnIndex] == colTotal)
+            {
+                var font = e.CellStyle.Font ?? dgvMain.DefaultCellStyle.Font;
+                if (_struck == null || _struck.Size != font.Size) { _struck?.Dispose(); _struck = new System.Drawing.Font(font, System.Drawing.FontStyle.Strikeout); }
+                e.CellStyle.Font = _struck;
+            }
         }
 
         private async void OnChanged(string what)
@@ -60,7 +83,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
             // Revisions R1: sales saved offline show first, Not synced until they upload; a blank receipt reads "Number on upload"
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct,
+            var (rows, total) = await _client.PageAsync(query, page, size, ct,
                 FilterValue("period") as Tuple<DateTime?, DateTime?>, FilterValue("payment") as string, Sort);
             dgvMain.ShowRows(rows);   // the OR number column is wide enough for "Number on upload" (Revisions R1)
             return total;

@@ -7,15 +7,15 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.View_BI_Dashboard
 {
     /// <summary>
     /// UC View BI dashboard (Lab 2): the 7 KPIs and 6 graphs for a period, and a graph's detail panel with the records
     /// behind the clicked number (Revisions R3) and Log action for their customers (ViewBiDashboardView, GraphDetailPanel).
     /// </summary>
-    public sealed class ViewBiDashboardController
+    public sealed class ViewBiDashboardClient
     {
-        public ViewBiDashboardController() { }
+        public ViewBiDashboardClient() { }
 
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
 

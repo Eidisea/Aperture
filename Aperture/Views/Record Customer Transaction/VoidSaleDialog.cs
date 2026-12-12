@@ -1,5 +1,4 @@
 ﻿using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -16,7 +15,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
     /// </summary>
     public partial class VoidSaleDialog : DialogBase
     {
-        private readonly RecordCustomerTransactionController _controller = new RecordCustomerTransactionController();
+        private readonly RecordCustomerTransactionClient _client = new RecordCustomerTransactionClient();
 
         private readonly string _receiptNo;
 
@@ -36,7 +35,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             UiTheme.ClearFieldErrors(pnlFields);
             try
             {
-                await _controller.VoidSaleAsync(_receiptNo, ChipGroup.SelectedChip(flpReason), txtVoidNote.Text);
+                await _client.VoidSaleAsync(_receiptNo, ChipGroup.SelectedChip(flpReason), txtVoidNote.Text);
                 return true;
             }
             catch (InputException ex) { return Show(ex.Field, ex.Message); }

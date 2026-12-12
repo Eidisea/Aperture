@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
+using Aperture_CRM.Views.Manage_Users;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Services;
@@ -15,7 +15,7 @@ using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Manage_Item_Availability;
 using Aperture_CRM.Views.Manage_Retention_Actions;
-using Aperture_CRM.Views.Manage_Users;
+using Aperture_CRM.Views.Message_Staff;
 using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
@@ -25,16 +25,17 @@ using Aperture_CRM.Views.View_BI_Dashboard;
 namespace Aperture_CRM.Views.Shared
 {
     /// <summary>
-    /// Shell 2 (UI Guide "Shell", plan 4 and 8): the light sidebar (mark and store, search, the role's tiles,
-    /// Shortcuts with counts, Insights pills, the plan card, the user card) and the content area, where each
-    /// screen opens under the 44 px top bar (breadcrumb, "Updated just now", bell). Only what the role and plan
-    /// allow is shown; nothing is greyed out. Opening a screen again reuses it, so its search, filters and page stay.
+    /// Shell 3 (redesign U2): a 232 px sidebar with the store switcher at the top (mark, store, branch) and one list of
+    /// rows under the Work, Insights and Store labels; a 56 px top bar with the search field that opens the command bar
+    /// (Ctrl K), the sync state, the bell (what needs attention) and the avatar menu (name, role, branch, plan, Change
+    /// password, Sign out). No account card. Only what the role and plan allow is shown; nothing is greyed out.
+    /// Opening a screen again reuses it, so its search, filters and page stay.
     /// </summary>
     public partial class MainShellForm : Form
     {
-        private readonly SyncController _sync = new SyncController();
-        private readonly HomeController _home = new HomeController();
-        private readonly SessionController _session = new SessionController();
+        private readonly SyncClient _sync = new SyncClient();
+        private readonly HomeClient _home = new HomeClient();
+        private readonly SessionClient _session = new SessionClient();
 
         private sealed class NavItem
         {
@@ -50,6 +51,7 @@ namespace Aperture_CRM.Views.Shared
         {
             new NavItem { Feature = Feature.Home, Group = "", Icon = Icons.Home, Create = () => new HomeView() },
             new NavItem { Feature = Feature.FollowUps, Group = "Work", Icon = Icons.Flag, Create = () => new FollowUpsView() },
+            new NavItem { Feature = Feature.Messages, Group = "Work", Icon = Icons.Chat, Create = () => new MessagesView() },
             new NavItem { Feature = Feature.Customers, Group = "Work", Icon = Icons.Users, Create = () => new ManageCustomersView() },
             new NavItem { Feature = Feature.Transactions, Group = "Work", Icon = Icons.Receipt, Create = () => new RecordCustomerTransactionView() },
             new NavItem { Feature = Feature.Interactions, Group = "Work", Icon = Icons.Chat, Create = () => new LogCustomerInteractionView() },
@@ -58,8 +60,8 @@ namespace Aperture_CRM.Views.Shared
             new NavItem { Feature = Feature.StoreSettings, Group = "Store", Icon = Icons.Sliders, Create = () => new ConfigureStoreSettingsView() },
             new NavItem { Feature = Feature.Platform, Group = "Platform", Icon = Icons.Chart, Create = () => new Manage_Tenants.PlatformView() },
             new NavItem { Feature = Feature.BusinessIntelligence, Group = "Insights", Icon = Icons.Chart, Create = () => new ViewBiDashboardView() },
-            new NavItem { Feature = Feature.Retention, Group = "Insights", Icon = Icons.Users, Create = () => new ManageRetentionActionsView() },
-            new NavItem { Feature = Feature.Reports, Group = "Insights", Icon = Icons.Chart, Create = () => new GeneratePdfReportView() },
+            new NavItem { Feature = Feature.Retention, Group = "Insights", Icon = Icons.Heart, Create = () => new ManageRetentionActionsView() },
+            new NavItem { Feature = Feature.Reports, Group = "Insights", Icon = Icons.File, Create = () => new GeneratePdfReportView() },
         };
 
         private readonly Dictionary<Feature, ViewBase> _views = new Dictionary<Feature, ViewBase>();
@@ -67,6 +69,10 @@ namespace Aperture_CRM.Views.Shared
         private readonly List<Button> _tiles = new List<Button>();      // the tiles shown, in order
         private readonly List<Button> _pills = new List<Button>();      // the Insights pills shown
         private readonly ContextMenuStrip _userMenu = new ContextMenuStrip();
+        private readonly ContextMenuStrip _bellMenu = new ContextMenuStrip();
+        private readonly List<Label> _groupLabels = new List<Label>();   // Work, Insights, Store, made in ShowNav
+        private readonly List<Control> _navOrder = new List<Control>();   // labels and rows, top to bottom
+        private FollowUpSummary _counts;                                  // the last follow-up counts, for the bell
         private readonly Timer _updatedTimer = new Timer { Interval = 30000 };
         // the follow-up counts (PERF-14): half a second after the last save, and every minute; never on opening a screen
         private readonly Timer _countsSoon = new Timer { Interval = 500 };
@@ -100,10 +106,8 @@ namespace Aperture_CRM.Views.Shared
                 [Feature.ItemAvailability] = navItemAvailability, [Feature.Users] = navUsers,
                 [Feature.StoreSettings] = navStoreSettings, [Feature.Platform] = navPlatform,
                 [Feature.BusinessIntelligence] = navBusinessIntelligence, [Feature.Retention] = navRetention, [Feature.Reports] = navReports,
+                [Feature.Messages] = MakeNavRow("navMessages", "Messages"),
             };
-            _userMenu.Items.Add("Change password", null, (s, e) => ChangePassword());
-            _userMenu.Items.Add(new ToolStripSeparator());
-            _userMenu.Items.Add("Sign out", null, (s, e) => SignOut());
             _updatedTimer.Tick += (s, e) => ShowUpdated();
             _countsSoon.Tick += (s, e) => CountsSoonDue();
             _countsEvery.Tick += (s, e) => { _ = RefreshCountsAsync(); };
@@ -124,8 +128,9 @@ namespace Aperture_CRM.Views.Shared
             ShowPlan();
             ShowNav();
             UiTheme.Apply(this);
-            NavShell.StyleMenu(_userMenu, this);
+            BuildUserMenu();
             LayoutSidebar();
+            LayoutTopBar();
             var first = Nav.FirstOrDefault(n => n.Create != null && Features.Has(n.Feature));
             if (first != null) Open(first.Feature);
             if (first?.Feature != Feature.Home) _ = RefreshCountsAsync();   // Home brings its own counts
@@ -140,6 +145,7 @@ namespace Aperture_CRM.Views.Shared
             ApiClient.SessionEnded += OnSessionEnded;
             Session.BranchChanged += OnBranchChanged;
             if (!platform) _ = LoadBranchesAsync();
+            if (!platform) _ = StartMessagingAsync();
         }
 
         /// <summary>The store's branch names, for the role line and the branch switcher (Final Lab LF-R1).</summary>
@@ -147,7 +153,7 @@ namespace Aperture_CRM.Views.Shared
         {
             try
             {
-                await ManageUsersController.ReloadBranchesAsync();
+                await ManageUsersClient.ReloadBranchesAsync();
                 if (IsDisposed) return;
                 ShowBranches();
                 BranchesLoaded?.Invoke();
@@ -174,27 +180,38 @@ namespace Aperture_CRM.Views.Shared
                 cboBranchSwitch.BindStrings(new[] { AllBranches }.Concat(Session.Branches.Select(b => b.BranchName)),
                     Session.ActiveBranchId is int shown ? Session.NameOfBranch(shown) : AllBranches);
             }
-            UiTheme.SetStatus(lblBranchPill, premium && !Session.CanSwitchBranch ? Session.BranchName : null);
-            LayoutBranchControls();
+            // U2: the branch sits under the store name in the sidebar's switcher; a switcher where the role can change it
+            lblBranchPill.Text = Session.BranchName;
+            lblBranchPill.Visible = !Session.CanSwitchBranch && !_collapsed;
+            BuildUserMenu();
+            LayoutSidebar();
         }
 
-        /// <summary>The switcher or the pill sits left of the bell; "Updated just now" moves left of it.</summary>
-        private void LayoutBranchControls()
+        /// <summary>U2 top bar: the search field on the left; the sync state, the bell and the avatar on the right.</summary>
+        private void LayoutTopBar()
         {
-            var gap = UiTheme.Px(this, 16);
-            Control shown = cboBranchSwitch.Visible ? cboBranchSwitch : lblBranchPill.Visible ? (Control)lblBranchPill : null;
-            var right = btnBell.Left - gap;
-            if (shown != null)
-            {
-                if (shown == lblBranchPill) lblBranchPill.Width = UiTheme.PillWidth(lblBranchPill.Text, lblBranchPill);
-                else cboBranchSwitch.Width = UiTheme.Px(this, 190);
-                shown.Left = right - shown.Width;
-                shown.Top = (pnlTopBar.Height - shown.Height) / 2;
-                right = shown.Left - gap;
-            }
-            lblUpdated.TextAlign = ContentAlignment.TopRight;
-            lblUpdated.Left = right - lblUpdated.Width;
-            ShowSyncState();
+            int px(float v) => UiTheme.Px(this, v);
+            pnlTopBar.Height = px(Tokens.HTopBar);
+            var right = pnlTopBar.ClientSize.Width - px(24);
+            lblAvatar.Size = new Size(px(Tokens.AvatarTop), px(Tokens.AvatarTop));
+            lblAvatar.Location = new Point(right - lblAvatar.Width, (pnlTopBar.Height - lblAvatar.Height) / 2);
+            btnBell.Size = new Size(px(Tokens.BellSize), px(Tokens.BellSize));
+            btnBell.Location = new Point((btnBell.Visible ? lblAvatar.Left - px(10) - btnBell.Width : lblAvatar.Left), (pnlTopBar.Height - btnBell.Height) / 2);
+            var edge = btnBell.Visible ? btnBell.Left : lblAvatar.Left;
+            lblUpdated.TextAlign = ContentAlignment.MiddleRight;
+            lblUpdated.Height = px(20);
+            lblUpdated.Width = px(170);
+            lblUpdated.Location = new Point(edge - px(16) - lblUpdated.Width, (pnlTopBar.Height - lblUpdated.Height) / 2);
+            lblSyncPill.Top = lnkSyncIssues.Top = (pnlTopBar.Height - lblSyncPill.Height) / 2;
+            btnSearch.Location = new Point(px(24), (pnlTopBar.Height - px(Tokens.HButton)) / 2);
+            btnSearch.Size = new Size(Math.Max(px(200), Math.Min(px(Tokens.WTopSearch), lblUpdated.Left - px(200) - btnSearch.Left)), px(Tokens.HButton));
+            if (_sync.IsStarted) ShowSyncState();
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (IsHandleCreated && pnlTopBar != null) LayoutTopBar();
         }
 
         private void cboBranchSwitch_SelectionChangeCommitted(object sender, EventArgs e)
@@ -294,22 +311,47 @@ namespace Aperture_CRM.Views.Shared
         /// </summary>
         private void ShowNav()
         {
+            // U2: one list in the sidebar, grouped under the labels the app already uses (Home leads Work)
+            string groupOf(NavItem n) => n.Feature == Feature.Home ? "Work" : n.Group;
+            var order = new[] { "Work", "Insights", "Store", "Platform" };
+            flpTiles.SuspendLayout();
             foreach (var item in Nav)
             {
                 var button = _buttons[item.Feature];
-                var shown = item.Create != null && Features.Has(item.Feature);
+                var shown = item.Create != null && Features.Has(item.Feature) && !(item.Feature == Feature.Interactions && InteractionsInFollowUps);
                 button.Visible = shown;
                 NavShell.SetNavIcon(button, item.Icon);
-                if (shown) (button.Parent == flpTiles ? _tiles : _pills).Add(button);
+                if (button.Parent != flpTiles) { button.Parent.Controls.Remove(button); flpTiles.Controls.Add(button); }   // the Insights rows join the one list
+                if (shown) _tiles.Add(button);
             }
-            var work = Features.Has(Feature.FollowUps);
-            lblShortcuts.Visible = flpShortcuts.Visible = work;
-            lblInsights.Visible = flpInsights.Visible = _pills.Count > 0;
+            flpTiles.Controls.Clear();
+            foreach (var group in order)
+            {
+                var items = Nav.Where(n => groupOf(n) == group && _tiles.Contains(_buttons[n.Feature])).ToList();
+                if (items.Count == 0) continue;
+                var label = new Label { Text = group, Tag = "nav-heading", AutoSize = false, TextAlign = ContentAlignment.BottomLeft };
+                _groupLabels.Add(label);
+                _navOrder.Add(label);
+                flpTiles.Controls.Add(label);
+                foreach (var n in items) { _navOrder.Add(_buttons[n.Feature]); flpTiles.Controls.Add(_buttons[n.Feature]); }
+            }
+            foreach (var b in Nav.Select(n => _buttons[n.Feature]).Where(b => !_tiles.Contains(b))) { b.Visible = false; flpTiles.Controls.Add(b); }
+            flpTiles.ResumeLayout(false);
+            // the old sidebar parts: the search moved to the top bar, Shortcuts to the bell, the plan and account cards to the avatar menu
+            foreach (var c in new Control[] { lblWordmark, txtNavSearch, lblShortcuts, flpShortcuts, lblInsights, flpInsights, pnlPlan, pnlUser })
+                c.Visible = false;
             NavShell.SetShortcut(btnOverdue, "bad", null);
             NavShell.SetShortcut(btnReadyToCall, "warn", null);
             NavShell.SetShortcut(btnFollowUpInquiries, null, null);
-            btnBell.Visible = work;
+            btnBell.Visible = Features.Has(Feature.FollowUps) || Features.MessagingReady;
         }
+
+        /// <summary>U4: with Follow-ups available, Interactions is its second tab rather than a sidebar row.</summary>
+        private static bool InteractionsInFollowUps => Features.Has(Feature.FollowUps) && Features.Has(Feature.Interactions);
+
+        /// <summary>The screens this role can open, for the command bar.</summary>
+        internal IEnumerable<(Feature Feature, string Name, string Group)> Screens() =>
+            Nav.Where(n => n.Create != null && Features.Has(n.Feature)).Select(n => (n.Feature, _buttons[n.Feature].Text, n.Group.Length == 0 ? "Work" : n.Group));
 
         /// <summary>
         /// Tiles two to a row (one, icon only, when collapsed); the sections below follow them. The tiles flow, so a
@@ -318,70 +360,64 @@ namespace Aperture_CRM.Views.Shared
         private void LayoutSidebar()
         {
             int px(float v) => UiTheme.Px(this, v);
-            var gap = px(Tokens.TileGap);
-            var columns = _collapsed ? 1 : 2;
-            var tileH = px(_collapsed ? 40 : Tokens.HTile);
-            var rows = (int)Math.Ceiling(_tiles.Count / (double)columns);
             var side = px(Tokens.SidebarPad);
             var width = pnlSidebar.ClientSize.Width - side * 2;
-            var tileW = columns == 2 ? (width - gap) / 2 : width;
+
+            // the store switcher: mark, store name, and the branch (text, or the switcher where the role can change it)
+            picMark.Location = new Point(_collapsed ? (pnlSidebar.ClientSize.Width - picMark.Width) / 2 : px(16), px(16));
+            lblStore.Visible = !_collapsed;
+            lblStore.Font = UiTheme.Font(Tokens.BodyStrong, this);
+            lblStore.ForeColor = Tokens.Text;
+            lblStore.SetBounds(px(52), px(15), width - px(44), px(18));
+            lblBranchPill.SetBounds(px(52), px(33), width - px(44), px(16));
+            if (cboBranchSwitch.Visible || Session.CanSwitchBranch)
+            {
+                cboBranchSwitch.Visible = Session.CanSwitchBranch && !_collapsed;
+                cboBranchSwitch.SetBounds(px(48), px(32), width - px(40), cboBranchSwitch.Height);
+            }
+            var top = px(_collapsed ? 60 : 72);
 
             flpTiles.SuspendLayout();
-            for (var i = 0; i < _tiles.Count; i++)
+            foreach (var label in _groupLabels)
             {
-                var tile = _tiles[i];
-                int col = i % columns, row = i / columns;
-                tile.Size = new Size(tileW, tileH);
-                tile.Margin = new Padding(0, 0, columns == 2 && col == 0 ? gap : 0, row < rows - 1 ? gap : 0);
-                NavShell.SetNavCompact(tile, _collapsed);
+                label.Visible = !_collapsed;
+                label.Size = new Size(width, px(26));
+                label.Margin = new Padding(0, px(6), 0, px(2));
+                label.Padding = new Padding(px(10), 0, 0, px(2));
             }
-            flpTiles.SetBounds(side, _collapsed ? px(92) : px(104), width, rows * tileH + Math.Max(0, rows - 1) * gap);
+            var first = true;
+            foreach (var row in _tiles)
+            {
+                row.Size = new Size(width, px(Tokens.HNavRow));
+                row.Margin = new Padding(0, _collapsed && first ? 0 : 0, 0, px(2));
+                NavShell.SetNavCompact(row, _collapsed);
+                first = false;
+            }
+            var height = _tiles.Sum(c => c.Height + c.Margin.Vertical) + (_collapsed ? 0 : _groupLabels.Sum(c => c.Height + c.Margin.Vertical));
+            flpTiles.SetBounds(side, top, width, Math.Min(height + px(4), pnlSidebar.ClientSize.Height - top - px(56)));
+            flpTiles.AutoScroll = height + px(4) > flpTiles.Height;
             flpTiles.ResumeLayout(true);
 
-            // Shortcuts and Insights stack under the tiles
-            var y = flpTiles.Bottom + px(18);
-            if (lblShortcuts.Visible)
-            {
-                lblShortcuts.Top = y;
-                flpShortcuts.Top = lblShortcuts.Bottom + px(4);
-                flpShortcuts.Height = px(Tokens.HShortcut) * 3;
-                foreach (Control b in flpShortcuts.Controls) b.Width = flpShortcuts.ClientSize.Width;
-                y = flpShortcuts.Bottom + px(14);
-            }
-            if (lblInsights.Visible)
-            {
-                lblInsights.Top = y;
-                flpInsights.Top = lblInsights.Bottom + px(6);
-                foreach (var b in _pills)
-                {
-                    b.Width = flpInsights.ClientSize.Width;
-                    b.Height = px(Tokens.HNavPill);
-                    b.Margin = new Padding(0, 0, 0, px(4));
-                }
-                flpInsights.Height = _pills.Count * (px(Tokens.HNavPill) + px(4));
-            }
+            // the fold button sits at the bottom, where the account card was
+            btnCollapse.Size = new Size(px(28), px(28));
+            btnCollapse.Location = new Point(_collapsed ? (pnlSidebar.ClientSize.Width - btnCollapse.Width) / 2 : pnlSidebar.ClientSize.Width - side - btnCollapse.Width,
+                pnlSidebar.ClientSize.Height - px(16) - btnCollapse.Height);
+            btnCollapse.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         }
 
         private void btnCollapse_Click(object sender, EventArgs e) => SetCollapsed(!_collapsed);
 
-        /// <summary>Collapsed: a narrow strip with the mark, the tiles' icons and the user's initials.</summary>
+        /// <summary>Collapsed: a 60 px rail with the mark and the rows' icons; counts become amber dots.</summary>
         private void SetCollapsed(bool collapsed)
         {
             _collapsed = collapsed;
             int px(float v) => UiTheme.Px(this, v);
             SuspendLayout();
             pnlSidebar.Width = px(collapsed ? Tokens.WSidebarCollapsed : Tokens.WSidebarLight);
-            var work = Features.Has(Feature.FollowUps);
-            foreach (var c in new Control[] { lblWordmark, lblStore, txtNavSearch, lblUserName, lblUserRole, btnUserMenu })
-                c.Visible = !collapsed;
-            lblShortcuts.Visible = flpShortcuts.Visible = !collapsed && work;
-            lblInsights.Visible = flpInsights.Visible = !collapsed && _pills.Count > 0;
-            pnlPlan.Visible = !collapsed && Session.Role != Roles.SuperAdmin && !string.IsNullOrEmpty(Session.PlanCode);
-            picMark.Location = new Point(collapsed ? px(18) : px(14), px(16));
-            btnCollapse.Location = collapsed ? new Point(px(19), px(54)) : new Point(pnlSidebar.ClientSize.Width - px(38), px(18));
+            lblBranchPill.Visible = !collapsed && !Session.CanSwitchBranch && Session.Role != Roles.SuperAdmin;
             NavShell.SetButtonIcon(btnCollapse, collapsed ? Icons.Expand : Icons.Collapse);
-            lblAvatar.Left = collapsed ? px(6) : px(10);
             LayoutSidebar();
+            LayoutTopBar();
             ResumeLayout(true);
             pnlSidebar.Invalidate(true);
         }
@@ -390,6 +426,9 @@ namespace Aperture_CRM.Views.Shared
         /// <summary>Opens (or reuses) a screen under the top bar and marks its tile or pill as current.</summary>
         public ViewBase Open(Feature feature)
         {
+            // U4: Interactions is a Follow-ups tab; links to it (the dashboard's graph detail, the command bar) land there
+            if (feature == Feature.Interactions && InteractionsInFollowUps)
+                return (Open(Feature.FollowUps) as FollowUpsView)?.ShowInteractions() ?? Open(Feature.FollowUps);
             var item = Nav.FirstOrDefault(n => n.Feature == feature);
             if (item?.Create == null || !Features.Has(feature)) return null;
             if (!_views.TryGetValue(feature, out var view) || view.IsDisposed)
@@ -452,6 +491,7 @@ namespace Aperture_CRM.Views.Shared
             NavShell.SetShortcut(btnReadyToCall, "warn", f.ReadyToCall.Total.ToString("N0"));
             NavShell.SetShortcut(btnFollowUpInquiries, null, f.Inquiries.Total.ToString("N0"));
             NavShell.SetBellDot(btnBell, f.Total > 0);
+            _counts = f;
         }
 
         /// <summary>A save anywhere: the Follow-ups badge, Shortcuts and bell catch up half a second after the last one.</summary>
@@ -488,7 +528,63 @@ namespace Aperture_CRM.Views.Shared
             if (Open(Feature.FollowUps) is FollowUpsView view) BeginInvoke(new Action(() => view.ShowGroup(group)));
         }
 
-        private void btnBell_Click(object sender, EventArgs e) => Open(Feature.FollowUps);
+        /// <summary>
+        /// U2: the bell lists what needs attention that the app already knows (the old Shortcuts' counts and sync issues);
+        /// each line opens Follow-ups at its group. Messages and mentions join it when the backend has them (B1).
+        /// </summary>
+        private async void btnBell_Click(object sender, EventArgs e)
+        {
+            var (_, issues) = await Task.Run(() => _sync.Counts());
+            var notes = await LatestNotificationsAsync();
+            if (IsDisposed) return;
+            _bellMenu.Items.Clear();
+            var head = new ToolStripLabel("Notifications");
+            _bellMenu.Items.Add(head);
+            AddNotificationLines(notes);
+            void line(string text, int n, Color dot, EventHandler click)
+            {
+                if (n <= 0) return;
+                var item = new ToolStripMenuItem(text, DotImage(dot), click);
+                _bellMenu.Items.Add(item);
+            }
+            var f = _counts;
+            if (f != null)
+            {
+                line(Plural(f.Complaints.Overdue, "complaint past its time limit", "complaints past their time limit"), f.Complaints.Overdue, Tokens.ErrorLine, btnShortcut_Click_Overdue);
+                line(Plural(f.ReadyToCall.Total, "customer to call: item back in stock", "customers to call: items back in stock"), f.ReadyToCall.Total, Tokens.Amber, btnShortcut_Click_Ready);
+                line(Plural(f.Inquiries.Total, "inquiry to follow up", "inquiries to follow up"), f.Inquiries.Total, Tokens.LineStrong, btnShortcut_Click_Inquiries);
+            }
+            line(Plural(issues, "sync issue", "sync issues"), issues, Tokens.ErrorLine, (s2, e2) => OpenPanel(new SyncIssuesPanel()));
+            if (_bellMenu.Items.Count == 1) _bellMenu.Items.Add(new ToolStripLabel("You're all caught up.") { ForeColor = Tokens.Muted });
+            _bellMenu.Items.Add(new ToolStripSeparator());
+            _bellMenu.Items.Add("Open Follow-ups", null, (s2, e2) => Open(Feature.FollowUps));
+            NavShell.StyleMenu(_bellMenu, this);
+            head.Font = UiTheme.Font(Tokens.BodyStrong, this);
+            AlignLabels(_bellMenu);
+            _bellMenu.MinimumSize = new Size(UiTheme.Px(this, 280), 0);
+            _bellMenu.Show(btnBell, new Point(btnBell.Width - _bellMenu.GetPreferredSize(Size.Empty).Width, btnBell.Height + UiTheme.Px(this, 6)));
+        }
+
+        private void btnShortcut_Click_Overdue(object s, EventArgs e) => btnShortcut_Click(btnOverdue, e);
+        private void btnShortcut_Click_Ready(object s, EventArgs e) => btnShortcut_Click(btnReadyToCall, e);
+        private void btnShortcut_Click_Inquiries(object s, EventArgs e) => btnShortcut_Click(btnFollowUpInquiries, e);
+
+        private static string Plural(int n, string one, string many) => $"{n:N0} {(n == 1 ? one : many)}";
+
+        /// <summary>A small round dot for a menu line (the bell's lines).</summary>
+        private Image DotImage(Color color)
+        {
+            var size = UiTheme.Px(this, 16);
+            var bmp = new Bitmap(size, size);
+            using (var g = Graphics.FromImage(bmp))
+            using (var fill = new SolidBrush(color))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                var d = UiTheme.Px(this, 8);
+                g.FillEllipse(fill, (size - d) / 2f, (size - d) / 2f, d, d);
+            }
+            return bmp;
+        }
 
         /// <summary>A tile or Insights pill opens its screen.</summary>
         private void nav_Click(object sender, EventArgs e) => Open(_buttons.First(b => ReferenceEquals(b.Value, sender)).Key);
@@ -496,17 +592,22 @@ namespace Aperture_CRM.Views.Shared
         // ---------------- search (Ctrl K) ----------------
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (keyData == (Keys.Control | Keys.K))
-            {
-                if (_collapsed) SetCollapsed(false);
-                txtNavSearch.Focus();
-                txtNavSearch.SelectAll();
-                return true;
-            }
+            if (keyData == (Keys.Control | Keys.K)) { OpenCommandBar(); return true; }
+            if (keyData == (Keys.Control | Keys.Z) && !(ActiveControl is TextBoxBase) && UndoToast.UndoCurrent()) return true;   // U3: undo a waiting one-click change
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        /// <summary>Enter searches Customers for the text (sales and items join when their screens are rebuilt); Esc clears.</summary>
+        private void btnSearch_Click(object sender, EventArgs e) => OpenCommandBar();
+
+        /// <summary>U2: the command bar, over the shell; it closes itself when it loses focus.</summary>
+        private void OpenCommandBar()
+        {
+            if (Session.Role == Roles.SuperAdmin) return;
+            var bar = new CommandBarForm(this, _sync.IsOffline);
+            bar.Show(this);
+        }
+
+        /// <summary>The old sidebar search (hidden since U2): Enter searches Customers for the text; Esc clears.</summary>
         private void txtNavSearch_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) { txtNavSearch.Clear(); e.SuppressKeyPress = true; return; }
@@ -531,13 +632,46 @@ namespace Aperture_CRM.Views.Shared
             return null;
         }
 
-        // ---------------- the user card ----------------
+        // ---------------- the avatar menu (U2: replaces the account card) ----------------
         private void btnUserMenu_Click(object sender, EventArgs e) => ShowUserMenu();
+
+        /// <summary>Name, role and branch, the plan and how long it runs, then Change password and Sign out.</summary>
+        private void BuildUserMenu()
+        {
+            _userMenu.Items.Clear();
+            var platform = Session.Role == Roles.SuperAdmin;
+            var name = new ToolStripLabel(Session.FullName);
+            var role = new ToolStripLabel(platform ? "Super Admin" : $"{RoleName(Session.Role)}, {Session.BranchName}");
+            _userMenu.Items.Add(name);
+            _userMenu.Items.Add(role);
+            if (!platform && !string.IsNullOrEmpty(Session.PlanCode))
+            {
+                var end = Session.SubscriptionEnd;
+                var left = end == null ? "" : $", {Math.Max(0, (int)(end.Value.Date - DateTime.Today).TotalDays):N0} days left";
+                _userMenu.Items.Add(new ToolStripLabel($"{PlanName(Session.PlanCode)} plan{left}"));
+            }
+            _userMenu.Items.Add(new ToolStripSeparator());
+            _userMenu.Items.Add("Change password", null, (s, e) => ChangePassword());
+            if (Features.MessagingReady) _userMenu.Items.Add(WindowsNotificationsItem());
+            _userMenu.Items.Add("Sign out", null, (s, e) => SignOut());
+            NavShell.StyleMenu(_userMenu, this);
+            name.Font = UiTheme.Font(Tokens.BodyStrong, this);
+            foreach (ToolStripItem i in _userMenu.Items) if (i is ToolStripLabel && i != name) i.ForeColor = Tokens.Muted;
+            AlignLabels(_userMenu);
+            _userMenu.MinimumSize = new Size(UiTheme.Px(this, 220), 0);
+        }
+
+        /// <summary>A menu's text lines (labels) start where its items' text starts, not a few pixels further in.</summary>
+        private void AlignLabels(ToolStripDropDown menu)
+        {
+            foreach (var label in menu.Items.OfType<ToolStripLabel>())
+                label.Margin = new Padding(-UiTheme.Px(this, 6), label.Margin.Top, label.Margin.Right, label.Margin.Bottom);
+        }
 
         private void ShowUserMenu()
         {
-            var anchorTo = _collapsed ? (Control)lblAvatar : btnUserMenu;
-            _userMenu.Show(anchorTo, new Point(0, -_userMenu.GetPreferredSize(Size.Empty).Height - UiTheme.Px(this, 4)));
+            var w = _userMenu.GetPreferredSize(Size.Empty).Width;
+            _userMenu.Show(lblAvatar, new Point(lblAvatar.Width - w, lblAvatar.Height + UiTheme.Px(this, 6)));
         }
 
         private void ChangePassword()
@@ -565,6 +699,8 @@ namespace Aperture_CRM.Views.Shared
             Session.BranchChanged -= OnBranchChanged;
             AppEvents.Changed -= OnDataChanged;
             _userMenu.Dispose();
+            _bellMenu.Dispose();
+            StopMessaging();
             _session.SignOut();
             if (ReferenceEquals(Current, this)) Current = null;
             base.OnFormClosed(e);

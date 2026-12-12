@@ -7,16 +7,16 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Manage_Users
 {
     /// <summary>
     /// UC Manage users (Admin Client): the Users list, Add user (the username suggestion and the temporary password,
     /// shown once), and disabling or enabling a user (ManageUsersView, UserPanel). On Premium also UC-08 Manage branches:
     /// the Branches tab, adding and editing a branch, and a user's branch (FRONTEND-HANDOFF §6.1).
     /// </summary>
-    public sealed class ManageUsersController
+    public sealed class ManageUsersClient
     {
-        public ManageUsersController() { }
+        public ManageUsersClient() { }
 
         // ---------------- the list ----------------
         public static readonly string[] RoleFilters = { "All", "Staff", "Manager", "Admin Client" };

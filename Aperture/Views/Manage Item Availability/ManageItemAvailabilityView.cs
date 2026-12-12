@@ -3,11 +3,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Item_Availability
@@ -20,7 +20,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// </summary>
     public partial class ManageItemAvailabilityView : ViewBase
     {
-        private readonly ManageItemAvailabilityController _controller = new ManageItemAvailabilityController();
+        private readonly ManageItemAvailabilityClient _client = new ManageItemAvailabilityClient();
 
         public ManageItemAvailabilityView()
         {
@@ -33,8 +33,10 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         protected override Task OnFirstShownAsync()
         {
-            cboStatus.BindStrings(ManageItemAvailabilityController.StatusLabels, "All");
-            btnAddItem.Visible = _controller.CanAddItem;   // Manager only; Staff count stock
+            cboStatus.BindStrings(ManageItemAvailabilityClient.StatusLabels, "All");
+            btnAddItem.Visible = _client.CanAddItem;   // Manager only; Staff count stock
+            FilterPills.Build(pnlTools, txtSearch, lblCount,   // U10: Status as pills
+                new FilterPills.Group { Combo = cboStatus, Label = lblFilter, Commit = () => cboStatus_SelectionChangeCommitted(cboStatus, EventArgs.Empty) });
             return RefreshAsync();
         }
 
@@ -45,7 +47,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("status"));
+            var (rows, total) = await _client.PageAsync(query, page, size, ct, FilterValue("status"));
             dgvMain.ShowRows(rows);
             return total;
         }
@@ -58,7 +60,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         private void cboStatus_SelectionChangeCommitted(object sender, EventArgs e)
         {
             var label = (string)cboStatus.SelectedItem;
-            SetFilter("status", "Status: " + label, _controller.StatusValue(label));
+            SetFilter("status", "Status: " + label, _client.StatusValue(label));
         }
 
         protected override void OnFilterRemoved(string key)

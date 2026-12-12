@@ -10,15 +10,15 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Newtonsoft.Json.Linq;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Manage_Customers
 {
     /// <summary>
     /// UC Manage customers: the list, a customer's panel and history, Add or Edit contact (with its rules and the offline
     /// queue), deactivating, and the quick New contact box (ManageCustomersView, CustomerPanel, ContactPanel, NewContactBox).
     /// </summary>
-    public sealed class ManageCustomersController
+    public sealed class ManageCustomersClient
     {
-        public ManageCustomersController() { }
+        public ManageCustomersClient() { }
 
         /// <summary>Segments (New, Active, At risk, Lost) are Lab 2: Standard plan and up.</summary>
         public bool ShowsSegments => Features.StandardOrUp;

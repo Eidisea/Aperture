@@ -8,15 +8,15 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
     /// <summary>
     /// UC Manage retention actions (Lab 2): the At risk and Actions lists, Log action (its rules) and an action's panel,
     /// where the outcome is recorded (RiskListView, ActionsListView, LogActionPanel, ActionPanel).
     /// </summary>
-    public sealed class ManageRetentionActionsController
+    public sealed class ManageRetentionActionsClient
     {
-        public ManageRetentionActionsController() { }
+        public ManageRetentionActionsClient() { }
 
         // ---------------- At risk ----------------
         public static readonly string[] Shows = { "Both", "At risk", "Lost" };

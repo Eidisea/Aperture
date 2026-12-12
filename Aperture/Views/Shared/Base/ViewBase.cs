@@ -58,6 +58,9 @@ namespace Aperture_CRM.Views.Shared.Base
         /// <summary>The screen's one data call: fill the grid with this page and return the total count.</summary>
         protected virtual Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct) => Task.FromResult(0);
 
+        /// <summary>U4: a screen shown inside another (Interactions as a Follow-ups tab) drops its own title row.</summary>
+        public void HideHeader() => pnlTop.Visible = false;
+
         /// <summary>Runs the first time the view is shown (load lookups here, then the first page).</summary>
         protected virtual Task OnFirstShownAsync() => RefreshAsync();
 
@@ -241,7 +244,7 @@ namespace Aperture_CRM.Views.Shared.Base
         protected virtual bool SortStartsDescending(string sortBy) => sortBy != "dueDate" &&   // due dates: soonest first
             System.Text.RegularExpressions.Regex.IsMatch(sortBy, "(At|Date|Value|Count|total|daysSinceLast|rating|lifetimeValue|saleDate|createdAt)$");
 
-        /// <summary>The order the user picked, for the controller's request (null = the API's default order).</summary>
+        /// <summary>The order the user picked, for the use-case client's request (null = the API's default order).</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Models.ListSort Sort { get; private set; }
 

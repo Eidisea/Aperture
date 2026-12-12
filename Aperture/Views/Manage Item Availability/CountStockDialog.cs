@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -18,7 +17,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// </summary>
     public partial class CountStockDialog : DialogBase
     {
-        private readonly ManageItemAvailabilityController _controller = new ManageItemAvailabilityController();
+        private readonly ManageItemAvailabilityClient _client = new ManageItemAvailabilityClient();
 
         private readonly AvailabilityView _preset;
         private bool _done;
@@ -46,8 +45,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
 
         protected override Task OnLoadDataAsync()
         {
-            SearchPicker.BindPicker(cboItem, _controller.ItemPicksAsync);
-            if (_preset != null) SearchPicker.SetPicked(cboItem, _controller.ItemPick(_preset));
+            SearchPicker.BindPicker(cboItem, _client.ItemPicksAsync);
+            if (_preset != null) SearchPicker.SetPicked(cboItem, _client.ItemPick(_preset));
             cboItem_SelectedIndexChanged(this, EventArgs.Empty);
             if (_preset != null) BeginInvoke(new Action(() => { nudCount.Focus(); nudCount.Select(0, nudCount.Text.Length); }));
             return Task.CompletedTask;
@@ -70,7 +69,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             var item = SearchPicker.Picked(cboItem)?.Value as AvailabilityView;
             try
             {
-                Result = await _controller.CountStockAsync(item, (int)nudCount.Value);
+                Result = await _client.CountStockAsync(item, (int)nudCount.Value);
             }
             catch (InputException ex)
             {
@@ -79,7 +78,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
                 return false;
             }
 
-            var message = ManageItemAvailabilityController.WaitingMessage(Result.QuantityOnHand, Result.WaitingCustomers.Count);
+            var message = ManageItemAvailabilityClient.WaitingMessage(Result.QuantityOnHand, Result.WaitingCustomers.Count);
             if (message == null) return true;
             // stay open on the message: the count is saved, Done closes
             _done = true;

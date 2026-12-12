@@ -15,9 +15,8 @@ using Newtonsoft.Json.Linq;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Controllers;
-using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Record_Customer_Transaction;
+using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
@@ -133,7 +132,7 @@ static class Program
         await SignIn("aperture.admin");
         var shell = NewShell();
         await Task.Delay(3000);
-        var sales = new RecordCustomerTransactionController();
+        var sales = new RecordCustomerTransactionClient();
         var opens = (await ApiClient.GetAsync<Paged<InquiryView>>("tenant/inquiries?status=Open&page=1&size=50")).Items.Where(q => string.IsNullOrEmpty(q.WaitlistStatus)).ToList();
         var open = opens.First();
         foreach (var q in opens)   // a customer with recorded receipts, so Mark converted has some to list

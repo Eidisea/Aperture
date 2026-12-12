@@ -356,11 +356,11 @@ namespace Aperture_CRM.Themes
         {
             switch (role)
             {
-                case "primary": return new ButtonLook { Back = Tokens.Amber, Fore = Tokens.Espresso, Border = Tokens.Amber, HoverBack = Tokens.AmberHover, PressedBack = Tokens.AmberPressed };
+                case "primary": return new ButtonLook { Back = Tokens.Graphite, Fore = Tokens.OnGraphite, Border = Tokens.Graphite, HoverBack = Tokens.GraphiteHover, PressedBack = Tokens.GraphitePressed };   // U1: graphite, was amber
                 case "ghost": return new ButtonLook { Back = Color.Empty, Fore = Tokens.Text, Border = Color.Empty, HoverBack = Tokens.Tile, PressedBack = Tokens.Line };
                 case "current": return new ButtonLook { Back = Tokens.Espresso, Fore = Tokens.OnDark, Border = Tokens.Espresso, HoverBack = Tokens.EspressoRaised, PressedBack = Tokens.EspressoRaised };
                 case "danger": return new ButtonLook { Back = Tokens.Surface, Fore = Tokens.Danger, Border = Tokens.Danger, HoverBack = Tokens.Bad.Back, PressedBack = Tokens.Bad.Back };
-                default: return new ButtonLook { Back = Tokens.Surface, Fore = Tokens.Text, Border = Tokens.Line, HoverBack = Tokens.Tile, PressedBack = Tokens.Line };
+                default: return new ButtonLook { Back = Tokens.Surface, Fore = Tokens.Text, Border = Tokens.ControlEdge, HoverBack = Tokens.RowHover, PressedBack = Tokens.NavActive };
             }
         }
 
@@ -408,7 +408,7 @@ namespace Aperture_CRM.Themes
             if (b.Enabled && look.Pressed) back = look.PressedBack.IsEmpty ? look.HoverBack : look.PressedBack;
             else if (b.Enabled && look.Hover) back = look.HoverBack;
             var fore = b.Enabled ? look.Fore : Tokens.Muted;
-            if (!b.Enabled && look.Back == Tokens.Amber) back = Tokens.Tile;
+            if (!b.Enabled && look.Back == Tokens.Graphite) back = Tokens.Tile;
             using (var path = Rounded(Half(rect), radius))
             {
                 using (var brush = new SolidBrush(back)) g.FillPath(brush, path);
@@ -417,7 +417,7 @@ namespace Aperture_CRM.Themes
                 if (b.Focused && b.ShowFocusCuesSafe())
                 {
                     var inset = Px(b, 2);
-                    using (var pen = new Pen(look.Back == Tokens.Amber ? Tokens.Espresso : Tokens.FocusRingColor, Px(b, Tokens.FocusEdge)))   // D3: a ring that shows on amber too
+                    using (var pen = new Pen(look.Back == Tokens.Graphite ? Tokens.OnGraphite : Tokens.FocusRingColor, Px(b, Tokens.FocusEdge)))   // a ring that shows on graphite too
                     using (var inner = Rounded(Half(Rectangle.Inflate(rect, -inset, -inset)), Math.Max(1, radius - inset))) g.DrawPath(pen, inner);
                 }
             }
@@ -481,7 +481,7 @@ namespace Aperture_CRM.Themes
                 using (var path = Rounded(pill, Px(b, Tokens.RControl + 2)))
                 using (var fill = new SolidBrush(Tokens.EspressoRaised)) g.FillPath(fill, path);
             if (current)
-                using (var amber = new SolidBrush(Tokens.Amber))
+                using (var amber = new SolidBrush(Tokens.Graphite))
                 using (var path = Rounded(new Rectangle(pill.X, pill.Y + Px(b, 6), Px(b, Tokens.AccentBar), pill.Height - Px(b, 12)), Px(b, 1)))
                     g.FillPath(amber, path);
             var textX = inset + Px(b, Tokens.S3);
@@ -507,7 +507,7 @@ namespace Aperture_CRM.Themes
             l.TextAlign = ContentAlignment.BottomLeft;
             l.Height = Px(l, Tokens.HNavGroup);
             l.Margin = Pad(l, Tokens.S3 * 2, Tokens.S2, 0, Tokens.S1);   // lines up with the nav text
-            if (FirstTime(l, "group")) l.Text = l.Text.ToUpperInvariant();
+            FirstTime(l, "group");   // sentence case since U1
         }
 
         internal sealed class NavBadge { public string Text; }
@@ -527,7 +527,7 @@ namespace Aperture_CRM.Themes
             if (current == null) return;
             var root = current.FindForm() ?? (Control)current.Parent;
             if (root == null) return;
-            foreach (var b in AllUnder(root).OfType<Button>().Where(x => RoleOf(x) == "nav" || RoleOf(x) == "nav-tile" || RoleOf(x) == "nav-pill"))
+            foreach (var b in AllUnder(root).OfType<Button>().Where(x => RoleOf(x) == "nav" || RoleOf(x) == "nav-tile" || RoleOf(x) == "nav-pill" || RoleOf(x) == "nav-row"))
             {
                 CurrentNav.Remove(b);
                 b.Invalidate();
@@ -565,22 +565,22 @@ namespace Aperture_CRM.Themes
             if (b is RadioButton)
             {
                 using (var fill = new SolidBrush(Tokens.Surface)) g.FillEllipse(fill, box);
-                using (var pen = new Pen(on || hover ? Tokens.Amber : Tokens.Line, Math.Max(1, Px(b, 1)))) g.DrawEllipse(pen, Half(box));
+                using (var pen = new Pen(on || hover ? Tokens.Graphite : Tokens.InputBorder, Math.Max(1, Px(b, 1)))) g.DrawEllipse(pen, Half(box));
                 if (on)
                 {
                     var dot = Rectangle.Inflate(box, -size / 4, -size / 4);
-                    using (var amber = new SolidBrush(Tokens.Amber)) g.FillEllipse(amber, dot);
+                    using (var amber = new SolidBrush(Tokens.Graphite)) g.FillEllipse(amber, dot);
                 }
             }
             else
             {
                 using (var path = Rounded(Half(box), Px(b, 4)))
                 {
-                    using (var fill = new SolidBrush(on ? Tokens.Amber : Tokens.Surface)) g.FillPath(fill, path);
-                    using (var pen = new Pen(on ? Tokens.Amber : hover ? Tokens.Muted : Tokens.Line, Math.Max(1, Px(b, 1)))) g.DrawPath(pen, path);
+                    using (var fill = new SolidBrush(on ? Tokens.Graphite : Tokens.Surface)) g.FillPath(fill, path);
+                    using (var pen = new Pen(on ? Tokens.Graphite : hover ? Tokens.Muted : Tokens.InputBorder, Math.Max(1, Px(b, 1)))) g.DrawPath(pen, path);
                 }
                 if (on)
-                    using (var pen = new Pen(Tokens.Espresso, Math.Max(1.5f, size / 8f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                    using (var pen = new Pen(Tokens.OnGraphite, Math.Max(1.5f, size / 8f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                         g.DrawLines(pen, new[]
                         {
                             new PointF(box.X + size * 0.25f, box.Y + size * 0.52f),

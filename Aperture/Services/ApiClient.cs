@@ -75,6 +75,31 @@ namespace Aperture_CRM.Services
             }
         }
 
+        /// <summary>U8: sends one file as multipart/form-data (field "file") and reads the JSON answer.</summary>
+        public static async Task<T> PostFileAsync<T>(string path, byte[] bytes, string fileName, string contentType)
+        {
+            using (var form = new MultipartFormDataContent())
+            using (var file = new ByteArrayContent(bytes))
+            {
+                file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+                form.Add(file, "file", fileName);
+                HttpResponseMessage response;
+                try { response = await Http.PostAsync(Trim(path), form).ConfigureAwait(false); }
+                catch (HttpRequestException ex)
+                {
+                    Services.Offline.Offline.MarkOffline();
+                    throw new ApiException(0, "Can't reach the server. The image wasn't uploaded. Check the connection and try again.", ex);
+                }
+                catch (TaskCanceledException) { throw new ApiException(0, "The server took too long to answer. The image wasn't uploaded. Try again."); }
+                using (response)
+                {
+                    await EnsureSuccessAsync(response).ConfigureAwait(false);
+                    var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    return string.IsNullOrWhiteSpace(text) ? default(T) : JsonConvert.DeserializeObject<T>(text, Json);
+                }
+            }
+        }
+
         private static async Task<T> SendAsync<T>(HttpMethod method, string path, object body,
             CancellationToken ct = default(CancellationToken))
         {

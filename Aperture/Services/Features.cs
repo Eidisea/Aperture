@@ -7,7 +7,8 @@ namespace Aperture_CRM.Services
         Home, FollowUps, Customers, Interactions, Transactions, ItemAvailability, Reports, Users, StoreSettings,  // Basic
         BusinessIntelligence, Retention,                                                       // + Standard
         Branches,                                                                              // + Premium
-        Platform                                                                               // Super Admin
+        Platform,                                                                              // Super Admin
+        Messages                                                                               // U9: every plan, once the API has B1
     }
 
     public static class Roles
@@ -27,7 +28,7 @@ namespace Aperture_CRM.Services
         private static readonly Feature[] Basic =
         {
             Feature.Home, Feature.FollowUps, Feature.Customers, Feature.Interactions, Feature.Transactions, Feature.ItemAvailability,
-            Feature.Reports, Feature.Users, Feature.StoreSettings
+            Feature.Reports, Feature.Users, Feature.StoreSettings, Feature.Messages
         };
 
         private static readonly Feature[] Standard =
@@ -75,10 +76,18 @@ namespace Aperture_CRM.Services
                     return Session.IsInRole(Roles.AdminClient);
                 case Feature.Platform:
                     return Session.IsInRole(Roles.SuperAdmin);
+                case Feature.Messages:
+                    return MessagingReady && Session.IsInRole(Roles.Staff, Roles.Manager, Roles.AdminClient);
                 default:
                     return false;
             }
         }
+
+        /// <summary>
+        /// U9: true once the API answered the messaging routes (backend step B1) after sign-in. Until then Messages and
+        /// message notifications stay hidden, so the client runs as before on an API without them.
+        /// </summary>
+        public static bool MessagingReady { get; set; }
 
         /// <summary>Show the menu item only when both the plan and the role allow it.</summary>
         public static bool Has(Feature feature) => InPlan(feature) && RoleAllows(feature);

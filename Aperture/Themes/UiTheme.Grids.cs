@@ -54,7 +54,7 @@ namespace Aperture_CRM.Themes
             g.ColumnHeadersDefaultCellStyle.Padding = Pad(g, Tokens.S2, 0, 0, 0);
             g.DefaultCellStyle.BackColor = Tokens.Surface;
             g.DefaultCellStyle.ForeColor = Tokens.Text;
-            g.DefaultCellStyle.Font = Body(g);
+            g.DefaultCellStyle.Font = Font(Tokens.Figure, g);   // U1: Inter Tab, so amounts and dates line up
             g.DefaultCellStyle.SelectionBackColor = Tokens.Selected;
             g.DefaultCellStyle.SelectionForeColor = Tokens.Text;
             g.DefaultCellStyle.Padding = Pad(g, Tokens.S2, 0, Tokens.S1, 0);
@@ -101,10 +101,10 @@ namespace Aperture_CRM.Themes
                 var gr = e.Graphics;
                 gr.SmoothingMode = SmoothingMode.None;
                 gr.PixelOffsetMode = PixelOffsetMode.None;
-                using (var line = new SolidBrush(Tokens.Line))
+                using (var line = new SolidBrush(Tokens.Hairline))
                     gr.FillRectangle(line, e.RowBounds.X, e.RowBounds.Bottom - 1, e.RowBounds.Width, 1);
                 if (!g.Rows[e.RowIndex].Selected) return;
-                using (var amber = new SolidBrush(Tokens.Amber))
+                using (var amber = new SolidBrush(Tokens.Amber))   // U1: amber accent on the selected row
                     gr.FillRectangle(amber, e.RowBounds.X, e.RowBounds.Y + 1, Px(g, Tokens.AccentBar), e.RowBounds.Height - 2);
             };
             g.Paint += (s, e) =>   // the line under the column headers
@@ -165,7 +165,7 @@ namespace Aperture_CRM.Themes
 
         private static void CapsHeader(DataGridViewColumn c)
         {
-            if (c.HeaderText != null) c.HeaderText = c.HeaderText.ToUpperInvariant();
+            c.HeaderText = c.HeaderText ?? "";   // U1: sentence case kept; assigning it stops an unset header from showing the column Name
             if (c.SortMode != DataGridViewColumnSortMode.Programmatic) c.SortMode = DataGridViewColumnSortMode.NotSortable;   // ViewBase's API-sorted columns keep their glyph
         }
 
@@ -173,6 +173,22 @@ namespace Aperture_CRM.Themes
         {
             var name = string.IsNullOrEmpty(c.DataPropertyName) ? c.Name : c.DataPropertyName;
             return PillColumnSuffixes.Any(sfx => name.EndsWith(sfx, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// The redesign's rule, in lists: recorded sales, active customers and users, items in stock and open inquiries are the
+        /// everyday state and get no pill; Overdue, High, At risk, Low stock, Voided and the rest keep theirs. Recorded shows
+        /// nothing at all (spec: "Recorded has no mark").
+        /// </summary>
+        public static bool IsCalm(string status, string kind = null)
+        {
+            var word = (status ?? "").Trim().ToLowerInvariant();
+            switch (word)
+            {
+                case "recorded": case "active": case "customer": case "in stock": return true;
+                case "open": return true;   // the age column says how old; a complaint past its limit reads Overdue instead
+                default: return false;
+            }
         }
 
         private static bool PaintPillCell(DataGridView g, DataGridViewCellPaintingEventArgs e)
@@ -186,7 +202,15 @@ namespace Aperture_CRM.Themes
                 var h = Px(g, Tokens.HPill);
                 var w = Math.Min(e.CellBounds.Width - Px(g, Tokens.S3), size.Width + Px(g, Tokens.S3));
                 var rect = new Rectangle(e.CellBounds.X + Px(g, Tokens.S2), e.CellBounds.Y + (e.CellBounds.Height - h) / 2, w, h);
-                DrawPill(e.Graphics, rect, text, PillFor(text, PillKindOf(g, e.RowIndex, e.ColumnIndex)), g);
+                var kind = PillKindOf(g, e.RowIndex, e.ColumnIndex);
+                if (IsCalm(text, kind) && string.Equals(text.Trim(), "Recorded", StringComparison.OrdinalIgnoreCase)) { }
+                else if (IsCalm(text, kind))   // U10 "color the exception": the everyday state is plain text, not a pill
+                    TextRenderer.DrawText(e.Graphics, text, Font(Tokens.Caption, g),
+                        new Rectangle(rect.X + Px(g, 2), e.CellBounds.Y, e.CellBounds.Right - rect.X - Px(g, 4), e.CellBounds.Height), Tokens.Muted,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                else if (g.Columns[e.ColumnIndex].DataPropertyName == "Segment" && string.Equals(text.Trim(), "Lost", StringComparison.OrdinalIgnoreCase))
+                    DrawPill(e.Graphics, rect, text, Tokens.Neutral, g);   // status rules: a Lost customer is Neutral; At risk is the warning
+                else DrawPill(e.Graphics, rect, text, PillFor(text, kind), g);
             }
             e.Handled = true;
             return true;
@@ -342,9 +366,11 @@ namespace Aperture_CRM.Themes
             }
         }
 
-        /// <summary>"Voided" is struck through (plan section 6); every other pill uses the plain pill font.</summary>
-        private static Font PillFont(string text, Control at) =>
-            Font(string.Equals((text ?? "").Trim(), "Voided", StringComparison.OrdinalIgnoreCase) ? Tokens.PillStruck : Tokens.CaptionStrong, at);
+        /// <summary>
+        /// Every pill uses the plain pill font. U10 (spec table P): a voided sale's amount is struck and its row muted, so the
+        /// "Voided" pill itself stays readable (it was struck through before).
+        /// </summary>
+        private static Font PillFont(string text, Control at) => Font(Tokens.CaptionStrong, at);
 
         /// <summary>A pill's width for its word: the text plus 9 px either side (UI Guide .pill).</summary>
         internal static int PillWidth(string text, Control at) =>

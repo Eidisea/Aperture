@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
@@ -21,7 +20,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
     /// </summary>
     public partial class TenantsListView : ViewBase
     {
-        private readonly ManageTenantsController _controller = new ManageTenantsController();
+        private readonly ManageTenantsClient _client = new ManageTenantsClient();
         private List<PlanView> _plans = new List<PlanView>();
         private const string AllPlans = "All";
 
@@ -36,10 +35,10 @@ namespace Aperture_CRM.Views.Manage_Tenants
 
         protected override async Task OnFirstShownAsync()
         {
-            cboStatus.BindStrings(ManageTenantsController.StatusFilters, StatusLabel());
+            cboStatus.BindStrings(ManageTenantsClient.StatusFilters, StatusLabel());
             colUsers.DefaultCellStyle.Alignment = colDaysLeft.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             colUsers.HeaderCell.Style.Alignment = colDaysLeft.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
-            try { _plans = await _controller.PlansAsync(); } catch (ApiException) { _plans = new List<PlanView>(); }
+            try { _plans = await _client.PlansAsync(); } catch (ApiException) { _plans = new List<PlanView>(); }
             cboPlan.BindStrings(new[] { AllPlans }.Concat(_plans.Select(p => p.PlanName)), PlanLabel());
             await RefreshAsync();
         }
@@ -62,7 +61,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("plan"), FilterValue("status"), Sort);
+            var (rows, total) = await _client.PageAsync(query, page, size, ct, FilterValue("plan"), FilterValue("status"), Sort);
             dgvMain.ShowRows(rows);
             return total;
         }

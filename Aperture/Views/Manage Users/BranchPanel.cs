@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -16,7 +15,7 @@ namespace Aperture_CRM.Views.Manage_Users
     /// </summary>
     public partial class BranchPanel : SidePanelBase
     {
-        private readonly ManageUsersController _controller = new ManageUsersController();
+        private readonly ManageUsersClient _client = new ManageUsersClient();
         private BranchView _branch;
 
         public BranchPanel() : this(null) { }
@@ -62,7 +61,7 @@ namespace Aperture_CRM.Views.Manage_Users
         protected override async Task<bool> SaveAsync()
         {
             BranchView saved;
-            try { saved = await _controller.SaveBranchAsync(_branch, txtBranchName.Text, txtAddress.Text, chkIsActive.Checked); }
+            try { saved = await _client.SaveBranchAsync(_branch, txtBranchName.Text, txtAddress.Text, chkIsActive.Checked); }
             catch (InputException ex) { return ShowError(ex); }
             catch (ApiException ex) { return ShowError(ex); }   // a taken name (409) comes back as errors.branchName
 
@@ -70,7 +69,7 @@ namespace Aperture_CRM.Views.Manage_Users
             _branch = saved;
             ShowBranch(saved);
             SavedMessage = added ? $"Branch added. Move people here from the Users tab." : "Branch saved.";
-            try { await ManageUsersController.ReloadBranchesAsync(); } catch (ApiException) { /* the next sign-in reads it */ }
+            try { await ManageUsersClient.ReloadBranchesAsync(); } catch (ApiException) { /* the next sign-in reads it */ }
             AppEvents.Raise(AppEvents.Branches);   // the switcher, the pickers and both tabs read the new list
             return true;
         }

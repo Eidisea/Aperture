@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
@@ -23,7 +22,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
     /// </summary>
     public partial class LogInteractionPanel : SidePanelBase
     {
-        private readonly LogCustomerInteractionController _controller = new LogCustomerInteractionController();
+        private readonly LogCustomerInteractionClient _client = new LogCustomerInteractionClient();
 
 
         private readonly PickItem _fixedCustomer;
@@ -60,16 +59,16 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                 rb.CheckedChanged += (s, e) => { if (((RadioButton)s).Checked) ShowType(); };
             newContact.ContactCreated += async c => { SearchPicker.SetPicked(cboCustomer, c); UiTheme.SetFieldError(cboCustomer, null); Relayout(); await LoadSalesAsync(); };
             newContact.Cancelled += Relayout;
-            SearchPicker.BindPicker(cboCustomer, _controller.CustomerPicksAsync, "Add contact", () => { newContact.Start(cboCustomer.Text); Relayout(); return Task.FromResult<PickItem>(null); });
+            SearchPicker.BindPicker(cboCustomer, _client.CustomerPicksAsync, "Add contact", () => { newContact.Start(cboCustomer.Text); Relayout(); return Task.FromResult<PickItem>(null); });
             cboCustomer.SelectionChangeCommitted += async (s, e) => { if (SearchPicker.Picked(cboCustomer) != null) { UiTheme.SetFieldError(cboCustomer, null); await LoadSalesAsync(); } };
-            SearchPicker.BindPicker(cboItem, _controller.ItemPicksAsync, null, null);
+            SearchPicker.BindPicker(cboItem, _client.ItemPicksAsync, null, null);
             cboItem.SelectionChangeCommitted += async (s, e) => { await Task.Yield(); ShowInquiryStatuses(); };
             cboItem.TextChanged += (s, e) => { if (cboItem.Text.Length == 0) ShowInquiryStatuses(); };
             StarRating.OnStarsChanged(pnlStars, () => UiTheme.ShowFieldError(errRating, null));
 
             // both lists at once (PERF-19); offline, both come from this computer's copy as before
-            var categoriesTask = _controller.CategoriesAsync();
-            var typesTask = _controller.ComplaintTypesAsync();
+            var categoriesTask = _client.CategoriesAsync();
+            var typesTask = _client.ComplaintTypesAsync();
             await Task.WhenAll(categoriesTask, typesTask);
             var categories = categoriesTask.Result;
             cboCategory.Items.Clear();
@@ -83,7 +82,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             cboCategory.DisplayMember = nameof(Category.Name);
 
             if (_fixedCustomer != null) SearchPicker.SetPicked(cboCustomer, _fixedCustomer);
-            if (_startItem != null) SearchPicker.SetPicked(cboItem, _controller.ItemPick(_startItem));
+            if (_startItem != null) SearchPicker.SetPicked(cboItem, _client.ItemPick(_startItem));
             (_startType == "Complaint" ? rbComplaint : _startType == "Feedback" ? rbFeedback : rbInquiry).Checked = true;
             ShowType();
             ShowInquiryStatuses();
@@ -96,7 +95,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         private void Prefill()
         {
             var p = Newtonsoft.Json.Linq.JObject.Parse(_fix.Payload);
-            SearchPicker.SetPicked(cboCustomer, _controller.FixCustomer(_fix));
+            SearchPicker.SetPicked(cboCustomer, _client.FixCustomer(_fix));
             switch (_fix.Kind)
             {
                 case "complaint":
@@ -112,7 +111,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     txtSubject.Text = (string)p["subject"] ?? "";
                     ChipGroup.SelectChip(flpChannel, (string)p["channel"] ?? "Walk-in");
                     cboCategory.SelectedItem = cboCategory.Items.Cast<object>().OfType<Category>().FirstOrDefault(c => c.CategoryId == (int?)p["categoryId"]) ?? cboCategory.Items[0];
-                    if ((int?)p["productId"] is int pid && _controller.OfflineItemPick(pid) is PickItem item) SearchPicker.SetPicked(cboItem, item);
+                    if ((int?)p["productId"] is int pid && _client.OfflineItemPick(pid) is PickItem item) SearchPicker.SetPicked(cboItem, item);
                     ShowInquiryStatuses();
                     break;
             }
@@ -154,7 +153,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             if (!(SearchPicker.Picked(cboCustomer)?.Value is int customerId)) return;
             try
             {
-                foreach (var s in await _controller.RelatedSalesAsync(customerId)) cboSale.Items.Add(s);
+                foreach (var s in await _client.RelatedSalesAsync(customerId)) cboSale.Items.Add(s);
             }
             catch (ApiException) { /* optional field: leave it with "No related sale" */ }
         }
@@ -168,14 +167,14 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                 switch (Type)
                 {
                     case "Complaint":
-                        SavedMessage = await _controller.LogComplaintAsync(customer, cboComplaintType.SelectedItem as ComplaintTypeItem,
+                        SavedMessage = await _client.LogComplaintAsync(customer, cboComplaintType.SelectedItem as ComplaintTypeItem,
                             ChipGroup.SelectedChip(flpPriority), txtWhat.Text, (cboSale.SelectedItem as RelatedSaleChoice)?.ReceiptNo, _fix);
                         break;
                     case "Feedback":
-                        SavedMessage = await _controller.LogFeedbackAsync(customer, StarRating.GetStars(pnlStars), txtComment.Text, _fix);
+                        SavedMessage = await _client.LogFeedbackAsync(customer, StarRating.GetStars(pnlStars), txtComment.Text, _fix);
                         break;
                     default:
-                        SavedMessage = await _controller.LogInquiryAsync(customer, cboCategory.SelectedItem as Category, SearchPicker.Picked(cboItem)?.Value as AvailabilityView,
+                        SavedMessage = await _client.LogInquiryAsync(customer, cboCategory.SelectedItem as Category, SearchPicker.Picked(cboItem)?.Value as AvailabilityView,
                             txtSubject.Text, ChipGroup.SelectedChip(flpChannel), (cboInquiryStatus.SelectedItem as string) == "Waiting for stock", _fix);
                         break;
                 }

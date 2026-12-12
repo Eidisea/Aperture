@@ -15,6 +15,16 @@ namespace Aperture_CRM.Models
         public static string ShortDate(DateTime? date) =>
             date == null ? "—" : date.Value.Date == DateTime.Today ? "Today" : date.Value.ToString(date.Value.Year == DateTime.Today.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
 
+        /// <summary>Ages past this many days show the month and year, in the warning style (redesign U4).</summary>
+        public const int OldAgeDays = 60;
+
+        /// <summary>"1 day", "12 days", or past 60 days "Since Oct 2025" (when it started).</summary>
+        public static string Age(int days) =>
+            days > OldAgeDays ? "Since " + DateTime.Today.AddDays(-days).ToString("MMM yyyy", CultureInfo.InvariantCulture)
+            : days == 1 ? "1 day" : $"{days} days";
+
+        public static bool IsOld(int days) => days > OldAgeDays;
+
         /// <summary>A filter chip's period: "Dec 13, 2025 to Dec 12, 2026".</summary>
         public static string Period(DateTime from, DateTime to) =>
             $"{from.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} to {to.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}";

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -17,7 +16,7 @@ namespace Aperture_CRM.Views.Shared
         // Messages exactly as in plan 5.1 (the API sends the other two).
         private const string Unreachable = "Can't reach the server. Check your internet connection.";
 
-        private readonly SessionController _controller = new SessionController();
+        private readonly SessionClient _client = new SessionClient();
 
         public LoginForm()
         {
@@ -67,13 +66,13 @@ namespace Aperture_CRM.Views.Shared
             UseWaitCursor = true;
             try
             {
-                if (await _controller.SignInAsync(txtUsername.Text, txtPassword.Text))
+                if (await _client.SignInAsync(txtUsername.Text, txtPassword.Text))
                 {
                     // a temporary password from the admin: the user chooses their own before the app opens (plan 5.11)
                     using (var choose = new Aperture_CRM.Views.Shared.Dialogs.ChangePasswordDialog(txtPassword.Text))
                         if (choose.ShowDialog(this) != DialogResult.OK)
                         {
-                            _controller.SignOut();
+                            _client.SignOut();
                             txtPassword.Clear();
                             UiTheme.ShowMessage(lblError, "Choose your own password to finish signing in.", isError: true);
                             return;

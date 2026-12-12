@@ -4,11 +4,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
 
 namespace Aperture_CRM.Views.Manage_Users
@@ -20,7 +20,7 @@ namespace Aperture_CRM.Views.Manage_Users
     /// </summary>
     public partial class UsersListView : ViewBase
     {
-        private readonly ManageUsersController _controller = new ManageUsersController();
+        private readonly ManageUsersClient _client = new ManageUsersClient();
         private const string AllBranches = "All branches";
 
         public UsersListView()
@@ -50,8 +50,8 @@ namespace Aperture_CRM.Views.Manage_Users
         protected override Task OnFirstShownAsync()
         {
             if (FillsScreen) Padding = Padding.Empty;   // the screen's gutter is enough
-            cboRole.BindStrings(ManageUsersController.RoleFilters, "All");
-            var branches = ManageUsersController.ShowsBranches;
+            cboRole.BindStrings(ManageUsersClient.RoleFilters, "All");
+            var branches = ManageUsersClient.ShowsBranches;
             colBranch.Visible = lblBranchFilter.Visible = cboBranch.Visible = branches;
             if (branches)
             {
@@ -59,6 +59,14 @@ namespace Aperture_CRM.Views.Manage_Users
                 if (FilterValue("branch") is int id) cboBranch.SelectedItem = Session.NameOfBranch(id);   // set before the first load
                 lblCount.Left = cboBranch.Right + UiTheme.Px(this, 20);
             }
+            // U10: Role as pills; Branch stays a list (branches come and go), moved up beside the search
+            if (branches)
+            {
+                lblBranchFilter.Left = txtSearch.Right + UiTheme.Px(this, 16);
+                cboBranch.Left = lblBranchFilter.Right + UiTheme.Px(this, 8);
+            }
+            FilterPills.Build(pnlTools, branches ? (Control)cboBranch : txtSearch, lblCount,
+                new FilterPills.Group { Combo = cboRole, Label = lblFilter, Commit = () => cboRole_SelectionChangeCommitted(cboRole, EventArgs.Empty) });
             return RefreshAsync();
         }
 
@@ -92,7 +100,7 @@ namespace Aperture_CRM.Views.Manage_Users
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue("role"), Sort, FilterValue("branch"));
+            var (rows, total) = await _client.PageAsync(query, page, size, ct, FilterValue("role"), Sort, FilterValue("branch"));
             dgvMain.ShowRows(rows);
             return total;
         }
@@ -105,7 +113,7 @@ namespace Aperture_CRM.Views.Manage_Users
         private void cboRole_SelectionChangeCommitted(object sender, EventArgs e)
         {
             var label = (string)cboRole.SelectedItem;
-            SetFilter("role", "Role: " + label, _controller.RoleValue(label));
+            SetFilter("role", "Role: " + label, _client.RoleValue(label));
         }
 
         private void cboBranch_SelectionChangeCommitted(object sender, EventArgs e)

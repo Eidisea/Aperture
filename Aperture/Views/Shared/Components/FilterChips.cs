@@ -56,7 +56,7 @@ namespace Aperture_CRM.Views.Shared.Components
             {
                 var key = f.Key;
                 var chip = new Button { Text = f.Value + "  ×", AutoSize = true, Height = h, Margin = Pad(flp, 0, 0, Tokens.S2, Tokens.S1), Tag = "filter-chip" };
-                var look = new ButtonLook { Back = Tokens.AmberSoft, Fore = Tokens.Warn.Fore, Border = Tokens.AmberSoft, HoverBack = Tokens.Selected, PressedBack = Tokens.Selected, Radius = Tokens.HFilterChip / 2 };
+                var look = new ButtonLook { Back = Tokens.Graphite, Fore = Tokens.OnGraphite, Border = Tokens.Graphite, HoverBack = Tokens.GraphiteHover, PressedBack = Tokens.GraphitePressed, Radius = Tokens.HFilterChip / 2 };
                 chip.FlatStyle = FlatStyle.Flat; chip.FlatAppearance.BorderSize = 0; chip.Font = UiTheme.Font(Tokens.Caption, flp); chip.Cursor = Cursors.Hand;
                 Looks.Add(chip, look);
                 AttachButtonPainter(chip);

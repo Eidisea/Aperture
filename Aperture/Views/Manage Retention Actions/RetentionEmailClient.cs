@@ -6,14 +6,14 @@ using System.Threading.Tasks;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
     /// <summary>
     /// Phase 8 (D7, UC-07): retention offers by email. Store settings › Email (Admin Client: connect Gmail, templates, limits) and
     /// Retention › At risk › Email offer (Manager and Admin Client: pick customers, preview, send, retry). Online only; Standard
     /// and Premium only. The API decides who may be emailed and where the email goes (test mode); this only shows it.
     /// </summary>
-    public sealed class RetentionEmailController
+    public sealed class RetentionEmailClient
     {
         /// <summary>The Email tab and the Email offer button: Standard and up, Manager or Admin Client.</summary>
         public bool ShowsEmail => Features.StandardOrUp && (Session.Role == "Manager" || Session.Role == "AdminClient");

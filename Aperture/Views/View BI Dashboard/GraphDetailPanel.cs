@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -29,7 +28,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
     /// </summary>
     public partial class GraphDetailPanel : SidePanelBase, IListHost
     {
-        private readonly ViewBiDashboardController _controller = new ViewBiDashboardController();
+        private readonly ViewBiDashboardClient _client = new ViewBiDashboardClient();
 
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private readonly GraphPart _part;
@@ -70,7 +69,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             if (_part == null) return;
             SetViewOnly();
             SetHeader(_note?.Title ?? $"Graph {_part.Graph}", null, _part.Header);
-            btnLogAction.Visible = _controller.CanLogAction;   // a manager logs retention actions (UC-07)
+            btnLogAction.Visible = _client.CanLogAction;   // a manager logs retention actions (UC-07)
             lblInsight.Text = _note?.Insight ?? "";
             lblSuggestions.Text = _note == null ? "" : string.Join("\n", _note.Suggestions.Select(t => "•  " + t));
             lblSource.Text = "Loading…";
@@ -84,7 +83,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             Pager.UpdatePager(flpPager, _page, _size, _records?.Total ?? 0, loading: true);
             try
             {
-                var page = await _controller.RecordsAsync(_part, _from, _to, _page, _size);
+                var page = await _client.RecordsAsync(_part, _from, _to, _page, _size);
                 if (IsDisposed) return;
                 _records = page;
                 lblSource.Text = page.SourceText;
@@ -107,7 +106,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         /// <summary>The columns follow what the records are.</summary>
         private void ShowRows(BiRecordsPage page)
         {
-            var rows = _controller.RecordRows(page);
+            var rows = _client.RecordRows(page);
             switch (page.Kind)
             {
                 case "sale":
@@ -226,7 +225,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         }
 
         /// <summary>The customers behind the number, in the list's order, each once (every page, not just the one on screen).</summary>
-        public Task<List<CustomerChoice>> CustomersAsync() => _controller.CustomersAsync(_part, _from, _to);
+        public Task<List<CustomerChoice>> CustomersAsync() => _client.CustomersAsync(_part, _from, _to);
 
         // ---------------- Open full list: the existing list, filtered ----------------
         private void btnFullList_Click(object sender, EventArgs e)

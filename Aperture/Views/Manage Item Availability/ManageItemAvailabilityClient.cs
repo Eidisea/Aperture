@@ -5,17 +5,18 @@ using System.Threading.Tasks;
 using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
+using Aperture_CRM.Views.Log_Customer_Interaction;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Manage_Item_Availability
 {
     /// <summary>
     /// UC Manage item availability: the Stock list, the item panel (its waitlist and stock history), Add item and
     /// Count stock (ManageItemAvailabilityView, ItemPanel, AddItemPanel, CountStockDialog). No prices, suppliers or
     /// reorder levels (CRM, not ERP).
     /// </summary>
-    public sealed class ManageItemAvailabilityController
+    public sealed class ManageItemAvailabilityClient
     {
-        public ManageItemAvailabilityController() { }
+        public ManageItemAvailabilityClient() { }
 
         /// <summary>Add item is Manager only; Staff count stock.</summary>
         public bool CanAddItem => Session.IsInRole(Roles.Manager);
@@ -58,12 +59,12 @@ namespace Aperture_CRM.Controllers
 
         /// <summary>
         /// Mark contacted or Not interested (Sold opens Record sale instead). The status change itself is
-        /// LogCustomerInteractionController's, as from the interaction panel. Returns the new status.
+        /// LogCustomerInteractionClient's, as from the interaction panel. Returns the new status.
         /// </summary>
         public async Task<string> WaitlistStepAsync(int inquiryId, string action)
         {
             var status = action == "Mark contacted" ? "Contacted" : "Not interested";
-            await new LogCustomerInteractionController().SetWaitlistStatusAsync(inquiryId, status);
+            await new LogCustomerInteractionClient().SetWaitlistStatusAsync(inquiryId, status);
             return status;
         }
 

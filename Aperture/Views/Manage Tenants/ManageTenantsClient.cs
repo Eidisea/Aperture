@@ -8,14 +8,14 @@ using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Manage_Tenants
 {
     /// <summary>
     /// UC-09 Manage tenants and subscriptions and UC-10 View the master dashboard (Super Admin; FRONTEND-HANDOFF §6.1 item 2):
     /// the Platform workspace's Overview and Tenants &amp; Subscriptions tabs, a tenant's panel (plan, subscription dates,
     /// suspend or reactivate) and Mode B onboarding. Reads and writes the master database only (/master/*).
     /// </summary>
-    public sealed class ManageTenantsController
+    public sealed class ManageTenantsClient
     {
         private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 

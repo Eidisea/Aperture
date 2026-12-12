@@ -57,6 +57,10 @@ namespace Aperture_CRM.Themes
             new IconPart("M5.5 5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM9.5 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z", S));
         public static readonly IconToken Collapse = new IconToken(16f, new IconPart("M8.5 4 4.5 8l4 4M12.5 4 8.5 8l4 4", S));
         public static readonly IconToken Expand = new IconToken(16f, new IconPart("M3.5 4 7.5 8l-4 4M7.5 4 11.5 8l-4 4", S));
+        // U2 (redesign spec): Retention, Reports and the store switcher's chevron
+        public static readonly IconToken Heart = new IconToken(16f, new IconPart("M8 13.6S2 10 2 6.1A3 3 0 0 1 8 4.6a3 3 0 0 1 6 1.5C14 10 8 13.6 8 13.6z", S));
+        public static readonly IconToken File = new IconToken(16f, new IconPart("M3.5 1.8h6l3 3v9.4h-9zM9.5 1.8v3h3M5.8 8.2h4.4M5.8 11h4.4", S));
+        public static readonly IconToken UpDown = new IconToken(16f, new IconPart("M5 6.2 8 3.2l3 3M5 9.8l3 3 3-3", S));
         public static readonly IconToken More = new IconToken(16f,
             new IconPart("M2.6 8a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0zM6.9 8a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0zM11.2 8a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0z", 0f, filled: true));
     }

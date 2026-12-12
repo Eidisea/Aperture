@@ -4,7 +4,7 @@ namespace Aperture_CRM.Models
 {
     /// <summary>
     /// A client rule refused what was typed. Field names the request field it is about ("contactNumber"), the message
-    /// says what to fix. Controllers throw it; ApiException is the server's refusal. A panel shows either with ShowError.
+    /// says what to fix. The use-case clients throw it; ApiException is the server's refusal. A panel shows either with ShowError.
     /// </summary>
     public class InputException : Exception
     {

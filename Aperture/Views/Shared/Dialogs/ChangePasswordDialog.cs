@@ -1,5 +1,5 @@
 ﻿using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
+using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -10,7 +10,7 @@ namespace Aperture_CRM.Views.Shared.Dialogs
     /// <summary>The user card's Change password: current password, new password twice. Errors show under the field.</summary>
     public partial class ChangePasswordDialog : DialogBase
     {
-        private readonly SessionController _controller = new SessionController();
+        private readonly SessionClient _client = new SessionClient();
 
         private readonly string _temporary;
 
@@ -41,7 +41,7 @@ namespace Aperture_CRM.Views.Shared.Dialogs
             UiTheme.ClearFieldErrors(pnlFields);
             try
             {
-                await _controller.ChangePasswordAsync(txtCurrent.Text, txtNew.Text, txtConfirm.Text);
+                await _client.ChangePasswordAsync(txtCurrent.Text, txtNew.Text, txtConfirm.Text);
                 return true;
             }
             catch (InputException ex) { return FieldError(ex.Field == "currentPassword" ? txtCurrent : ex.Field == "newPassword" ? txtNew : txtConfirm, ex.Message); }

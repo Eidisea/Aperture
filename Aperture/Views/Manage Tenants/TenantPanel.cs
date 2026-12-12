@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -21,7 +20,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
     public partial class TenantPanel : SidePanelBase
     {
         private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
-        private readonly ManageTenantsController _controller = new ManageTenantsController();
+        private readonly ManageTenantsClient _client = new ManageTenantsClient();
         private readonly int _companyId;
         private TenantDetail _detail;
         private List<PlanView> _plans = new List<PlanView>();
@@ -37,18 +36,18 @@ namespace Aperture_CRM.Views.Manage_Tenants
         protected override async Task OnLoadDataAsync()
         {
             btnSave.Text = "Save changes";
-            _plans = await _controller.PlansAsync();
+            _plans = await _client.PlansAsync();
             cboPlan.BindStrings(_plans.Select(PlanText));
-            Show(await _controller.DetailAsync(_companyId));
+            Show(await _client.DetailAsync(_companyId));
         }
 
-        private static string PlanText(PlanView p) => $"{p.PlanName} · {ManageTenantsController.Money(p.MonthlyFee)} / month";
+        private static string PlanText(PlanView p) => $"{p.PlanName} · {ManageTenantsClient.Money(p.MonthlyFee)} / month";
 
         private void Show(TenantDetail d)
         {
             _detail = d;
             var t = d.Tenant;
-            var status = ManageTenantsController.StatusOf(t);
+            var status = ManageTenantsClient.StatusOf(t);
             var suspended = status == "Suspended";
             btnSuspend.Visible = !suspended;   // before SetHeader: it lays out the header's actions from what is visible
             btnReactivate.Visible = suspended;
@@ -56,9 +55,9 @@ namespace Aperture_CRM.Views.Manage_Tenants
             var rows = new List<KeyValuePair<string, string>>
             {
                 Pair("Code", t.CompanyCode),
-                Pair("Plan", $"{t.PlanName} · {ManageTenantsController.Money(t.MonthlyFee)} / month"),
+                Pair("Plan", $"{t.PlanName} · {ManageTenantsClient.Money(t.MonthlyFee)} / month"),
                 Pair("Subscription", $"{t.SubscriptionStart.ToString("MMM d, yyyy", En)} – {t.SubscriptionEnd.ToString("MMM d, yyyy", En)}"),
-                Pair("Days left", ManageTenantsController.DaysLeft(t)),
+                Pair("Days left", ManageTenantsClient.DaysLeft(t)),
                 Pair("Users", $"{d.ActiveUsers:N0} active · {d.DisabledUsers:N0} disabled"),
             };
             if (d.Database != null) rows.Add(Pair("Database", $"{d.Database.DatabaseName} on {d.Database.ServerName}"));
@@ -95,12 +94,12 @@ namespace Aperture_CRM.Views.Manage_Tenants
                 // dates first: a refused date leaves the plan as it was, so one Save never half-applies
                 if (datesChanged)
                 {
-                    _detail = await _controller.ChangeSubscriptionAsync(_companyId, dtpSubscriptionStart.Value, dtpSubscriptionEnd.Value);
+                    _detail = await _client.ChangeSubscriptionAsync(_companyId, dtpSubscriptionStart.Value, dtpSubscriptionEnd.Value);
                     done.Add($"Subscription now ends {_detail.Tenant.SubscriptionEnd.ToString("MMM d, yyyy", En)}.");
                 }
                 if (planChanged)
                 {
-                    _detail = await _controller.ChangePlanAsync(_companyId, planCode);
+                    _detail = await _client.ChangePlanAsync(_companyId, planCode);
                     done.Add($"Plan changed to {_detail.Tenant.PlanName}.");
                 }
             }
@@ -136,7 +135,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
             btnSuspend.Enabled = btnReactivate.Enabled = false;
             try
             {
-                Show(await _controller.SetActiveAsync(_companyId, active));
+                Show(await _client.SetActiveAsync(_companyId, active));
                 UiTheme.ShowMessage(lblMessage, active ? $"{_detail.Tenant.CompanyName} can sign in again." : $"{_detail.Tenant.CompanyName} is suspended.", isError: false);
                 AppEvents.Raise(AppEvents.Tenants);
             }

@@ -32,23 +32,23 @@ namespace Aperture_CRM.Themes
     {
         // =====================================================================================
         // Charts (Lab 2, Phase 13): every ScottPlot chart is styled here, from the File 2 tokens only.
-        // Inter; the main series Amber, a comparison series EspressoRaised; a light horizontal grid only; no border.
+        // Inter; the main series Amber (the accent), a comparison series Graphite; cool greys for bands; a light horizontal grid only; no border.
         // =====================================================================================
         private static bool _chartFontsAdded;
 
         public static ScottPlot.Color ChartColor(Color c) => new ScottPlot.Color(c.R, c.G, c.B, c.A);
 
         /// <summary>The main series, a comparison series, and the status colors for the segment doughnut.</summary>
-        public static ScottPlot.Color ChartMain => ChartColor(Tokens.Amber);
-        public static ScottPlot.Color ChartCompare => ChartColor(Tokens.EspressoRaised);
+        public static ScottPlot.Color ChartMain => ChartColor(Tokens.Amber);   // U1: amber is the accent
+        public static ScottPlot.Color ChartCompare => ChartColor(Tokens.Graphite);
         public static ScottPlot.Color ChartFor(string status) => ChartColor(PillFor(status).Fore);
-        public static ScottPlot.Color ChartGridColor => ChartColor(Tokens.Line);
+        public static ScottPlot.Color ChartGridColor => ChartColor(Tokens.Hairline);
         public static ScottPlot.Color ChartMuted => ChartColor(Tokens.Muted);
 
         /// <summary>The Palette's chart colours for the shared drawing (Shared\BiChartKit.cs, Revisions R5); the API uses the same values.</summary>
         public static Aperture.Charts.ChartColors ChartPalette => new Aperture.Charts.ChartColors
         {
-            Amber = ChartColor(Tokens.Amber), Espresso = ChartColor(Tokens.EspressoRaised), Sand = ChartColor(Tokens.ChartSand),
+            Amber = ChartColor(Tokens.Amber), Espresso = ChartColor(Tokens.Graphite), Sand = ChartColor(Tokens.ChartSand),   // U1: amber main series, graphite where espresso was, cool greys
             Taupe = ChartColor(Tokens.ChartTaupe), Mist = ChartColor(Tokens.ChartMist), Grey = ChartColor(Tokens.LineStrong),
             Good = ChartColor(Tokens.ChartGood), Bad = ChartColor(Tokens.ErrorLine), Text = ChartColor(Tokens.Text),
             TextLabel = ChartColor(Tokens.TextLabel), Muted = ChartColor(Tokens.Muted), Line = ChartColor(Tokens.Line),

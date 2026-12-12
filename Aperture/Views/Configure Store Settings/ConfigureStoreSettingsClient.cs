@@ -6,16 +6,16 @@ using System.Threading.Tasks;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Configure_Store_Settings
 {
     /// <summary>
     /// UC Configure store settings (Admin Client): the store lists (categories, complaint types, custom fields and, from
     /// Lab 2, retention actions), each with Add, Rename and Deactivate, and the thresholds with the at-risk rules
     /// (ConfigureStoreSettingsView, ListEditor, ListItemDialog, CustomFieldPanel). Nothing is deleted.
     /// </summary>
-    public sealed class ConfigureStoreSettingsController
+    public sealed class ConfigureStoreSettingsClient
     {
-        public ConfigureStoreSettingsController() { }
+        public ConfigureStoreSettingsClient() { }
 
         public const int MaxCustomFields = 10;
 
@@ -99,27 +99,31 @@ namespace Aperture_CRM.Controllers
         }
 
         /// <summary>One save path for the list dialog, the custom field panel and the list's Deactivate button.</summary>
+        /// <summary>U6: a new place in the list (Store settings › Lists and rules, drag the handle); the rest stays as it is.</summary>
+        public Task MoveAsync(ListEditorMode mode, object item, short sortOrder) =>
+            SaveItemAsync(mode, item, IsActive(item), kind: (item as Category)?.Kind ?? (item as CustomFieldItem)?.FieldType, sortOrder: sortOrder);
+
         private static Task SaveItemAsync(ListEditorMode mode, object item, bool isActive,
-            string name = null, string kind = null, string choices = null, bool? required = null)
+            string name = null, string kind = null, string choices = null, bool? required = null, short? sortOrder = null)
         {
             switch (mode)
             {
                 case ListEditorMode.Categories:
                 {
                     var c = item as Category;
-                    var body = new { name = name ?? c.Name, kind = kind ?? c?.Kind ?? "Product", sortOrder = c?.SortOrder ?? (short)99, isActive };
+                    var body = new { name = name ?? c.Name, kind = kind ?? c?.Kind ?? "Product", sortOrder = sortOrder ?? c?.SortOrder ?? (short)99, isActive };
                     return c == null ? ApiClient.PostAsync("tenant/categories", body) : ApiClient.PutAsync($"tenant/categories/{c.CategoryId}", body);
                 }
                 case ListEditorMode.RetentionActionTypes:
                 {
                     var r = item as RetentionActionType;
-                    var body = new { name = name ?? r.Name, sortOrder = r?.SortOrder ?? (short)99, isActive };
+                    var body = new { name = name ?? r.Name, sortOrder = sortOrder ?? r?.SortOrder ?? (short)99, isActive };
                     return r == null ? ApiClient.PostAsync("tenant/retention/action-types", body) : ApiClient.PutAsync($"tenant/retention/action-types/{r.ActionTypeId}", body);
                 }
                 case ListEditorMode.ComplaintTypes:
                 {
                     var t = item as ComplaintTypeItem;
-                    var body = new { name = name ?? t.Name, sortOrder = t?.SortOrder ?? (short)99, isActive };
+                    var body = new { name = name ?? t.Name, sortOrder = sortOrder ?? t?.SortOrder ?? (short)99, isActive };
                     return t == null ? ApiClient.PostAsync("tenant/complaint-types", body) : ApiClient.PutAsync($"tenant/complaint-types/{t.ComplaintTypeId}", body);
                 }
                 default:
@@ -130,7 +134,7 @@ namespace Aperture_CRM.Controllers
                     {
                         label = name ?? f.Label, fieldType = type,
                         choices = type == "Choice" ? (choices ?? f?.Choices) : null,
-                        sortOrder = f?.SortOrder ?? (short)99, isActive, isRequired = required ?? f?.IsRequired ?? false
+                        sortOrder = sortOrder ?? f?.SortOrder ?? (short)99, isActive, isRequired = required ?? f?.IsRequired ?? false
                     };
                     return f == null ? ApiClient.PostAsync("tenant/custom-fields", body) : ApiClient.PutAsync($"tenant/custom-fields/{f.FieldId}", body);
                 }

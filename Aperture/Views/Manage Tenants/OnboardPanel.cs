@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Services;
@@ -21,7 +20,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
     /// </summary>
     public partial class OnboardPanel : SidePanelBase
     {
-        private readonly ManageTenantsController _controller = new ManageTenantsController();
+        private readonly ManageTenantsClient _client = new ManageTenantsClient();
         private List<PlanView> _plans = new List<PlanView>();
 
         public OnboardPanel()
@@ -35,11 +34,11 @@ namespace Aperture_CRM.Views.Manage_Tenants
             btnSave.Text = "Add store";
             dtpSubscriptionStart.Value = DateTime.Today;
             dtpSubscriptionEnd.Value = DateTime.Today.AddYears(1);
-            _plans = await _controller.PlansAsync();
+            _plans = await _client.PlansAsync();
             cboPlan.BindStrings(_plans.Select(PlanText), _plans.Select(PlanText).FirstOrDefault());
         }
 
-        private static string PlanText(PlanView p) => $"{p.PlanName} · {ManageTenantsController.Money(p.MonthlyFee)} / month";
+        private static string PlanText(PlanView p) => $"{p.PlanName} · {ManageTenantsClient.Money(p.MonthlyFee)} / month";
 
         /// <summary>The control under which each request field's message goes.</summary>
         private Control ControlOf(string key)
@@ -63,7 +62,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
 
         protected override async Task<bool> SaveAsync()
         {
-            var o = new ManageTenantsController.Onboarding
+            var o = new ManageTenantsClient.Onboarding
             {
                 CompanyCode = txtCompanyCode.Text, CompanyName = txtCompanyName.Text,
                 PlanCode = _plans.FirstOrDefault(p => PlanText(p) == cboPlan.SelectedItem as string)?.PlanCode,
@@ -72,8 +71,8 @@ namespace Aperture_CRM.Views.Manage_Tenants
                 ServerName = txtServerName.Text, DatabaseName = txtDatabaseName.Text, SqlUserId = txtSqlUserId.Text, SqlPassword = txtSqlPassword.Text
             };
             TenantOnboarded created;
-            try { created = await _controller.OnboardAsync(o); }
-            catch (ManageTenantsController.InputErrors ex) { return ShowAll(ex.Errors); }
+            try { created = await _client.OnboardAsync(o); }
+            catch (ManageTenantsClient.InputErrors ex) { return ShowAll(ex.Errors); }
             catch (ApiException ex) when (ex.Errors.ContainsKey("database"))
             {
                 // the API reached no database with this login, or couldn't set it up: all four fields are suspect
