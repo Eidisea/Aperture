@@ -67,6 +67,9 @@ namespace Aperture.Infrastructure.Data
         public DbSet<MessageMention> MessageMentions => Set<MessageMention>();
         public DbSet<NotificationKind> NotificationKinds => Set<NotificationKind>();
         public DbSet<Notification> Notifications => Set<Notification>();
+        public DbSet<EmailBlockType> EmailBlockTypes => Set<EmailBlockType>();
+        public DbSet<EmailImage> EmailImages => Set<EmailImage>();
+        public DbSet<EmailTemplateBlock> EmailTemplateBlocks => Set<EmailTemplateBlock>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -107,6 +110,9 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new MessageMentionConfiguration());
             builder.ApplyConfiguration(new NotificationKindConfiguration());
             builder.ApplyConfiguration(new NotificationConfiguration());
+            builder.ApplyConfiguration(new EmailBlockTypeConfiguration());
+            builder.ApplyConfiguration(new EmailImageConfiguration());
+            builder.ApplyConfiguration(new EmailTemplateBlockConfiguration());
 
             // Revisions R1 / R7 (D9): SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
             foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())

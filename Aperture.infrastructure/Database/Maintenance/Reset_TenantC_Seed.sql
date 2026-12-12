@@ -14,6 +14,9 @@ IF OBJECT_ID('dbo.MessageMentions') IS NOT NULL EXEC (N'DELETE FROM dbo.MessageM
 IF OBJECT_ID('dbo.StaffMessages') IS NOT NULL EXEC (N'DELETE FROM dbo.StaffMessages;');
 IF OBJECT_ID('dbo.ConversationMembers') IS NOT NULL EXEC (N'DELETE FROM dbo.ConversationMembers;');
 IF OBJECT_ID('dbo.Conversations') IS NOT NULL EXEC (N'DELETE FROM dbo.Conversations;');
+IF OBJECT_ID('dbo.EmailTemplateBlocks') IS NOT NULL EXEC (N'DELETE FROM dbo.EmailTemplateBlocks;');
+IF OBJECT_ID('dbo.EmailImages') IS NOT NULL EXEC (N'DELETE FROM dbo.EmailImages;');
+IF OBJECT_ID('dbo.EmailTemplates') IS NOT NULL EXEC (N'DELETE FROM dbo.EmailTemplates WHERE Name = N''Seasonal Gear Checkup'';');
 IF OBJECT_ID('dbo.EmailSends') IS NOT NULL EXEC (N'DELETE FROM dbo.EmailSends;');
 IF OBJECT_ID('dbo.RetentionActions') IS NOT NULL EXEC (N'DELETE FROM dbo.RetentionActions;');
 IF OBJECT_ID('dbo.InquiryStatusChanges') IS NOT NULL EXEC (N'DELETE FROM dbo.InquiryStatusChanges;');
@@ -58,6 +61,8 @@ IF OBJECT_ID('dbo.RetentionActions') IS NOT NULL DBCC CHECKIDENT ('dbo.Retention
 IF OBJECT_ID('dbo.Conversations') IS NOT NULL DBCC CHECKIDENT ('dbo.Conversations', RESEED, 0) WITH NO_INFOMSGS;
 IF OBJECT_ID('dbo.StaffMessages') IS NOT NULL DBCC CHECKIDENT ('dbo.StaffMessages', RESEED, 0) WITH NO_INFOMSGS;
 IF OBJECT_ID('dbo.Notifications') IS NOT NULL DBCC CHECKIDENT ('dbo.Notifications', RESEED, 0) WITH NO_INFOMSGS;
+IF OBJECT_ID('dbo.EmailTemplateBlocks') IS NOT NULL DBCC CHECKIDENT ('dbo.EmailTemplateBlocks', RESEED, 0) WITH NO_INFOMSGS;
+IF OBJECT_ID('dbo.EmailImages') IS NOT NULL DBCC CHECKIDENT ('dbo.EmailImages', RESEED, 0) WITH NO_INFOMSGS;
 
 SELECT (SELECT COUNT(*) FROM dbo.Branches) AS Branches, (SELECT COUNT(*) FROM dbo.Customers) AS Customers,
        (SELECT COUNT(*) FROM dbo.Products) AS Products, (SELECT COUNT(*) FROM dbo.Purchases) AS Purchases;

@@ -35,5 +35,14 @@ namespace Aperture.Domain.Interfaces
         Task<List<SendView>> ListSendsAsync(int companyId, int? actionId, int? customerId, TimeSpan staleSending);
 
         Task<(string StoreName, int UpdatedRows)> UnsubscribeByTokenAsync(int companyId, Guid token);
+
+        // B2: email template blocks & images
+        Task<RepoResult<EmailBlockSet>> GetTemplateBlocksAsync(int companyId, int templateId, CancellationToken ct = default);
+        Task<RepoResult<EmailBlockSet>> SaveTemplateBlocksAsync(
+            int companyId, int templateId, string? previewText, List<EmailBlockDto> blocks, string generatedPlainBody, CancellationToken ct = default);
+        Task<RepoResult<EmailImageInfo>> SaveImageAsync(
+            int companyId, string fileName, string contentType, int width, int height, byte[] bytes, string uploadedByUserId, CancellationToken ct = default);
+        Task<EmailImageBinary?> GetImageAsync(int companyId, int imageId, CancellationToken ct = default);
+        Task<List<EmailImageBinary>> GetImagesAsync(int companyId, IEnumerable<int> imageIds, CancellationToken ct = default);
     }
 }

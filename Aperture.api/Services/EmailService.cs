@@ -152,11 +152,122 @@ namespace Aperture.Api.Services
             var data = res.Value!;
             var router = new EmailRouter(_options, data.CallerEmail);
             var baseUrl = BaseUrl(_options, http);
+            var companyId = u.RequireCompanyId();
+            var storeName = u.GetCompanyName();
             return Results.Ok(data.Rows.Where(r => r.Email != null).Select(r =>
             {
                 var (to, subject, text) = Compose(r, data.Template, body, u, router, baseUrl);
-                return new OfferPreview(r.CustomerId, r.CustomerName, to, subject, text);
+                string? html = null;
+                if (data.BlockSet is { Blocks.Count: > 0 })
+                {
+                    var values = MakeValues(r, body, storeName);
+                    var unsubUrl = UnsubscribeUrl(baseUrl, companyId, r.UnsubscribeToken);
+                    html = EmailComposer.RenderHtml(data.BlockSet, values, storeName, unsubUrl, imgId => $"tenant/email/images/{imgId}");
+                }
+                return new OfferPreview(r.CustomerId, r.CustomerName, to, subject, text, html);
             }).ToList());
+        }
+
+        // ---------------- B2: template blocks & images ----------------
+
+        public async Task<IResult> GetTemplateBlocksAsync(int templateId, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            var res = await _repo.GetTemplateBlocksAsync(u.RequireCompanyId(), templateId, ct);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
+        public async Task<IResult> SaveTemplateBlocksAsync(int templateId, EmailBlockSet body, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            var previewText = Clean(body.PreviewText);
+            if (previewText is { Length: > 150 })
+                return Field("Keep the preview text under 150 characters.", "previewText");
+            if (body.Blocks == null || body.Blocks.Count == 0)
+                return Field("Add at least one block.", "blocks");
+
+            var cleaned = new List<EmailBlockDto>(body.Blocks.Count);
+            short order = 1;
+            for (var i = 0; i < body.Blocks.Count; i++)
+            {
+                var b = body.Blocks[i];
+                var typeName = Clean(b.Type);
+                var typeId = EmailBlockTypeCodes.IdOf(typeName);
+                if (typeId == null) return Field($"Block {i + 1}: unknown block type '{b.Type}'.", "blocks");
+
+                var text = Clean(b.Text);
+                var alt = Clean(b.AltText);
+                var linkUrl = Clean(b.LinkUrl);
+
+                if (text is { Length: > 2000 }) return Field($"Block {i + 1}: keep text under 2,000 characters.", "blocks");
+                if (alt is { Length: > 200 }) return Field($"Block {i + 1}: keep alt text under 200 characters.", "blocks");
+                if (linkUrl is { Length: > 500 }) return Field($"Block {i + 1}: keep link URL under 500 characters.", "blocks");
+
+                foreach (var piece in new[] { previewText, text, alt })
+                {
+                    if (piece == null) continue;
+                    var unknown = EmailComposer.UnknownPlaceholders(piece);
+                    if (unknown.Length > 0)
+                        return Field($"{unknown[0]} isn't a placeholder. Use {string.Join(", ", EmailTemplate.Placeholders)}.", "blocks");
+                }
+
+                switch (typeId.Value)
+                {
+                    case EmailBlockTypeCodes.HeaderImageId:
+                    case EmailBlockTypeCodes.ImageId:
+                        if (b.ImageId is null or <= 0) return Field($"Block {i + 1} ({typeName}): choose an image.", "blocks");
+                        if (alt == null) return Field($"Block {i + 1} ({typeName}): add alt text for mail apps that hide images.", "blocks");
+                        text = null; linkUrl = null;
+                        break;
+                    case EmailBlockTypeCodes.HeadingId:
+                    case EmailBlockTypeCodes.TextId:
+                        if (text == null) return Field($"Block {i + 1} ({typeName}): write the text or remove the block.", "blocks");
+                        alt = null; linkUrl = null;
+                        break;
+                    case EmailBlockTypeCodes.ButtonId:
+                        if (text == null) return Field($"Block {i + 1} (Button): write the button's label.", "blocks");
+                        if (linkUrl == null || !linkUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || !Uri.IsWellFormedUriString(linkUrl, UriKind.Absolute))
+                            return Field($"Block {i + 1} (Button): the link must be a full address starting with https://", "blocks");
+                        alt = null;
+                        break;
+                    case EmailBlockTypeCodes.DividerId:
+                        text = null; alt = null; linkUrl = null;
+                        break;
+                }
+
+                cleaned.Add(new EmailBlockDto(null, typeName!, order++, text,
+                    typeId.Value is EmailBlockTypeCodes.HeaderImageId or EmailBlockTypeCodes.ImageId ? b.ImageId : null,
+                    alt, linkUrl));
+            }
+
+            var plainBody = EmailComposer.RenderPlainText(cleaned);
+            var res = await _repo.SaveTemplateBlocksAsync(u.RequireCompanyId(), templateId, previewText, cleaned, plainBody, ct);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
+        public async Task<IResult> UploadImageAsync(IFormFile? file, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            if (file == null || file.Length <= 0) return Field("Choose a JPEG or PNG image.", "file");
+            if (file.Length > ImageHeaderRules.MaxBytes) return Field("Image must be 400 KB or smaller.", "file");
+
+            using var ms = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(ms, ct);
+            var bytes = ms.ToArray();
+            if (!ImageHeaderRules.TryInspect(bytes, out var contentType, out var width, out var height))
+                return Field("File must be a valid JPEG or PNG image (400 KB or smaller).", "file");
+
+            var fileName = Path.GetFileName(string.IsNullOrWhiteSpace(file.FileName) ? "image" : file.FileName);
+            var res = await _repo.SaveImageAsync(u.RequireCompanyId(), fileName, contentType, width, height, bytes, u.Actor().UserId, ct);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
+        public async Task<IResult> GetImageAsync(int imageId, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (imageId <= 0) return NotFound("The image");
+            var img = await _repo.GetImageAsync(u.RequireCompanyId(), imageId, ct);
+            if (img == null) return NotFound("The image");
+            return Results.File(img.Bytes, img.ContentType);
         }
 
         public async Task<IResult> SendAsync(OfferRequest body, HttpContext http, ClaimsPrincipal u, CancellationToken ct)
@@ -191,12 +302,38 @@ namespace Aperture.Api.Services
             var reserved = await _repo.ReserveSendBatchAsync(companyId, u.Actor(), input, ct);
             if (reserved.IsError) return ToErrorResult(reserved.Error!);
 
+            // B2: if template has blocks, load blocks & inline images once to build multipart/alternative + cid HTML
+            EmailBlockSet? blockSet = null;
+            List<EmailImageBinary> inlineImages = new();
+            Dictionary<int, EmailEligibility>? eligByCustomer = null;
+            var blockRes = await _repo.GetTemplateBlocksAsync(companyId, tid, ct);
+            if (!blockRes.IsError && blockRes.Value is { Blocks.Count: > 0 } bs)
+            {
+                blockSet = bs;
+                var imgIds = bs.Blocks.Where(b => b.ImageId != null).Select(b => b.ImageId!.Value).Distinct().ToList();
+                if (imgIds.Count > 0) inlineImages = await _repo.GetImagesAsync(companyId, imgIds, ct);
+                var (_, eligRows) = await _repo.LoadRecipientsAsync(companyId, ids);
+                eligByCustomer = eligRows.ToDictionary(x => x.CustomerId);
+            }
+
             var log = _loggerFactory.CreateLogger("Email");
+            var storeName = u.GetCompanyName();
             var results = new List<SendResult>();
             foreach (var item in reserved.Value!)
             {
+                string? html = null;
+                if (blockSet != null)
+                {
+                    var elig = eligByCustomer != null && eligByCustomer.TryGetValue(item.CustomerId, out var e)
+                        ? e
+                        : new EmailEligibility(item.CustomerId, item.CustomerName, item.ToAddress, true, true, null, item.UnsubscribeToken, null, null, false, null, null);
+                    var values = MakeValues(elig, body, storeName);
+                    var unsubUrl = UnsubscribeUrl(baseUrl, companyId, item.UnsubscribeToken);
+                    html = EmailComposer.RenderHtml(blockSet, values, storeName, unsubUrl, imgId => "cid:" + EmailComposer.ContentIdFor(imgId));
+                }
+
                 var delivered = await DeliverAsync(companyId, item.SendId, item.ActionId, item.ToAddress, item.Subject,
-                    item.Body, item.TestMode, item.UnsubscribeToken, p, baseUrl, log, ct);
+                    item.Body, html, inlineImages, item.TestMode, item.UnsubscribeToken, p, baseUrl, log, ct);
                 results.Add(new SendResult(item.CustomerId, item.CustomerName, item.ActionId, item.SendId,
                     delivered.Status, item.ToAddress, delivered.Error));
             }
@@ -226,7 +363,7 @@ namespace Aperture.Api.Services
             var (send, unsubToken, _) = prepared.Value;
             var baseUrl = BaseUrl(_options, http);
             var updated = await DeliverAsync(companyId, send.SendId, send.ActionId, send.ToAddress, send.Subject,
-                send.Body, send.TestMode, unsubToken, p, baseUrl, _loggerFactory.CreateLogger("Email"), ct);
+                send.Body, null, Array.Empty<EmailImageBinary>(), send.TestMode, unsubToken, p, baseUrl, _loggerFactory.CreateLogger("Email"), ct);
             return Results.Ok(updated);
         }
 
@@ -267,6 +404,7 @@ namespace Aperture.Api.Services
         }
 
         private async Task<SendView> DeliverAsync(int companyId, int sendId, int actionId, string toAddress, string subject, string body,
+            string? htmlBody, IReadOnlyList<EmailImageBinary> inlineImages,
             bool testMode, Guid? unsubscribeToken, SecretProtector p, string baseUrl, ILogger log, CancellationToken ct)
         {
             var started = System.Diagnostics.Stopwatch.StartNew();
@@ -277,7 +415,10 @@ namespace Aperture.Api.Services
             try
             {
                 var access = await AccessTokenAsync(companyId, p, ct);
-                var mime = EmailComposer.Mime(toAddress, subject, body, UnsubscribeUrl(baseUrl, companyId, unsubscribeToken));
+                var unsubUrl = UnsubscribeUrl(baseUrl, companyId, unsubscribeToken);
+                var mime = string.IsNullOrEmpty(htmlBody)
+                    ? EmailComposer.Mime(toAddress, subject, body, unsubUrl)
+                    : EmailComposer.MimeMultipart(toAddress, subject, body, htmlBody, inlineImages, unsubUrl);
                 gmailMessageId = await _gmail.SendAsync(access, mime, ct);
                 status = EmailSendStatus.Sent;
             }
@@ -346,11 +487,14 @@ namespace Aperture.Api.Services
         private static string UnsubscribeUrl(string baseUrl, int companyId, Guid? token) =>
             baseUrl + "unsubscribe?t=" + EmailComposer.UnsubscribeKey(companyId, token ?? Guid.Empty);
 
+        private static OfferValues MakeValues(EmailEligibility r, OfferRequest b, string storeName) =>
+            new(EmailComposer.FirstName(r.CustomerName), storeName, r.LastCategory ?? "camera gear",
+                Clean(b.VoucherCode) ?? "", b.ValidUntil?.ToString("d MMM yyyy") ?? "");
+
         private static (string To, string Subject, string Body) Compose(EmailEligibility r, EmailTemplateDto t, OfferRequest b, ClaimsPrincipal u,
             EmailRouter router, string baseUrl)
         {
-            var values = new OfferValues(EmailComposer.FirstName(r.CustomerName), u.GetCompanyName(), r.LastCategory ?? "camera gear",
-                Clean(b.VoucherCode) ?? "", b.ValidUntil?.ToString("d MMM yyyy") ?? "");
+            var values = MakeValues(r, b, u.GetCompanyName());
             var to = router.Route(r.Email!, out var prefix);
             var text = EmailComposer.Fill(t.Body, values) + EmailComposer.Footer(u.GetCompanyName(), UnsubscribeUrl(baseUrl, u.RequireCompanyId(), r.UnsubscribeToken));
             return (to, prefix + EmailComposer.Fill(t.Subject, values), text);

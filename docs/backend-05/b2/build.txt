@@ -1,0 +1,6 @@
+﻿domain          0 errors, 0 warnings (0 new), exit 0, 5 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-domain.txt
+infra           0 errors, 0 warnings (0 new), exit 0, 11 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-infra.txt
+api             0 errors, 0 warnings (0 new), exit 0, 19 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-api.txt
+client          0 errors, 1 warnings (0 new), exit 0, 6 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-client.txt
+    baseline warning CS0618 ChartTheme.cs:110 'FormsPlotBase.Interaction' is obsolete: 'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.'
+BUILD OK

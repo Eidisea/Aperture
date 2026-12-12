@@ -8,10 +8,79 @@ namespace Aperture.Domain.Entities
         public string Subject { get; set; } = string.Empty;
         /// <summary>Plain text with {FirstName}, {StoreName}, {LastCategory}, {VoucherCode} and {ValidUntil}.</summary>
         public string Body { get; set; } = string.Empty;
+        /// <summary>B2: optional inbox preview snippet (up to 150 chars) for block-based templates.</summary>
+        public string? PreviewText { get; set; }
         public short SortOrder { get; set; }
         public bool IsActive { get; set; } = true;
 
+        public ICollection<EmailTemplateBlock> Blocks { get; set; } = new List<EmailTemplateBlock>();
+
         public static readonly string[] Placeholders = { "{FirstName}", "{StoreName}", "{LastCategory}", "{VoucherCode}", "{ValidUntil}" };
+    }
+
+    public static class EmailBlockTypeCodes
+    {
+        public const byte HeaderImageId = 1;
+        public const byte HeadingId = 2;
+        public const byte TextId = 3;
+        public const byte ImageId = 4;
+        public const byte ButtonId = 5;
+        public const byte DividerId = 6;
+
+        public const string HeaderImage = "Header image";
+        public const string Heading = "Heading";
+        public const string Text = "Text";
+        public const string Image = "Image";
+        public const string Button = "Button";
+        public const string Divider = "Divider";
+
+        public static byte? IdOf(string? name) => name?.Trim() switch
+        {
+            HeaderImage => HeaderImageId,
+            Heading => HeadingId,
+            Text => TextId,
+            Image => ImageId,
+            Button => ButtonId,
+            Divider => DividerId,
+            _ => null
+        };
+    }
+
+    public sealed class EmailBlockType
+    {
+        public byte BlockTypeId { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+
+    public sealed class EmailImage
+    {
+        public int ImageId { get; set; }
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
+        public int Width { get; set; }
+        public int Height { get; set; }
+        public int SizeBytes { get; set; }
+        public byte[] Bytes { get; set; } = Array.Empty<byte>();
+        public DateTime UploadedAt { get; set; }
+        public string UploadedByUserId { get; set; } = string.Empty;
+
+        public TenantUser? UploadedByUser { get; set; }
+    }
+
+    public sealed class EmailTemplateBlock
+    {
+        public int BlockId { get; set; }
+        public int TemplateId { get; set; }
+        public byte BlockTypeId { get; set; }
+        public short SortOrder { get; set; }
+        public string? Text { get; set; }
+        public int? ImageId { get; set; }
+        public string? AltText { get; set; }
+        public string? LinkUrl { get; set; }
+
+        public EmailTemplate? Template { get; set; }
+        public EmailBlockType? BlockType { get; set; }
+        public EmailImage? Image { get; set; }
     }
 
     /// <summary>

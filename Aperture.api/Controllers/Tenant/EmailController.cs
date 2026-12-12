@@ -53,6 +53,26 @@ namespace Aperture.Api.Controllers.Tenant
         public Task<IResult> UpdateTemplate(int id, [FromBody] TemplateSave body) =>
             _email.UpdateTemplateAsync(id, body, User);
 
+        [HttpGet("templates/{id:int}/blocks")]
+        [Authorize(Policy = Policies.ManagerOrAdmin)]
+        public Task<IResult> GetTemplateBlocks(int id, CancellationToken ct) =>
+            _email.GetTemplateBlocksAsync(id, User, ct);
+
+        [HttpPut("templates/{id:int}/blocks")]
+        [Authorize(Policy = Policies.AdminClient)]
+        public Task<IResult> SaveTemplateBlocks(int id, [FromBody] EmailBlockSet body, CancellationToken ct) =>
+            _email.SaveTemplateBlocksAsync(id, body, User, ct);
+
+        [HttpPost("images")]
+        [Authorize(Policy = Policies.AdminClient)]
+        [RequestSizeLimit(1024 * 1024)]
+        public Task<IResult> UploadImage(IFormFile? file, CancellationToken ct) =>
+            _email.UploadImageAsync(file, User, ct);
+
+        [HttpGet("images/{id:int}")]
+        public Task<IResult> GetImage(int id, CancellationToken ct) =>
+            _email.GetImageAsync(id, User, ct);
+
         [HttpGet("recipients")]
         [Authorize(Policy = Policies.ManagerOrAdmin)]
         public Task<IResult> Recipients([FromQuery] string? customerIds) =>
