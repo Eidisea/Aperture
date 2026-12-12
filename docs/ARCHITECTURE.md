@@ -62,7 +62,7 @@ Tracing a counter sale from the WinForms button click all the way to SQL Server 
    - The panel handles layout, events, and drawing, and calls only its folder's use-case client.
 
 2. **Use-case client (`Aperture\Views\Record Customer Transaction\RecordCustomerTransactionClient.cs` → `SaveSaleAsync`)**
-   - Checks required input before sending (throwing `InputException` on missing required fields), calls `ApiClient.PostAsync<SaleSaved>("tenant/sales", payload)` with the user's JWT bearer token, or queues the work in the SQLite offline store (`Aperture\Services\Offline\`) when the API cannot be reached (later replayed to `POST /tenant/sync`).
+   - Checks required input before sending (throwing `InputException` on missing required fields), calls `Offline.PostOrQueueAsync<SaleSaved>("tenant/sales", "sale", json, ...)`, which sends the sale through `ApiClient` with the user's JWT bearer token, or queues it in the SQLite offline store (`Aperture\Services\Offline\`) when the API cannot be reached (later replayed to `POST /tenant/sync`).
 
 3. **API Controller (`Aperture.api\Controllers\Tenant\SalesController.cs` → `Create`)**
    - Protected by `[Authorize(Policy = "TenantUser")]` and `TenantStatusFilter` (verifying the store is `Active` and subscription has not expired via `TenantStatusRepository`).
