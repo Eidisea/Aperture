@@ -1,0 +1,139 @@
+=== 1. TABLES AND ROW COUNTS ===
+TableName RowCount
+--------- --------
+dbo.__EFMigrationsHistory 10
+dbo.AspNetRoleClaims 0
+dbo.AspNetRoles 4
+dbo.AspNetUserClaims 0
+dbo.AspNetUserLogins 0
+dbo.AspNetUserRoles 15
+dbo.AspNetUsers 15
+dbo.AspNetUserTokens 0
+dbo.Companies 3
+dbo.CompanyDatabases 4
+dbo.Plans 3
+=== 2. COLUMNS ===
+TableName Ord ColumnName DataType Nullable IsIdentity DefaultConstraint
+--------- --- ---------- -------- -------- ---------- -----------------
+__EFMigrationsHistory 1 MigrationId nvarchar(150) NOT NULL  
+__EFMigrationsHistory 2 ProductVersion nvarchar(32) NOT NULL  
+AspNetRoleClaims 1 Id int NOT NULL IDENTITY 
+AspNetRoleClaims 2 RoleId nvarchar(450) NOT NULL  
+AspNetRoleClaims 3 ClaimType nvarchar(MAX) NULL  
+AspNetRoleClaims 4 ClaimValue nvarchar(MAX) NULL  
+AspNetRoles 1 Id nvarchar(450) NOT NULL  
+AspNetRoles 2 Name nvarchar(256) NULL  
+AspNetRoles 3 NormalizedName nvarchar(256) NULL  
+AspNetRoles 4 ConcurrencyStamp nvarchar(MAX) NULL  
+AspNetUserClaims 1 Id int NOT NULL IDENTITY 
+AspNetUserClaims 2 UserId nvarchar(450) NOT NULL  
+AspNetUserClaims 3 ClaimType nvarchar(MAX) NULL  
+AspNetUserClaims 4 ClaimValue nvarchar(MAX) NULL  
+AspNetUserLogins 1 LoginProvider nvarchar(450) NOT NULL  
+AspNetUserLogins 2 ProviderKey nvarchar(450) NOT NULL  
+AspNetUserLogins 3 ProviderDisplayName nvarchar(MAX) NULL  
+AspNetUserLogins 4 UserId nvarchar(450) NOT NULL  
+AspNetUserRoles 1 UserId nvarchar(450) NOT NULL  
+AspNetUserRoles 2 RoleId nvarchar(450) NOT NULL  
+AspNetUsers 1 Id nvarchar(450) NOT NULL  
+AspNetUsers 2 UserName nvarchar(256) NULL  
+AspNetUsers 3 NormalizedUserName nvarchar(256) NULL  
+AspNetUsers 4 Email nvarchar(256) NULL  
+AspNetUsers 5 NormalizedEmail nvarchar(256) NULL  
+AspNetUsers 6 EmailConfirmed bit NOT NULL  
+AspNetUsers 7 PasswordHash nvarchar(MAX) NULL  
+AspNetUsers 8 SecurityStamp nvarchar(MAX) NULL  
+AspNetUsers 9 ConcurrencyStamp nvarchar(MAX) NULL  
+AspNetUsers 10 PhoneNumber nvarchar(MAX) NULL  
+AspNetUsers 11 PhoneNumberConfirmed bit NOT NULL  
+AspNetUsers 12 TwoFactorEnabled bit NOT NULL  
+AspNetUsers 13 LockoutEnd datetimeoffset NULL  
+AspNetUsers 14 LockoutEnabled bit NOT NULL  
+AspNetUsers 15 AccessFailedCount int NOT NULL  
+AspNetUsers 16 BranchId int NOT NULL  DF__AspNetUse__Branc__6EF57B66: ((1))
+AspNetUsers 17 CompanyId int NULL  
+AspNetUsers 18 CreatedAt datetime2 NOT NULL  DF__AspNetUse__Creat__6FE99F9F: ('0001-01-01T00:00:00.0000000')
+AspNetUsers 19 FullName nvarchar(100) NOT NULL  DF__AspNetUse__FullN__70DDC3D8: (N'')
+AspNetUsers 20 IsActive bit NOT NULL  DF__AspNetUse__IsAct__71D1E811: (CONVERT([bit],(1)))
+AspNetUsers 21 LastSignInAt datetime2 NULL  
+AspNetUsers 22 MustChangePassword bit NOT NULL  DF__AspNetUse__MustC__73BA3083: (CONVERT([bit],(0)))
+AspNetUserTokens 1 UserId nvarchar(450) NOT NULL  
+AspNetUserTokens 2 LoginProvider nvarchar(450) NOT NULL  
+AspNetUserTokens 3 Name nvarchar(450) NOT NULL  
+AspNetUserTokens 4 Value nvarchar(MAX) NULL  
+Companies 1 CompanyId int NOT NULL IDENTITY 
+Companies 2 CompanyCode nvarchar(50) NOT NULL  
+Companies 3 CompanyName nvarchar(200) NOT NULL  
+Companies 4 IsActive bit NOT NULL  
+Companies 5 CreatedAt datetime2 NOT NULL  
+Companies 6 PlanCode nvarchar(10) NOT NULL  DF__Companies__PlanC__6754599E: (N'BASIC')
+Companies 7 Status nvarchar(10) NOT NULL  DF__Companies__Statu__68487DD7: (N'Active')
+Companies 8 SubscriptionEnd datetime2 NOT NULL  DF__Companies__Subsc__693CA210: ('0001-01-01T00:00:00.0000000')
+Companies 9 SubscriptionStart datetime2 NOT NULL  DF__Companies__Subsc__6A30C649: ('0001-01-01T00:00:00.0000000')
+CompanyDatabases 1 CompanyDatabaseId int NOT NULL IDENTITY 
+CompanyDatabases 2 CompanyId int NOT NULL  
+CompanyDatabases 3 ServerName nvarchar(200) NOT NULL  
+CompanyDatabases 4 DatabaseName nvarchar(200) NOT NULL  
+CompanyDatabases 5 IsActive bit NOT NULL  
+CompanyDatabases 6 CredentialKey nvarchar(MAX) NOT NULL  DF__CompanyDa__Crede__66603565: (N'')
+CompanyDatabases 7 SqlPasswordEnc nvarchar(512) NULL  
+CompanyDatabases 8 SqlUserId nvarchar(128) NULL  
+Plans 1 PlanCode nvarchar(10) NOT NULL  
+Plans 2 PlanName nvarchar(50) NOT NULL  
+Plans 3 MonthlyFee decimal(10,2) NOT NULL  
+=== 3. PRIMARY KEYS, UNIQUE CONSTRAINTS, AND INDEXES ===
+TableName IndexName Kind IndexType KeyColumns IncludedColumns FilterDef
+--------- --------- ---- --------- ---------- --------------- ---------
+__EFMigrationsHistory PK___EFMigrationsHistory PK CLUSTERED MigrationId  
+AspNetRoleClaims PK_AspNetRoleClaims PK CLUSTERED Id  
+AspNetRoleClaims IX_AspNetRoleClaims_RoleId IX NONCLUSTERED RoleId  
+AspNetRoles PK_AspNetRoles PK CLUSTERED Id  
+AspNetRoles RoleNameIndex UNIQUE_IX NONCLUSTERED NormalizedName  ([NormalizedName] IS NOT NULL)
+AspNetUserClaims PK_AspNetUserClaims PK CLUSTERED Id  
+AspNetUserClaims IX_AspNetUserClaims_UserId IX NONCLUSTERED UserId  
+AspNetUserLogins PK_AspNetUserLogins PK CLUSTERED LoginProvider, ProviderKey  
+AspNetUserLogins IX_AspNetUserLogins_UserId IX NONCLUSTERED UserId  
+AspNetUserRoles PK_AspNetUserRoles PK CLUSTERED UserId, RoleId  
+AspNetUserRoles IX_AspNetUserRoles_RoleId IX NONCLUSTERED RoleId  
+AspNetUsers PK_AspNetUsers PK CLUSTERED Id  
+AspNetUsers UserNameIndex UNIQUE_IX NONCLUSTERED NormalizedUserName  ([NormalizedUserName] IS NOT NULL)
+AspNetUsers EmailIndex IX NONCLUSTERED NormalizedEmail  
+AspNetUsers IX_AspNetUsers_CompanyId IX NONCLUSTERED CompanyId  
+AspNetUserTokens PK_AspNetUserTokens PK CLUSTERED UserId, LoginProvider, Name  
+Companies PK_Companies PK CLUSTERED CompanyId  
+Companies IX_Companies_CompanyCode UNIQUE_IX NONCLUSTERED CompanyCode  
+Companies IX_Companies_PlanCode IX NONCLUSTERED PlanCode  
+CompanyDatabases PK_CompanyDatabases PK CLUSTERED CompanyDatabaseId  
+CompanyDatabases IX_CompanyDatabases_CompanyId IX NONCLUSTERED CompanyId  
+Plans PK_Plans PK CLUSTERED PlanCode  
+=== 4. FOREIGN KEYS ===
+FkName ParentCol RefCol OnDelete OnUpdate
+------ --------- ------ -------- --------
+FK_AspNetRoleClaims_AspNetRoles_RoleId AspNetRoleClaims.RoleId AspNetRoles.Id CASCADE NO_ACTION
+FK_AspNetUserClaims_AspNetUsers_UserId AspNetUserClaims.UserId AspNetUsers.Id CASCADE NO_ACTION
+FK_AspNetUserLogins_AspNetUsers_UserId AspNetUserLogins.UserId AspNetUsers.Id CASCADE NO_ACTION
+FK_AspNetUserRoles_AspNetRoles_RoleId AspNetUserRoles.RoleId AspNetRoles.Id CASCADE NO_ACTION
+FK_AspNetUserRoles_AspNetUsers_UserId AspNetUserRoles.UserId AspNetUsers.Id CASCADE NO_ACTION
+FK_AspNetUsers_Companies_CompanyId AspNetUsers.CompanyId Companies.CompanyId NO_ACTION NO_ACTION
+FK_AspNetUserTokens_AspNetUsers_UserId AspNetUserTokens.UserId AspNetUsers.Id CASCADE NO_ACTION
+FK_Companies_Plans_PlanCode Companies.PlanCode Plans.PlanCode NO_ACTION NO_ACTION
+FK_CompanyDatabases_Companies_CompanyId CompanyDatabases.CompanyId Companies.CompanyId NO_ACTION NO_ACTION
+=== 5. CHECK CONSTRAINTS ===
+TableName CheckName Status Definition
+--------- --------- ------ ----------
+Companies CK_Companies_Status ENABLED ([Status]='Suspended' OR [Status]='Active')
+=== 6. EF MIGRATIONS ===
+MigrationId ProductVersion
+----------- --------------
+20261111070728_InitialMasterCrm 10.0.14
+20261114075908_AddDeviceToMasterCrm 10.0.14
+20261118201912_AddCreatedAtToDevice 10.0.14
+20261118213257_AddCredentialKeyToCompanyDatabase 10.0.14
+20261119001048_AddPlansAndSubscriptions 10.0.14
+20261119001819_AddApplicationUser 10.0.14
+20261122002356_UserLastSignIn 10.0.14
+20261122091942_UserMustChangePassword 10.0.14
+20261123014054_RemoveDevices 10.0.14
+20261211044042_TenantCredentialsInMaster 10.0.14
+
+=== 7. VIEWS AND STORED PROCEDURES ===
