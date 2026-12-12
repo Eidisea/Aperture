@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Aperture.infrastructure.Migrations.TenantCrmDb
+namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 {
     /// <summary>
     /// Appendix E2: vw_CustomerRisk counts days from the store's date (UTC+08:00, the same as StoreClock), not from the database

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace Aperture.api.Auth
+namespace Aperture.Api.Auth
 {
     /// <summary>Generates readable temporary passwords ("Lens-4827-Kite") shared by UserEndpoints and OnboardingService.</summary>
     public static class PasswordGenerator

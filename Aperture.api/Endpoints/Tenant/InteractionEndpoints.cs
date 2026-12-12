@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json.Serialization;
-using Aperture.api.Services;
+using Aperture.Api.Services;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     public sealed record InquirySave(int CustomerId, int? CategoryId, int? ProductId, string Subject, string Channel, string? Status);
     public sealed record StatusChange(string Status, string? ResolutionNotes, string? ConvertedReceiptNo = null);

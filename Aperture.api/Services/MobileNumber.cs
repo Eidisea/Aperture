@@ -1,4 +1,4 @@
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     /// <summary>
     /// Revision task 6.1 (DATA-02 / DATA-03): Philippine mobile number normalization and digit search.

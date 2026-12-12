@@ -1,15 +1,15 @@
-using Aperture.api.Auth;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.identity;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     public sealed record TenantOnboardRequest(
         string? CompanyCode,

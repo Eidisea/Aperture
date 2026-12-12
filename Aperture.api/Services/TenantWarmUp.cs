@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     /// <summary>
     /// PERF-06: the first screen after an API start waited for new SQL connections. A new connection to the hosted database costs

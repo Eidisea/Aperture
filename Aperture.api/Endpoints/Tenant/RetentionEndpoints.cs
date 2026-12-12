@@ -1,8 +1,8 @@
 ﻿using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Services;
+using Aperture.Api.Auth;
+using Aperture.Api.Services;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     public sealed record ActionTypeSave(string Name, short SortOrder, bool IsActive);
     public sealed record RetentionActionTypeDto(int ActionTypeId, string Name, string? Code, short SortOrder, bool IsActive);

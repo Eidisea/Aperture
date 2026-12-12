@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
-namespace Aperture.api.Auth
+namespace Aperture.Api.Auth
 {
     /// <summary>
     /// Adds the JWT sign-in to the OpenAPI document, so Swagger UI shows an Authorize button:

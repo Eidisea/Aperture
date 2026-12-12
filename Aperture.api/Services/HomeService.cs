@@ -1,12 +1,13 @@
 using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.identity;
-using Aperture.infrastructure.services;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using Aperture.Api.Auth;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Time;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     /// <summary>
     /// Home in one request (plan task 4.4, PERF-02): the numbers (Manager, Admin Client), Needs you today (8 rows, Staff and

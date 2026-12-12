@@ -1,17 +1,19 @@
 using System.Security.Claims;
 using System.Text.RegularExpressions;
-using Aperture.api.Auth;
-using Aperture.api.Services.Email;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.identity;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Api.Services.Email;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Security;
+using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     public sealed record EmailStatus(bool SetUp, string Connection, DateTime? ConnectedAt, string? ConnectedByName, string? LastError,
         bool TestMode, bool CanSend, int SentToday, int DailyCap, int CooldownDays);

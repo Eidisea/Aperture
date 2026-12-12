@@ -1,10 +1,10 @@
 using System.Globalization;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     public sealed record PlanBreakdown(string PlanCode, string PlanName, decimal MonthlyFee, int TenantCount, int ActiveCount, decimal MonthlyRevenue);
 

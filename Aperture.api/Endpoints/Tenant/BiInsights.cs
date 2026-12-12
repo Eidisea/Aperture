@@ -1,8 +1,8 @@
-using Aperture.api.Services;
-using Aperture.domain.entities;
-using static Aperture.api.Endpoints.Tenant.BiEndpoints;
+using Aperture.Api.Services;
+using Aperture.Domain.Entities;
+using static Aperture.Api.Endpoints.Tenant.BiEndpoints;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>
     /// The six graphs' notes (Revisions R3): what each shows, how to read it, and a rule-based insight with 1 to 3 suggestions.

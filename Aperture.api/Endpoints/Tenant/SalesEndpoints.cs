@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using Aperture.api.Services;
+using Aperture.Api.Services;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     public sealed record SaleLineSave(int ProductId, short Quantity, decimal Amount, string? SerialNo = null);
 

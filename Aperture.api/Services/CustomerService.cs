@@ -1,13 +1,14 @@
 using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     /// <summary>
     /// UC-03 customer profiles, picks, duplicate mobile checks, history timeline, consent and custom field values
@@ -441,7 +442,7 @@ namespace Aperture.api.Services
         private static IQueryable<RetentionLine> RetentionLines(TenantCrmDbContext db, int id, ClaimsPrincipal u, int? branchId = null)
         {
             var me = u.GetUserId();
-            var staff = u.IsInRole(Aperture.infrastructure.identity.AppRoles.Staff);
+            var staff = u.IsInRole(Aperture.Infrastructure.Identity.AppRoles.Staff);
             return db.RetentionActions.AsNoTracking().Where(a => a.CustomerId == id && (!staff || a.AssignedToUserId == me) && (branchId == null || a.BranchId == branchId.Value))
                 .Select(a => new RetentionLine { ActionId = a.ActionId, Type = a.ActionType!.Name, Justification = a.Justification, Status = a.Status,
                     CreatedAt = a.CreatedAt, CreatedByName = a.CreatedByName, AssignedToName = a.AssignedToName });
@@ -451,7 +452,7 @@ namespace Aperture.api.Services
         {
             var segments = u.IsStandardOrUp();
             var me = u.GetUserId();
-            var staff = u.IsInRole(Aperture.infrastructure.identity.AppRoles.Staff);
+            var staff = u.IsInRole(Aperture.Infrastructure.Identity.AppRoles.Staff);
             return db.Customers.AsNoTracking().Where(c => c.CustomerId == id)
                 .Select(c => new DetailHead
                 {

@@ -1,13 +1,14 @@
 using System.Data;
 using System.Security.Claims;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     /// <summary>
     /// UC-04 / Sales by receipt: list, next receipt number, detail, record sale, void sale, and shared query helpers

@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace Aperture.infrastructure.Migrations
+namespace Aperture.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddDeviceToMasterCrm : Migration

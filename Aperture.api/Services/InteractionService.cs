@@ -1,14 +1,15 @@
 using System.Linq.Expressions;
 using System.Security.Claims;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.identity;
-using Aperture.infrastructure.services;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     /// <summary>
     /// UC-02 inquiries, complaints, feedback, combined interaction history, inquiry board and status transitions
@@ -46,7 +47,7 @@ namespace Aperture.api.Services
 
         public static void AddChange(TenantCrmDbContext db, string kind, int id, string? from, string to, string? notes, Actor a,
             SyncStamp? sync = null) =>
-            db.StatusChanges.Add(new Aperture.domain.entities.StatusChange
+            db.StatusChanges.Add(new Aperture.Domain.Entities.StatusChange
             {
                 RecordKind = kind, RecordId = id, FromStatus = from, ToStatus = to, Notes = notes,
                 ChangedAt = sync?.CreatedAt ?? StoreClock.Now, ChangedBy = a.UserId, ChangedByName = a.Name, SyncedAt = sync?.SyncedAt

@@ -1,13 +1,13 @@
-using Aperture.api.Auth;
-using Aperture.api.Services;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Api.Services;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints
+namespace Aperture.Api.Endpoints
 {
     public sealed record CompanyCreateRequest(
         string? CompanyCode,

@@ -1,6 +1,6 @@
 using PdfSharp.Fonts;
 
-namespace Aperture.api.Reports
+namespace Aperture.Api.Reports
 {
     /// <summary>
     /// PDFsharp 6 (Core build) needs to be told where font files are. The reports use

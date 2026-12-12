@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Aperture.api.Services.Email
+namespace Aperture.Api.Services.Email
 {
     /// <summary>
     /// RET-03 (review focus 4): where an email may go. Test mode is on unless the API's configuration turns it off. In test mode the
@@ -53,7 +53,7 @@ namespace Aperture.api.Services.Email
         /// <summary>Placeholders in the text that aren't one of the five the store can use ("{Frstname}"), for the template's checks.</summary>
         public static string[] UnknownPlaceholders(string text) =>
             Placeholder.Matches(text).Select(m => m.Value).Distinct()
-                .Where(p => !Aperture.domain.entities.EmailTemplate.Placeholders.Contains(p)).ToArray();
+                .Where(p => !Aperture.Domain.Entities.EmailTemplate.Placeholders.Contains(p)).ToArray();
 
         public static string Fill(string text, OfferValues v) => Placeholder.Replace(text, m => m.Groups[1].Value switch
         {

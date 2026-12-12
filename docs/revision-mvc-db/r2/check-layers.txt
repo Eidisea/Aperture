@@ -1,0 +1,7 @@
+PASS  [R2]            Aperture.domain has no package/project refs and no EF/AspNetCore/System.Data usings -- 0 refs, 0 forbidden usings
+PASS  [R2]            Aperture.infrastructure does not reference Aperture.api -- 0 refs, 0 Aperture.Api usings
+PASS  [R2]            All folder names in the three projects are PascalCase -- all folders PascalCase
+FAIL  [R3 deferred]   No request or response record types declared in Aperture.api -- 120 found (e.g. AuthEndpoints.cs:LoginRequest, AuthEndpoints.cs:LoginResponse, AuthEndpoints.cs:ChangePasswordRequest, FoundationEndpoints.cs:CompanyCreateRequest, FoundationEndpoints.cs:CompanyView, FoundationEndpoints.cs:CompanyDatabaseCreateRequest)
+FAIL  [R4 deferred]   No Endpoints\ folder in Aperture.api -- Aperture.api\Endpoints exists; Aperture.api\Auth\AuthEndpoints.cs exists
+FAIL  [R5 deferred]   No DbContext, EF Core, or SQL in Aperture.api\Controllers, Services, or Reports -- 16 files: BiService.cs(10), BranchService.cs(4), CustomerService.cs(19), FollowUpService.cs(11), HomeService.cs(2), InteractionService.cs(10), MasterDashboardService.cs(4), MasterTenantService.cs(3)
+Summary (phase R2): 3 of 6 passed, 0 required failures, 3 deferred failures

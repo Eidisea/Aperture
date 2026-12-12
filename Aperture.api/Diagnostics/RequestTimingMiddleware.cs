@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Aperture.api.Diagnostics
+namespace Aperture.Api.Diagnostics
 {
     /// <summary>
     /// One log line per request (PERF-16): "{method} {path} {status} {ms} ms {statements} stmts". The path is logged without its

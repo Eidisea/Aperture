@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace Aperture.infrastructure.Migrations.TenantCrmDb
+namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 {
     /// <inheritdoc />
     public partial class AddBranches : Migration

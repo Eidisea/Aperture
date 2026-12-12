@@ -1,15 +1,15 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Aperture.domain.entities;
-using Aperture.infrastructure.identity;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Identity;
 using Microsoft.IdentityModel.Tokens;
 
-namespace Aperture.api.Auth
+namespace Aperture.Api.Auth
 {
     public sealed class JwtOptions
     {
-        public string Issuer { get; set; } = "Aperture.api";
+        public string Issuer { get; set; } = "Aperture.Api";
         public string Audience { get; set; } = "Aperture.client";
         public string Key { get; set; } = "";          // 32+ characters
         public int ExpiresHours { get; set; } = 8;

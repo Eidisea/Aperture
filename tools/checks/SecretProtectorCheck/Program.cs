@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Aperture.infrastructure.services;
+using Aperture.Infrastructure.Security;
 
 // Phase 8.0: SecretProtector keeps a secret readable only with the same key, and refuses an altered value.
 var fails = 0;
