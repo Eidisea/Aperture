@@ -1,5 +1,5 @@
 # Phase 8.0 (FLD-02, task 6.2 moved into phase 8): the promo-email consent on a contact.
-# Creates contacts named "Revision test <time> consent ..." on tenant B; database\cleanup\Cleanup_TenantB_RevisionTests.sql removes them.
+# Creates contacts named "Revision test <time> consent ..." on tenant B; Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_RevisionTests.sql removes them.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Check-Consent.ps1 [-Api https://localhost:7199/]
 param([string]$Api = 'https://localhost:7199/')
 . "$PSScriptRoot\Common.ps1"

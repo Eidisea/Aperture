@@ -2,7 +2,7 @@
   Tenant B (COMP002, Lens & Light): removes everything Seed_TenantB_LensLight.sql added, so the seed can run again
   (for example on the morning of the demo, to make every date current). Keeps the foundation rows: customer CUST001,
   product PROD001 (its name and category put back), the supplier and the settings row. One transaction.
-    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantB_Aperture -Table -File database\seed\Reset_TenantB_Seed.sql
+    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantB_Aperture -Table -File Aperture.infrastructure\Database\Maintenance\Reset_TenantB_Seed.sql
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

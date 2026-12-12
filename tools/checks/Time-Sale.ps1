@@ -1,7 +1,7 @@
 # Revision task 4.4 (PERF-12): how long a 2-line sale takes to save, and how many SQL statements it sends.
 # Records -Runs sales as manager2 (tenant B) for customer 1, each with two service lines (no stock moves), under receipt numbers
 # PERF44-<time>-<n>, checks each comes back with its two lines in order, then removes them with
-# database\cleanup\Cleanup_TenantB_Phase4SaleTiming.sql (which prints the rows first). Only for a test API on localhost.
+# Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_Phase4SaleTiming.sql (which prints the rows first). Only for a test API on localhost.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Time-Sale.ps1 [-Api https://localhost:7199/] [-Runs 3] [-ApiLog <api log>] [-Out <file>]
 param([string]$Api = 'https://localhost:7199/', [int]$Runs = 3, [string]$ApiLog = '', [string]$Out = '')
 . "$PSScriptRoot\Common.ps1"
@@ -34,7 +34,7 @@ try {
 finally {
     Say '--- removing the timing sales'
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $App 'tools\Invoke-AppSql.ps1') -Database TenantB_Aperture -Table `
-        -File (Join-Path $App 'database\cleanup\Cleanup_TenantB_Phase4SaleTiming.sql') | ForEach-Object { Say "  $_" }
+        -File (Join-Path $App 'Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_Phase4SaleTiming.sql') | ForEach-Object { Say "  $_" }
 }
 $s = @($ms | Sort-Object)
 Say ("2-line sale, manager2, on {0}: median {1} ms of {2}" -f $Api, $s[[int][math]::Floor($s.Count / 2)], ($ms -join ', '))

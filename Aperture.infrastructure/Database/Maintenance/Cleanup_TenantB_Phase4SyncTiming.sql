@@ -4,7 +4,7 @@
   Guards: every sale line of those contacts is a service line; nothing else points at them (retention actions, field values).
   The script prints the rows before deleting them (the record of what it removed; they were test rows made by the check).
   One transaction; rolls back if a count differs.
-    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantB_Aperture -Table -File database\cleanup\Cleanup_TenantB_Phase4SyncTiming.sql
+    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantB_Aperture -Table -File Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_Phase4SyncTiming.sql
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

@@ -3,7 +3,7 @@
   customers named "Revision test ..." created today (Philippine date), and their field values. The checks never give them sales
   or interactions; if one has any, nothing is deleted. Prints the rows before deleting them (the record of what it removed),
   then the counts. One transaction; rolls back if a count differs.
-    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantB_Aperture -Table -File database\cleanup\Cleanup_TenantB_RevisionTests.sql
+    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantB_Aperture -Table -File Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_RevisionTests.sql
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

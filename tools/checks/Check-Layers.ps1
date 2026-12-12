@@ -1,4 +1,4 @@
-# Enforces the MVC layer boundaries across Aperture.domain (Model), Aperture.infrastructure (Database), and Aperture.api (Controller).
+﻿# Enforces the MVC layer boundaries across Aperture.domain (Model), Aperture.infrastructure (Database), and Aperture.api (Controller).
 # Reports PASS or FAIL for each of the 6 rules. Pass -Phase R2|R3|R4|R5 (default R5) to gate exit code on rules due by that phase.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Check-Layers.ps1 [-Phase R5] [-Out <file>]
 param(
@@ -105,6 +105,20 @@ $r6Ok = ($dbHits.Count -eq 0)
 Report 'R5' 'No DbContext, EF Core, or SQL in Aperture.api\Controllers, Services, or Reports' $r6Ok `
     $(if ($r6Ok) { '0 DB/EF/SQL references' } else { "$($dbHits.Count) files: $(($dbHits | Select-Object -First 8) -join ', ')" })
 
-Say ("Summary (phase {0}): {1} of 6 passed, {2} required failures, {3} deferred failures" -f $Phase, (6 - $totalFails), $requiredFails, ($totalFails - $requiredFails))
+# Rule 7 [R5]: Client (Aperture) is View-only — no Aperture\Controllers\ folder, and only *Client.cs under Aperture\Views\ calls ApiClient, OfflineStore, or Lookups
+$clientCtrlDir = Join-Path $App 'Aperture\Controllers'
+$r7Issues = @()
+if (Test-Path $clientCtrlDir) { $r7Issues += 'Aperture\Controllers exists' }
+$clientCallPattern = 'ApiClient\.\w+Async|OfflineStore|Lookups\.\w+Async'
+foreach ($f in (Get-CsFiles (Join-Path $App 'Aperture\Views'))) {
+    if ($f.Name -like '*Client.cs') { continue }
+    $m = Select-String -Path $f.FullName -Pattern $clientCallPattern
+    if ($m) { $r7Issues += "$($f.Name)($($m.Count))" }
+}
+$r7Ok = ($r7Issues.Count -eq 0)
+Report 'R5' 'Aperture is View-only (no Aperture\Controllers\, only *Client.cs calls ApiClient/OfflineStore/Lookups)' $r7Ok `
+    $(if ($r7Ok) { 'no Aperture\Controllers\, 0 direct view calls' } else { ($r7Issues | Select-Object -First 8) -join ', ' })
+
+Say ("Summary (phase {0}): {1} of 7 passed, {2} required failures, {3} deferred failures" -f $Phase, (7 - $totalFails), $requiredFails, ($totalFails - $requiredFails))
 [IO.File]::WriteAllLines($Out, $lines, $Utf8)
 if ($requiredFails -gt 0) { exit 1 } else { exit 0 }

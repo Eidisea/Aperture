@@ -1,5 +1,7 @@
 # Phase 0 Baseline
 
+Client paths here predate 2026-12-12; the client's controllers are now `Aperture\Views\<Use Case>\*Client.cs`.
+
 **Date:** 2026-12-11
 **Branch:** `main`
 **HEAD before Phase 0:** `f127e0b` (Phase 8 close)
