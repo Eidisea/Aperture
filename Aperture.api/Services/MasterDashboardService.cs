@@ -6,20 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aperture.Api.Services
 {
-    public sealed record PlanBreakdown(string PlanCode, string PlanName, decimal MonthlyFee, int TenantCount, int ActiveCount, decimal MonthlyRevenue);
-
-    public sealed record MonthlyRevenuePoint(string Month, decimal Revenue, int ActiveTenants);
-
-    public sealed record MasterDashboard(
-        DateTime AsOf,
-        int TotalTenants,
-        int ActiveTenants,
-        int ExpiringWithin30Days,
-        int ExpiredOrSuspended,
-        decimal MonthlySubscriptionRevenue,
-        IReadOnlyList<PlanBreakdown> ByPlan,
-        IReadOnlyList<MonthlyRevenuePoint> RevenueLast12Months);
-
     /// <summary>
     /// UC-10 Master Business Intelligence (LF-R5): reads MasterCrmDbContext ONLY and never opens any tenant database.
     /// Computes tenant counts per plan, active / expiring-within-30-days / expired-or-suspended counts,

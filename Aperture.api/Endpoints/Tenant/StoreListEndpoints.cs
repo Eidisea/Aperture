@@ -7,13 +7,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    public sealed record CategorySave(string Name, string Kind, short SortOrder, bool IsActive);
-    public sealed record ProductCategoryDto(int CategoryId, string Name, string Kind, short SortOrder, bool IsActive);
-    public sealed record ComplaintTypeSave(string Name, short SortOrder, bool IsActive);
-    public sealed record ComplaintTypeDto(int ComplaintTypeId, string Name, short SortOrder, bool IsActive);
-    public sealed record CustomFieldSave(string Label, string FieldType, string? Choices, short SortOrder, bool IsActive, bool IsRequired = false);
-    public sealed record CustomFieldDto(int FieldId, string Label, string FieldType, string? Choices, short SortOrder, bool IsActive, bool IsRequired);
-
     /// <summary>
     /// UC-11 store-defined lists: product categories, complaint types and custom fields.
     /// Every user reads them (forms fill their combo boxes from here); only the Admin

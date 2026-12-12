@@ -10,18 +10,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    /// <summary>Add user (plan 5.11, LF-R1): full name, username (suggested), role, optional branchId (defaults to 1).</summary>
-    public sealed record UserCreate(string? Username, string? FullName, string? Role, int? BranchId = null);
-
-    /// <summary>Edit user (LF-R1): full name, role, and branch assignment.</summary>
-    public sealed record UserUpdate(string? FullName, string? Role, int? BranchId = null);
-
-    /// <summary>The new user and their temporary password: returned once, never stored in plain text.</summary>
-    public sealed record UserCreated(UserView User, string TemporaryPassword);
-
-    public sealed record UserView(string UserId, string Username, string FullName, string Role, bool IsActive, int BranchId,
-        DateTime? LastSignInAt = null, string? BranchName = null);
-
     /// <summary>UC-01: the Admin Client manages the users of THEIR OWN company only.</summary>
     public static class UserEndpoints
     {
@@ -103,7 +91,7 @@ namespace Aperture.Api.Endpoints.Tenant
                 var userName = ApplicationUser.ToUserName(body.Username);
                 if (await um.FindByNameAsync(userName) != null)   // unique across ALL stores
                 {
-                    var free = await UsernameRules.FirstFreeAsync(um, userName);
+                    var free = await UsernameLookup.FirstFreeAsync(um, userName);
                     return FieldError("username", $"{userName} is taken. Use {free}.", 409,
                         new Dictionary<string, object?> { ["suggestion"] = free });
                 }
@@ -178,7 +166,7 @@ namespace Aperture.Api.Endpoints.Tenant
 
             // The suggested username for a new user: from the full name, with a number added if any store has it.
             users.MapGet("/suggest-username", async (string fullName, UserManager<ApplicationUser> um) =>
-                Results.Ok(new { username = await UsernameRules.FirstFreeAsync(um, UsernameRules.FromFullName(fullName)) }));
+                Results.Ok(new { username = await UsernameLookup.FirstFreeAsync(um, UsernameRules.FromFullName(fullName)) }));
 
             users.MapPost("/{id}/disable", (string id, UserManager<ApplicationUser> um, ClaimsPrincipal u) =>
                 SetActiveAsync(id, false, um, u));

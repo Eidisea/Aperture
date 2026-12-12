@@ -8,11 +8,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    public sealed record RiskRow(int CustomerId, string CustomerName, string? ContactNumber, string Segment, decimal LifetimeValue,
-        DateTime FirstSaleAt, DateTime LastSaleAt, int Receipts, int DaysSinceLast, decimal ExpectedCycleDays, string CycleSource,
-        bool Overdue, bool OpenComplaintPastLimit, decimal? RecentAvgRating, string? Reasons,
-        int? PendingActionId = null, string? PendingAction = null);   // the customer's Pending retention action, if any
-
     /// <summary>
     /// Lab 2, Phase 11 (UC-07 input): who we may be losing, from dbo.vw_CustomerRisk, sorted by lifetime value.
     /// Standard and up only (403 on Basic); Manager and Admin Client (the Retention screen and the Thresholds live line).

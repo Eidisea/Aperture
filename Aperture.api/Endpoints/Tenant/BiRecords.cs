@@ -6,15 +6,6 @@ using static Aperture.Api.Endpoints.Tenant.BiEndpoints;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    /// <summary>One row behind a graph's number: a receipt, an inquiry, a complaint, a retention action or a customer.</summary>
-    public sealed record BiRecord(int Id, string? Ref, DateTime? Date, int? CustomerId, string? CustomerName, string Detail, decimal? Value, string? Status);
-
-    /// <summary>
-    /// GET /bi/graphs/{n}/records (Revisions R3): the rows behind one point, bar or slice. Kind says what the rows are (sale, inquiry,
-    /// complaint, action, customer); SourceText is the rule in plain words and matches the query below; Total equals the number on the graph.
-    /// </summary>
-    public sealed record BiRecordsPage(int Graph, string Key, string Label, string Kind, string SourceText, int Total, IReadOnlyList<BiRecord> Items);
-
     public static class BiRecords
     {
         private static string Day(DateTime d) => d.ToString("MMM d, yyyy", En);

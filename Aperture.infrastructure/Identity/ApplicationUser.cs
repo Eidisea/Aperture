@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Aperture.Domain.Rules;
+using Microsoft.AspNetCore.Identity;
 
 namespace Aperture.Infrastructure.Identity
 {
@@ -26,7 +27,7 @@ namespace Aperture.Infrastructure.Identity
         public bool MustChangePassword { get; set; }
 
         /// <summary>The stored form of a username: trimmed, lower case.</summary>
-        public static string ToUserName(string username) => username.Trim().ToLowerInvariant();
+        public static string ToUserName(string username) => UsernameRules.Normalize(username);
 
         /// <summary>
         /// The name a user types. Accounts created before usernames became global were stored as
@@ -34,16 +35,5 @@ namespace Aperture.Infrastructure.Identity
         /// </summary>
         public string ShortName => UserName is null ? "" :
             UserName.Contains('@') ? UserName[..UserName.IndexOf('@')] : UserName;
-    }
-
-    public static class AppRoles
-    {
-        public const string Staff = "Staff";
-        public const string Manager = "Manager";
-        public const string AdminClient = "AdminClient";
-        public const string SuperAdmin = "SuperAdmin";
-
-        public static readonly string[] All = { Staff, Manager, AdminClient, SuperAdmin };
-        public static readonly string[] TenantRoles = { Staff, Manager, AdminClient };
     }
 }

@@ -1,22 +1,13 @@
 using System.Globalization;
 using System.Text;
-using Aperture.Infrastructure.Identity;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
-namespace Aperture.Api.Auth
+namespace Aperture.Domain.Rules
 {
-    /// <summary>Usernames are unique across every Aperture store (plan 5.1, 5.11).</summary>
+    /// <summary>Pure username normalization, validation, and full-name suggestion rules (no I/O).</summary>
     public static class UsernameRules
     {
-        /// <summary>"maria.santos" if no store uses it, otherwise "maria.santos2", "maria.santos3"...</summary>
-        public static async Task<string> FirstFreeAsync(UserManager<ApplicationUser> users, string wanted)
-        {
-            var name = ApplicationUser.ToUserName(wanted);
-            if (await users.FindByNameAsync(name) == null) return name;
-            for (var n = 2; ; n++)
-                if (await users.FindByNameAsync(name + n) == null) return name + n;
-        }
+        /// <summary>Canonical stored username form: trimmed, lowercase.</summary>
+        public static string Normalize(string username) => (username ?? "").Trim().ToLowerInvariant();
 
         /// <summary>Allowed Identity username characters (ASCII letters, digits, dot, dash, underscore; revision task 6.4).</summary>
         public static bool IsAllowedUsername(string? value)
@@ -28,7 +19,7 @@ namespace Aperture.Api.Auth
         private static bool IsAllowedChar(char ch) =>
             (ch is >= 'a' and <= 'z') || (ch is >= 'A' and <= 'Z') || (ch is >= '0' and <= '9') || ch is '.' or '-' or '_';
 
-        /// <summary>A suggestion from a full name with accents folded: "Niña Peña" -> "nina.pena".</summary>
+        /// <summary>A suggestion from a full name with accents folded: "Niña Peña" -&gt; "nina.pena".</summary>
         public static string FromFullName(string fullName)
         {
             var folded = FoldAccents(fullName ?? "").ToLowerInvariant();

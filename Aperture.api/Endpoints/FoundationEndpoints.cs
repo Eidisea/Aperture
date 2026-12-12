@@ -9,28 +9,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Endpoints
 {
-    public sealed record CompanyCreateRequest(
-        string? CompanyCode,
-        string? CompanyName,
-        string? PlanCode = PlanCodes.Basic,
-        DateTime? SubscriptionStart = null,
-        DateTime? SubscriptionEnd = null);
-
-    public sealed record CompanyView(
-        int CompanyId, string CompanyCode, string CompanyName, string PlanCode, string Status,
-        bool IsActive, DateTime SubscriptionStart, DateTime SubscriptionEnd, DateTime CreatedAt);
-
-    public sealed record CompanyDatabaseCreateRequest(
-        int CompanyId,
-        string? ServerName,
-        string? DatabaseName,
-        string? CredentialKey,
-        bool IsActive = true);
-
-    public sealed record CompanyDatabaseView(
-        int CompanyDatabaseId, int CompanyId, string ServerName, string DatabaseName,
-        bool IsActive, string CredentialKey);
-
     /// <summary>
     /// UC-09 Manage Tenants and Subscriptions (Final Lab): foundation endpoints for Super Admin companies and databases.
     /// Hardened in Phase 5 to bind validated DTOs instead of raw EF entities (prevents mass assignment).

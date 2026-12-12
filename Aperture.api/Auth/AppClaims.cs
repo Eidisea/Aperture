@@ -1,5 +1,5 @@
 ﻿using System.Security.Claims;
-using Aperture.Infrastructure.Identity;
+using Aperture.Domain.Rules;
 
 namespace Aperture.Api.Auth
 {
@@ -33,10 +33,10 @@ namespace Aperture.Api.Auth
             u.GetCompanyId() ?? throw new InvalidOperationException("The token has no company.");
 
         /// <summary>Standard and Premium: segments, Retention and the dashboard (Lab 2). Basic gets none of them.</summary>
-        public static bool IsStandardOrUp(this ClaimsPrincipal u) => u.GetPlan() is "STANDARD" or "PREMIUM";
+        public static bool IsStandardOrUp(this ClaimsPrincipal u) => PlanRules.IsStandardOrUp(u.GetPlan());
 
         /// <summary>Premium only: managing branches (Final Lab, LF-R2).</summary>
-        public static bool IsPremium(this ClaimsPrincipal u) => u.GetPlan() == "PREMIUM";
+        public static bool IsPremium(this ClaimsPrincipal u) => PlanRules.IsPremium(u.GetPlan());
 
         public static bool IsManagerOrAdmin(this ClaimsPrincipal u) =>
             u.IsInRole(AppRoles.Manager) || u.IsInRole(AppRoles.AdminClient);

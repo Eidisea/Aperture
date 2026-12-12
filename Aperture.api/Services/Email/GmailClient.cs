@@ -51,10 +51,10 @@ namespace Aperture.Api.Services.Email
         };
     }
 
-    public sealed record GoogleTokens(string AccessToken, int ExpiresInSeconds, string? RefreshToken);
+    internal sealed record GoogleTokens(string AccessToken, int ExpiresInSeconds, string? RefreshToken);
 
     /// <summary>The three Google calls the API makes: the code exchange, the refresh, the send (and a best-effort revoke).</summary>
-    public interface IGmailClient
+    internal interface IGmailClient
     {
         string AuthorizationUrl(string redirectUri, string codeChallenge, string state);
         Task<GoogleTokens> ExchangeCodeAsync(string code, string codeVerifier, string redirectUri, CancellationToken ct);
@@ -65,7 +65,7 @@ namespace Aperture.Api.Services.Email
     }
 
     /// <summary>Google's OAuth and Gmail REST endpoints over one HttpClient (no Google SDK: two endpoints and a MIME string).</summary>
-    public sealed class GmailClient : IGmailClient
+    internal sealed class GmailClient : IGmailClient
     {
         public const string Scope = "https://www.googleapis.com/auth/gmail.send";
         private const string AuthEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -158,7 +158,7 @@ namespace Aperture.Api.Services.Email
     /// containing "expired" gives a connection whose sends and refreshes answer invalid_grant; a recipient containing "gmail-busy"
     /// gives a 429 once per message.
     /// </summary>
-    public sealed class FakeGmailClient : IGmailClient
+    internal sealed class FakeGmailClient : IGmailClient
     {
         private static readonly HashSet<string> BusyOnce = new();
 
