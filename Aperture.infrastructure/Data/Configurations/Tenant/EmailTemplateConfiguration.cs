@@ -13,6 +13,7 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.HasIndex(x => x.Name).IsUnique();
             e.Property(x => x.Subject).HasMaxLength(150).IsRequired();
             e.Property(x => x.Body).HasMaxLength(4000).IsRequired();
+            e.Property(x => x.PreviewText).HasMaxLength(150);
         }
     }
 }

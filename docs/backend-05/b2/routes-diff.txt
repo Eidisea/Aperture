@@ -1,0 +1,4 @@
+﻿=> GET tenant/email/images/{id:int} TenantUser
+=> GET tenant/email/templates/{id:int}/blocks ManagerOrAdmin+TenantUser
+=> POST tenant/email/images AdminClient+TenantUser
+=> PUT tenant/email/templates/{id:int}/blocks AdminClient+TenantUser

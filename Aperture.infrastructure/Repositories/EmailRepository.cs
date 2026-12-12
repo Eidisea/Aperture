@@ -122,15 +122,18 @@ namespace Aperture.Infrastructure.Repositories
         public async Task<RepoResult<EmailPreviewData>> LoadPreviewDataAsync(int companyId, string callerUserId, int? templateId, List<int> ids)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            var template = templateId is int tid
+            var templateRow = templateId is int tid
                 ? await db.EmailTemplates.AsNoTracking().Where(t => t.TemplateId == tid && t.IsActive)
-                    .Select(t => new EmailTemplateDto(t.TemplateId, t.Name, t.Subject, t.Body, t.SortOrder, t.IsActive))
+                    .Select(t => new { t.TemplateId, t.Name, t.Subject, t.Body, t.PreviewText, t.SortOrder, t.IsActive })
                     .FirstOrDefaultAsync()
                 : null;
-            if (template == null) return RepoResult<EmailPreviewData>.Fail(RepoErrors.Field("templateId", "Pick a template."));
+            if (templateRow == null) return RepoResult<EmailPreviewData>.Fail(RepoErrors.Field("templateId", "Pick a template."));
+            var template = new EmailTemplateDto(templateRow.TemplateId, templateRow.Name, templateRow.Subject, templateRow.Body, templateRow.SortOrder, templateRow.IsActive);
+            var blocks = await LoadBlocksAsync(db, templateRow.TemplateId);
+            var blockSet = blocks.Count > 0 ? new EmailBlockSet(templateRow.PreviewText, blocks) : null;
             var callerEmail = (await _um.FindByIdAsync(callerUserId))?.Email;
             var rows = await EligibilityAsync(db, ids);
-            return RepoResult<EmailPreviewData>.Ok(new EmailPreviewData(template, callerEmail, rows));
+            return RepoResult<EmailPreviewData>.Ok(new EmailPreviewData(template, callerEmail, rows, blockSet));
         }
 
         public async Task<string?> GetUserEmailAsync(string userId) =>
@@ -291,6 +294,119 @@ namespace Aperture.Infrastructure.Repositories
                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.EmailOptOutAt, now).SetProperty(c => c.EmailOptIn, false));
             return (store, n);
         }
+
+        // ---------------- B2: email template blocks & images ----------------
+
+        public async Task<RepoResult<EmailBlockSet>> GetTemplateBlocksAsync(int companyId, int templateId, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            var tpl = await db.EmailTemplates.AsNoTracking()
+                .Where(t => t.TemplateId == templateId)
+                .Select(t => new { t.TemplateId, t.PreviewText })
+                .FirstOrDefaultAsync(ct);
+            if (tpl == null) return RepoResult<EmailBlockSet>.Fail(RepoErrors.NotFound("The template"));
+            var blocks = await LoadBlocksAsync(db, templateId, ct);
+            return RepoResult<EmailBlockSet>.Ok(new EmailBlockSet(tpl.PreviewText, blocks));
+        }
+
+        public async Task<RepoResult<EmailBlockSet>> SaveTemplateBlocksAsync(
+            int companyId, int templateId, string? previewText, List<EmailBlockDto> blocks, string generatedPlainBody, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            var tpl = await db.EmailTemplates.FirstOrDefaultAsync(t => t.TemplateId == templateId, ct);
+            if (tpl == null) return RepoResult<EmailBlockSet>.Fail(RepoErrors.NotFound("The template"));
+
+            var imageIds = blocks.Where(b => b.ImageId != null).Select(b => b.ImageId!.Value).Distinct().ToList();
+            if (imageIds.Count > 0)
+            {
+                var foundIds = await db.EmailImages.AsNoTracking()
+                    .Where(i => imageIds.Contains(i.ImageId))
+                    .Select(i => i.ImageId)
+                    .ToListAsync(ct);
+                var missing = imageIds.Except(foundIds).FirstOrDefault();
+                if (missing > 0)
+                    return RepoResult<EmailBlockSet>.Fail(RepoErrors.Field("blocks", $"Image #{missing} was not found."));
+            }
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var existing = await db.EmailTemplateBlocks.Where(b => b.TemplateId == templateId).ToListAsync(ct);
+            if (existing.Count > 0)
+            {
+                db.EmailTemplateBlocks.RemoveRange(existing);
+                await db.SaveChangesAsync(ct);
+            }
+
+            short order = 1;
+            foreach (var b in blocks)
+            {
+                var typeId = EmailBlockTypeCodes.IdOf(b.Type)!.Value;
+                db.EmailTemplateBlocks.Add(new EmailTemplateBlock
+                {
+                    TemplateId = templateId,
+                    BlockTypeId = typeId,
+                    SortOrder = order++,
+                    Text = b.Text,
+                    ImageId = b.ImageId,
+                    AltText = b.AltText,
+                    LinkUrl = b.LinkUrl
+                });
+            }
+
+            tpl.PreviewText = previewText;
+            tpl.Body = generatedPlainBody.Length <= 4000 ? generatedPlainBody : generatedPlainBody[..4000];
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            var saved = await LoadBlocksAsync(db, templateId, ct);
+            return RepoResult<EmailBlockSet>.Ok(new EmailBlockSet(tpl.PreviewText, saved));
+        }
+
+        public async Task<RepoResult<EmailImageInfo>> SaveImageAsync(
+            int companyId, string fileName, string contentType, int width, int height, byte[] bytes, string uploadedByUserId, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            var row = new EmailImage
+            {
+                FileName = fileName.Length <= 120 ? fileName : fileName[..120],
+                ContentType = contentType,
+                Width = width,
+                Height = height,
+                SizeBytes = bytes.Length,
+                Bytes = bytes,
+                UploadedAt = StoreClock.Now,
+                UploadedByUserId = uploadedByUserId
+            };
+            db.EmailImages.Add(row);
+            await db.SaveChangesAsync(ct);
+            return RepoResult<EmailImageInfo>.Ok(new EmailImageInfo(row.ImageId, row.Width, row.Height, row.SizeBytes));
+        }
+
+        public async Task<EmailImageBinary?> GetImageAsync(int companyId, int imageId, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            return await db.EmailImages.AsNoTracking()
+                .Where(i => i.ImageId == imageId)
+                .Select(i => new EmailImageBinary(i.ImageId, i.FileName, i.ContentType, i.Bytes))
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<List<EmailImageBinary>> GetImagesAsync(int companyId, IEnumerable<int> imageIds, CancellationToken ct = default)
+        {
+            var ids = imageIds.Distinct().ToList();
+            if (ids.Count == 0) return new List<EmailImageBinary>();
+            await using var db = await _factory.CreateAsync(companyId);
+            return await db.EmailImages.AsNoTracking()
+                .Where(i => ids.Contains(i.ImageId))
+                .Select(i => new EmailImageBinary(i.ImageId, i.FileName, i.ContentType, i.Bytes))
+                .ToListAsync(ct);
+        }
+
+        private static Task<List<EmailBlockDto>> LoadBlocksAsync(TenantCrmDbContext db, int templateId, CancellationToken ct = default) =>
+            db.EmailTemplateBlocks.AsNoTracking()
+                .Where(b => b.TemplateId == templateId)
+                .OrderBy(b => b.SortOrder)
+                .Select(b => new EmailBlockDto(b.BlockId, b.BlockType!.Name, b.SortOrder, b.Text, b.ImageId, b.AltText, b.LinkUrl))
+                .ToListAsync(ct);
 
         private static SendView ToView(EmailSend s, TimeSpan staleSending)
         {

@@ -159,4 +159,38 @@ BEGIN
     END;
     COMMIT TRANSACTION;
 END;
+
+-- B2: Seed one active block-based email template with a valid 1x1 PNG banner image (Tenant C)
+IF OBJECT_ID(N'dbo.EmailTemplateBlocks') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.EmailTemplateBlocks)
+BEGIN
+    BEGIN TRANSACTION;
+    DECLARE @BannerPng varbinary(max) = 0x89504E470D0A1A0A0000000D4948445200000001000000010802000000907753DE0000000C49444154789C63F8CFC000000301010018DD8D050000000049454E44AE426082;
+    INSERT INTO dbo.EmailImages (FileName, ContentType, Width, Height, SizeBytes, Bytes, UploadedAt, UploadedByUserId)
+    VALUES (N'aperture-banner.png', N'image/png', 1, 1, DATALENGTH(@BannerPng), @BannerPng, DATEADD(HOUR, 8, SYSUTCDATETIME()), '$(MgrMainId)');
+    DECLARE @BannerImgId int = SCOPE_IDENTITY();
+    DECLARE @BlockTplId int = (SELECT TOP 1 TemplateId FROM dbo.EmailTemplates WHERE Name = N'Seasonal Gear Checkup');
+    IF @BlockTplId IS NULL
+    BEGIN
+        INSERT INTO dbo.EmailTemplates (Name, Subject, Body, PreviewText, SortOrder, IsActive)
+        VALUES (N'Seasonal Gear Checkup', N'Free sensor inspection for {FirstName} at {StoreName}',
+                N'[Aperture Digital Cameras banner]
+
+Keep your {LastCategory} ready for your next shoot
+
+Hi {FirstName}, bring your kit to {StoreName} and mention {VoucherCode} before {ValidUntil} for a complimentary checkup.
+
+Book your visit: https://aperturedigital.example.com/checkup
+
+---',
+                N'Complimentary checkup for {FirstName} before {ValidUntil}', 2, 1);
+        SET @BlockTplId = SCOPE_IDENTITY();
+    END;
+    INSERT INTO dbo.EmailTemplateBlocks (TemplateId, BlockTypeId, SortOrder, Text, ImageId, AltText, LinkUrl) VALUES
+        (@BlockTplId, 1, 1, NULL, @BannerImgId, N'Aperture Digital Cameras banner', NULL),
+        (@BlockTplId, 2, 2, N'Keep your {LastCategory} ready for your next shoot', NULL, NULL, NULL),
+        (@BlockTplId, 3, 3, N'Hi {FirstName}, bring your kit to {StoreName} and mention {VoucherCode} before {ValidUntil} for a complimentary checkup.', NULL, NULL, NULL),
+        (@BlockTplId, 5, 4, N'Book your visit', NULL, NULL, N'https://aperturedigital.example.com/checkup'),
+        (@BlockTplId, 6, 5, NULL, NULL, NULL, NULL);
+    COMMIT TRANSACTION;
+END;
 SET NOEXEC OFF;

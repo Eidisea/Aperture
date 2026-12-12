@@ -730,6 +730,112 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToView("vw_CustomerRisk", (string)null);
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.EmailBlockType", b =>
+                {
+                    b.Property<byte>("BlockTypeId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("BlockTypeId");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_EmailBlockTypes_Name");
+
+                    b.ToTable("EmailBlockTypes", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            BlockTypeId = (byte)1,
+                            Name = "Header image"
+                        },
+                        new
+                        {
+                            BlockTypeId = (byte)2,
+                            Name = "Heading"
+                        },
+                        new
+                        {
+                            BlockTypeId = (byte)3,
+                            Name = "Text"
+                        },
+                        new
+                        {
+                            BlockTypeId = (byte)4,
+                            Name = "Image"
+                        },
+                        new
+                        {
+                            BlockTypeId = (byte)5,
+                            Name = "Button"
+                        },
+                        new
+                        {
+                            BlockTypeId = (byte)6,
+                            Name = "Divider"
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.EmailImage", b =>
+                {
+                    b.Property<int>("ImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ImageId"));
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
+
+                    b.Property<string>("UploadedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("ImageId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("EmailImages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmailImages_ContentType", "[ContentType] IN (N'image/jpeg', N'image/png')");
+
+                            t.HasCheckConstraint("CK_EmailImages_Dimensions", "[Width] > 0 AND [Height] > 0");
+
+                            t.HasCheckConstraint("CK_EmailImages_SizeBytes", "[SizeBytes] > 0 AND [SizeBytes] <= 409600");
+                        });
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.EmailSend", b =>
                 {
                     b.Property<int>("SendId")
@@ -865,6 +971,10 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
 
+                    b.Property<string>("PreviewText")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<short>("SortOrder")
                         .HasColumnType("smallint");
 
@@ -879,6 +989,56 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .IsUnique();
 
                     b.ToTable("EmailTemplates");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.EmailTemplateBlock", b =>
+                {
+                    b.Property<int>("BlockId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BlockId"));
+
+                    b.Property<string>("AltText")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte>("BlockTypeId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int?>("ImageId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("BlockId");
+
+                    b.HasIndex("BlockTypeId");
+
+                    b.HasIndex("ImageId");
+
+                    b.HasIndex("TemplateId", "SortOrder")
+                        .IsUnique()
+                        .HasDatabaseName("UX_EmailTemplateBlocks_TemplateId_SortOrder");
+
+                    b.ToTable("EmailTemplateBlocks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmailTemplateBlocks_ButtonFields", "[BlockTypeId] <> 5 OR ([Text] IS NOT NULL AND LEN(LTRIM(RTRIM([Text]))) > 0 AND [LinkUrl] LIKE N'https://%')");
+
+                            t.HasCheckConstraint("CK_EmailTemplateBlocks_ImageFields", "[BlockTypeId] NOT IN (1, 4) OR ([ImageId] IS NOT NULL AND [AltText] IS NOT NULL AND LEN(LTRIM(RTRIM([AltText]))) > 0)");
+                        });
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Feedback", b =>
@@ -2647,6 +2807,17 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("Field");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.EmailImage", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("UploadedByUser");
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.EmailSend", b =>
                 {
                     b.HasOne("Aperture.Domain.Entities.RetentionAction", "Action")
@@ -2676,6 +2847,32 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("Action");
 
                     b.Navigation("SentByUser");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.EmailTemplateBlock", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.EmailBlockType", "BlockType")
+                        .WithMany()
+                        .HasForeignKey("BlockTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.EmailImage", "Image")
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.EmailTemplate", "Template")
+                        .WithMany("Blocks")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BlockType");
+
+                    b.Navigation("Image");
+
+                    b.Navigation("Template");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Feedback", b =>
@@ -3134,6 +3331,11 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
             modelBuilder.Entity("Aperture.Domain.Entities.CustomField", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.EmailTemplate", b =>
+                {
+                    b.Navigation("Blocks");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Receipt", b =>
