@@ -2,7 +2,6 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 using Aperture_CRM.Views.Shared.Base;
@@ -17,7 +16,7 @@ namespace Aperture_CRM.Views.Manage_Users
     /// </summary>
     public partial class BranchesListView : ViewBase
     {
-        private readonly ManageUsersController _controller = new ManageUsersController();
+        private readonly ManageUsersClient _client = new ManageUsersClient();
 
         public BranchesListView()
         {
@@ -43,7 +42,7 @@ namespace Aperture_CRM.Views.Manage_Users
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.BranchesAsync(query, page, size, ct);
+            var (rows, total) = await _client.BranchesAsync(query, page, size, ct);
             dgvMain.ShowRows(rows);
             return total;
         }

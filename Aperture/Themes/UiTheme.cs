@@ -382,11 +382,13 @@ namespace Aperture_CRM.Themes
                 case "nav-tile": StyleNavItem((ButtonBase)c, NavKind.Tile); return;
                 case "nav-shortcut": StyleNavItem((ButtonBase)c, NavKind.Shortcut); return;
                 case "nav-pill": StyleNavItem((ButtonBase)c, NavKind.Pill); return;
+                case "nav-row": StyleNavItem((ButtonBase)c, NavKind.Row); return;   // U2 sidebar list
+                case "top-search": StyleTopSearch((ButtonBase)c); return;           // U2 top bar: opens the command bar
                 case "nav-heading":
                     c.Font = Font(Tokens.Section, c);
                     c.ForeColor = Tokens.Muted;
                     c.BackColor = Color.Transparent;
-                    if (FirstTime(c, "navheading")) c.Text = c.Text.ToUpperInvariant();
+                    FirstTime(c, "navheading");   // sentence case since U1
                     return;
                 case "nav-list": c.BackColor = Color.Transparent; return;
                 case "plan-card": StyleCardFace(c, Tokens.Surface, Tokens.Line); return;
@@ -484,8 +486,7 @@ namespace Aperture_CRM.Themes
                     c.BackColor = Color.Transparent;
                     if (FirstTime(c, "section"))
                     {
-                        c.Text = c.Text.ToUpperInvariant();
-                        var parent = c.Parent;
+                        var parent = c.Parent;   // sentence case since U1
                         if (parent != null && FirstTime(parent, "sectionlines"))
                             parent.Paint += (s, e) =>
                             {
@@ -510,7 +511,7 @@ namespace Aperture_CRM.Themes
                     c.BackColor = Color.Transparent;
                     return;
                 case "card-title":
-                    c.Font = Font(Tokens.BodyStrong, c);
+                    c.Font = Font(Tokens.CardTitle, c);   // U1: the display face
                     c.ForeColor = Tokens.Text;
                     c.BackColor = Color.Transparent;
                     return;
@@ -548,7 +549,7 @@ namespace Aperture_CRM.Themes
                     c.Font = Font(Tokens.Section, c);
                     c.ForeColor = Tokens.Muted;
                     c.BackColor = Color.Transparent;
-                    if (FirstTime(c, "sectionlabel")) c.Text = c.Text.ToUpperInvariant();
+                    FirstTime(c, "sectionlabel");   // sentence case since U1
                     return;
                 case "timeline": StyleTimeline(c); return;
                 case "bignums": StyleBigNums(c); return;

@@ -59,7 +59,39 @@ namespace Aperture_CRM.Models
         public string To { get; set; }
         public string Subject { get; set; }
         public string Body { get; set; }
+        /// <summary>U8 / B2: the HTML email for a template built from blocks; null for a plain-text template.</summary>
+        public string Html { get; set; }
         public override string ToString() => CustomerName;
+    }
+
+    // ---------------- U8: templates built from blocks (backend step B2) ----------------
+
+    /// <summary>One block of a template: Header image, Heading, Text, Image, Button or Divider.</summary>
+    public sealed class EmailBlock
+    {
+        public int? BlockId { get; set; }
+        public string Type { get; set; }
+        public short SortOrder { get; set; }
+        public string Text { get; set; }
+        public int? ImageId { get; set; }
+        public string AltText { get; set; }
+        public string LinkUrl { get; set; }
+    }
+
+    /// <summary>GET and PUT /tenant/email/templates/{id}/blocks.</summary>
+    public sealed class EmailBlockSet
+    {
+        public string PreviewText { get; set; }
+        public List<EmailBlock> Blocks { get; set; } = new List<EmailBlock>();
+    }
+
+    /// <summary>POST /tenant/email/images.</summary>
+    public sealed class EmailImageInfo
+    {
+        public int ImageId { get; set; }
+        public int Width { get; set; }
+        public int Height { get; set; }
+        public int SizeBytes { get; set; }
     }
 
     public sealed class EmailSendResult

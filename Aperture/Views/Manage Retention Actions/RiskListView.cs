@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -21,8 +20,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class RiskListView : ViewBase
     {
-        private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
-        private readonly RetentionEmailController _email = new RetentionEmailController();
+        private readonly ManageRetentionActionsClient _client = new ManageRetentionActionsClient();
+        private readonly RetentionEmailClient _email = new RetentionEmailClient();
         /// <summary>Phase 8: the rows ticked for Email offer (kept across pages), and why each row on this page can't be emailed.</summary>
         private readonly Dictionary<int, RiskRow> _picked = new Dictionary<int, RiskRow>();
         private Dictionary<int, EmailRecipient> _recipients = new Dictionary<int, EmailRecipient>();
@@ -51,7 +50,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override Task OnFirstShownAsync()
         {
-            cboSegment.BindStrings(ManageRetentionActionsController.Shows, "Both");
+            cboSegment.BindStrings(ManageRetentionActionsClient.Shows, "Both");
             lblHint.Text = "Sorted by lifetime value · click a name to open the customer";
             colPick.Visible = colEmail.Visible = btnEmailOffer.Visible = _email.ShowsEmail;   // Standard and up, Manager or Admin Client
             btnEmailOffer.BringToFront();   // the count label's box reaches under it (visible since the Page and Surface differ, D3)
@@ -67,9 +66,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         /// <summary>Filters the list the way the dashboard's Graph 6 click asks for.</summary>
         public void ShowSegment(string segment)
         {
-            if (cboSegment.Items.Count == 0) cboSegment.BindStrings(ManageRetentionActionsController.Shows, "Both");
+            if (cboSegment.Items.Count == 0) cboSegment.BindStrings(ManageRetentionActionsClient.Shows, "Both");
             ResetFilters();
-            cboSegment.SelectedItem = ManageRetentionActionsController.Shows.Contains(segment) ? segment : "Both";
+            cboSegment.SelectedItem = ManageRetentionActionsClient.Shows.Contains(segment) ? segment : "Both";
             cboSegment_SelectionChangeCommitted(cboSegment, EventArgs.Empty);
         }
 
@@ -81,7 +80,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.RiskPageAsync(query, page, size, ct, FilterValue("show") as string, Sort);
+            var (rows, total) = await _client.RiskPageAsync(query, page, size, ct, FilterValue("show") as string, Sort);
             dgvMain.ShowRows(rows);   // the row's button (Log action, or Open action when one is Pending) ends the row
             if (_email.ShowsEmail && _email.IsOnline)
             {
@@ -129,7 +128,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             if (_picked.Remove(row.CustomerId)) { }
             else if (!_recipients.TryGetValue(row.CustomerId, out var r) || !r.CanEmail) { lblHint.Text = r == null ? "Email offers need the connection." : $"{row.CustomerName} can't be emailed: {r.Reason}."; return; }
-            else if (_picked.Count >= RetentionEmailController.MaxPerSend) { lblHint.Text = $"Up to {RetentionEmailController.MaxPerSend} customers at a time."; return; }
+            else if (_picked.Count >= RetentionEmailClient.MaxPerSend) { lblHint.Text = $"Up to {RetentionEmailClient.MaxPerSend} customers at a time."; return; }
             else _picked[row.CustomerId] = row.Risk;
             gr.Cells[colPick.Index].Value = _picked.ContainsKey(row.CustomerId);
             UpdateEmailButton();

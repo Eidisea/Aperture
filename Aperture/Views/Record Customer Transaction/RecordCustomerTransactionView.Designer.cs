@@ -83,7 +83,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // colOrNumber
             // 
             this.colOrNumber.DataPropertyName = "OrNumber";
-            this.colOrNumber.FillWeight = 135F;
+            this.colOrNumber.FillWeight = 125F;
             this.colOrNumber.HeaderText = "OR number";
             this.colOrNumber.MinimumWidth = 60;
             this.colOrNumber.Name = "colOrNumber";
@@ -92,7 +92,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // colCustomerName
             // 
             this.colCustomerName.DataPropertyName = "CustomerName";
-            this.colCustomerName.FillWeight = 125F;
+            this.colCustomerName.FillWeight = 165F;
             this.colCustomerName.HeaderText = "Customer";
             this.colCustomerName.MinimumWidth = 110;
             this.colCustomerName.Name = "colCustomerName";
@@ -101,7 +101,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // colItems
             // 
             this.colItems.DataPropertyName = "Items";
-            this.colItems.FillWeight = 177F;
+            this.colItems.FillWeight = 160F;
             this.colItems.HeaderText = "Items";
             this.colItems.MinimumWidth = 60;
             this.colItems.Name = "colItems";
@@ -110,7 +110,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             // colPayment
             // 
             this.colPayment.DataPropertyName = "Payment";
-            this.colPayment.FillWeight = 72F;
+            this.colPayment.FillWeight = 100F;
             this.colPayment.HeaderText = "Payment";
             this.colPayment.MinimumWidth = 60;
             this.colPayment.Name = "colPayment";

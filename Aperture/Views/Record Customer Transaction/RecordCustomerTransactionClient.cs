@@ -10,16 +10,17 @@ using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Newtonsoft.Json.Linq;
+using Aperture_CRM.Views.Log_Customer_Interaction;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Record_Customer_Transaction
 {
     /// <summary>
     /// UC Record customer transaction: the sales list, Record sale (its line rules, the waitlist note and the offline
     /// queue), a sale's panel and voiding (RecordCustomerTransactionView, RecordSalePanel, SalePanel, VoidSaleDialog).
     /// </summary>
-    public sealed class RecordCustomerTransactionController
+    public sealed class RecordCustomerTransactionClient
     {
-        public RecordCustomerTransactionController() { }
+        public RecordCustomerTransactionClient() { }
 
         // ---------------- the list ----------------
         /// <summary>
@@ -154,7 +155,7 @@ namespace Aperture_CRM.Controllers
             try
             {
                 return (await Lookups.PageAsync<InquiryView>("tenant/inquiries", null, 1, 50, default,
-                    ("customerId", id), ("status", LogCustomerInteractionController.WaitingForStock))).Items;
+                    ("customerId", id), ("status", LogCustomerInteractionClient.WaitingForStock))).Items;
             }
             catch (ApiException) { return new List<InquiryView>(); }   // the sale still closes the entry
         }

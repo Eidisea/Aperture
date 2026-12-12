@@ -57,6 +57,7 @@
     <!-- Inter (SIL Open Font License), loaded by UiKit.LoadFonts() -->
     <None Update="Fonts\*.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fonts\Inter-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fonts\InstrumentSans-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- JetBrains Mono Medium (SIL Open Font License): only the "aperture" wordmark -->
     <None Update="Fonts\JetBrainsMono-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Aperture mark as the window and taskbar icon (16 to 256 px, from 01 Documentation\Brand), read by UiKit -->
@@ -68,6 +69,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="ScottPlot.WinForms" Version="5.0.47" />
   </ItemGroup>
 

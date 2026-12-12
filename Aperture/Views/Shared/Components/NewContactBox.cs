@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
+using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Services;
@@ -15,7 +15,7 @@ namespace Aperture_CRM.Views.Shared.Components
     /// </summary>
     public partial class NewContactBox : UserControl
     {
-        private readonly ManageCustomersController _controller = new ManageCustomersController();
+        private readonly ManageCustomersClient _client = new ManageCustomersClient();
 
         /// <summary>The new contact, ready to pick.</summary>
         public event Action<PickItem> ContactCreated;
@@ -51,7 +51,7 @@ namespace Aperture_CRM.Views.Shared.Components
             try
             {
                 // Revisions R1: offline, the contact is kept on this computer; the sale or interaction then points at it
-                var pick = await _controller.AddContactAsync(txtNewName.Text, txtNewMobile.Text);
+                var pick = await _client.AddContactAsync(txtNewName.Text, txtNewMobile.Text);
                 AppEvents.Raise(AppEvents.Customers);
                 Visible = false;
                 ContactCreated?.Invoke(pick);

@@ -34,7 +34,7 @@ namespace Aperture_CRM.Views.Shared.Components
         // =====================================================================================
         // Light sidebar shell (UI Guide "Shell"): sidebar, search, tiles, shortcuts, pills, cards, top bar
         // =====================================================================================
-        internal enum NavKind { Tile, Shortcut, Pill }
+        internal enum NavKind { Tile, Shortcut, Pill, Row }   // Row: the U2 sidebar list
 
         private sealed class NavLook
         {
@@ -152,7 +152,7 @@ namespace Aperture_CRM.Views.Shared.Components
                     using (var path = Rounded(Half(rect), Px(b, Tokens.RCard)))
                     {
                         using (var fill = new SolidBrush(back)) g.FillPath(fill, path);
-                        using (var pen = new Pen(current ? Tokens.Espresso : focus ? Tokens.Amber : Tokens.Line)) g.DrawPath(pen, path);
+                        using (var pen = new Pen(current ? Tokens.Espresso : focus ? Tokens.FocusRingColor : Tokens.Line)) g.DrawPath(pen, path);
                     }
                     var icon = Px(b, Tokens.TileIcon);
                     if (look.Compact)   // collapsed sidebar: just the icon, centered
@@ -175,7 +175,7 @@ namespace Aperture_CRM.Views.Shared.Components
                         var r = new Rectangle(b.Width - w - Px(b, 6), Px(b, 6), w, h);
                         using (var path = Rounded(r, h / 2))
                         using (var fill = new SolidBrush(Tokens.Amber)) g.FillPath(fill, path);
-                        TextRenderer.DrawText(g, badge.Text, bf, r, Tokens.Espresso, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                        TextRenderer.DrawText(g, badge.Text, bf, r, Tokens.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                     }
                     break;
                 }
@@ -201,13 +201,54 @@ namespace Aperture_CRM.Views.Shared.Components
                         TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
                     break;
                 }
+                case NavKind.Row:   // U2: icon and label, a light grey fill on the current row, an amber count
+                {
+                    var inset = Px(b, 2);
+                    var fillRect = new Rectangle(0, inset, b.Width - 1, b.Height - inset * 2 - 1);
+                    if (current || look.Hover || focus)
+                        using (var path = Rounded(Half(fillRect), Px(b, Tokens.RControl)))
+                        using (var fill = new SolidBrush(current ? Tokens.NavActive : Tokens.RowHover)) g.FillPath(fill, path);
+                    if (focus)
+                        using (var path = Rounded(Half(fillRect), Px(b, Tokens.RControl)))
+                        using (var pen = new Pen(Tokens.FocusRingColor, Px(b, Tokens.FocusEdge))) g.DrawPath(pen, path);
+                    var icon = Px(b, 16);
+                    var iconX = look.Compact ? (b.Width - icon) / 2f : Px(b, 10);
+                    DrawIcon(g, look.Icon, new RectangleF(iconX, (b.Height - icon) / 2f, icon, icon), current ? Tokens.Text : Tokens.TextLabel);
+                    string count = NavBadges.TryGetValue((Button)b, out var badge) ? badge.Text : null;
+                    if (look.Compact)
+                    {
+                        if (!string.IsNullOrEmpty(count))
+                        {
+                            var d = Px(b, 7);
+                            using (var fill = new SolidBrush(Tokens.Amber)) g.FillEllipse(fill, iconX + icon - d / 2f, (b.Height - icon) / 2f - d / 3f, d, d);
+                        }
+                        break;
+                    }
+                    var right = b.Width - Px(b, 8);
+                    if (!string.IsNullOrEmpty(count))
+                    {
+                        var bf = Font(Tokens.CaptionStrong, b);
+                        var size = TextRenderer.MeasureText(g, count, bf, Size.Empty, TextFormatFlags.NoPadding);
+                        var h = Px(b, 18);
+                        var w = Math.Max(h, size.Width + Px(b, 12));
+                        var r = new Rectangle(right - w, (b.Height - h) / 2, w, h);
+                        using (var path = Rounded(r, h / 2))
+                        using (var fill = new SolidBrush(Tokens.Amber)) g.FillPath(fill, path);
+                        TextRenderer.DrawText(g, count, bf, r, Tokens.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                        right = r.Left - Px(b, 6);
+                    }
+                    var x = Px(b, 36);
+                    TextRenderer.DrawText(g, b.Text, current ? Font(Tokens.BodyStrong, b) : Body(b), new Rectangle(x, 0, Math.Max(0, right - x), b.Height),
+                        current ? Tokens.Text : Tokens.BodyText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                    break;
+                }
                 case NavKind.Pill:
                 {
                     var back = current ? Tokens.Espresso : look.Hover ? Tokens.Page : Tokens.Surface;
                     using (var path = Rounded(Half(rect), Px(b, Tokens.RCard - 2)))
                     {
                         using (var fill = new SolidBrush(back)) g.FillPath(fill, path);
-                        using (var pen = new Pen(current ? Tokens.Espresso : focus ? Tokens.Amber : Tokens.Line)) g.DrawPath(pen, path);
+                        using (var pen = new Pen(current ? Tokens.Espresso : focus ? Tokens.FocusRingColor : Tokens.Line)) g.DrawPath(pen, path);
                     }
                     var icon = Px(b, 14);
                     var pad = Px(b, 9);
@@ -264,7 +305,7 @@ namespace Aperture_CRM.Views.Shared.Components
                 var w = (int)Math.Round(c.Width * Math.Max(0, Math.Min(1, value)));
                 if (w <= 0) return;
                 using (var path = Rounded(new Rectangle(0, 0, Math.Max(w, c.Height), c.Height), c.Height / 2))
-                using (var fill = new SolidBrush(Tokens.Amber)) g.FillPath(fill, path);
+                using (var fill = new SolidBrush(Tokens.Graphite)) g.FillPath(fill, path);   // the plan bar (U1)
             };
         }
 
@@ -290,8 +331,8 @@ namespace Aperture_CRM.Views.Shared.Components
                 var d = Math.Min(l.Width, l.Height) - 1;
                 var circle = new Rectangle((l.Width - d) / 2, (l.Height - d) / 2, d, d);
                 var onDark = IsOnDark(l);
-                using (var fill = new SolidBrush(onDark ? Tokens.Amber : Tokens.AmberSoft)) g.FillEllipse(fill, circle);
-                TextRenderer.DrawText(g, Initials(l.Text), l.Font, circle, onDark ? Tokens.Espresso : Tokens.Warn.Fore,
+                using (var fill = new SolidBrush(onDark ? Tokens.GraphiteHover : Tokens.Mist)) g.FillEllipse(fill, circle);   // U1: grey avatars
+                TextRenderer.DrawText(g, Initials(l.Text), l.Font, circle, onDark ? Tokens.OnGraphite : Tokens.TextLabel,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             };
         }
@@ -357,7 +398,7 @@ namespace Aperture_CRM.Views.Shared.Components
             l.ForeColor = Tokens.Amber;
             l.BackColor = Color.Transparent;
             if (!FirstTime(l, "spacedcaps")) return;
-            l.Text = l.Text.ToUpperInvariant();
+            l.Text = l.Text.ToUpperInvariant();   // the sign-in lockup caption keeps its spaced capitals
             l.Paint += (s, e) =>
             {
                 var g = e.Graphics;
@@ -406,6 +447,53 @@ namespace Aperture_CRM.Views.Shared.Components
         }
 
         /// <summary>The sidebar search: a search icon on the left and a Ctrl K key cap on the right, inside the field.</summary>
+        /// <summary>
+        /// U2: the top bar's search field. It is a button that looks like a field (mist fill, search icon, muted
+        /// hint, a Ctrl K key cap) because typing happens in the command bar it opens.
+        /// </summary>
+        internal static void StyleTopSearch(ButtonBase b)
+        {
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderSize = 0;
+            b.Cursor = Cursors.IBeam;
+            b.Font = Body(b);
+            if (b is Button btn) btn.UseVisualStyleBackColor = false;
+            DoubleBuffer(b);
+            if (!FirstTime(b, "topsearch")) return;
+            var hover = false;
+            b.MouseEnter += (s, e) => { hover = true; b.Invalidate(); };
+            b.MouseLeave += (s, e) => { hover = false; b.Invalidate(); };
+            b.GotFocus += (s, e) => b.Invalidate();
+            b.LostFocus += (s, e) => b.Invalidate();
+            b.Paint += (s, e) =>
+            {
+                var g = e.Graphics;
+                g.Clear(ParentBack(b));
+                Hq(g);
+                var rect = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
+                var focus = b.Focused && b.ShowFocusCuesSafe();
+                using (var path = Rounded(Half(rect), Px(b, Tokens.RControl)))
+                {
+                    using (var fill = new SolidBrush(Tokens.Mist)) g.FillPath(fill, path);
+                    using (var pen = new Pen(focus ? Tokens.FocusRingColor : hover ? Tokens.ControlEdge : Tokens.Line, focus ? Px(b, Tokens.FocusEdge) : 1)) g.DrawPath(pen, path);
+                }
+                var icon = Px(b, 15);
+                DrawIcon(g, Icons.Search, new RectangleF(Px(b, 12), (b.Height - icon) / 2f, icon, icon), Tokens.Muted);
+                var font = Font(Tokens.CaptionStrong, b);
+                const string key = "Ctrl K";
+                var size = TextRenderer.MeasureText(g, key, font, Size.Empty, GlyphFlags);
+                var cap = new Rectangle(b.Width - size.Width - Px(b, 10 + 10), (b.Height - size.Height - Px(b, 6)) / 2, size.Width + Px(b, 10), size.Height + Px(b, 6));
+                using (var path = Rounded(Half(cap), Px(b, 4)))
+                using (var fill = new SolidBrush(Tokens.Surface))
+                using (var pen = new Pen(Tokens.ControlEdge))
+                { g.FillPath(fill, path); g.DrawPath(pen, path); }
+                TextRenderer.DrawText(g, key, font, cap, Tokens.TextLabel, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                var x = Px(b, 36);
+                TextRenderer.DrawText(g, b.Text, b.Font, new Rectangle(x, 0, Math.Max(0, cap.Left - x - Px(b, 8)), b.Height), Tokens.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            };
+        }
+
         internal static void StyleNavSearch(TextBox tb)
         {
             StyleInput(tb);

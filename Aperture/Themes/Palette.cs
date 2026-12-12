@@ -1,13 +1,14 @@
 ﻿namespace Aperture_CRM.Themes
 {
     /// <summary>
-    /// The brand palette. Espresso handles structure and contrast
-    /// (surfaces, borders, text); amber handles actions and accents.
+    /// The brand palette (redesign U1). Graphite handles actions, structure and text; sage and mist
+    /// shade the off-white ground; amber is kept only for counts, unread dots, stars and the logo dot.
     /// </summary>
     public class Palette
     {
-        protected string primary = "#E8A33D";    // Tungsten amber: call-to-action buttons
-        protected string secondary = "#1A1410";  // Espresso night: dark base
+        protected string primary = "#1F1F1F";    // Graphite: main buttons, selected pill, focus ring (U1; was amber)
+        protected string secondary = "#1F1F1F";  // Graphite: dark base (U1; was espresso #1A1410)
+        protected string accent = "#E8A33D";     // Tungsten amber, the accent: counts, dots, stars, logo dot, current tab and row, charts' main series; never a button
 
         protected string text_primary;            // headings and titles
         protected string text_secondary;          // body text
@@ -15,21 +16,34 @@
         protected string border_secondary;        // stronger lines: input boxes, card edges
         protected string background_primary;      // main canvas
         protected string background_secondary;    // cards and sidebars
-        protected string background_page = "#F2EFE9"; // warm stone: the window behind cards (D3, Phase 5)
-        protected string background_surface = "#FBFAF7"; // warm paper: cards, inputs, panels, grid rows, sidebar, top bar (D3)
-        protected string text_on_dark = "#F5EDE3";    // latte foam: text on espresso
+        protected string background_page = "#FDFDFC"; // near-white: page, sidebar, top bar (U1; was warm stone #F2EFE9)
+        protected string background_surface = "#FDFDFC"; // cards share the page color; their Line edge separates them (U1)
+        protected string text_on_dark = "#FDFDFC";    // text on graphite (U1)
         protected string background_sidebar_light;    // the light sidebar: the Surface since Phase 5 (D3)
-        protected string text_muted = "#66625E";      // subtitles, column headers, hints: 5.3:1 on the Page (D3)
-        protected string border_input = "#8A857F";    // input, picker and chip edges: 3.2:1 on the Page (D3)
+        protected string text_muted = "#6B6B6B";      // subtitles, column headers, hints: 5.2:1 on the page, 4.9:1 on sage (U1)
+        protected string border_input = "#8A8A8A";    // input and picker edges: 3.4:1 on the page (U1)
         protected string amber_text = "#8A5A12";      // amber as text (links, a highlighted number): 5.2:1 (D3)
-        protected string focus_ring = "#B07419";      // the 2 px focus ring on every focusable control: 3.4:1 (D3)
+        protected string focus_ring = "#1F1F1F";      // the 2 px focus ring on every focusable control (U1)
         protected string error = "#B42318";           // error text and destructive actions
         protected string error_line = "#D9534F";      // border of a field with an error
-        protected string text_label = "#3A3532";      // field labels, chips, neutral pills (UI Guide --a-text-2)
+        protected string text_label = "#4A4A4A";      // field labels, chips, neutral pills (U1)
+        // U1 ground and lines (redesign spec, graphite and sage)
+        protected string mist = "#F4F4F4";            // panels, search field, previews, tags, avatars
+        protected string sage = "#F6F7ED";            // summary band, selected list row
+        protected string sage_line = "#E6E8D6";       // the band's edge
+        protected string row_hover = "#F7F7F7";
+        protected string nav_active = "#F0F0F0";      // the selected sidebar row; also row dividers (hairline)
+        protected string control_edge = "#D9D9D9";    // buttons, pills, chips
+        protected string body_text = "#333333";       // body text; graphite hover
+        protected string graphite_pressed = "#111111";
+        protected string on_graphite_muted = "#B5B5B5";
+        protected string disabled = "#A3A3A3";        // disabled controls only
+        protected string neutral_fill = "#EFEFEF";    // neutral pill
+        protected string notice_fill = "#FAF3E3";     // banners
         // chart colours from the UI Guide's S7 mockup (Revisions R5): the doughnut's slices, the area's new band, the heatmap's green
-        protected string chart_sand = "#C9BFB4";      // warm sand: the new customers' band, a doughnut slice
-        protected string chart_taupe = "#8A7F76";     // taupe: a doughnut slice
-        protected string chart_mist = "#E3DED8";      // mist: the last doughnut slice (Other)
+        protected string chart_sand = "#C9C9C2";      // light grey: the new customers' band (U1; was warm sand)
+        protected string chart_taupe = "#8A8A8A";     // mid grey (U1; was taupe)
+        protected string chart_mist = "#E2E2DD";      // pale grey: the last doughnut slice, Other (U1)
         protected string chart_slice_teal = "#1F8A70";     // doughnut slot 2 (DASH-04: the warm neutrals read as grey to the palette check)
         protected string chart_slice_violet = "#6A4CB8";   // doughnut slot 3
         protected string chart_slice_clay = "#B5532E";     // doughnut slot 4
@@ -37,18 +51,29 @@
 
         public Palette()
         {
-            Tints tints = new Tints();
-            Tones tones = new Tones();
-            Shades shades = new Shades();
-
-            text_primary = shades.EspressoAlmostBlack;         // #17120E, espresso shade 10%
-            text_secondary = tones.EspressoNearBlackBrown;     // #241F1B, espresso tone 10%
-            border_primary = tints.EspressoPaleGray;           // #D1D0CF, espresso tint 80%
-            border_secondary = tints.EspressoLightWarmGray;    // #BAB9B7, espresso tint 70%
-            background_primary = background_surface;           // #FBFAF7 warm paper (was #FFFFFF, espresso tint 100%): no pure white on screen
+            // U1: graphite and sage replace the espresso tints (Tints/Tones/Shades keep the old scales for reference)
+            text_primary = primary;                            // #1F1F1F graphite
+            text_secondary = body_text;                        // #333333
+            border_primary = "#E6E6E6";                        // card, pane and panel edges
+            border_secondary = control_edge;                   // #D9D9D9 buttons, chips, picker edges
+            background_primary = background_surface;           // #FDFDFC near-white: no pure white on screen
             background_sidebar_light = background_surface;
-            background_secondary = tints.EspressoVeryLightGray; // #E8E8E7, espresso tint 90%
+            background_secondary = mist;                       // #F4F4F4 segmented control, tiles, avatars
         }
+
+        public string Accent { get { return accent; } set { accent = value; } }
+        public string Mist { get { return mist; } set { mist = value; } }
+        public string Sage { get { return sage; } set { sage = value; } }
+        public string SageLine { get { return sage_line; } set { sage_line = value; } }
+        public string RowHover { get { return row_hover; } set { row_hover = value; } }
+        public string NavActive { get { return nav_active; } set { nav_active = value; } }
+        public string ControlEdge { get { return control_edge; } set { control_edge = value; } }
+        public string BodyText { get { return body_text; } set { body_text = value; } }
+        public string GraphitePressed { get { return graphite_pressed; } set { graphite_pressed = value; } }
+        public string OnGraphiteMuted { get { return on_graphite_muted; } set { on_graphite_muted = value; } }
+        public string Disabled { get { return disabled; } set { disabled = value; } }
+        public string NeutralFill { get { return neutral_fill; } set { neutral_fill = value; } }
+        public string NoticeFill { get { return notice_fill; } set { notice_fill = value; } }
 
         public string BackgroundSidebarLight
         {
@@ -135,14 +160,14 @@
             set { background_secondary = value; }
         }
     
-        /// <summary>Page #F2EFE9: the window background behind the paper cards.</summary>
+        /// <summary>Page #FDFDFC: the window background (U1).</summary>
         public string BackgroundPage
         {
             get { return background_page; }
             set { background_page = value; }
         }
 
-        /// <summary>Latte foam #F5EDE3: text on espresso surfaces.</summary>
+        /// <summary>#FDFDFC: text on graphite surfaces (U1).</summary>
         public string TextOnDark
         {
             get { return text_on_dark; }

@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
@@ -24,13 +23,13 @@ namespace Aperture_CRM.Views.Shared
     /// </summary>
     public partial class SyncIssuesPanel : SidePanelBase
     {
-        private readonly SyncController _controller = new SyncController();
+        private readonly SyncClient _client = new SyncClient();
 
         public SyncIssuesPanel()
         {
             InitializeComponent();
-            _controller.StateChanged += OnStateChanged;
-            Disposed += (s, e) => _controller.StateChanged -= OnStateChanged;
+            _client.StateChanged += OnStateChanged;
+            Disposed += (s, e) => _client.StateChanged -= OnStateChanged;
         }
 
         protected override Task OnLoadDataAsync()
@@ -48,12 +47,12 @@ namespace Aperture_CRM.Views.Shared
 
         private void ShowRows()
         {
-            var issues = _controller.IssueRows();
-            var waiting = _controller.WaitingRows();
+            var issues = _client.IssueRows();
+            var waiting = _client.WaitingRows();
             lblSummary.Text = issues.Count == 0 && waiting.Count == 0
                 ? "Everything saved offline is in the cloud."
                 : $"{Plural(issues.Count, "record")} the server refused · {waiting.Count} waiting to upload" +
-                  (_controller.IsOffline ? " · you're offline, so they upload when the connection is back" : "");
+                  (_client.IsOffline ? " · you're offline, so they upload when the connection is back" : "");
             dgvIssues.ShowRows(issues);   // Fix and Discard end each row
             // the record and the server's reason wrap onto more lines instead of ending in "…" (Revisions R4)
             dgvIssues.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
@@ -74,9 +73,9 @@ namespace Aperture_CRM.Views.Shared
             else if (column == "colDiscard")
             {
                 using (var confirm = new ConfirmDialog("Discard this record?",
-                    $"{SyncController.Describe(row.Source)} won't be uploaded. It stays in this computer's file, marked Discarded.", "Discard"))
+                    $"{SyncClient.Describe(row.Source)} won't be uploaded. It stays in this computer's file, marked Discarded.", "Discard"))
                     if (confirm.ShowDialog(FindForm()) != DialogResult.OK) return;
-                _controller.Discard(row.Source);
+                _client.Discard(row.Source);
             }
         }
 

@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture.Charts;
 using ScottPlot.WinForms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -31,7 +30,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
     /// </summary>
     public partial class ViewBiDashboardView : ViewBase
     {
-        private readonly ViewBiDashboardController _controller = new ViewBiDashboardController();
+        private readonly ViewBiDashboardClient _client = new ViewBiDashboardClient();
 
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private BiSummary _data;
@@ -184,7 +183,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             UseWaitCursor = true;
             try
             {
-                var data = await _controller.SummaryAsync(from, to);
+                var data = await _client.SummaryAsync(from, to);
                 if (ticket != _ticket || IsDisposed) return;
                 _data = data;
                 lblLoading.Text = "";
@@ -338,7 +337,7 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             var inset = width / 2f;
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using (var path = UiTheme.Rounded(new System.Drawing.RectangleF(inset, inset, tile.Width - 1 - 2 * inset, tile.Height - 1 - 2 * inset), UiTheme.Px(tile, Tokens.RCard)))
-            using (var pen = new System.Drawing.Pen(focused ? Tokens.FocusRingColor : Tokens.Amber, width))
+            using (var pen = new System.Drawing.Pen(focused ? Tokens.FocusRingColor : Tokens.InputBorder, width))
                 e.Graphics.DrawPath(pen, path);
         }
 

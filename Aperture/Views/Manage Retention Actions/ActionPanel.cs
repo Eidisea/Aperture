@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -21,8 +20,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class ActionPanel : SidePanelBase
     {
-        private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
-        private readonly RetentionEmailController _email = new RetentionEmailController();
+        private readonly ManageRetentionActionsClient _client = new ManageRetentionActionsClient();
+        private readonly RetentionEmailClient _email = new RetentionEmailClient();
 
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private readonly int _actionId;
@@ -36,10 +35,15 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             _actionId = actionId;
         }
 
+        private readonly string _outcome;
+
+        /// <summary>U6: from the Board, a card dropped on a column opens Record outcome with that outcome chosen.</summary>
+        public ActionPanel(int actionId, string outcome) : this(actionId) { _outcome = outcome; }
+
         protected override async Task OnLoadDataAsync()
         {
-            _a = await _controller.ActionAsync(_actionId);
-            var canRecord = _controller.CanRecordOutcome(_a);
+            _a = await _client.ActionAsync(_actionId);
+            var canRecord = _client.CanRecordOutcome(_a);
             SetHeader(_a.ActionType, _a.Status, $"{_a.CustomerName} · logged {Formats.ShortDate(_a.CreatedAt)} by {_a.CreatedByName}");
             SetSecondStatus(_a.Overdue ? "Overdue" : null);
             btnCustomer.Text = "Open " + _a.CustomerName;
@@ -76,8 +80,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             pnlOutcome.Visible = canRecord;
             if (canRecord)
             {
-                foreach (var rb in flpOutcome.Controls.OfType<RadioButton>()) rb.Checked = false;
+                foreach (var rb in flpOutcome.Controls.OfType<RadioButton>()) rb.Checked = rb.Text == _outcome;
                 btnSave.Text = "Record outcome";
+                if (_outcome == "Lost") txtNotes.Focus();   // Lost needs notes
             }
             else SetViewOnly();
             Relayout();
@@ -102,7 +107,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             var outcome = ChipGroup.SelectedChip(flpOutcome);
             try
             {
-                _a = await _controller.RecordOutcomeAsync(_actionId, outcome, txtNotes.Text);
+                _a = await _client.RecordOutcomeAsync(_actionId, outcome, txtNotes.Text);
             }
             catch (InputException ex) { return Fail(ex.Message, ex.Field == "notes" ? (Control)txtNotes : flpOutcome); }
             catch (ApiException ex) when (ex.Field == "notes") { return Fail(ex.Message, txtNotes); }

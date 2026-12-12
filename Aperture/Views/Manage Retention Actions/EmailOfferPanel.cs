@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -19,8 +18,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class EmailOfferPanel : SidePanelBase
     {
-        private readonly RetentionEmailController _email = new RetentionEmailController();
-        private readonly ManageRetentionActionsController _retention = new ManageRetentionActionsController();
+        private readonly RetentionEmailClient _email = new RetentionEmailClient();
+        private readonly ManageRetentionActionsClient _retention = new ManageRetentionActionsClient();
         private readonly List<RiskRow> _customers;
         private List<int> _sendable = new List<int>();
         private List<EmailPreview> _previews = new List<EmailPreview>();
@@ -54,7 +53,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             var s = status.Result;
             lblTestMode.Text = s.TestMode ? "Test mode: each email goes to you or a test recipient, not to the customer. The customer's address shows in the preview." : "";
             lblTestMode.Visible = s.TestMode;
-            lblLimits.Text = RetentionEmailController.DescribeLimits(s);
+            lblLimits.Text = RetentionEmailClient.DescribeLimits(s);
 
             var byId = recipients.Result;
             _sendable = _customers.Where(c => byId.TryGetValue(c.CustomerId, out var r) && r.CanEmail).Select(c => c.CustomerId).ToList();
@@ -127,7 +126,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             var ok = true;
             if (r.TemplateId == null) ok = Fail("Pick a template.", cboTemplate);
             if (r.InsightSource == null) ok = Fail("Pick the KPI or graph this is based on.", cboSource);
-            if (r.Justification.Length < ManageRetentionActionsController.MinJustification) ok = Fail("Write why this offer fits these customers.", txtWhy);
+            if (r.Justification.Length < ManageRetentionActionsClient.MinJustification) ok = Fail("Write why this offer fits these customers.", txtWhy);
             if (r.AssignedToUserId == null) ok = Fail("Pick who will follow up.", cboAssigned);
             // a template that names the voucher or its end date needs them, or the email reads "show voucher  at the counter until ."
             var text = (cboTemplate.SelectedItem as EmailTemplate) is EmailTemplate t ? t.Subject + " " + t.Body : "";

@@ -17,6 +17,7 @@ using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared.Base;
 
 // Frontend pass F7: the final set, every screen at 100% and 150% after F1 to F7 (manager.main, aperture.admin and superadmin;
@@ -124,13 +125,17 @@ static class Program
         await Task.Delay(7000);
         Quiet(shell);
         Snap(shell, "home");
+        await HomeUndo(shell);
+        await ShellParts(shell);
         await Screen(shell, Feature.FollowUps, "follow-ups");
+        await FollowUpParts(shell);
         var customers = shell.Open(Feature.Customers);
         await Task.Delay(4000);
         All<TextBox>(customers).FirstOrDefault(t => UiTheme.RoleOf(t) == "search")?.Focus();   // the 2 px focus ring and its halo
         await Task.Delay(500);
         Snap(shell, "customers");
         var first = (await ApiClient.GetAsync<Paged<CustomerSummary>>("tenant/customers?page=1&size=1")).Items.FirstOrDefault();
+        await CustomerSplit(shell, customers);
         if (first != null) await Panel(shell, new Aperture_CRM.Views.Manage_Customers.CustomerPanel(first.CustomerId), "customer-panel");
         await Panel(shell, new Aperture_CRM.Views.Manage_Customers.ContactPanel(), "contact-panel");
         await Screen(shell, Feature.Transactions, "sales");
@@ -160,7 +165,23 @@ static class Program
         retention?.ShowTab("Actions");
         await Task.Delay(4000);
         Snap(shell, "retention-actions");
+        if (retention != null)   // U6: the Board view, then a card selected (it turns graphite and shows its details)
+        {
+            await retention.Actions.ShowBoardAsync();
+            await Task.Delay(3500);
+            Snap(shell, "retention-board");
+            var board = (ActionBoard)retention.Controls.Find("boardActions", true)[0];
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var rows = (System.Collections.Generic.List<Aperture_CRM.Models.Rows.ActionListRow>)typeof(ActionBoard).GetField("_rows", flags).GetValue(board);
+            var pick = rows.FirstOrDefault(r => r.Status == "Pending") ?? rows.FirstOrDefault();
+            if (pick != null) typeof(ActionBoard).GetMethod("Select", flags, null, new[] { typeof(Aperture_CRM.Models.Rows.ActionListRow) }, null).Invoke(board, new object[] { pick });
+            await Task.Delay(2500);
+            Snap(shell, "retention-board-selected");
+            Log.AppendLine($"retention-board: selected {(board.Selected == null ? "none" : board.Selected.CustomerName + " / " + board.Selected.Status)}");
+            Flush();
+        }
         await Screen(shell, Feature.Reports, "reports");
+        await ReportBytes(shell);
         shell.Close();
         Session.End();
 
@@ -178,9 +199,13 @@ static class Program
         var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.Configure_Store_Settings.ConfigureStoreSettingsView;
         await Task.Delay(4000);
         Snap(shell, "settings");
-        settings?.ShowTab("Thresholds");
-        await Task.Delay(2500);
-        Snap(shell, "settings-thresholds");
+        var rule = shell.Controls.Find("nudRecency", true).OfType<Control>().FirstOrDefault();   // U6: a field's help shows in the Rules header
+        rule?.Focus();
+        await Task.Delay(800);
+        Snap(shell, "settings-rule-help");
+        settings?.ShowTab("Email");
+        await Task.Delay(3500);
+        Snap(shell, "settings-email");
         shell.Close();
         Session.End();
 
@@ -210,6 +235,133 @@ static class Program
         var cut = full.Clone(crop, full.PixelFormat);
         full.Dispose();
         return cut;
+    }
+
+    /// <summary>U2: the command bar (empty and with a search), the bell and avatar menus, and the folded rail.</summary>
+    static async Task ShellParts(MainShellForm shell)
+    {
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        typeof(MainShellForm).GetMethod("OpenCommandBar", flags).Invoke(shell, null);
+        await Task.Delay(800);
+        var bar = Application.OpenForms.OfType<CommandBarForm>().FirstOrDefault();
+        if (bar != null)
+        {
+            Snap(bar, "cmdbar");
+            var box = All<TextBox>(bar).First();
+            box.Text = "an";
+            await Task.Delay(3500);
+            Snap(bar, "cmdbar-search");
+            bar.Close();
+        }
+        await Task.Delay(300);
+        var bell = (Button)shell.Controls.Find("btnBell", true)[0];
+        if (bell.Visible)
+        {
+            typeof(MainShellForm).GetMethod("btnBell_Click", flags).Invoke(shell, new object[] { bell, EventArgs.Empty });
+            await Task.Delay(1200);
+            SnapMenu((ContextMenuStrip)typeof(MainShellForm).GetField("_bellMenu", flags).GetValue(shell), "bell-menu");
+        }
+        typeof(MainShellForm).GetMethod("ShowUserMenu", flags).Invoke(shell, null);
+        await Task.Delay(600);
+        SnapMenu((ContextMenuStrip)typeof(MainShellForm).GetField("_userMenu", flags).GetValue(shell), "avatar-menu");
+        typeof(MainShellForm).GetMethod("SetCollapsed", flags).Invoke(shell, new object[] { true });
+        await Task.Delay(600);
+        Snap(shell, "rail");
+        typeof(MainShellForm).GetMethod("SetCollapsed", flags).Invoke(shell, new object[] { false });
+        await Task.Delay(400);
+    }
+
+    /// <summary>U3: Mark contacted's Undo toast. Undone before its 5 seconds end, so the test data never changes.</summary>
+    static async Task HomeUndo(MainShellForm shell)
+    {
+        var home = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Shared.HomeView>().FirstOrDefault();
+        var grid = home == null ? null : (DataGridView)home.Controls.Find("dgvNeeds", true)[0];
+        var row = grid?.Rows.Cast<DataGridViewRow>().Select(r => r.DataBoundItem as Aperture_CRM.Models.Rows.HomeNeedRow).FirstOrDefault(r => r?.Type == "ready");
+        if (row == null) { Log.AppendLine("home-undo: no ready-to-call row"); Flush(); return; }
+        try
+        {
+            typeof(Aperture_CRM.Views.Shared.HomeView).GetMethod("MarkContacted", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(home, new object[] { row });
+            await Task.Delay(500);
+            Snap(shell, "home-undo");
+        }
+        finally { UndoToast.UndoCurrent(); }
+        await Task.Delay(500);
+    }
+
+    /// <summary>U4: the Inquiries pill, then a record open in the docked pane (reads only).</summary>
+    static async Task FollowUpParts(MainShellForm shell)
+    {
+        var view = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<FollowUpsView>().FirstOrDefault(v => v.Visible);
+        if (view == null) return;
+        view.ShowGroup(FollowUpsView.GroupInquiries);
+        await Task.Delay(800);
+        Snap(shell, "follow-ups-inquiries");
+        view.ShowGroup(FollowUpsView.GroupComplaints);
+        var chips = (FlowLayoutPanel)view.Controls.Find("flpFollowUpChips", true)[0];
+        chips.Controls.OfType<RadioButton>().First().Checked = true;   // back to All
+        await Task.Delay(600);
+        var grid = new[] { "dgvComplaints", "dgvReady", "dgvInquiries", "dgvRetention" }
+            .Select(n => (DataGridView)view.Controls.Find(n, true)[0]).FirstOrDefault(g => g.Rows.Count > 0);
+        if (grid == null) return;
+        var row = grid.Rows[0].DataBoundItem;
+        grid.Rows[0].Selected = true;
+        await (Task)typeof(FollowUpsView).GetMethod("RunAsync", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(view, new object[] { grid, row, null });
+        await Task.Delay(3500);
+        Snap(shell, "follow-ups-pane");
+        foreach (var p in All<SidePanelBase>(view).ToList()) p.ClosePanel();
+        await Task.Delay(300);
+    }
+
+    /// <summary>U5: the split view, then 20 rows arrowed through at 80 ms each: the pane should load only a few times.</summary>
+    static async Task CustomerSplit(MainShellForm shell, Control customers)
+    {
+        var grid = (DataGridView)customers.Controls.Find("dgvMain", true)[0];
+        if (grid.Rows.Count == 0) return;
+        var col = grid.Columns.Cast<DataGridViewColumn>().First(c => c.Visible).Index;
+        grid.Focus();
+        grid.CurrentCell = grid.Rows[0].Cells[col];
+        await Task.Delay(2500);
+        Snap(shell, "customers-split");
+        var before = Aperture_CRM.Views.Manage_Customers.CustomerPanel.RecordLoads;
+        var n = Math.Min(20, grid.Rows.Count);
+        for (var i = 1; i < n; i++) { grid.CurrentCell = grid.Rows[i].Cells[col]; await Task.Delay(80); }
+        await Task.Delay(1500);
+        Log.AppendLine($"customers-split: arrowed through {n} rows, {Aperture_CRM.Views.Manage_Customers.CustomerPanel.RecordLoads - before} record loads");
+        Flush();
+        Snap(shell, "customers-split-after");
+        foreach (var p in All<SidePanelBase>(customers).ToList()) p.ClosePanel();
+        await Task.Delay(300);
+    }
+
+    /// <summary>U7: the saved PDF is the previewed bytes. Saves into the scratch folder next to the harness, not Documents.</summary>
+    static async Task ReportBytes(MainShellForm shell)
+    {
+        var view = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Generate_PDF_Report.GeneratePdfReportView>().FirstOrDefault();
+        if (view == null) return;
+        for (var i = 0; i < 40 && !view.PreviewReady; i++) await Task.Delay(250);
+        await Task.Delay(3000);   // WebView2 starts and the viewer draws the first page
+        Snap(shell, "reports-preview");
+        Log.AppendLine($"reports-preview: pages in WebView2 = {view.ShowsPages}");
+        if (!view.PreviewReady) { Log.AppendLine("reports-preview: no PDF arrived"); Flush(); return; }
+        view.SaveFolder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "report-check");
+        var shown = view.PreviewBytes;
+        var ok = await view.ExportAsync();
+        var same = ok && System.IO.File.ReadAllBytes(view.SavedPath).SequenceEqual(shown);
+        Log.AppendLine($"reports-preview: {shown.Length} bytes previewed, saved {(ok ? view.SavedPath : "failed")}, identical={same}");
+        Flush();
+        await Task.Delay(500);
+        Snap(shell, "reports-saved");
+    }
+
+    static void SnapMenu(ToolStripDropDown menu, string name)
+    {
+        if (!menu.Visible) { Log.AppendLine($"{name}: not shown"); Flush(); return; }
+        menu.Refresh();
+        Application.DoEvents();
+        using (var shot = Grab(menu.Handle)) shot.Save(Path.Combine(_out, $"f7-{name}-{_mode}.png"), ImageFormat.Png);
+        Log.AppendLine($"f7-{name}-{_mode}.png");
+        menu.Close();
+        Flush();
     }
 
     static void Snap(Form f, string name)

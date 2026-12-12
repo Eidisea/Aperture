@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
@@ -22,7 +21,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
     /// </summary>
     public partial class LogCustomerInteractionView : ViewBase
     {
-        private readonly LogCustomerInteractionController _controller = new LogCustomerInteractionController();
+        private readonly LogCustomerInteractionClient _client = new LogCustomerInteractionClient();
 
         private static readonly string[] Types = { "All", "Inquiry", "Complaint", "Feedback" };
         private static readonly (string Label, string Value)[] Statuses =
@@ -60,7 +59,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
         protected override async Task<int> LoadPageAsync(string query, int page, int size, CancellationToken ct)
         {
-            var (rows, total) = await _controller.PageAsync(query, page, size, ct, FilterValue, Sort);
+            var (rows, total) = await _client.PageAsync(query, page, size, ct, FilterValue, Sort);
             dgvMain.ShowRows(rows);
             return total;
         }

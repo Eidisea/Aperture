@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
@@ -20,7 +19,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
     /// </summary>
     public partial class ListEditor : ViewBase
     {
-        private readonly ConfigureStoreSettingsController _controller = new ConfigureStoreSettingsController();
+        private readonly ConfigureStoreSettingsClient _client = new ConfigureStoreSettingsClient();
 
         public ListEditor()
         {
@@ -86,7 +85,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             {
                 case ListEditorMode.Categories:
                 {
-                    var r = await _controller.PageAsync<Category>(Mode, query, page, size, ct);
+                    var r = await _client.PageAsync<Category>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(r.Items, new Col(nameof(Category.Name), "Name", weight: 220),
                         new Col(nameof(Category.Kind), "Kind", weight: 90), new Col(nameof(Category.Status), "Status", weight: 80));
                     UpdateButtons();
@@ -94,7 +93,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 }
                 case ListEditorMode.RetentionActionTypes:
                 {
-                    var ra = await _controller.PageAsync<RetentionActionType>(Mode, query, page, size, ct);
+                    var ra = await _client.PageAsync<RetentionActionType>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(ra.Items, new Col(nameof(RetentionActionType.Name), "Name", weight: 300),
                         new Col(nameof(RetentionActionType.Status), "Status", weight: 80));
                     UpdateButtons();
@@ -102,7 +101,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 }
                 case ListEditorMode.ComplaintTypes:
                 {
-                    var r = await _controller.PageAsync<ComplaintTypeItem>(Mode, query, page, size, ct);
+                    var r = await _client.PageAsync<ComplaintTypeItem>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(r.Items, new Col(nameof(ComplaintTypeItem.Name), "Name", weight: 300),
                         new Col(nameof(ComplaintTypeItem.Status), "Status", weight: 80));
                     UpdateButtons();
@@ -110,7 +109,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 }
                 default:
                 {
-                    var r = await _controller.PageAsync<CustomFieldItem>(Mode, query, page, size, ct);
+                    var r = await _client.PageAsync<CustomFieldItem>(Mode, query, page, size, ct);
                     dgvMain.ShowRows(r.Items, new Col(nameof(CustomFieldItem.Label), "Label", weight: 150),
                         new Col(nameof(CustomFieldItem.FieldType), "Type", weight: 70),
                         new Col(nameof(CustomFieldItem.ChoiceList), "Choices", weight: 190),
@@ -127,7 +126,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private object Selected => dgvMain.CurrentRow?.DataBoundItem;
 
-        private bool SelectedIsActive => Selected != null && ConfigureStoreSettingsController.IsActive(Selected);
+        private bool SelectedIsActive => Selected != null && ConfigureStoreSettingsClient.IsActive(Selected);
 
         private void UpdateButtons()
         {
@@ -162,7 +161,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         {
             var item = Selected;
             if (item == null) return;
-            if (await RunApiAsync(() => _controller.ToggleAsync(Mode, item)))
+            if (await RunApiAsync(() => _client.ToggleAsync(Mode, item)))
             {
                 AppEvents.Raise(AppEvents.StoreLists);
                 await RefreshAsync();

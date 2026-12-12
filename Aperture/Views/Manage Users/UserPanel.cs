@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -24,7 +23,7 @@ namespace Aperture_CRM.Views.Manage_Users
     /// </summary>
     public partial class UserPanel : SidePanelBase
     {
-        private readonly ManageUsersController _controller = new ManageUsersController();
+        private readonly ManageUsersClient _client = new ManageUsersClient();
 
         private readonly UserView _user;
         private readonly Timer _suggestTimer = new Timer { Interval = 300 };
@@ -47,9 +46,9 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             pnlAdd.Visible = IsAdd;
             pnlInfo.Visible = lblInfoNote.Visible = !IsAdd;
-            btnDisable.Visible = !IsAdd && _controller.CanDisable(_user);
+            btnDisable.Visible = !IsAdd && _client.CanDisable(_user);
             btnEnable.Visible = !IsAdd && !_user.IsActive;
-            var branches = ManageUsersController.ShowsBranches;
+            var branches = ManageUsersClient.ShowsBranches;
             if (IsAdd)
             {
                 SetHeader("Add user", null, "They sign in with a temporary password and choose their own.");
@@ -72,9 +71,9 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             SetViewOnly();
             SetHeader(u.FullName, u.Status, $"{u.Username} · {u.RoleName}", avatarName: u.FullName);
-            var branches = ManageUsersController.ShowsBranches;
+            var branches = ManageUsersClient.ShowsBranches;
             var rows = new List<KeyValuePair<string, string>> { Pair("Username", u.Username), Pair("Role", u.RoleName) };
-            if (branches) rows.Add(Pair("Branch", ManageUsersController.BranchOf(u)));
+            if (branches) rows.Add(Pair("Branch", ManageUsersClient.BranchOf(u)));
             rows.Add(Pair("Last sign-in", Formats.SignedIn(u.LastSignInAt)));
             rows.Add(Pair("Status", u.Status));
             UiTheme.SetKeyValues(pnlInfo, rows.ToArray());
@@ -85,12 +84,12 @@ namespace Aperture_CRM.Views.Manage_Users
                 lblMoveBranch.Top = lblInfoNote.Bottom + UiTheme.Px(this, 16);
                 cboMoveBranch.Top = lblMoveBranch.Bottom + UiTheme.Px(this, 8);
                 errMoveBranch.Top = cboMoveBranch.Bottom + UiTheme.Px(this, 4);
-                var current = ManageUsersController.BranchOf(u);
+                var current = ManageUsersClient.BranchOf(u);
                 var names = Session.Branches.Select(b => b.BranchName).ToList();
                 if (!names.Contains(current)) names.Insert(0, current);   // a closed branch still shows where they are
                 cboMoveBranch.BindStrings(names, current);
             }
-            lblInfoNote.Text = _controller.IsMe(u) ? "This is you. Another admin would have to disable your account."
+            lblInfoNote.Text = _client.IsMe(u) ? "This is you. Another admin would have to disable your account."
                 : u.IsActive ? "Disabling stops them signing in. Everything they recorded stays."
                 : "Disabled: they can't sign in. Enable them to let them back in with their old password.";
         }
@@ -111,7 +110,7 @@ namespace Aperture_CRM.Views.Manage_Users
 
         private async void cboMoveBranch_SelectionChangeCommitted(object sender, EventArgs e)
         {
-            var current = ManageUsersController.BranchOf(_user);
+            var current = ManageUsersClient.BranchOf(_user);
             var target = Session.Branches.FirstOrDefault(b => b.BranchName == (string)cboMoveBranch.SelectedItem);
             if (target == null || target.BranchName == current) return;
             UiTheme.SetFieldError(cboMoveBranch, null);
@@ -119,7 +118,7 @@ namespace Aperture_CRM.Views.Manage_Users
             UseWaitCursor = true;
             try
             {
-                var saved = await _controller.MoveUserAsync(_user, target.BranchId);
+                var saved = await _client.MoveUserAsync(_user, target.BranchId);
                 _user.BranchId = saved?.BranchId ?? target.BranchId;
                 _user.BranchName = saved?.BranchName ?? target.BranchName;
                 ShowUser(_user);
@@ -156,7 +155,7 @@ namespace Aperture_CRM.Views.Manage_Users
         private async Task SuggestAsync()
         {
             var ticket = ++_suggestTicket;
-            var suggestion = await _controller.SuggestUsernameAsync(txtName.Text);
+            var suggestion = await _client.SuggestUsernameAsync(txtName.Text);
             if (suggestion == null) return;   // the save checks again
             if (suggestion.Length == 0) { SetUsername(""); return; }
             if (ticket == _suggestTicket && !_usernameTyped && !IsDisposed) SetUsername(suggestion);
@@ -179,7 +178,7 @@ namespace Aperture_CRM.Views.Manage_Users
             try
             {
                 var branch = cboBranch.Visible ? Session.Branches.FirstOrDefault(b => b.BranchName == (string)cboBranch.SelectedItem) : null;
-                created = await _controller.AddUserAsync(txtName.Text, txtUsername.Text, ChipGroup.SelectedChip(flpRole), branch?.BranchId);
+                created = await _client.AddUserAsync(txtName.Text, txtUsername.Text, ChipGroup.SelectedChip(flpRole), branch?.BranchId);
             }
             catch (InputException ex) { return Fail(ex.Message, ex.Field == "fullName" ? (Control)txtName : txtUsername); }
             catch (ApiException ex) when (ex.Field == "username" && ex.ExtraText("suggestion") is string free)
@@ -200,7 +199,7 @@ namespace Aperture_CRM.Views.Manage_Users
             pnlPassword.Top = pnlAdd.Bottom + UiTheme.Px(this, 16);
             pnlPassword.Visible = true;
             pnlPassword.BringToFront();
-            SetHeader(name, "Active", cboBranch.Visible ? $"{created.User.Username} · {created.User.RoleName} · {ManageUsersController.BranchOf(created.User)}"
+            SetHeader(name, "Active", cboBranch.Visible ? $"{created.User.Username} · {created.User.RoleName} · {ManageUsersClient.BranchOf(created.User)}"
                 : $"{created.User.Username} · {created.User.RoleName}", avatarName: name);
             SavedMessage = $"User added. {created.User.Username} can sign in now.";
             AppEvents.Raise(AppEvents.Users);
@@ -232,9 +231,9 @@ namespace Aperture_CRM.Views.Manage_Users
         {
             try
             {
-                await _controller.SetActiveAsync(_user.UserId, active);
+                await _client.SetActiveAsync(_user.UserId, active);
                 _user.IsActive = active;
-                btnDisable.Visible = _controller.CanDisable(_user);
+                btnDisable.Visible = _client.CanDisable(_user);
                 btnEnable.Visible = !active;
                 ShowUser(_user);
                 UiTheme.ShowMessage(lblMessage, active ? $"{_user.FullName} can sign in again." : $"{_user.FullName} is disabled.", isError: false);

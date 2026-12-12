@@ -395,7 +395,7 @@ static class Program
         await Task.Delay(400);
     }
 
-    static string ManageTenantsControllerStatus(TenantSummary t) => Aperture_CRM.Controllers.ManageTenantsController.StatusOf(t);
+    static string ManageTenantsControllerStatus(TenantSummary t) => Aperture_CRM.Views.Manage_Tenants.ManageTenantsClient.StatusOf(t);
 
     // ---------------- onboarding ----------------
     static async Task OnboardChecks(PlatformView screen)

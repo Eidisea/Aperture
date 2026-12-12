@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture.Charts;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
@@ -22,7 +21,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
     /// </summary>
     public partial class PlatformOverviewView : ViewBase
     {
-        private readonly ManageTenantsController _controller = new ManageTenantsController();
+        private readonly ManageTenantsClient _client = new ManageTenantsClient();
         private MasterDashboard _data;
         private int _hovered = -1;
 
@@ -67,7 +66,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
         {
             try
             {
-                Show(await _controller.DashboardAsync(ct));
+                Show(await _client.DashboardAsync(ct));
                 lblLoading.Visible = false;
                 return _data.ByPlan.Count;
             }
@@ -88,9 +87,9 @@ namespace Aperture_CRM.Views.Manage_Tenants
             lblKpi2Change.Text = "Paying and able to sign in";
             lblKpi3Value.Text = d.ExpiringWithin30Days.ToString("N0");
             lblKpi3Change.Text = d.ExpiringWithin30Days == 0 ? "Nothing to renew this month" : "Renew before they lose access";
-            lblKpi4Value.Text = ManageTenantsController.Money(d.MonthlySubscriptionRevenue);
+            lblKpi4Value.Text = ManageTenantsClient.Money(d.MonthlySubscriptionRevenue);
             lblKpi4Change.Text = "Active subscriptions · " + d.AsOf.ToString("MMM d", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
-            dgvPlans.ShowRows(_controller.PlanRows(d));
+            dgvPlans.ShowRows(_client.PlanRows(d));
             dgvPlans.ClearSelection();
             DrawRevenue();
         }
@@ -104,7 +103,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
             BiChartKit.DrawColumns(plotRevenue.Plot, ChartTheme.ChartPalette, months.Select(m => (double)m.Revenue).ToArray(), _hovered);
             ChartTheme.StyleChart(plotRevenue);
             var room = Math.Max(3, Math.Min(12, plotRevenue.Width / Math.Max(1, UiTheme.Px(plotRevenue, 56))));
-            var (positions, labels) = BiChartKit.MonthTicks(months.Select(m => ManageTenantsController.ShortMonth(m.Month)).ToList(), room);
+            var (positions, labels) = BiChartKit.MonthTicks(months.Select(m => ManageTenantsClient.ShortMonth(m.Month)).ToList(), room);
             plotRevenue.Plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(positions, labels);
             plotRevenue.Refresh();
         }
@@ -153,7 +152,7 @@ namespace Aperture_CRM.Views.Manage_Tenants
             if (i != _hovered) { _hovered = i; DrawRevenue(); }
             if (i < 0) { ChartTheme.HideChartTip(plotRevenue); return; }
             var m = _data.RevenueLast12Months[i];
-            ChartTheme.ShowChartTip(plotRevenue, e.Location, ManageTenantsController.LongMonth(m.Month), ManageTenantsController.Money(m.Revenue),
+            ChartTheme.ShowChartTip(plotRevenue, e.Location, ManageTenantsClient.LongMonth(m.Month), ManageTenantsClient.Money(m.Revenue),
                 m.ActiveTenants == 1 ? "1 store paying" : $"{m.ActiveTenants:N0} stores paying", "The monthly fees of the stores active that month");
         }
 

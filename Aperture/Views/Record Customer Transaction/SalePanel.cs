@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
@@ -22,7 +21,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
     /// </summary>
     public partial class SalePanel : SidePanelBase
     {
-        private readonly RecordCustomerTransactionController _controller = new RecordCustomerTransactionController();
+        private readonly RecordCustomerTransactionClient _client = new RecordCustomerTransactionClient();
 
         private readonly string _receiptNo;
         private SaleDetail _sale;
@@ -44,7 +43,7 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private async Task LoadSaleAsync()
         {
-            _sale = await _controller.SaleAsync(_receiptNo);
+            _sale = await _client.SaleAsync(_receiptNo);
             var voided = _sale.Status == "Voided";
             SetHeader(FieldRules.ReceiptTitle(_sale.ReceiptNo), _sale.Status,
                 $"{_sale.SaleDate.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} · {_sale.CustomerName}");
@@ -58,9 +57,9 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
                 Pair("Recorded by", _sale.RecordedBy),
             });
             pnlVoided.Visible = voided;
-            lblVoided.Text = voided ? RecordCustomerTransactionController.VoidLine(_sale) : "";
+            lblVoided.Text = voided ? RecordCustomerTransactionClient.VoidLine(_sale) : "";
 
-            dgvLines.DataSource = _controller.LineRows(_sale);
+            dgvLines.DataSource = _client.LineRows(_sale);
             dgvLines.RowTemplate.MinimumHeight = UiTheme.Px(this, Tokens.HRow);
             colItem.DefaultCellStyle.WrapMode = DataGridViewTriState.True;   // a long serial wraps under the item instead of cutting
             dgvLines.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;

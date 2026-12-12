@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
@@ -24,7 +23,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
     /// </summary>
     public partial class LogActionPanel : SidePanelBase
     {
-        private readonly ManageRetentionActionsController _controller = new ManageRetentionActionsController();
+        private readonly ManageRetentionActionsClient _client = new ManageRetentionActionsClient();
 
         private RiskRow _risk;
         private readonly string _basedOn;
@@ -80,10 +79,10 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             flpSource.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             flpSource.AutoSize = true;
             dtpDue.MinDate = DateTime.Today;
-            dtpDue.Value = DateTime.Today.AddDays(ManageRetentionActionsController.DefaultDueDays);
+            dtpDue.Value = DateTime.Today.AddDays(ManageRetentionActionsClient.DefaultDueDays);
             btnSave.Text = "Log action";
 
-            var (types, people, me) = await _controller.LogActionChoicesAsync();
+            var (types, people, me) = await _client.LogActionChoicesAsync();
             types = types.Where(t => t.Code == null).ToList();   // phase 8: an Email offer is logged by sending it (At risk › Email offer)
             cboAction.BindItems(types, nameof(RetentionActionType.Name), nameof(RetentionActionType.ActionTypeId), "Pick an action");
             cboAssigned.BindItems(people, nameof(Assignee.Display), nameof(Assignee.UserId));
@@ -109,7 +108,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             if (cboCustomer.SelectedItem != choice) cboCustomer.SelectedItem = choice;
             try
             {
-                var risk = await _controller.RiskOfAsync(choice.CustomerId);
+                var risk = await _client.RiskOfAsync(choice.CustomerId);
                 if (IsDisposed || cboCustomer.SelectedItem != choice) return;
                 _risk = risk;
                 ShowCustomer();
@@ -149,14 +148,14 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             var type = cboAction.SelectedItem as RetentionActionType;
             var chip = ChipGroup.SelectedChip(flpSource);
             var who = cboAssigned.SelectedItem as Assignee;
-            var errors = _controller.ActionErrors(_risk, type, chip, txtWhy.Text, who);
+            var errors = _client.ActionErrors(_risk, type, chip, txtWhy.Text, who);
             foreach (var (field, message) in errors)
                 UiTheme.SetFieldError(field == "customerId" ? cboCustomer : field == "actionTypeId" ? cboAction : field == "insightSource" ? flpSource
                     : field == "justification" ? txtWhy : (System.Windows.Forms.Control)cboAssigned, message);
             if (errors.Count > 0) return false;
             try
             {
-                await _controller.LogActionAsync(_risk, type, chip, txtWhy.Text, who, dtpDue.Value);
+                await _client.LogActionAsync(_risk, type, chip, txtWhy.Text, who, dtpDue.Value);
             }
             catch (ApiException ex) when (ex.Field == "justification") { return Fail(ex.Message, txtWhy); }
             catch (ApiException ex) when (ex.Field == "actionTypeId") { return Fail(ex.Message, cboAction); }

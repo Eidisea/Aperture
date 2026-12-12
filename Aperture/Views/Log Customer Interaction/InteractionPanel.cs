@@ -4,14 +4,13 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
+using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
@@ -25,8 +24,8 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
     /// </summary>
     public partial class InteractionPanel : SidePanelBase
     {
-        private readonly LogCustomerInteractionController _controller = new LogCustomerInteractionController();
-        private readonly RecordCustomerTransactionController _sales = new RecordCustomerTransactionController();
+        private readonly LogCustomerInteractionClient _client = new LogCustomerInteractionClient();
+        private readonly RecordCustomerTransactionClient _sales = new RecordCustomerTransactionClient();
 
         public const string Inquiry = "Inquiry", Complaint = "Complaint", Feedback = "Feedback";
 
@@ -56,7 +55,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             switch (_kind)
             {
                 case Complaint:
-                    var c = _complaint = await _controller.ComplaintAsync(_id);
+                    var c = _complaint = await _client.ComplaintAsync(_id);
                     _customerId = c.CustomerId; _customerName = c.CustomerName;
                     title = $"Complaint · {c.ComplaintTypeName}";
                     status = Lookups.StatusLabel(c.Status); statusKind = "complaint";
@@ -69,7 +68,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     if (c.ResolvedAt != null) info.Add(Pair("Resolved", $"{c.ResolvedAt:MMM d, yyyy} by {c.ResolvedByName}"));
                     break;
                 case Feedback:
-                    var f = await _controller.FeedbackAsync(_id);
+                    var f = await _client.FeedbackAsync(_id);
                     _customerId = f.CustomerId; _customerName = f.CustomerName;
                     title = $"Feedback · {f.Rating} of 5";
                     status = null;
@@ -79,7 +78,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                     info.Add(Pair("Comment", f.Comment));
                     break;
                 default:
-                    var q = _inquiry = await _controller.InquiryAsync(_id);
+                    var q = _inquiry = await _client.InquiryAsync(_id);
                     _customerId = q.CustomerId; _customerName = q.CustomerName;
                     var onWaitlist = !string.IsNullOrEmpty(q.WaitlistStatus);
                     title = onWaitlist ? $"Waitlist · {q.ProductName}" : "Inquiry";
@@ -100,7 +99,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
 
             // the history of status changes, oldest first; "Logged" comes from the record itself
             var steps = new List<TimelineEntry>();
-            var changes = await _controller.ChangesAsync(_kind, _id);
+            var changes = await _client.ChangesAsync(_kind, _id);
             var created = changes.FirstOrDefault(ch => ch.FromStatus == null && Math.Abs((ch.ChangedAt - loggedAt).TotalMinutes) < 2);
             steps.Add(new TimelineEntry(_kind == Feedback ? "Feedback recorded" : $"Logged as {Lookups.StatusLabel(created?.ToStatus ?? "Open")}",
                 $"by {loggedBy}", loggedAt.ToString("MMM d", CultureInfo.InvariantCulture), null, TimelineDot.Plain));
@@ -119,7 +118,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
         /// <summary>Only the next allowed statuses (plan 5.8); Staff on a High complaint get Mark in progress only.</summary>
         private void ShowNextStatuses()
         {
-            var (next, managerOnly, canRecordSale) = _controller.NextStatuses(_complaint, _inquiry);
+            var (next, managerOnly, canRecordSale) = _client.NextStatuses(_complaint, _inquiry);
             btnRecordSale.Visible = canRecordSale;
             pnlManagerNote.Visible = managerOnly;
             cboNext.Items.Clear();
@@ -165,7 +164,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
                 if (IsDisposed) return;
             }
             var picked = cboConvertedReceiptNo.SelectedItem as string;
-            cboConvertedReceiptNo.BindStrings(new[] { NoReceipt }.Concat(_receipts.Select(RecordCustomerTransactionController.ReceiptText)), picked ?? NoReceipt);
+            cboConvertedReceiptNo.BindStrings(new[] { NoReceipt }.Concat(_receipts.Select(RecordCustomerTransactionClient.ReceiptText)), picked ?? NoReceipt);
             cboConvertedReceiptNo.Enabled = _receipts.Count > 0;
             lblReceiptHelp.Text = _receipts.Count == 0
                 ? $"{FieldRules.FirstName(_customerName ?? "")} has no recorded sales yet. Mark it converted now, or record the sale first."
@@ -186,7 +185,7 @@ namespace Aperture_CRM.Views.Log_Customer_Interaction
             if (!(cboNext.SelectedItem is NextStatus n)) return false;
             try
             {
-                await _controller.ChangeStatusAsync(_complaint != null, _id, n, txtNotes.Text, IsConverting(n) ? PickedReceiptNo() : null);
+                await _client.ChangeStatusAsync(_complaint != null, _id, n, txtNotes.Text, IsConverting(n) ? PickedReceiptNo() : null);
             }
             catch (ApiException ex) when (ex.Field == "convertedReceiptNo" || (ex.Errors.ContainsKey("convertedReceiptNo")))
             {

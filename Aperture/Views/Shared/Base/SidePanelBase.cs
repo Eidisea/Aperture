@@ -84,6 +84,27 @@ namespace Aperture_CRM.Views.Shared.Base
             await LoadAsync();
         }
 
+        /// <summary>
+        /// U4 (redesign spec, Follow-ups): opens the panel docked at the right of a list, 400 px, with no veil and no
+        /// slide, so the list stays in view and usable beside it. The same content, rules and keys as the slide-over.
+        /// </summary>
+        public async void ShowDocked(Control host, int width = 400)
+        {
+            if (host == null || _host != null) return;
+            _host = host;
+            Dock = DockStyle.Right;
+            Width = UiTheme.Px(host, width);
+            ShowBackButton();
+            host.Controls.Add(this);
+            SendToBack();   // docked first: the full height at the right, before the list's tool row and the list
+            UiTheme.Apply(this);
+            LayoutHeader();
+            await LoadAsync();
+        }
+
+        /// <summary>Docked beside a list (U4) rather than over the screen.</summary>
+        public bool IsDocked => Dock == DockStyle.Right;
+
         private async Task LoadAsync()
         {
             try { await OnLoadDataAsync(); }
@@ -103,13 +124,17 @@ namespace Aperture_CRM.Views.Shared.Base
             _veil = null;
             _host = null;
             next.Anchor = Anchor;
-            // each panel keeps its own width (the 560 px graph detail switching to a 440 px record, and back)
-            var width = UiTheme.Px(host, next.PanelWidth);
-            next.SetBounds(host.ClientSize.Width - width, 0, width, host.ClientSize.Height);
-            SidePanelLook.SetVeilPanelWidth(next._veil, width);
+            if (IsDocked) { next.Dock = DockStyle.Right; next.Width = Width; }   // a docked pane stays docked (U4)
+            else
+            {
+                // each panel keeps its own width (the 560 px graph detail switching to a 440 px record, and back)
+                var width = UiTheme.Px(host, next.PanelWidth);
+                next.SetBounds(host.ClientSize.Width - width, 0, width, host.ClientSize.Height);
+                SidePanelLook.SetVeilPanelWidth(next._veil, width);
+            }
             next.ShowBackButton();
             host.Controls.Add(next);
-            next.BringToFront();
+            if (next.IsDocked) next.SendToBack(); else next.BringToFront();
             UiTheme.Apply(next);
             next.LayoutHeader();
             host.Controls.Remove(this);
@@ -278,6 +303,9 @@ namespace Aperture_CRM.Views.Shared.Base
 
         // ---------------- layout ----------------
         /// <summary>The pill sits after the title; the header is as tall as what it shows.</summary>
+        /// <summary>A panel can show or hide an action after it opened (Log action); the header lays out again.</summary>
+        protected void RelayoutHeader() => LayoutHeader();
+
         private void LayoutHeader()
         {
             var gap = UiTheme.Px(this, Tokens.S2);
@@ -304,6 +332,12 @@ namespace Aperture_CRM.Views.Shared.Base
             var hasActions = flpActions.Controls.Cast<Control>().Any(c => c.Visible);
             flpActions.Visible = hasActions;
             flpActions.Top = Math.Max(lblSubtitle.Visible ? lblSubtitle.Bottom : lblTitle.Bottom, lblAvatar.Visible ? lblAvatar.Bottom : 0) + UiTheme.Px(this, 10);
+            // the actions wrap to a second row rather than run past the panel's edge (a docked pane is narrow)
+            flpActions.WrapContents = false;
+            var oneRow = flpActions.GetPreferredSize(System.Drawing.Size.Empty);
+            var wrap = hasActions && oneRow.Width > flpActions.Width;
+            flpActions.WrapContents = wrap;
+            flpActions.Height = wrap ? flpActions.GetPreferredSize(new System.Drawing.Size(flpActions.Width, 0)).Height : oneRow.Height;
             var bottom = hasActions ? flpActions.Bottom : lblSubtitle.Visible ? lblSubtitle.Bottom : lblTitle.Bottom;
             pnlHeader.Height = bottom + UiTheme.Px(this, Tokens.S3);
         }
@@ -395,7 +429,7 @@ namespace Aperture_CRM.Views.Shared.Base
         private void SyncFooter()
         {
             var showing = lblMessage.Visible && !string.IsNullOrEmpty(lblMessage.Text);
-            lblKeys.Visible = !showing;
+            lblKeys.Visible = !showing && !IsDocked;   // docked (U4) the pane is narrower: the buttons keep their room
             if (!showing) return;
             lblMessage.AutoSize = false;
             lblMessage.Left = lblKeys.Left;

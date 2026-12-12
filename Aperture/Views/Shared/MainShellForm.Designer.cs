@@ -26,6 +26,7 @@
             this.btnBell = new System.Windows.Forms.Button();
             this.cboBranchSwitch = new System.Windows.Forms.ComboBox();
             this.lblBranchPill = new System.Windows.Forms.Label();
+            this.btnSearch = new System.Windows.Forms.Button();
             this.pnlSidebar = new System.Windows.Forms.Panel();
             this.picMark = new System.Windows.Forms.Panel();
             this.lblWordmark = new System.Windows.Forms.Label();
@@ -86,11 +87,11 @@
             this.pnlTopBar.Controls.Add(this.lblSyncPill);
             this.pnlTopBar.Controls.Add(this.lnkSyncIssues);
             this.pnlTopBar.Controls.Add(this.btnBell);
-            this.pnlTopBar.Controls.Add(this.cboBranchSwitch);
-            this.pnlTopBar.Controls.Add(this.lblBranchPill);
+            this.pnlTopBar.Controls.Add(this.btnSearch);
+            this.pnlTopBar.Controls.Add(this.lblAvatar);
             this.pnlTopBar.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlTopBar.Location = new System.Drawing.Point(0, 0);
-            this.pnlTopBar.Size = new System.Drawing.Size(1048, 44);
+            this.pnlTopBar.Size = new System.Drawing.Size(1048, 56);
             this.pnlTopBar.Tag = "topbar";
             this.pnlTopBar.Name = "pnlTopBar";
             // 
@@ -100,6 +101,7 @@
             this.lblCrumb.Size = new System.Drawing.Size(480, 18);
             this.lblCrumb.Tag = "crumb";
             this.lblCrumb.Text = "Home";
+            this.lblCrumb.Visible = false;
             this.lblCrumb.Name = "lblCrumb";
             // 
             // lblUpdated
@@ -132,29 +134,37 @@
             // cboBranchSwitch
             // 
             this.cboBranchSwitch.AccessibleName = "Branch shown";
-            this.cboBranchSwitch.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
             this.cboBranchSwitch.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboBranchSwitch.Location = new System.Drawing.Point(800, 9);
-            this.cboBranchSwitch.Size = new System.Drawing.Size(180, 25);
+            this.cboBranchSwitch.Location = new System.Drawing.Point(48, 30);
+            this.cboBranchSwitch.Size = new System.Drawing.Size(150, 25);
             this.cboBranchSwitch.Visible = false;
             this.cboBranchSwitch.Name = "cboBranchSwitch";
             this.cboBranchSwitch.SelectionChangeCommitted += new System.EventHandler(this.cboBranchSwitch_SelectionChangeCommitted);
             // 
             // lblBranchPill
             // 
-            this.lblBranchPill.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
-            this.lblBranchPill.Location = new System.Drawing.Point(830, 11);
-            this.lblBranchPill.Size = new System.Drawing.Size(150, 22);
-            this.lblBranchPill.Tag = "status-pill";
+            this.lblBranchPill.Location = new System.Drawing.Point(51, 33);
+            this.lblBranchPill.Size = new System.Drawing.Size(150, 16);
+            this.lblBranchPill.Tag = "subtitle";
             this.lblBranchPill.Text = "";
             this.lblBranchPill.Visible = false;
             this.lblBranchPill.Name = "lblBranchPill";
             // 
+            // btnSearch
+            // 
+            this.btnSearch.AccessibleName = "Search customers, OR numbers, items (Ctrl+K)";
+            this.btnSearch.Location = new System.Drawing.Point(24, 11);
+            this.btnSearch.Size = new System.Drawing.Size(420, 34);
+            this.btnSearch.Tag = "top-search";
+            this.btnSearch.Text = "Search customers, OR numbers, items";
+            this.btnSearch.Name = "btnSearch";
+            this.btnSearch.Click += new System.EventHandler(this.btnSearch_Click);
+            // 
             // btnBell
             // 
             this.btnBell.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
-            this.btnBell.Location = new System.Drawing.Point(1004, 8);
-            this.btnBell.Size = new System.Drawing.Size(28, 28);
+            this.btnBell.Location = new System.Drawing.Point(960, 11);
+            this.btnBell.Size = new System.Drawing.Size(34, 34);
             this.btnBell.Tag = "bell";
             this.btnBell.Text = "";
             this.btnBell.Name = "btnBell";
@@ -165,6 +175,8 @@
             this.pnlSidebar.Controls.Add(this.picMark);
             this.pnlSidebar.Controls.Add(this.lblWordmark);
             this.pnlSidebar.Controls.Add(this.lblStore);
+            this.pnlSidebar.Controls.Add(this.cboBranchSwitch);
+            this.pnlSidebar.Controls.Add(this.lblBranchPill);
             this.pnlSidebar.Controls.Add(this.btnCollapse);
             this.pnlSidebar.Controls.Add(this.txtNavSearch);
             this.pnlSidebar.Controls.Add(this.flpTiles);
@@ -241,8 +253,8 @@
             // 
             // navHome
             // 
-            this.navHome.Size = new System.Drawing.Size(101, 58);
-            this.navHome.Tag = "nav-tile";
+            this.navHome.Size = new System.Drawing.Size(208, 34);
+            this.navHome.Tag = "nav-row";
             this.navHome.Text = "Home";
             this.navHome.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
             this.navHome.Name = "navHome";
@@ -250,8 +262,8 @@
             // 
             // navFollowUps
             // 
-            this.navFollowUps.Size = new System.Drawing.Size(101, 58);
-            this.navFollowUps.Tag = "nav-tile";
+            this.navFollowUps.Size = new System.Drawing.Size(208, 34);
+            this.navFollowUps.Tag = "nav-row";
             this.navFollowUps.Text = "Follow-ups";
             this.navFollowUps.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
             this.navFollowUps.Name = "navFollowUps";
@@ -259,8 +271,8 @@
             // 
             // navCustomers
             // 
-            this.navCustomers.Size = new System.Drawing.Size(101, 58);
-            this.navCustomers.Tag = "nav-tile";
+            this.navCustomers.Size = new System.Drawing.Size(208, 34);
+            this.navCustomers.Tag = "nav-row";
             this.navCustomers.Text = "Customers";
             this.navCustomers.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
             this.navCustomers.Name = "navCustomers";
@@ -268,8 +280,8 @@
             // 
             // navTransactions
             // 
-            this.navTransactions.Size = new System.Drawing.Size(101, 58);
-            this.navTransactions.Tag = "nav-tile";
+            this.navTransactions.Size = new System.Drawing.Size(208, 34);
+            this.navTransactions.Tag = "nav-row";
             this.navTransactions.Text = "Sales";
             this.navTransactions.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
             this.navTransactions.Name = "navTransactions";
@@ -277,8 +289,8 @@
             // 
             // navInteractions
             // 
-            this.navInteractions.Size = new System.Drawing.Size(101, 58);
-            this.navInteractions.Tag = "nav-tile";
+            this.navInteractions.Size = new System.Drawing.Size(208, 34);
+            this.navInteractions.Tag = "nav-row";
             this.navInteractions.Text = "Interactions";
             this.navInteractions.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
             this.navInteractions.Name = "navInteractions";
@@ -286,8 +298,8 @@
             // 
             // navItemAvailability
             // 
-            this.navItemAvailability.Size = new System.Drawing.Size(101, 58);
-            this.navItemAvailability.Tag = "nav-tile";
+            this.navItemAvailability.Size = new System.Drawing.Size(208, 34);
+            this.navItemAvailability.Tag = "nav-row";
             this.navItemAvailability.Text = "Stock";
             this.navItemAvailability.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
             this.navItemAvailability.Name = "navItemAvailability";
@@ -295,8 +307,8 @@
             // 
             // navUsers
             // 
-            this.navUsers.Size = new System.Drawing.Size(101, 58);
-            this.navUsers.Tag = "nav-tile";
+            this.navUsers.Size = new System.Drawing.Size(208, 34);
+            this.navUsers.Tag = "nav-row";
             this.navUsers.Text = "Users";
             this.navUsers.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
             this.navUsers.Name = "navUsers";
@@ -304,8 +316,8 @@
             // 
             // navStoreSettings
             // 
-            this.navStoreSettings.Size = new System.Drawing.Size(101, 58);
-            this.navStoreSettings.Tag = "nav-tile";
+            this.navStoreSettings.Size = new System.Drawing.Size(208, 34);
+            this.navStoreSettings.Tag = "nav-row";
             this.navStoreSettings.Text = "Store settings";
             this.navStoreSettings.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
             this.navStoreSettings.Name = "navStoreSettings";
@@ -313,8 +325,8 @@
             // 
             // navPlatform
             // 
-            this.navPlatform.Size = new System.Drawing.Size(101, 58);
-            this.navPlatform.Tag = "nav-tile";
+            this.navPlatform.Size = new System.Drawing.Size(208, 34);
+            this.navPlatform.Tag = "nav-row";
             this.navPlatform.Text = "Platform";
             this.navPlatform.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
             this.navPlatform.Name = "navPlatform";
@@ -391,8 +403,8 @@
             // 
             // navBusinessIntelligence
             // 
-            this.navBusinessIntelligence.Size = new System.Drawing.Size(208, 32);
-            this.navBusinessIntelligence.Tag = "nav-pill";
+            this.navBusinessIntelligence.Size = new System.Drawing.Size(208, 34);
+            this.navBusinessIntelligence.Tag = "nav-row";
             this.navBusinessIntelligence.Text = "Dashboard";
             this.navBusinessIntelligence.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
             this.navBusinessIntelligence.Name = "navBusinessIntelligence";
@@ -400,8 +412,8 @@
             // 
             // navRetention
             // 
-            this.navRetention.Size = new System.Drawing.Size(208, 32);
-            this.navRetention.Tag = "nav-pill";
+            this.navRetention.Size = new System.Drawing.Size(208, 34);
+            this.navRetention.Tag = "nav-row";
             this.navRetention.Text = "Retention";
             this.navRetention.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
             this.navRetention.Name = "navRetention";
@@ -409,8 +421,8 @@
             // 
             // navReports
             // 
-            this.navReports.Size = new System.Drawing.Size(208, 32);
-            this.navReports.Tag = "nav-pill";
+            this.navReports.Size = new System.Drawing.Size(208, 34);
+            this.navReports.Tag = "nav-row";
             this.navReports.Text = "Reports";
             this.navReports.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
             this.navReports.Name = "navReports";
@@ -455,7 +467,6 @@
             // 
             // pnlUser
             // 
-            this.pnlUser.Controls.Add(this.lblAvatar);
             this.pnlUser.Controls.Add(this.lblUserName);
             this.pnlUser.Controls.Add(this.lblUserRole);
             this.pnlUser.Controls.Add(this.btnUserMenu);
@@ -467,8 +478,10 @@
             // 
             // lblAvatar
             // 
-            this.lblAvatar.Location = new System.Drawing.Point(10, 11);
-            this.lblAvatar.Size = new System.Drawing.Size(28, 28);
+            this.lblAvatar.AccessibleName = "Account menu";
+            this.lblAvatar.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
+            this.lblAvatar.Location = new System.Drawing.Point(1002, 11);
+            this.lblAvatar.Size = new System.Drawing.Size(34, 34);
             this.lblAvatar.Tag = "avatar";
             this.lblAvatar.Text = "";
             this.lblAvatar.Name = "lblAvatar";
@@ -542,6 +555,7 @@
         private System.Windows.Forms.ComboBox cboBranchSwitch;
         private System.Windows.Forms.Label lblBranchPill;
         private System.Windows.Forms.Button btnBell;
+        private System.Windows.Forms.Button btnSearch;
         private System.Windows.Forms.Panel pnlSidebar;
         private System.Windows.Forms.Panel picMark;
         private System.Windows.Forms.Label lblWordmark;

@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Controllers;
 using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
@@ -25,7 +24,7 @@ namespace Aperture_CRM.Views.Manage_Customers
     /// </summary>
     public partial class ContactPanel : SidePanelBase
     {
-        private readonly ManageCustomersController _controller = new ManageCustomersController();
+        private readonly ManageCustomersClient _client = new ManageCustomersClient();
 
         private readonly int? _customerId;
         private CustomerDetail _detail;
@@ -62,7 +61,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             btnSave.Text = "Save contact";
             if (IsEdit)
             {
-                _detail = await _controller.CustomerAsync(_customerId.Value);
+                _detail = await _client.CustomerAsync(_customerId.Value);
                 SetHeader("Edit contact", _detail.Status, _detail.CustomerName, avatarName: _detail.CustomerName);
                 txtName.Text = _detail.CustomerName;
                 txtMobile.Text = _detail.ContactNumber ?? "";
@@ -102,7 +101,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         // ---------------- custom fields from Store settings ----------------
         private async Task BuildCustomFieldsAsync(Newtonsoft.Json.Linq.JObject fixValues = null)
         {
-            var fields = (await _controller.CustomFieldsAsync(includeInactive: IsEdit)).OrderBy(f => f.SortOrder).ThenBy(f => f.Label).ToList();
+            var fields = (await _client.CustomFieldsAsync(includeInactive: IsEdit)).OrderBy(f => f.SortOrder).ThenBy(f => f.Label).ToList();
             var values = _detail?.FieldValues.ToDictionary(v => v.FieldId, v => v.Value)
                 ?? fixValues?.Properties().Where(x => int.TryParse(x.Name, out _)).ToDictionary(x => int.Parse(x.Name), x => (string)x.Value)
                 ?? new Dictionary<int, string>();
@@ -200,7 +199,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             if (FieldRules.Digits(txtMobile.Text).Length < 11) return;
             var ticket = ++_mobileCheck;
             MobileMatch match;
-            try { match = await _controller.FindMobileAsync(txtMobile.Text); }   // offline: this computer's copy only
+            try { match = await _client.FindMobileAsync(txtMobile.Text); }   // offline: this computer's copy only
             catch (ApiException) { return; }   // the save checks again on the server
             if (ticket != _mobileCheck || IsDisposed) return;
             ShowDuplicate(match != null && match.CustomerId != _customerId ? match : null);
@@ -229,7 +228,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             var name = txtName.Text.Trim();
             var mobile = txtMobile.Text.Trim();
             var email = txtEmail.Text.Trim();
-            var errors = _controller.ContactErrors(name, mobile, email, FieldValues(), _requiredFields);
+            var errors = _client.ContactErrors(name, mobile, email, FieldValues(), _requiredFields);
             foreach (var (field, message) in errors)
                 UiTheme.SetFieldError(field == "customerName" ? txtName : field == "contactNumber" ? txtMobile : field == "emailAddress" ? txtEmail
                     : _fieldInputs[int.Parse(field)], message);
@@ -247,7 +246,7 @@ namespace Aperture_CRM.Views.Manage_Customers
             try
             {
                 // Revisions R1: offline, a new contact is kept on this computer and uploads by itself later
-                SavedMessage = await _controller.SaveContactAsync(_customerId, _fix, body);
+                SavedMessage = await _client.SaveContactAsync(_customerId, _fix, body);
             }
             catch (ApiException ex) when (ex.Field == "contactNumber" && ex.IsConflict)
             {
@@ -297,7 +296,7 @@ namespace Aperture_CRM.Views.Manage_Customers
                     "They'll be hidden from lists and pickers. Their history and lifetime value stay.", "Deactivate"))
                     if (confirm.ShowDialog(FindForm()) != DialogResult.OK) return;
             }
-            try { await _controller.SetActiveAsync(_detail.CustomerId, active: !deactivate); }
+            try { await _client.SetActiveAsync(_detail.CustomerId, active: !deactivate); }
             catch (ApiException ex) { Fail(ex.Message); return; }
             AppEvents.Raise(AppEvents.Customers);
             SwitchTo(new CustomerPanel(_detail.CustomerId));

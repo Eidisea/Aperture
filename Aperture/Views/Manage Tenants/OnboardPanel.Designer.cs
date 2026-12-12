@@ -120,7 +120,7 @@
             this.lblSecStore.Location = new System.Drawing.Point(18, 0);
             this.lblSecStore.Size = new System.Drawing.Size(120, 17);
             this.lblSecStore.Tag = "section-label";
-            this.lblSecStore.Text = "STORE";
+            this.lblSecStore.Text = "Store";
             this.lblSecStore.Name = "lblSecStore";
             // 
             // lblCompanyCode
@@ -261,7 +261,7 @@
             this.lblSecAdmin.Location = new System.Drawing.Point(18, 356);
             this.lblSecAdmin.Size = new System.Drawing.Size(160, 17);
             this.lblSecAdmin.Tag = "section-label";
-            this.lblSecAdmin.Text = "FIRST ADMIN CLIENT";
+            this.lblSecAdmin.Text = "First Admin Client";
             this.lblSecAdmin.Name = "lblSecAdmin";
             // 
             // lblAdminFullName
@@ -333,7 +333,7 @@
             this.lblSecDatabase.Location = new System.Drawing.Point(18, 576);
             this.lblSecDatabase.Size = new System.Drawing.Size(160, 17);
             this.lblSecDatabase.Tag = "section-label";
-            this.lblSecDatabase.Text = "DATABASE";
+            this.lblSecDatabase.Text = "Database";
             this.lblSecDatabase.Name = "lblSecDatabase";
             // 
             // lblDatabaseHelp

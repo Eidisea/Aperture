@@ -6,15 +6,15 @@ using System.Threading.Tasks;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Generate_PDF_Report
 {
     /// <summary>
     /// UC Generate PDF report: the reports the plan allows (Operational; BI on Standard and Premium), the period, the preview
     /// line, and saving the locked PDF to Documents\Aperture Reports (GeneratePdfReportView).
     /// </summary>
-    public sealed class GeneratePdfReportController
+    public sealed class GeneratePdfReportClient
     {
-        public GeneratePdfReportController() { }
+        public GeneratePdfReportClient() { }
 
         public const string Operational = "Operational report", Bi = "BI report";
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
@@ -70,18 +70,43 @@ namespace Aperture_CRM.Controllers
         /// Gets the locked PDF and saves it as "{store} BI report 2026-11-01 to 2026-11-30.pdf" in Documents\Aperture Reports,
         /// never over an older file. Returns the path. IOException and UnauthorizedAccessException come from saving.
         /// </summary>
-        public async Task<string> ExportAsync(string report, DateTime from, DateTime to)
+        public async Task<string> ExportAsync(string report, DateTime from, DateTime to) =>
+            Save(await FetchAsync(report, from, to), DefaultName(report, from, to));
+
+        /// <summary>U7: the PDF the API builds for these options; the preview shows these bytes and Export saves them.</summary>
+        public Task<byte[]> FetchAsync(string report, DateTime from, DateTime to)
         {
             CheckRange(from, to);
-            var bi = report == Bi;
-            var pdf = await ApiClient.GetBytesAsync($"tenant/reports/{(bi ? "bi" : "operational")}?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
-            Directory.CreateDirectory(Folder);
-            var name = $"{Session.CompanyName} {(bi ? "BI" : "operational")} report {from:yyyy-MM-dd} to {to:yyyy-MM-dd}";
-            name = new string(name.Where(c => !Path.GetInvalidFileNameChars().Contains(c)).ToArray());
-            var path = Path.Combine(Folder, name + ".pdf");
-            for (var n = 2; File.Exists(path); n++) path = Path.Combine(Folder, $"{name} ({n}).pdf");
+            return ApiClient.GetBytesAsync($"tenant/reports/{(report == Bi ? "bi" : "operational")}?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+        }
+
+        /// <summary>"{store} BI report 2026-11-01 to 2026-11-30", the file name the page starts with.</summary>
+        public string DefaultName(string report, DateTime from, DateTime to) =>
+            $"{Session.CompanyName} {(report == Bi ? "BI" : "operational")} report {from:yyyy-MM-dd} to {to:yyyy-MM-dd}";
+
+        /// <summary>
+        /// Saves the bytes as "{name}.pdf" in the folder (Documents\Aperture Reports unless given), never over an older file;
+        /// returns the path. An empty or unusable name falls back to "Report".
+        /// </summary>
+        public string Save(byte[] pdf, string name, string folder = null)
+        {
+            folder = folder ?? Folder;
+            Directory.CreateDirectory(folder);
+            name = new string((name ?? "").Trim().Where(c => !Path.GetInvalidFileNameChars().Contains(c)).ToArray());
+            if (name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 4).TrimEnd();
+            if (name.Length == 0) name = "Report";
+            var path = Path.Combine(folder, name + ".pdf");
+            for (var n = 2; File.Exists(path); n++) path = Path.Combine(folder, $"{name} ({n}).pdf");
             File.WriteAllBytes(path, pdf);
             return path;
+        }
+
+        /// <summary>The number of pages in a PDF, counted from its page objects (0 when it can't tell).</summary>
+        public static int PageCount(byte[] pdf)
+        {
+            if (pdf == null) return 0;
+            var text = System.Text.Encoding.ASCII.GetString(pdf);
+            return System.Text.RegularExpressions.Regex.Matches(text, @"/Type\s*/Page(?![a-zA-Z])").Count;
         }
 
         private static string Plural(int n, string word) => $"{n.ToString("N0", En)} {word}{(n == 1 ? "" : "s")}";

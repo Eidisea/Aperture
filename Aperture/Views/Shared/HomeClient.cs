@@ -9,18 +9,18 @@ using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 
-namespace Aperture_CRM.Controllers
+namespace Aperture_CRM.Views.Shared
 {
     /// <summary>
     /// Home (the four numbers, Needs you today, today's sales) and Follow-ups (the four groups, the sidebar counts), with
     /// the role rules that decide what each person sees (HomeView, FollowUpsView, MainShellForm).
     /// </summary>
-    public sealed class HomeController
+    public sealed class HomeClient
     {
         public const int MaxRows = 8;
         private const int GroupSize = 50;
 
-        public HomeController() { }
+        public HomeClient() { }
 
         public bool IsAdmin => Session.Role == Roles.AdminClient;
 
@@ -73,6 +73,48 @@ namespace Aperture_CRM.Controllers
         private static string Compact(decimal amount) =>
             amount >= 1_000_000 ? $"₱{amount / 1_000_000:0.#}M" : amount >= 1_000 ? $"₱{amount / 1_000:0}k" : $"₱{amount:0}";
 
+        // ---------------- Home: the summary band (U3, Manager) ----------------
+        /// <summary>The band is a Manager's: Staff see their list only, the Admin Client keeps the four numbers (no sales today).</summary>
+        public bool ShowsBand => IsManager;
+
+        /// <summary>
+        /// Sales for the last seven days, oldest first, from the Sales list (one page of up to 100 receipts). A busier week
+        /// asks for each day's total instead, so the bars are never short.
+        /// </summary>
+        public async Task<List<(DateTime Day, decimal Amount)>> WeekAsync(CancellationToken ct)
+        {
+            var today = DateTime.Today;
+            var from = today.AddDays(-6);
+            var days = Enumerable.Range(0, 7).Select(i => from.AddDays(i)).ToList();
+            try
+            {
+                var page = await ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, 100, ("from", from), ("to", today)), ct);
+                if (page.Total <= page.Items.Count)
+                    return days.Select(d => (d, page.Items.Where(s => s.SaleDate.Date == d && s.Status != SaleVoided).Sum(s => s.Total))).ToList();
+                var totals = await Task.WhenAll(days.Select(d =>
+                    ApiClient.GetAsync<SalePage>(Lookups.Url("tenant/sales", null, 1, 1, ("from", d), ("to", d)), ct)));
+                return days.Select((d, i) => (d, totals[i].TotalAmount)).ToList();
+            }
+            catch (ApiException) { return new List<(DateTime, decimal)>(); }   // offline or refused: the band shows without bars
+        }
+
+        public const string SaleVoided = "Voided";
+
+        /// <summary>Sales today, This month, Open complaints, Waiting for stock: each opens its records.</summary>
+        public BigNum[] Band(HomeSummary home)
+        {
+            var month = Numbers(home);
+            var today = home.TodaySales;
+            var receipts = today?.Items.Count(s => s.Status != SaleVoided) ?? 0;
+            return new[]
+            {
+                new BigNum(Compact(today?.TotalAmount ?? 0m), "Sales today", receipts == 0 ? "No receipts yet" : receipts == 1 ? "1 receipt" : $"{receipts:N0} receipts"),
+                new BigNum(month[0].Value, "This month", month[0].Change, month[0].Trend),
+                new BigNum(month[2].Value, "Open complaints", month[2].Change, month[2].Trend),
+                new BigNum(month[3].Value, "Waiting for stock", month[3].Change, month[3].Trend),
+            };
+        }
+
         // ---------------- Home: Needs you today (Staff and Manager) ----------------
         public HomeNeeds Needs(FollowUpPage f)
         {
@@ -80,7 +122,7 @@ namespace Aperture_CRM.Controllers
             var complaints = f.Complaints.Items.Select(c => new HomeNeedRow
             {
                 CustomerName = c.CustomerName, CustomerId = c.CustomerId, RecordId = c.ComplaintId, Type = "complaint", Kind = "complaint",
-                What = $"Complaint · {Short(c.Details)} · {c.Priority}", Status = c.Overdue ? "Overdue" : c.Status,
+                What = $"Complaint · {Short(c.Details)} · {c.Priority} · {Days(c.AgeDays)}", Status = c.Overdue ? "Overdue" : c.Status,
                 // only a Manager resolves a High complaint; Staff mark it in progress so a Manager sees it (plan 7)
                 Action = !IsManager && c.Priority == "High" ? "Mark in progress" : "Resolve"
             }).ToList();
@@ -96,7 +138,7 @@ namespace Aperture_CRM.Controllers
             }).ToList();
 
             // Staff: items back in stock, their complaints, their inquiries. Manager: High complaints past the limit at the top.
-            var urgent = IsManager ? complaints.Where(c => c.Status == "Overdue" && c.What.EndsWith("· High")).ToList() : new List<HomeNeedRow>();
+            var urgent = IsManager ? complaints.Where(c => c.Status == "Overdue" && c.What.Contains(" · High · ")).ToList() : new List<HomeNeedRow>();
             var rows = urgent.Concat(ready).Concat(complaints.Except(urgent)).Concat(inquiries).Take(MaxRows).ToList();
             return new HomeNeeds
             {
@@ -135,8 +177,20 @@ namespace Aperture_CRM.Controllers
         // ---------------- Home: today's sales (Staff and Manager) ----------------
         public (List<HomeSaleRow> Rows, int Total, decimal Amount) TodaysSales(SalePage page)
         {
-            return (page.Items.Select(s => new HomeSaleRow { ReceiptNo = s.ReceiptNo, CustomerId = s.CustomerId, CustomerName = s.CustomerName, Total = s.Total }).ToList(),
-                page.Total, page.TotalAmount);
+            // U3: a register, newest first, voided receipts kept (muted and struck) so the cash check adds up
+            return (page.Items.OrderByDescending(s => s.SaleDate).Select(s => new HomeSaleRow
+            {
+                ReceiptNo = s.ReceiptNo, CustomerId = s.CustomerId, CustomerName = s.CustomerName, Total = s.Total, Payment = s.PaymentMethod ?? "",
+                Time = s.SaleDate.TimeOfDay == TimeSpan.Zero ? "" : s.SaleDate.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant(),
+                Voided = s.Status == SaleVoided
+            }).ToList(), page.Total, page.TotalAmount);
+        }
+
+        /// <summary>The end-of-day check: recorded sales by payment method, biggest first (voided receipts left out).</summary>
+        public List<(string Payment, decimal Amount, int Count)> ByPayment(IEnumerable<HomeSaleRow> rows)
+        {
+            return rows.Where(r => !r.Voided).GroupBy(r => string.IsNullOrEmpty(r.Payment) ? "Other" : r.Payment)
+                .Select(g => (g.Key, g.Sum(r => r.Total), g.Count())).OrderByDescending(x => x.Item2).ToList();
         }
 
         // ---------------- Follow-ups ----------------
@@ -155,20 +209,20 @@ namespace Aperture_CRM.Controllers
             {
                 Group = FollowUpGroups.Complaints, RecordId = c.ComplaintId, CustomerId = c.CustomerId, CustomerName = c.CustomerName,
                 What = $"{c.ComplaintType} · {c.Details}", Status = c.Overdue ? "Overdue" : Lookups.StatusLabel(c.Status), Kind = "complaint",
-                Age = Days(c.AgeDays), Action1 = staff && c.Priority == "High" ? (c.Status == "Open" ? "Mark in progress" : "Open") : "Resolve"
+                Age = Days(c.AgeDays), AgeOld = Formats.IsOld(c.AgeDays), Action1 = staff && c.Priority == "High" ? (c.Status == "Open" ? "Mark in progress" : "Open") : "Resolve"
             }).ToList();
             foreach (var r in complaints) if (r.What.Length > 70) r.What = r.What.Substring(0, 69) + "…";
             var ready = f.ReadyToCall.Items.Select(r => new FollowUpRow
             {
                 Group = FollowUpGroups.Ready, RecordId = r.InquiryId, CustomerId = r.CustomerId, ProductId = r.ProductId, WaitlistStatus = r.WaitlistStatus,
-                CustomerName = r.CustomerName, What = $"{r.ItemName} · {Formats.Mobile(r.ContactNumber)}", Status = r.WaitlistStatus, Age = Days(r.WaitedDays),
+                CustomerName = r.CustomerName, What = $"{r.ItemName} · {Formats.Mobile(r.ContactNumber)}", Status = r.WaitlistStatus, Age = Days(r.WaitedDays), AgeOld = Formats.IsOld(r.WaitedDays),
                 Action1 = r.WaitlistStatus == "Waiting" ? "Mark contacted" : "Sold", Action2 = r.WaitlistStatus == "Contacted" ? "Not interested" : null
             }).ToList();
             var inquiries = f.Inquiries.Items.Select(i => new FollowUpRow
             {
                 Group = FollowUpGroups.Inquiries, RecordId = i.InquiryId, CustomerId = i.CustomerId, CustomerName = i.CustomerName,
                 What = string.IsNullOrEmpty(i.ItemName) ? i.Subject : $"{i.Subject} · {i.ItemName}", Status = "Open", Kind = "inquiry",
-                Age = Days(i.AgeDays), Action1 = "Mark converted", Action2 = "Close"
+                Age = Days(i.AgeDays), AgeOld = Formats.IsOld(i.AgeDays), Action1 = "Mark converted", Action2 = "Close"
             }).ToList();
             var due = f.RetentionDue.Items.Select(a => new FollowUpRow
             {
@@ -176,6 +230,7 @@ namespace Aperture_CRM.Controllers
                 What = a.ActionType, Status = a.Overdue ? "Overdue" : "Pending", Kind = "retention",
                 // short enough for the Age column: the pill already says Overdue
                 Age = a.Overdue ? Days((DateTime.Today - a.DueDate).Days) : (a.DueDate == DateTime.Today ? "Today" : $"In {Days((a.DueDate - DateTime.Today).Days)}"),
+                AgeOld = a.Overdue && Formats.IsOld((DateTime.Today - a.DueDate).Days),
                 Action1 = "Record outcome"
             }).ToList();
             return new FollowUpGroups { Page = f, ComplaintRows = complaints, ReadyRows = ready, InquiryRows = inquiries, RetentionRows = due };
@@ -186,6 +241,6 @@ namespace Aperture_CRM.Controllers
             ApiClient.GetAsync<FollowUpSummary>("tenant/follow-ups?countsOnly=true" + (scope != null ? "&scope=" + scope : ""));
 
         private static string Short(string text) => string.IsNullOrEmpty(text) ? "" : text.Length <= 28 ? text : text.Substring(0, 27).TrimEnd() + "…";
-        private static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
+        private static string Days(int days) => Formats.Age(days);   // U4: "Since Oct 2025" past 60 days
     }
 }
