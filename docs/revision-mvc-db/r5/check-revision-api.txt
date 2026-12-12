@@ -1,0 +1,48 @@
+﻿=== 1. Task 6.1: Mobile normalization & digit search ===
+PASS  6.1 invalid mobile rejected with errors.contactNumber -- HTTP 400
+PASS  6.1 create with +63 normalizes to 09987654321 -- HTTP 201 stored=09987654321
+PASS  6.1 Customers digit search '09987654321' -- total=1
+PASS  6.1 Customers digit search '0998 765 4321' -- total=1
+PASS  6.1 Customers digit search '+63 998 765 4321' -- total=1
+PASS  6.1 update normalizes spaced mobile to 09987654322 -- HTTP 200 stored=09987654322
+PASS  6.1 offline sync normalizes dashed mobile to 09987654323 -- status=Accepted stored=09987654323
+PASS  6.1 Risk digit search (+63 formatted) finds customer -- total=1
+PASS  6.1 Waitlist digit search (+63 formatted) finds customer -- total=1
+=== 2. Task 6.3: Field errors & API limits ===
+PASS  6.3 Settings Lost <= Overdue returns errors.lostMultiplier -- HTTP 400
+PASS  6.3 Custom field bad fieldType returns errors.fieldType -- HTTP 400
+PASS  6.3 Custom field value error returns errors[fieldValues.99999] -- HTTP 400
+PASS  6.3 Change password same as current returns errors.newPassword -- HTTP 400
+PASS  6.3 Sale date > 1 year ago rejected with errors.saleDate -- HTTP 400
+PASS  6.4 Sale qty > 999 rejected with errors.qty & line=0 -- HTTP 400
+PASS  6.3 Sale line amount > 1,000,000 rejected with errors.amount -- HTTP 400
+PASS  6.4 Sale serialNo > 40 chars rejected with errors.serialNo -- HTTP 400
+PASS  6.3 Complaint omitted priority defaults to Medium -- HTTP 201 priority=Medium
+=== 3. Task 6.4: SerialNo, void reasons/note, usernames, deactivate 403 ===
+PASS  6.4 Sale with serialNo created (201) -- HTTP 201 receipt=S-2026-0004
+PASS  6.4 Sale detail returns serialNo on product line -- serialNo=SN-P7-884422
+PASS  6.4 Sales search finds sale by serialNo -- total=1
+PASS  6.4 Void rejects non-list reason with errors.reason -- HTTP 400
+PASS  6.4 Void accepts fixed reason + optional voidNote -- status=Voided note=Phase 7 verification note
+PASS  6.4 Suggest username folds accents (Niña Peña -> nina.pena) -- suggested=nina.pena
+PASS  6.4 User create rejects non-ASCII username with errors.username -- HTTP 400
+PASS  6.4 Decision 11: Staff gets 403 on deactivate & reactivate -- deact=403 react=403
+PASS  6.4 Decision 11: Manager can deactivate & reactivate (204) -- deact=204 react=204
+=== 4. Task 6.5: ConvertedReceiptNo, Operational PDF channels, G3 insight ===
+PASS  6.5 Mark converted rejects invalid receipt with errors.convertedReceiptNo -- HTTP 400
+PASS  6.5 Mark converted saves convertedReceiptNo -- saved=S-2026-0005
+PASS  6.5 Operational PDF has Inquiries by channel & stays locked -- status=200 pypdf=OK
+=== 5. Tasks 7.1 & 7.2: 7 KPI tile count pairs & KPI definitions ===
+PASS  6.5 G3 suggestion uses top complaint type (no hardcoded repair turnaround) -- top='Delay' sug='Start with delay: it affected 41 customers in this period.'
+PASS  7.1 Tile 1 Active customers == customers?segment=New,Active -- BI=158 List=158
+PASS  7.1 Tile 2 Repeat customer rate == customers?repeatFrom&repeatTo -- BI=199/206 (96.6%) List=199
+PASS  7.1 Tile 3 Inquiry conversion == inquiries?status=Converted&from&to -- BI=40/132 List=40
+PASS  7.1 Tile 4 Complaint resolution == complaints?from&to&sort=openFirst -- BI=114/120 List=120 firstStatus=Open
+PASS  7.1 Tile 5 Average rating == feedback?from&to&sort=ratingAsc -- BI=sum:734/n:189 List=189 asc=True
+PASS  7.1 Tile 6 At-risk customers == risk?segment=At risk -- BI=38 List=38
+PASS  7.1 Tile 7 Retention success == retention/actions?outcomeFrom&outcomeTo -- BI=75/181 List=181 Retained=75
+PASS  7.2 Small previous base (< 30) sets changeShown=false & previous=null -- metaOk=True sawSmallBase=True
+=== Cleanup Tenant C test rows ===
+Tenant C cleanup complete (Phase7 test customers left: 0)
+
+ALL PASSED (39/39)
