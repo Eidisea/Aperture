@@ -1,0 +1,11 @@
+PDF Text & Number Parity (b2-done on 7198 vs B3 working on 7199)
+
+BI PDF: ref=23 pages (336239 B, 6 imgs) -> new=25 pages (333023 B, 6 imgs), encrypted=True, can_modify=False, can_print=True
+BI numeric tokens (PHP/decimals/pct/dates): 236 in b2-done, 236/236 matched in B3
+BI structure verified: Cover + CONTENTS, running header/footer (Page 2 of 25), 1. Executive summary (7 KPI tiles + table), 2. Analytical figures (Figure 1..6 + 6x Insight), 3. At-risk customers, 4. Retention actions, Appendix A. KPI definitions
+
+Operational PDF: ref=3 pages (80246 B) -> new=6 pages (86383 B), encrypted=True, can_modify=False, can_print=True
+Operational numeric tokens (PHP/decimals/pct/dates): 59 in b2-done, 59/59 matched in B3
+Operational structure verified: Cover + CONTENTS, running header/footer (Page 2 of 6), 1. Executive summary (4 KPI tiles), 2. Interactions by type and status + Inquiries by channel (with totals), 3. Open complaints (with total), 4. Sales + Totals by payment method, Appendix A. Report definitions
+
+RESULT: PASS (all numbers, figures, headings, totals, running headers/footers, and PDF security locks verified)

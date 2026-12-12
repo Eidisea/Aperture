@@ -13,14 +13,15 @@ namespace Aperture.Api.Reports
     /// </summary>
     public static class BiCharts
     {
-        /// <summary>The Palette's chart colours (Models\Palette.cs and Tokens.cs in the client hold the same values).</summary>
+        /// <summary>U1 chart palette (matching Aperture\Themes\Palette.cs &amp; ChartTheme.cs: amber main series, graphite where espresso was, cool greys for bands).</summary>
         public static readonly ChartColors Colors = new()
         {
-            Amber = Color.FromHex("#E8A33D"), Espresso = Color.FromHex("#312C28"), Sand = Color.FromHex("#C9BFB4"),
-            Taupe = Color.FromHex("#8A7F76"), Mist = Color.FromHex("#E3DED8"), Grey = Color.FromHex("#BAB9B7"),
-            Good = Color.FromHex("#4C8C4A"), Bad = Color.FromHex("#D9534F"), Text = Color.FromHex("#17120E"),
-            TextLabel = Color.FromHex("#3A3532"), Muted = Color.FromHex("#767270"), Line = Color.FromHex("#D1D0CF"),
+            Amber = Color.FromHex("#E8A33D"), Espresso = Color.FromHex("#1F1F1F"), Sand = Color.FromHex("#C9C9C2"),
+            Taupe = Color.FromHex("#8A8A8A"), Mist = Color.FromHex("#E2E2DD"), Grey = Color.FromHex("#D9D9D9"),
+            Good = Color.FromHex("#4C8C4A"), Bad = Color.FromHex("#D9534F"), Text = Color.FromHex("#1F1F1F"),
+            TextLabel = Color.FromHex("#4A4A4A"), Muted = Color.FromHex("#6B6B6B"), Line = Color.FromHex("#E6E6E6"),
             Surface = Color.FromHex("#FFFFFF"),
+            Slice2 = Color.FromHex("#1F8A70"), Slice3 = Color.FromHex("#6A4CB8"), Slice4 = Color.FromHex("#B5532E"),
         };
 
         public const string Inter = "Inter";
