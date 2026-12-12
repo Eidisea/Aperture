@@ -330,7 +330,10 @@ namespace Aperture.Charts
             var top = Math.Max(limit, ys.Length == 0 ? 0 : ys.Max()) * 1.22;
             var label = plot.Add.Text(limitLabel, n - 1, limit + top * 0.035);
             label.LabelFontSize = 10; label.LabelFontColor = c.Espresso; label.LabelAlignment = Alignment.LowerRight;
-            Legend(plot, Alignment.UpperLeft, ("Average days", c.Amber), ("Over the limit", c.Bad));
+            // No key: one series, the dashed line is labelled, and the graph's text says red is over the limit. A key inside the
+            // plot covered the dashed line and the highest months; one outside stacked into two rows and squeezed the plot.
+            plot.Legend.ManualItems.Clear();
+            plot.HideLegend();
             plot.Axes.SetLimitsX(-0.4, Math.Max(0.6, n - 0.6));
             plot.Axes.SetLimitsY(0, Math.Max(1, top));
         }

@@ -67,6 +67,6 @@ F7 also finishes the parts of the approved F5 and F6 plans that weren't built in
 
 ## Not covered
 - **A real onboarding and a real suspend:** both need a disposable tenant (see F4).
-- **Graph 5's legend** sits over the dashed limit line at narrow widths. The F6 plan didn't list it.
+- **Graph 5's legend** sat over the dashed limit line at narrow widths. Fixed after phase 9: the key is gone, because the graph has one series, the dashed line is labelled, and its text says red is over the limit. The `f7-dashboard-*` shots were retaken with the fix.
 - **The optional List | Board toggle** on inquiries wasn't built.
 - **Clicks on graph marks and links:** the checks call the handlers and open the detail panels directly. They don't post mouse clicks at 150%; r3beh and r5beh cover the posted clicks on the marks.
