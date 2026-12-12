@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Text.Json;
+using Aperture.Api.Auth;
 using Aperture.Domain.Entities;
 using Aperture.Domain.Models.Interactions;
 using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Repositories;
 using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -116,7 +118,7 @@ namespace Aperture.Api.Services
         {
             public readonly ConcurrentDictionary<Guid, SyncResult> Existing = new();
             public readonly ConcurrentDictionary<Guid, int> Customers = new();
-            public CustomerService.CodeSeries? Codes;
+            public CustomerRepository.CodeSeries? Codes;
             public readonly SemaphoreSlim Sales = new(1, 1);   // one sale's transaction at a time across the lanes
 
             public static async Task<Batch> ReadAsync(TenantCrmDbContext db, List<SyncItem> items)
@@ -156,7 +158,7 @@ namespace Aperture.Api.Services
                         if (r.Kind == "pointed") b.Customers[g] = r.ServerId;
                         else b.Existing[g] = new SyncResult(g, r.Kind, "Duplicate", r.ServerId, r.ReceiptNo, null, null, null, null);
                     }
-                if (contacts.Any(c => !b.Existing.ContainsKey(c))) b.Codes = await CustomerService.CodeSeries.ReadAsync(db);
+                if (contacts.Any(c => !b.Existing.ContainsKey(c))) b.Codes = await CustomerRepository.CodeSeries.ReadAsync(db);
                 return b;
             }
         }
@@ -215,19 +217,23 @@ namespace Aperture.Api.Services
                 switch (item.Kind)
                 {
                     case SyncKinds.Contact:
-                        result = await CustomerService.SaveCustomerAsync(Read<CustomerSave>(item), db, u, stamp, batch.Codes);
+                        var cRes = await CustomerRepository.SaveCustomerCoreAsync(Read<CustomerSave>(item), db, u.Actor(), u.IsStandardOrUp(), stamp, batch.Codes);
+                        result = cRes.IsError ? TenantApi.ToErrorResult(cRes.Error!) : Results.Created($"/tenant/customers/{cRes.Value!.CustomerId}", null);
                         break;
                     case SyncKinds.Inquiry:
                         var inquiry = Read<InquirySave>(item);
-                        result = await InteractionService.SaveInquiryAsync(customerId is int i1 ? inquiry with { CustomerId = i1 } : inquiry, db, u, stamp);
+                        var iRes = await InteractionRepository.SaveInquiryCoreAsync(customerId is int i1 ? inquiry with { CustomerId = i1 } : inquiry, db, u.Actor(), stamp);
+                        result = iRes.IsError ? TenantApi.ToErrorResult(iRes.Error!) : Results.Created("/tenant/inquiries", null);
                         break;
                     case SyncKinds.Complaint:
                         var complaint = Read<ComplaintSave>(item);
-                        result = await InteractionService.SaveComplaintAsync(customerId is int i2 ? complaint with { CustomerId = i2 } : complaint, db, u, stamp);
+                        var cmpRes = await InteractionRepository.SaveComplaintCoreAsync(customerId is int i2 ? complaint with { CustomerId = i2 } : complaint, db, u.Actor(), stamp);
+                        result = cmpRes.IsError ? TenantApi.ToErrorResult(cmpRes.Error!) : Results.Created("/tenant/complaints", null);
                         break;
                     case SyncKinds.Feedback:
                         var feedback = Read<FeedbackSave>(item);
-                        result = await InteractionService.SaveFeedbackAsync(customerId is int i3 ? feedback with { CustomerId = i3 } : feedback, db, u, stamp);
+                        var fbRes = await InteractionRepository.SaveFeedbackCoreAsync(customerId is int i3 ? feedback with { CustomerId = i3 } : feedback, db, u.Actor(), stamp);
+                        result = fbRes.IsError ? TenantApi.ToErrorResult(fbRes.Error!) : Results.Created("/tenant/feedback", null);
                         break;
                     default:
                         var sale = Read<SaleSave>(item);

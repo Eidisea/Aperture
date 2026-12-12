@@ -100,26 +100,8 @@ namespace Aperture.Api.Services
             return options.Length == 0 ? null : string.Join("|", options);
         }
 
-        /// <summary>Checks a value typed for a custom field; returns the value to store, or an error.</summary>
-        public static (string? Value, string? Error) ValidateFieldValue(CustomField field, string? raw)
-        {
-            var value = Clean(raw);
-            if (value == null) return (null, null);
-            if (value.Length > 200) return (null, $"{field.Label}: 200 characters or fewer.");
-            switch (field.FieldType)
-            {
-                case CustomFieldTypes.Number:
-                    return decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _)
-                        ? (value, null) : (null, $"{field.Label} must be a number.");
-                case CustomFieldTypes.Date:
-                    return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
-                        ? (d.ToString("yyyy-MM-dd"), null) : (null, $"{field.Label} must be a date (yyyy-MM-dd).");
-                case CustomFieldTypes.Choice:
-                    var options = (field.Choices ?? "").Split('|');
-                    return options.Contains(value) ? (value, null) : (null, $"{field.Label} must be one of: {string.Join(", ", options)}.");
-                default:
-                    return (value, null);
-            }
-        }
+        /// <summary>Checks a value typed for a custom field; delegates to pure CustomFieldRules.</summary>
+        public static (string? Value, string? Error) ValidateFieldValue(CustomField field, string? raw) =>
+            CustomFieldRules.ValidateFieldValue(field, raw);
     }
 }

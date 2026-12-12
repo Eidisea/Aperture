@@ -15,4 +15,19 @@ namespace Aperture.Domain.Models.FollowUps
     {
         public int Total => Complaints + ReadyToCall + Inquiries + RetentionDue;
     }
+
+    public sealed record FollowUpSettingsView(int InquiryFollowUpDays, int ComplaintTimeLimitDays);
+    public sealed record ComplaintFollowUpGroup(List<ComplaintFollowUp> Items, int Total, int Overdue);
+    public sealed record ReadyToCallGroup(List<ReadyToCall> Items, int Total);
+    public sealed record RetentionDueGroup(List<Aperture.Domain.Models.Retention.RetentionActionView> Items, int Total);
+    public sealed record InquiryFollowUpGroup(List<InquiryFollowUp> Items, int Total);
+
+    public sealed record FollowUpPage(
+        string Scope,
+        FollowUpSettingsView Settings,
+        int Total,
+        ComplaintFollowUpGroup Complaints,
+        ReadyToCallGroup ReadyToCall,
+        RetentionDueGroup RetentionDue,
+        InquiryFollowUpGroup Inquiries);
 }
