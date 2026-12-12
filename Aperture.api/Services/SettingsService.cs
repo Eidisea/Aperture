@@ -1,98 +1,30 @@
 using System.Security.Claims;
-using Aperture.Domain.Entities;
-using Aperture.Infrastructure.Data;
-using Aperture.Infrastructure.Tenancy;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
+using Aperture.Api.Auth;
 using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
-    /// <summary>Store settings: thresholds (plan 5.12). Everyone reads them; the Admin Client changes them.</summary>
+    /// <summary>Store settings: thresholds (plan 5.12). Validation rules live here; persistence lives in ISettingsRepository.</summary>
     public sealed class SettingsService
     {
-        /// <summary>How long the settings row is kept before the tenant database is asked again (PERF-04); PUT /settings clears it.</summary>
-        public static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(10);
+        private readonly ISettingsRepository _repo;
 
-        public static string CacheKey(int companyId) => $"settings:{companyId}";
+        public SettingsService(ISettingsRepository repo) => _repo = repo;
 
-        private readonly ITenantDbContextFactory _factory;
-
-        public SettingsService(ITenantDbContextFactory factory) => _factory = factory;
-
-        /// <summary>
-        /// The store's one settings row, or the defaults if it is missing. Cached per company for 10 minutes (PERF-04) under the
-        /// company of the context it would be read from; a context with no company (not made by the factory) always reads.
-        /// Callers only read the row: it is shared by the requests of that store.
-        /// </summary>
-        public static async Task<TenantSetting> GetAsync(TenantCrmDbContext db)
-        {
-            if (db.Cache == null || db.CompanyId <= 0) return await ReadAsync(db);
-            if (db.Cache.TryGetValue(CacheKey(db.CompanyId), out TenantSetting? cached) && cached != null) return cached;
-            var row = await ReadAsync(db);
-            db.Cache.Set(CacheKey(db.CompanyId), row, CacheFor);
-            return row;
-        }
-
-        private static async Task<TenantSetting> ReadAsync(TenantCrmDbContext db) =>
-            await db.TenantSettings.AsNoTracking().FirstOrDefaultAsync(s => s.SettingsId == TenantSetting.SingleRowId)
-            ?? new TenantSetting();
-
-        private static SettingsView View(TenantSetting s) => new(s.InquiryFollowUpDays, s.LowStockThreshold, s.ComplaintTimeLimitDays,
-            s.MinPurchasesForPersonalCycle, s.DefaultCycleDays, s.MinCycleDays, s.RecencyMultiplier, s.LostMultiplier,
-            s.EngagementWindowDays, s.RatingWindow, s.LowRatingThreshold, s.NewCustomerDays);
-
-        private static IResult Field(string message, string field) => FieldError(field, message);
-
-        /// <summary>Lab 2 ranges: multipliers 1.0 to 10, days 1 to 3650; Lost >= Overdue + 0.1 (task 6.3).</summary>
-        private static IResult? ValidateRisk(SettingsSave b, TenantSetting current)
-        {
-            foreach (var (name, v) in new[] { ("defaultCycleDays", b.DefaultCycleDays), ("minCycleDays", b.MinCycleDays),
-                         ("engagementWindowDays", b.EngagementWindowDays), ("newCustomerDays", b.NewCustomerDays) })
-                if (v is int d && (d < 1 || d > 3650)) return Field("Days: between 1 and 3,650.", name);
-            foreach (var (name, v) in new[] { ("recencyMultiplier", b.RecencyMultiplier), ("lostMultiplier", b.LostMultiplier) })
-                if (v is decimal m && (m < 1.0m || m > 10m)) return Field("A multiplier is between 1.0 and 10.", name);
-            if (b.MinPurchasesForPersonalCycle is int k && (k < 2 || k > 50)) return Field("Between 2 and 50 receipts.", "minPurchasesForPersonalCycle");
-            if (b.RatingWindow is int r && (r < 1 || r > 50)) return Field("Between 1 and 50 ratings.", "ratingWindow");
-            if (b.LowRatingThreshold is decimal t && (t < 1.0m || t > 5.0m)) return Field("A rating between 1.0 and 5.0.", "lowRatingThreshold");
-            if ((b.LostMultiplier ?? current.LostMultiplier) < (b.RecencyMultiplier ?? current.RecencyMultiplier) + 0.1m)
-                return Field("Lost must come after Overdue: make it at least 0.1 larger.", "lostMultiplier");
-            return null;
-        }
-
-        public async Task<SettingsView> GetViewAsync(ClaimsPrincipal u)
-        {
-            await using var db = await _factory.OpenAsync(u);
-            return View(await GetAsync(db));
-        }
+        public Task<SettingsView> GetViewAsync(ClaimsPrincipal u) =>
+            _repo.GetViewAsync(u.RequireCompanyId());
 
         public async Task<IResult> UpdateAsync(SettingsSave body, ClaimsPrincipal u)
         {
             if (body.InquiryFollowUpDays is int days && (days < 1 || days > 60))
-                return Field("Inquiry follow-up: between 1 and 60 days.", "inquiryFollowUpDays");
+                return FieldError("inquiryFollowUpDays", "Inquiry follow-up: between 1 and 60 days.");
             if (body.LowStockThreshold is int low && (low < 0 || low > 1000))
-                return Field("Low stock: between 0 and 1,000.", "lowStockThreshold");
+                return FieldError("lowStockThreshold", "Low stock: between 0 and 1,000.");
             if (body.ComplaintTimeLimitDays is int limit && (limit < 1 || limit > 90))
-                return Field("Complaint time limit: between 1 and 90 days.", "complaintTimeLimitDays");
-            await using var db = await _factory.OpenAsync(u);
-            var row = await db.TenantSettings.FirstOrDefaultAsync(s => s.SettingsId == TenantSetting.SingleRowId);
-            if (row == null) { row = new TenantSetting(); db.TenantSettings.Add(row); }
-            if (ValidateRisk(body, row) is IResult bad) return bad;
-            row.MinPurchasesForPersonalCycle = body.MinPurchasesForPersonalCycle ?? row.MinPurchasesForPersonalCycle;
-            row.DefaultCycleDays = body.DefaultCycleDays ?? row.DefaultCycleDays;
-            row.MinCycleDays = body.MinCycleDays ?? row.MinCycleDays;
-            row.RecencyMultiplier = body.RecencyMultiplier ?? row.RecencyMultiplier;
-            row.LostMultiplier = body.LostMultiplier ?? row.LostMultiplier;
-            row.EngagementWindowDays = body.EngagementWindowDays ?? row.EngagementWindowDays;
-            row.RatingWindow = body.RatingWindow ?? row.RatingWindow;
-            row.LowRatingThreshold = body.LowRatingThreshold ?? row.LowRatingThreshold;
-            row.NewCustomerDays = body.NewCustomerDays ?? row.NewCustomerDays;
-            row.InquiryFollowUpDays = body.InquiryFollowUpDays ?? row.InquiryFollowUpDays;
-            row.LowStockThreshold = body.LowStockThreshold ?? row.LowStockThreshold;
-            row.ComplaintTimeLimitDays = body.ComplaintTimeLimitDays ?? row.ComplaintTimeLimitDays;
-            await db.SaveChangesAsync();
-            db.Cache?.Remove(CacheKey(db.CompanyId));   // the next read takes the saved row
-            return Results.Ok(View(row));
+                return FieldError("complaintTimeLimitDays", "Complaint time limit: between 1 and 90 days.");
+
+            var res = await _repo.UpdateAsync(u.RequireCompanyId(), body);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
         }
     }
 }

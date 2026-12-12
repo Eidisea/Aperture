@@ -42,7 +42,7 @@ namespace Aperture.Api.Services
 
             await using var db2 = await f.OpenAsync(u);
             await using var db3 = lists ? await f.OpenAsync(u) : null;
-            var settings = await SettingsService.GetAsync(db1);
+            var settings = await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(db1);
             var ask = new FollowUpAsk(u.Actor(), scope == FollowUpService.Mine, null, settings, u.IsStandardOrUp(), now, scopeBranch);
 
             // db1: the counts (with Home's plain counts) in one statement, then the complaint and ready rows

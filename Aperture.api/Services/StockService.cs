@@ -33,7 +33,7 @@ namespace Aperture.Api.Services
             await using var db = await _factory.OpenAsync(u);
             var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
             if (scopeErr != null) return scopeErr;
-            var low = (await SettingsService.GetAsync(db)).LowStockThreshold;
+            var low = (await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(db)).LowStockThreshold;
             var query = db.Products.AsNoTracking().Where(p => p.IsActive);
             if (productId != null) query = query.Where(p => p.ProductId == productId);
             else if (includeServices != true) query = query.Where(p => p.Category == null || p.Category.Kind != CategoryKinds.Service);
@@ -132,7 +132,7 @@ namespace Aperture.Api.Services
                 return BadRequest("A stock count cannot be negative.");
             }
             await LogCountAsync(db, body.ProductId, body.QuantityOnHand, previous, false, actor);
-            var low = (await SettingsService.GetAsync(db)).LowStockThreshold;
+            var low = (await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(db)).LowStockThreshold;
             return Results.Ok(new
             {
                 productId = body.ProductId,
@@ -147,7 +147,7 @@ namespace Aperture.Api.Services
         {
             await using var db = await _factory.OpenAsync(u);
             var branch = u.Actor().BranchId;
-            var low = (await SettingsService.GetAsync(db)).LowStockThreshold;
+            var low = (await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(db)).LowStockThreshold;
             var row = await db.Products.AsNoTracking().Where(x => x.ProductId == id && x.IsActive)
                 .Select(p => new
                 {

@@ -91,7 +91,7 @@ namespace Aperture.Api.Services
         {
             if (Gate(u) is IResult no) return no;
             var companyId = u.RequireCompanyId();
-            var people = await UserService.WithRole(_master,
+            var people = await Aperture.Infrastructure.Repositories.RepoHelpers.WithRole(_master,
                 _master.Users.AsNoTracking().Where(x => x.CompanyId == companyId && x.IsActive).OrderBy(x => x.FullName).Take(200)).ToListAsync();
             var list = new List<Assignee>();
             foreach (var p in people)

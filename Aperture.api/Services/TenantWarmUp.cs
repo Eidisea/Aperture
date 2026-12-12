@@ -73,7 +73,7 @@ namespace Aperture.Api.Services
             {
                 var factory = scope.ServiceProvider.GetRequiredService<ITenantDbContextFactory>();
                 await using var db = await factory.CreateAsync(companyId);
-                await SettingsService.GetAsync(db);
+                await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(db);
                 await db.Database.OpenConnectionAsync();   // a no-op when the settings came from the cache and the read opened nothing
             }
             catch (Exception e)

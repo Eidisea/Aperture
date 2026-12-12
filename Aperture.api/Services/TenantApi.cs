@@ -54,6 +54,14 @@ namespace Aperture.Api.Services
         public static IResult Forbidden(string message) => Results.Problem(message, statusCode: 403);
         public static IResult NotFound(string what) => Results.Problem($"{what} was not found.", statusCode: 404);
 
+        public static IResult ToErrorResult(RepoError e)
+        {
+            if (e.Errors != null) return ValidationErrors(e.Errors, e.Message, e.StatusCode);
+            if (e.Field != null) return FieldError(e.Field, e.Message, e.StatusCode, e.Extra);
+            if (e.Extra != null) return Results.Problem(e.Message, statusCode: e.StatusCode, extensions: e.Extra);
+            return Results.Problem(e.Message, statusCode: e.StatusCode);
+        }
+
         /// <summary>ProblemDetails with both detail, errors[field], and legacy field extension.</summary>
         public static IResult FieldError(string field, string message, int status = 400, Dictionary<string, object?>? extra = null)
         {
