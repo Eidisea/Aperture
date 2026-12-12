@@ -57,6 +57,10 @@ builder.Services.AddScoped<IRiskRepository, RiskRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
 builder.Services.AddScoped<IRetentionRepository, RetentionRepository>();
 builder.Services.AddScoped<IEmailRepository, EmailRepository>();
+builder.Services.AddScoped<ITenantStatusRepository, TenantStatusRepository>();
+builder.Services.AddScoped<IMasterTenantRepository, MasterTenantRepository>();
+builder.Services.AddScoped<IMasterDashboardRepository, MasterDashboardRepository>();
+builder.Services.AddScoped<IOnboardingRepository, OnboardingRepository>();
 builder.Services.AddScoped<TenantStatusActionFilter>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<HomeService>();
@@ -269,6 +273,7 @@ if (args.Any(a => a.Equals("list-routes", StringComparison.OrdinalIgnoreCase)))
 // PERF-18: listen first, then check the seed (one statement when there is nothing to do). The check also opens the first master
 // connection before anyone signs in. A failure still stops the API, as before.
 await app.StartAsync();
-await IdentitySeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
-_ = Aperture.Api.Services.TenantWarmUp.AtStartAsync(app.Services);   // PERF-06: open the pools of the stores in use
+var seedUsers = app.Configuration.GetSection("SeedUsers").Get<List<SeedUser>>() ?? new();
+await IdentitySeeder.SeedAsync(app.Services, seedUsers, app.Logger);
+_ = TenantWarmUp.AtStartAsync(app.Services);   // PERF-06: open the pools of the stores in use
 await app.WaitForShutdownAsync();

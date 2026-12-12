@@ -1,21 +1,16 @@
 using System.Collections.Concurrent;
 using Aperture.Infrastructure.Data;
-using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
-namespace Aperture.Api.Services
+namespace Aperture.Infrastructure.Tenancy
 {
     /// <summary>
-    /// PERF-06: the first screen after an API start waited for new SQL connections. A new connection to the hosted database costs
-    /// about 1.3 s (TCP, TLS and the login, four or five round trips), SqlClient opens a pool's connections one at a time, and Home
-    /// uses three contexts at once, so its third context waited for the third new connection (5.1 s cold against 0.9 s warm).
-    /// This opens a store's pool ahead of its first screen: one context reads the store settings (which also fills the settings
-    /// cache, builds the tenant model and the resolver's cache entry), and the pool then fills itself to its Min Pool Size in the
-    /// background. It runs at start-up for the stores used in the last 14 days (at most five), because the sign-in screen gives it
-    /// time there (from an API start the pools are open in roughly 10 to 15 s on the hosted database), and after each sign-in for a
-    /// store not warmed in the last 10 minutes.
-    /// Its own scope and context; the request's execution context does not flow in, so its statements are not counted against
-    /// the sign-in request. A failure is logged and ignored: the first screen then connects as before.
+    /// PERF-06: opens a store's SQL connection pool ahead of its first screen so cold hosted connections do not stall Home.
+    /// Runs at start-up for the stores used in the last 14 days (at most five), and after each sign-in for a store not warmed
+    /// in the last 10 minutes. Uses its own scope and context with suppressed execution context flow.
     /// </summary>
     public static class TenantWarmUp
     {
@@ -48,8 +43,6 @@ namespace Aperture.Api.Services
                         .Take(5)
                         .Select(x => x.CompanyId)
                         .ToListAsync();
-                    // the stores' database locations one after another on this scope's master connection (in parallel, each
-                    // lookup would wait for a new master connection); they stay in the resolver's cache for the warm-ups below
                     var resolver = scope.ServiceProvider.GetRequiredService<ITenantDatabaseResolver>();
                     foreach (var id in stores) await resolver.GetDatabaseInfoAsync(id);
                 }
@@ -73,7 +66,7 @@ namespace Aperture.Api.Services
             {
                 var factory = scope.ServiceProvider.GetRequiredService<ITenantDbContextFactory>();
                 await using var db = await factory.CreateAsync(companyId);
-                await Aperture.Infrastructure.Repositories.RepoHelpers.GetSettingsAsync(db);
+                await RepoHelpers.GetSettingsAsync(db);
                 await db.Database.OpenConnectionAsync();   // a no-op when the settings came from the cache and the read opened nothing
             }
             catch (Exception e)

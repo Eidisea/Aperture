@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Aperture.Api.Auth;
-using Microsoft.Extensions.Caching.Memory;
+using Aperture.Infrastructure.Tenancy;
 using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
@@ -10,18 +10,18 @@ namespace Aperture.Api.Services
     {
         private readonly IAuthRepository _repo;
         private readonly TokenService _tokens;
-        private readonly IMemoryCache _cache;
+        private readonly ITenantStatusRepository _tenantStatus;
         private readonly IServiceScopeFactory _scopes;
 
         public AuthService(
             IAuthRepository repo,
             TokenService tokens,
-            IMemoryCache cache,
+            ITenantStatusRepository tenantStatus,
             IServiceScopeFactory scopes)
         {
             _repo = repo;
             _tokens = tokens;
-            _cache = cache;
+            _tenantStatus = tenantStatus;
             _scopes = scopes;
         }
 
@@ -36,7 +36,7 @@ namespace Aperture.Api.Services
             var auth = res.Value!;
             if (auth.CompanyId != null)
             {
-                TenantStatusGuard.MarkActive(_cache, auth.CompanyId.Value);
+                _tenantStatus.MarkActive(auth.CompanyId.Value);
                 TenantWarmUp.Start(_scopes, auth.CompanyId.Value);
             }
 
