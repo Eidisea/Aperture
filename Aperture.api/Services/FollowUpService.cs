@@ -1,11 +1,12 @@
 using System.Security.Claims;
 using Aperture.Api.Auth;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
@@ -24,9 +25,32 @@ namespace Aperture.Api.Services
     /// actions due. The four counts and the overdue count come from one statement; a counts-only ask stops there; the pages
     /// (no COUNT of their own any more) run on two contexts at the same time. The same filters and order as before.
     /// </summary>
-    public static class FollowUpService
+    public sealed class FollowUpService
     {
         public const string Mine = "mine", Everyone = "everyone";
+
+        private readonly ITenantDbContextFactory _factory;
+
+        public FollowUpService(ITenantDbContextFactory factory) => _factory = factory;
+
+        public Task<IResult> GetAsync(string? scope, string? q, int? branchId, int? page, int? size, bool? countsOnly,
+            ClaimsPrincipal u, CancellationToken ct) =>
+            GetAsync(scope, q, branchId, page, size, countsOnly, _factory, u, ct);
+
+        public static async Task<IResult> GetAsync(string? scope, string? q, int? branchId, int? page, int? size, bool? countsOnly,
+            ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct)
+        {
+            var sc = (Clean(scope) ?? FollowUpAsk.DefaultScope(u)).ToLowerInvariant();
+            if (sc is not (Mine or Everyone)) return BadRequest("scope must be mine or everyone.");
+            await using var db = await f.OpenAsync(u);
+            var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, u, branchId, ct);
+            if (scopeErr != null) return scopeErr;
+            var settings = await SettingsService.GetAsync(db);
+            var ask = new FollowUpAsk(u.Actor(), sc == Mine, Clean(q), settings, u.IsStandardOrUp(), StoreClock.Now, scopeBranch);
+            if (countsOnly == true) return Results.Ok(await PageAsync(db, null, sc, ask, page, size, ct));
+            await using var db2 = await f.OpenAsync(u);
+            return Results.Ok(await PageAsync(db, db2, sc, ask, page, size, ct));
+        }
 
         // the rows each group's page reads (the same columns as before)
         internal sealed record ComplaintRow(int ComplaintId, int CustomerId, string CustomerName, string? ContactNumber, string Type,

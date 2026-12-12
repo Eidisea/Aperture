@@ -1,5 +1,5 @@
 using System.Globalization;
-using Aperture.Api.Endpoints.Tenant;
+using Aperture.Api.Services;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;

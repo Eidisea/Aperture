@@ -1,5 +1,5 @@
 using System.Globalization;
-using Aperture.Api.Endpoints.Tenant;
+using Aperture.Api.Services;
 using Aperture.Charts;
 using Aperture.Domain.Entities;
 using ScottPlot;
@@ -109,7 +109,7 @@ namespace Aperture.Api.Reports
                     break;
                 case 2:
                 {
-                    var slices = BiEndpoints.TopicSlices(g.InquiryTopics);
+                    var slices = BiService.TopicSlices(g.InquiryTopics);
                     BiChartKit.DrawDoughnut(plot, c, slices, g.InquiryTopics.Sum(t => t.Count).ToString("N0", En), "inquiries");
                     Style(plot, axes: false);
                     break;

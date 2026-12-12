@@ -4,14 +4,13 @@ using StatusChange = Aperture.Domain.Entities.StatusChange;
 using StatusChangeRequest = Aperture.Domain.Models.Interactions.StatusChange;
 using System.Linq.Expressions;
 using System.Security.Claims;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
 using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
@@ -249,7 +248,7 @@ namespace Aperture.Api.Services
             if (scopeErr != null) return scopeErr;
             await using var countDb = await _factory.OpenAsync(u);
             var overdueBefore = overdueOnly == true
-                ? StoreClock.Now.AddDays(-(await SettingsEndpoints.GetAsync(db)).ComplaintTimeLimitDays)
+                ? StoreClock.Now.AddDays(-(await SettingsService.GetAsync(db)).ComplaintTimeLimitDays)
                 : DateTime.MinValue;
             return Results.Ok(await TenantApi.ToPagedAsync(Build(countDb), Build(db), page, size, ct));
 

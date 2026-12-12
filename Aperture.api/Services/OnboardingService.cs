@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {

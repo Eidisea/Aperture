@@ -48,20 +48,5 @@ namespace Aperture.Api.Services
             cache.Set(CacheKey(companyId), ok, CacheFor);
             return ok;
         }
-
-        public static EndpointFilterDelegate Filter(EndpointFilterFactoryContext _, EndpointFilterDelegate next) =>
-            async context =>
-            {
-                var companyId = context.HttpContext.User.GetCompanyId();
-                if (companyId == null)
-                    return await next(context);
-
-                var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
-                var master = context.HttpContext.RequestServices.GetRequiredService<MasterCrmDbContext>();
-                if (!await IsAllowedAsync(companyId.Value, master, cache, context.HttpContext.RequestAborted))
-                    return Results.Problem(SubscriptionEndedMessage, statusCode: 401);
-
-                return await next(context);
-            };
     }
 }

@@ -1,15 +1,34 @@
 using System.Data;
 using System.Security.Claims;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
+    internal sealed class SaleRow
+    {
+        public string ReceiptNo { get; set; } = "";
+        public DateTime PurchaseDate { get; set; }
+        public int CustomerId { get; set; }
+        public int BranchId { get; set; }
+        public string CustomerName { get; set; } = "";
+        public string ItemName { get; set; } = "";
+        public string PaymentMethod { get; set; } = "";
+        public string CreatedByName { get; set; } = "";
+        public int PurchaseId { get; set; }
+        public int LineCount { get; set; }
+        public decimal Total { get; set; }
+        public decimal RecordedTotal { get; set; }
+        public bool Voided { get; set; }
+
+        /// <summary>"Sensor cleaning + 2 more".</summary>
+        public string Items => LineCount > 1 ? $"{ItemName} + {LineCount - 1} more" : ItemName;
+        public string Status => Voided ? SaleStatus.Voided : SaleStatus.Recorded;
+    }
     /// <summary>
     /// UC-04 / Sales by receipt: list, next receipt number, detail, record sale, void sale, and shared query helpers
     /// (extracted from SalesEndpoints in Phase 8).

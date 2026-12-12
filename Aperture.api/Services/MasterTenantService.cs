@@ -1,10 +1,9 @@
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
@@ -175,6 +174,70 @@ namespace Aperture.Api.Services
             await _master.SaveChangesAsync(ct);
             TenantStatusGuard.Invalidate(_cache, companyId);
             return Results.Ok(await GetDetailAsync(companyId, ct));
+        }
+
+        public async Task<IResult> CreateCompanyAsync(CompanyCreateRequest body, CancellationToken ct = default)
+        {
+            var code = Clean(body.CompanyCode)?.ToUpperInvariant();
+            var name = Clean(body.CompanyName);
+            var planCode = (Clean(body.PlanCode) ?? PlanCodes.Basic).ToUpperInvariant();
+            if (code == null || code.Length > 20) return FieldError("companyCode", "Enter a company code (20 characters or fewer).");
+            if (name == null || name.Length > 150) return FieldError("companyName", "Enter a company name (150 characters or fewer).");
+
+            var start = (body.SubscriptionStart ?? StoreClock.Today).Date;
+            var end = (body.SubscriptionEnd ?? start.AddYears(1)).Date;
+            if (end < start) return FieldError("subscriptionEnd", "Subscription end date must be on or after the start date.");
+
+            if (!await _master.Plans.AsNoTracking().AnyAsync(p => p.PlanCode == planCode, ct))
+                return FieldError("planCode", $"Unknown plan '{planCode}'.");
+            if (await _master.Companies.AsNoTracking().AnyAsync(c => c.CompanyCode == code, ct))
+                return FieldError("companyCode", $"Company code '{code}' already exists.", status: 409);
+
+            var company = new Company
+            {
+                CompanyCode = code,
+                CompanyName = name,
+                PlanCode = planCode,
+                Status = CompanyStatus.Active,
+                IsActive = true,
+                SubscriptionStart = start,
+                SubscriptionEnd = end,
+                CreatedAt = DateTime.UtcNow
+            };
+            _master.Companies.Add(company);
+            await _master.SaveChangesAsync(ct);
+
+            var view = new CompanyView(company.CompanyId, company.CompanyCode, company.CompanyName, company.PlanCode,
+                company.Status, company.IsActive, company.SubscriptionStart, company.SubscriptionEnd, company.CreatedAt);
+            return Results.Created($"/companies/{company.CompanyId}", view);
+        }
+
+        public async Task<IResult> CreateCompanyDatabaseAsync(CompanyDatabaseCreateRequest body, CancellationToken ct = default)
+        {
+            var server = Clean(body.ServerName);
+            var database = Clean(body.DatabaseName);
+            var key = Clean(body.CredentialKey);
+            if (body.CompanyId <= 0 || !await _master.Companies.AsNoTracking().AnyAsync(c => c.CompanyId == body.CompanyId, ct))
+                return FieldError("companyId", "Company was not found.", status: 404);
+            if (server == null || server.Length > 200) return FieldError("serverName", "Enter a valid server name.");
+            if (database == null || database.Length > 128) return FieldError("databaseName", "Enter a valid database name.");
+            if (key == null || key.Length > 64) return FieldError("credentialKey", "Enter a credential key.");
+
+            var row = new CompanyDatabase
+            {
+                CompanyId = body.CompanyId,
+                ServerName = server,
+                DatabaseName = database,
+                CredentialKey = key,
+                IsActive = body.IsActive
+            };
+            _master.CompanyDatabases.Add(row);
+            await _master.SaveChangesAsync(ct);
+            TenantStatusGuard.Invalidate(_cache, row.CompanyId);
+
+            var view = new CompanyDatabaseView(row.CompanyDatabaseId, row.CompanyId, row.ServerName, row.DatabaseName,
+                row.IsActive, row.CredentialKey);
+            return Results.Created($"/company-databases/{row.CompanyDatabaseId}", view);
         }
 
         internal static TenantSummary ToSummary(

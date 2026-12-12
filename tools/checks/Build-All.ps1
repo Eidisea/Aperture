@@ -5,7 +5,8 @@ param([switch]$Release)
 . "$PSScriptRoot\Common.ps1"
 
 # The warnings the baseline already had (audit\baseline\revision-start\README.md): code and file, not line.
-$Allowed = @('CS8604 CustomerEndpoints.cs', 'CS0618 ChartTheme.cs')
+# R4: CS8604 CustomerEndpoints.cs removed (CustomerEndpoints.cs deleted; Controllers\Tenant\CustomersController.cs has 0 warnings).
+$Allowed = @('CS0618 ChartTheme.cs')
 
 $projects = [ordered]@{
     domain = @('Aperture.domain\Aperture.domain.csproj', 'Debug')

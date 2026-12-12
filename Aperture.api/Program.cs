@@ -1,8 +1,7 @@
 using System.Text.Json.Serialization;
 using Aperture.Api.Auth;
 using Aperture.Api.Diagnostics;
-using Aperture.Api.Endpoints;
-using Aperture.Api.Endpoints.Tenant;
+using Aperture.Api.Services;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
 using Aperture.Infrastructure.Security;
@@ -10,6 +9,7 @@ using Aperture.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
@@ -39,16 +39,27 @@ builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddMemoryCache();   // PERF-04: tenant database locations and settings, keyed by company
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
-builder.Services.AddScoped<Aperture.Api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
-builder.Services.AddScoped<Aperture.Api.Services.BranchService>();   // UC-08 branch management (Final Lab, LF-R1)
-builder.Services.AddScoped<Aperture.Api.Services.CustomerService>();   // UC-03 customer profiles (Phase 8)
-builder.Services.AddScoped<Aperture.Api.Services.SalesService>();   // UC-04 sales by receipt (Phase 8)
-builder.Services.AddScoped<Aperture.Api.Services.InteractionService>();   // UC-02 inquiries, complaints, feedback (Phase 8)
-builder.Services.AddScoped<Aperture.Api.Services.StockService>();   // UC-12 item availability & waitlist (Phase 8)
-builder.Services.AddScoped<Aperture.Api.Services.RetentionService>();   // UC-07 retention actions (Phase 8)
-builder.Services.AddScoped<Aperture.Api.Services.MasterTenantService>();   // UC-09 master tenants & subscriptions (LF-R4, LF-R6)
-builder.Services.AddScoped<Aperture.Api.Services.MasterDashboardService>();   // UC-10 master BI (LF-R5)
-builder.Services.AddScoped<Aperture.Api.Services.OnboardingService>();   // UC-09 Mode B onboarding (LF-R4, LF-R7)
+builder.Services.AddScoped<TenantStatusActionFilter>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<HomeService>();
+builder.Services.AddScoped<FollowUpService>();
+builder.Services.AddScoped<BiService>();
+builder.Services.AddScoped<BranchService>();
+builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<SalesService>();
+builder.Services.AddScoped<InteractionService>();
+builder.Services.AddScoped<StockService>();
+builder.Services.AddScoped<RetentionService>();
+builder.Services.AddScoped<RiskService>();
+builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<StoreListService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<EmailService>();
+builder.Services.AddScoped<SyncService>();
+builder.Services.AddScoped<MasterTenantService>();
+builder.Services.AddScoped<MasterDashboardService>();
+builder.Services.AddScoped<OnboardingService>();
 
 // ---------- Retention emails (phase 8, D7): options, the server key, Gmail ----------
 var emailOptions = Aperture.Api.Services.Email.EmailOptions.From(builder.Configuration);
@@ -112,6 +123,21 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.AdminClient, p => p
         .RequireClaim(AppClaims.CompanyId)
         .RequireRole(AppRoles.AdminClient));
+
+builder.Services.AddControllers(o =>
+    {
+        // Keep Minimal API validation behavior: services perform friendly field validation and return ProblemDetails with errors.
+        o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    })
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+    })
+    .ConfigureApiBehaviorOptions(o =>
+    {
+        // Match Minimal API's bare 400 on query/route/JSON binding failures (e.g. GET /tenant/customers?page=abc).
+        o.InvalidModelStateResponseFactory = _ => new StatusCodeResult(StatusCodes.Status400BadRequest);
+    });
 
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
@@ -178,13 +204,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Revisions R1: the client's "is the API back?" check while offline. Anonymous, no data.
-app.MapGet("/ping", () => Results.Ok(new { ok = true })).AllowAnonymous();
-app.MapAuthEndpoints();
-app.MapFoundationEndpoints();
-app.MapMasterEndpoints();
-app.MapTenantEndpoints();
-Aperture.Api.Endpoints.Tenant.EmailEndpoints.MapUnsubscribe(app);   // phase 8: the public unsubscribe page
+app.MapControllers();
 
 // R0 (MVC/DB revision): prints every registered route (method, normalized pattern, policy/anonymous) with no DB call.
 if (args.Any(a => a.Equals("list-routes", StringComparison.OrdinalIgnoreCase)))
