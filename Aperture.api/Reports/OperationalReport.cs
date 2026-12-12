@@ -1,8 +1,6 @@
 ﻿using System.Globalization;
 using System.Security.Cryptography;
 using Aperture.Domain.Entities;
-using Aperture.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
@@ -29,33 +27,16 @@ namespace Aperture.Api.Reports
             WindowsFontResolver.EnsureInstalled();
         }
 
-        public static async Task<byte[]> BuildAsync(TenantCrmDbContext db, string storeName, DateTime from, DateTime to,
-            string generatedBy, string? ownerPassword, int? branchId = null, string? branchName = null)
+        public static byte[] Build(OperationalReportData data, string storeName, DateTime from, DateTime to,
+            string generatedBy, string? ownerPassword)
         {
-            var endExclusive = to.AddDays(1);
-            var branchLabel = string.IsNullOrWhiteSpace(branchName) ? "All branches" : branchName;
-
-            var inquiries = await db.Inquiries.AsNoTracking()
-                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
-                .GroupBy(x => x.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
-            var inquiriesByChannel = await db.Inquiries.AsNoTracking()
-                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
-                .GroupBy(x => x.Channel).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
-            var complaints = await db.Complaints.AsNoTracking()
-                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
-                .GroupBy(x => x.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
-            var feedback = await db.Feedback.AsNoTracking()
-                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.CreatedAt >= from && x.CreatedAt < endExclusive)
-                .Select(x => (int)x.Rating).ToListAsync();
-            var openComplaints = await db.Complaints.AsNoTracking()
-                .Where(x => (branchId == null || x.BranchId == branchId.Value) && x.Status != ComplaintStatus.Resolved)
-                .OrderByDescending(x => x.Priority == ComplaintPriority.High).ThenBy(x => x.CreatedAt)
-                .Select(x => new { x.ComplaintId, Customer = x.Customer!.CustomerName, Type = x.ComplaintType!.Name,
-                    x.Priority, x.Status, x.CreatedAt, x.Details })
-                .ToListAsync();
-            // the sales list as GET /sales reads it: one row per receipt (Lab 2 plan, Phase 9 item 3)
-            var sales = await Aperture.Infrastructure.Repositories.SharedQueryHelpers.SaleRows(db, from, to, branchId: branchId)
-                .OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId).ToListAsync();
+            var branchLabel = string.IsNullOrWhiteSpace(data.BranchLabel) ? "All branches" : data.BranchLabel;
+            var inquiries = data.Inquiries;
+            var inquiriesByChannel = data.InquiriesByChannel;
+            var complaints = data.Complaints;
+            var feedback = data.FeedbackRatings;
+            var openComplaints = data.OpenComplaints;
+            var sales = data.Sales;
 
             // ---------- Document ----------
             var doc = new Document();
