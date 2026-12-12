@@ -59,6 +59,8 @@ namespace Aperture.Infrastructure.Repositories
             };
             db.Branches.Add(branch);
             await db.SaveChangesAsync(ct);
+            if (branch.IsActive)
+                await MessagingRepository.EnsureBranchTeamConversationAsync(db, branch.BranchId, ct);
 
             return RepoResult<BranchView>.Ok(new BranchView(branch.BranchId, branch.BranchName, branch.Address, branch.IsActive, 0,
                 branch.BranchId == Branch.MainBranchId));

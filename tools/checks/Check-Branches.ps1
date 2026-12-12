@@ -189,10 +189,11 @@ try {
 }
 finally {
     if ($createdUserId) {
+        & 'tools\Invoke-AppSql.ps1' -Database 'TenantC_Aperture' -Query "IF OBJECT_ID('dbo.Notifications') IS NOT NULL DELETE FROM dbo.Notifications WHERE UserId = N'$createdUserId'; IF OBJECT_ID('dbo.MessageMentions') IS NOT NULL DELETE FROM dbo.MessageMentions WHERE UserId = N'$createdUserId'; IF OBJECT_ID('dbo.ConversationMembers') IS NOT NULL DELETE FROM dbo.ConversationMembers WHERE UserId = N'$createdUserId'; IF OBJECT_ID('dbo.Users') IS NOT NULL DELETE FROM dbo.Users WHERE UserId = N'$createdUserId';" | Out-Null
         & 'tools\Invoke-AppSql.ps1' -Database 'MasterCrm' -Query "DELETE FROM dbo.AspNetUserRoles WHERE UserId = '$createdUserId'; DELETE FROM dbo.AspNetUsers WHERE Id = '$createdUserId';" | Out-Null
     }
     if ($createdBranchId) {
-        & 'tools\Invoke-AppSql.ps1' -Database 'TenantC_Aperture' -Query "DELETE FROM dbo.Branches WHERE BranchId = $createdBranchId;" | Out-Null
+        & 'tools\Invoke-AppSql.ps1' -Database 'TenantC_Aperture' -Query "IF OBJECT_ID('dbo.Conversations') IS NOT NULL DELETE FROM dbo.Conversations WHERE BranchId = $createdBranchId; DELETE FROM dbo.Branches WHERE BranchId = $createdBranchId;" | Out-Null
     }
 }
 

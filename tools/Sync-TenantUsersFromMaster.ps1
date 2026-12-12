@@ -69,6 +69,29 @@ IF COL_LENGTH(N'dbo.RetentionActions', N'OutcomeByName') IS NOT NULL
 IF COL_LENGTH(N'dbo.GmailConnections', N'ConnectedByName') IS NOT NULL
     EXEC(N'UPDATE g SET g.ConnectedByUserId = u.UserId FROM dbo.GmailConnections g JOIN dbo.Users u ON u.FullName = g.ConnectedByName WHERE g.ConnectedByName IS NOT NULL AND g.ConnectedByUserId IS NULL;');
 
+-- B1: ensure one Branch team conversation per active branch and keep active store staff membership in step
+IF OBJECT_ID(N'dbo.Conversations') IS NOT NULL
+BEGIN
+    INSERT INTO dbo.Conversations (KindId, BranchId, CreatedAt)
+    SELECT 1, b.BranchId, DATEADD(HOUR, 8, SYSUTCDATETIME())
+    FROM dbo.Branches b
+    WHERE b.IsActive = 1
+      AND NOT EXISTS (SELECT 1 FROM dbo.Conversations c WHERE c.KindId = 1 AND c.BranchId = b.BranchId);
+
+    DELETE cm
+    FROM dbo.ConversationMembers cm
+    JOIN dbo.Conversations c ON c.ConversationId = cm.ConversationId AND c.KindId = 1
+    JOIN dbo.Users u ON u.UserId = cm.UserId
+    WHERE u.IsActive = 0 OR c.BranchId <> u.BranchId;
+
+    INSERT INTO dbo.ConversationMembers (ConversationId, UserId, JoinedAt)
+    SELECT c.ConversationId, u.UserId, DATEADD(HOUR, 8, SYSUTCDATETIME())
+    FROM dbo.Users u
+    JOIN dbo.Conversations c ON c.KindId = 1 AND c.BranchId = u.BranchId
+    WHERE u.IsActive = 1 AND u.Role IN (N'Staff', N'Manager', N'AdminClient')
+      AND NOT EXISTS (SELECT 1 FROM dbo.ConversationMembers cm WHERE cm.ConversationId = c.ConversationId AND cm.UserId = u.UserId);
+END;
+
 COMMIT TRANSACTION;
 SELECT COUNT(*) AS SyncedUsers FROM dbo.Users;
 "@

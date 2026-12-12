@@ -116,6 +116,10 @@ namespace Aperture.Infrastructure.Repositories
                 existing.IsActive = user.IsActive;
             }
             await db.SaveChangesAsync(ct);
+
+            // B1: keep Branch team conversation membership in step when users are added, moved, or disabled
+            if (role is AppRoles.Staff or AppRoles.Manager or AppRoles.AdminClient)
+                await MessagingRepository.SyncUserBranchTeamAsync(db, user.Id, user.BranchId, user.IsActive, ct);
         }
     }
 }
