@@ -2,7 +2,7 @@
   Seeds Tenant B (COMP002, Lens & Light, the Lab 2 demo store) once: store lists, items with stock, 214 customers,
   about 1,000 receipts, 240 inquiries, 210 complaints, 240 feedback and 210 retention actions (Revisions R3: 200+ rows in
   every table the KPIs and graphs read). Dates are relative to today, so the SQL is regenerated each run. Skips itself if
-  Tenant B already has purchases. To redo it (for example on the demo morning), run database\seed\Reset_TenantB_Seed.sql first.
+  Tenant B already has purchases. To redo it (for example on the demo morning), run Aperture.infrastructure\Database\Maintenance\Reset_TenantB_Seed.sql first.
   Run from the "Aperture CRM" folder:   powershell -ExecutionPolicy Bypass -File tools\Seed-TenantB.ps1
   Needs sqlcmd, and the Lens & Light users (start Aperture.api once in Development so it seeds them).
 #>
@@ -35,10 +35,10 @@ foreach ($u in 'ana.lenslight', 'jun.lenslight', 'manager2') {
     if (-not $map[$u]) { throw "User $u not found. Start Aperture.api once (Development) so it seeds the Lens & Light users." }
 }
 
-python -I 'database\seed\make_seed_tenantB.py'
-Run-Sql $settings.ConnectionStrings.TenantB_Aperture $null 'database\seed\Seed_TenantB_LensLight.sql' `
+python -I 'Aperture.infrastructure\Database\Seed\make_seed_tenantB.py'
+Run-Sql $settings.ConnectionStrings.TenantB_Aperture $null 'Aperture.infrastructure\Database\Seed\Seed_TenantB_LensLight.sql' `
     @{ Staff1Id = $map['ana.lenslight']; Staff2Id = $map['jun.lenslight']; ManagerId = $map['manager2'] }
 # retention actions (Phase 12 tables): skipped when the store already has some
-Run-Sql $settings.ConnectionStrings.TenantB_Aperture $null 'database\seed\Seed_TenantB_Retention.sql' `
+Run-Sql $settings.ConnectionStrings.TenantB_Aperture $null 'Aperture.infrastructure\Database\Seed\Seed_TenantB_Retention.sql' `
     @{ Staff1Id = $map['ana.lenslight']; Staff2Id = $map['jun.lenslight']; ManagerId = $map['manager2'] }
 Write-Host 'Tenant B seed finished.' -ForegroundColor Green

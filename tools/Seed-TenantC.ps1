@@ -3,7 +3,7 @@
   3 active branches, store lists, products with per-branch stock, 100 customers, 380+ non-voided purchases,
   240 inquiries, 70 complaints (Branch 3 slower), 150 feedback, and 90 retention actions.
   Dates are relative to StoreClock.Today (UTC+08:00), so the SQL is regenerated each run.
-  Skips itself if Tenant C already has purchases (run Reset_TenantC_Seed.sql first to redo).
+  Skips itself if Tenant C already has purchases (run Aperture.infrastructure\Database\Maintenance\Reset_TenantC_Seed.sql first to redo).
   Run from the "Aperture CRM" folder:   powershell -ExecutionPolicy Bypass -File tools\Seed-TenantC.ps1
   Needs sqlcmd and the 7 Tenant C users in MasterCrm (run tools\Seed-TenantCUsers.ps1, then start Aperture.api once in Development).
 #>
@@ -52,7 +52,7 @@ foreach ($u in $needed) {
     if (-not $map[$u]) { throw "User $u not found in MasterCrm. Run tools\Seed-TenantCUsers.ps1 and start Aperture.api once in Development." }
 }
 
-python -I 'database\seed\make_seed_tenantC.py'
+python -I 'Aperture.infrastructure\Database\Seed\make_seed_tenantC.py'
 if ($LASTEXITCODE -ne 0) { throw 'make_seed_tenantC.py failed' }
 
 $vars = @{
@@ -65,7 +65,7 @@ $vars = @{
 }
 
 $tenantCs = Get-ConnStr 'TenantC_Aperture'
-Run-Sql $tenantCs $null 'database\seed\Seed_TenantC_ApertureDigital.sql' $vars
-Run-Sql $tenantCs $null 'database\seed\Seed_TenantC_Retention.sql' $vars
+Run-Sql $tenantCs $null 'Aperture.infrastructure\Database\Seed\Seed_TenantC_ApertureDigital.sql' $vars
+Run-Sql $tenantCs $null 'Aperture.infrastructure\Database\Seed\Seed_TenantC_Retention.sql' $vars
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\Sync-TenantUsersFromMaster.ps1 -Databases TenantC_Aperture
 Write-Host 'Tenant C seed finished.' -ForegroundColor Green

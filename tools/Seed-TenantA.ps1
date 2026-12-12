@@ -29,7 +29,7 @@ $ids = Run-Sql $settings.ConnectionStrings.MasterCrm `
 $map = @{}; foreach ($line in $ids) { $kv = $line.Trim() -split '\|'; if ($kv.Count -eq 2) { $map[$kv[0]] = $kv[1] } }
 if (-not $map['staff@comp001'] -or -not $map['manager@comp001']) { throw 'Start Aperture.api once first so the COMP001 users are seeded.' }
 
-python -I 'database\seed\make_seed_tenantA.py'
-Run-Sql $settings.ConnectionStrings.TenantA_Aperture $null 'database\seed\Seed_TenantA_ShutterCorner.sql' `
+python -I 'Aperture.infrastructure\Database\Seed\make_seed_tenantA.py'
+Run-Sql $settings.ConnectionStrings.TenantA_Aperture $null 'Aperture.infrastructure\Database\Seed\Seed_TenantA_ShutterCorner.sql' `
     @{ StaffId = $map['staff@comp001']; ManagerId = $map['manager@comp001'] }
 Write-Host 'Tenant A seed finished.' -ForegroundColor Green

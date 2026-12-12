@@ -2,7 +2,7 @@
   Tenant C (COMP003, Aperture Digital Cameras): removes everything Seed_TenantC_ApertureDigital.sql added,
   so the seed can run again (e.g. on demo morning). Keeps foundation rows: Branch 1 (Main Branch),
   customer CUST001, product PROD001 (name/category restored), TenantSettings, RetentionActionTypes, EmailTemplates.
-    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantC_Aperture -Table -File database\seed\Reset_TenantC_Seed.sql
+    powershell -ExecutionPolicy Bypass -File tools\Invoke-AppSql.ps1 -Database TenantC_Aperture -Table -File Aperture.infrastructure\Database\Maintenance\Reset_TenantC_Seed.sql
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

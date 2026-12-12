@@ -2,7 +2,7 @@
 # As manager2 (tenant B): 4 contacts made offline, then 4 inquiries, 4 complaints, 4 feedback and 4 service sales (no stock moves)
 # that point at those contacts by CustomerClientRowId. Then: the same batch again (every item a Duplicate with the same server id);
 # a batch with one ClientRowId twice (the second a Duplicate of the first) and an item for a contact the server never got (Rejected).
-# Contacts are named 'PERF46 ...'; database\cleanup\Cleanup_TenantB_Phase4SyncTiming.sql removes them and what points at them
+# Contacts are named 'PERF46 ...'; Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_Phase4SyncTiming.sql removes them and what points at them
 # (it prints the rows first). Only for a test API on localhost.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Check-Sync.ps1 [-Api https://localhost:7199/] [-ApiLog <api log>] [-Out <file>]
 param([string]$Api = 'https://localhost:7199/', [string]$ApiLog = '', [string]$Out = '')
@@ -98,7 +98,7 @@ try {
 finally {
     Say '--- removing the PERF46 rows'
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $App 'tools\Invoke-AppSql.ps1') -Database TenantB_Aperture -Table `
-        -File (Join-Path $App 'database\cleanup\Cleanup_TenantB_Phase4SyncTiming.sql') | ForEach-Object { Say "  $_" }
+        -File (Join-Path $App 'Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_Phase4SyncTiming.sql') | ForEach-Object { Say "  $_" }
 }
 if ($fails) { Say "$fails FAILED" } else { Say 'sync checks passed' }
 [IO.File]::WriteAllLines($Out, $lines, $Utf8)

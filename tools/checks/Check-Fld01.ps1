@@ -1,7 +1,7 @@
 # FLD-01: the short "+ Add contact" box sends no Additional details. On tenant B "Camera system" is Required, so the create must
 # accept a contact whose field values are not given, online (POST tenant/customers) and from the offline queue (POST tenant/sync),
 # where an item queued by the old client still carries "fieldValues": {}.
-# Creates two customers named "Revision test <time> ..." on tenant B; database\cleanup\Cleanup_TenantB_RevisionTests.sql removes them.
+# Creates two customers named "Revision test <time> ..." on tenant B; Aperture.infrastructure\Database\Maintenance\Cleanup_TenantB_RevisionTests.sql removes them.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Check-Fld01.ps1 [-Api https://localhost:7199/]
 param([string]$Api = 'https://localhost:7199/')
 . "$PSScriptRoot\Common.ps1"
