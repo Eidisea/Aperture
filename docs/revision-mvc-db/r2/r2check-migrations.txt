@@ -1,0 +1,48 @@
+﻿
+=== MasterCrmDbContext R2Check (20261212024455_R2Check.cs) ===
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Aperture.Infrastructure.Migrations
+{
+    /// <inheritdoc />
+    public partial class R2Check : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+
+        }
+    }
+}
+
+=== TenantCrmDbContext R2Check (20261212024524_R2Check.cs) ===
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Aperture.Infrastructure.Migrations.TenantCrmDb
+{
+    /// <inheritdoc />
+    public partial class R2Check : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+
+        }
+    }
+}

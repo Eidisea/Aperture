@@ -1,13 +1,14 @@
 using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Tenancy;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.BiEndpoints;
+using static Aperture.Api.Endpoints.Tenant.BiEndpoints;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     /// <summary>One row of vw_CustomerRisk with the customer's name and whether a retention action is pending for them (internal BI projection).</summary>
     public sealed record BiRiskEntry(int CustomerId, string Name, int DaysSinceLast, decimal LifetimeValue, string Segment, decimal CycleDays,

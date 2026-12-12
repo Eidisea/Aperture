@@ -1,8 +1,8 @@
-using Aperture.api.Auth;
-using Aperture.api.Services;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using Aperture.Api.Auth;
+using Aperture.Api.Services;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints
+namespace Aperture.Api.Endpoints
 {
     /// <summary>UC-09 & UC-10 Master Admin Panel & Master BI routes (SuperAdmin only; DTOs only).</summary>
     public static class MasterEndpoints

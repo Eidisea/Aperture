@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 
-namespace Aperture.api.Services.Email
+namespace Aperture.Api.Services.Email
 {
     /// <summary>
     /// Phase 8 (D7) configuration. Email:TestMode defaults to true and only the person running the API can turn it off; a store
@@ -187,7 +187,7 @@ namespace Aperture.api.Services.Email
     }
 }
 
-namespace Aperture.api.Services.Email
+namespace Aperture.Api.Services.Email
 {
     /// <summary>
     /// The server key (Secrets:MasterKey) as the email routes see it: Protector is null when the key is missing or not 32 bytes,
@@ -195,7 +195,7 @@ namespace Aperture.api.Services.Email
     /// </summary>
     public sealed class ServerKey
     {
-        public Aperture.infrastructure.services.SecretProtector? Protector { get; }
-        public ServerKey(IConfiguration c) => Protector = Aperture.infrastructure.services.SecretProtector.FromBase64(c[Aperture.infrastructure.services.SecretProtector.ConfigKey]);
+        public Aperture.Infrastructure.Security.SecretProtector? Protector { get; }
+        public ServerKey(IConfiguration c) => Protector = Aperture.Infrastructure.Security.SecretProtector.FromBase64(c[Aperture.Infrastructure.Security.SecretProtector.ConfigKey]);
     }
 }

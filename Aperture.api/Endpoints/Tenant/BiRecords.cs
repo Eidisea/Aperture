@@ -1,10 +1,10 @@
-using Aperture.api.Services;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
+using Aperture.Api.Services;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.BiEndpoints;
+using static Aperture.Api.Endpoints.Tenant.BiEndpoints;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>One row behind a graph's number: a receipt, an inquiry, a complaint, a retention action or a customer.</summary>
     public sealed record BiRecord(int Id, string? Ref, DateTime? Date, int? CustomerId, string? CustomerName, string Detail, decimal? Value, string? Status);

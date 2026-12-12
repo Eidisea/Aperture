@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Aperture.infrastructure.Migrations
+namespace Aperture.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class InitialMasterCrm : Migration

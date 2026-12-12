@@ -1,8 +1,8 @@
 using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Services;
+using Aperture.Api.Auth;
+using Aperture.Api.Services;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>UC-08 Branch management endpoints (Final Lab, LF-R1 / LF-R2).</summary>
     public static class BranchEndpoints

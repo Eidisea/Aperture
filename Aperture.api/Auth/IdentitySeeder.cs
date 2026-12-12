@@ -1,9 +1,9 @@
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.identity;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace Aperture.api.Auth
+namespace Aperture.Api.Auth
 {
     public sealed class SeedUser
     {

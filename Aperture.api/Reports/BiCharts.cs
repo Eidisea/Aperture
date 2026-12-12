@@ -1,10 +1,10 @@
 using System.Globalization;
-using Aperture.api.Endpoints.Tenant;
+using Aperture.Api.Endpoints.Tenant;
 using Aperture.Charts;
-using Aperture.domain.entities;
+using Aperture.Domain.Entities;
 using ScottPlot;
 
-namespace Aperture.api.Reports
+namespace Aperture.Api.Reports
 {
     /// <summary>
     /// Revisions R5: the six BI graphs drawn with ScottPlot (the core package, 5.0.47, as the client) and saved as PNG for the BI PDF.

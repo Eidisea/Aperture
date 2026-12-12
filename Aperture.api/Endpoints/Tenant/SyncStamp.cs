@@ -1,4 +1,4 @@
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>
     /// How a row saved offline arrives through POST /tenant/sync (Revisions R1): the ID the computer gave it, when it arrived,

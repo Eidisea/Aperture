@@ -1,14 +1,14 @@
 using System.Globalization;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
-using static Aperture.api.Reports.OperationalReport;
-using Aperture.infrastructure.services;
+using static Aperture.Api.Reports.OperationalReport;
+using Aperture.Infrastructure.Time;
 
-namespace Aperture.api.Reports
+namespace Aperture.Api.Reports
 {
     /// <summary>
     /// UC-05, Lab 2 part (Phase 14): the locked BI report. In order: a cover; the 7 KPIs with the previous period alongside;

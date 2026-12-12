@@ -1,0 +1,84 @@
+﻿using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data.Configurations.Tenant;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace Aperture.Infrastructure.Data
+{
+    public class TenantCrmDbContext : DbContext
+    {
+        public TenantCrmDbContext(
+            DbContextOptions<TenantCrmDbContext> options)
+            : base(options)
+        {
+        }
+
+        /// <summary>The company whose database this context opened (set by TenantDbContextFactory; 0 when made another way).</summary>
+        public int CompanyId { get; internal set; }
+
+        /// <summary>
+        /// The app's cache, for values read from this tenant database (PERF-04). Keys always include <see cref="CompanyId"/>, so a value
+        /// cached from one store's database is never served to another. Null when the context was not made by TenantDbContextFactory.
+        /// </summary>
+        public IMemoryCache? Cache { get; internal set; }
+
+        public DbSet<Product> Products => Set<Product>();
+        public DbSet<Customer> Customers => Set<Customer>();
+        public DbSet<Inventory> Inventories => Set<Inventory>();
+        public DbSet<Branch> Branches => Set<Branch>();
+        public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+        public DbSet<ComplaintType> ComplaintTypes => Set<ComplaintType>();
+        public DbSet<CustomField> CustomFields => Set<CustomField>();
+        public DbSet<CustomerFieldValue> CustomerFieldValues => Set<CustomerFieldValue>();
+        public DbSet<Inquiry> Inquiries => Set<Inquiry>();
+        public DbSet<Complaint> Complaints => Set<Complaint>();
+        public DbSet<Feedback> Feedback => Set<Feedback>();
+        public DbSet<StatusChange> StatusChanges => Set<StatusChange>();
+        public DbSet<StockCountLog> StockCountLogs => Set<StockCountLog>();
+        public DbSet<Purchase> Purchases => Set<Purchase>();
+        public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
+        public DbSet<CustomerRisk> CustomerRisk => Set<CustomerRisk>();
+        public DbSet<RetentionActionType> RetentionActionTypes => Set<RetentionActionType>();
+        public DbSet<RetentionAction> RetentionActions => Set<RetentionAction>();
+        public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+        public DbSet<EmailSend> EmailSends => Set<EmailSend>();
+        public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.ApplyConfiguration(new ProductConfiguration());
+            builder.ApplyConfiguration(new InventoryConfiguration());
+            builder.ApplyConfiguration(new BranchConfiguration());
+            builder.ApplyConfiguration(new CustomerConfiguration());
+            builder.ApplyConfiguration(new ProductCategoryConfiguration());
+            builder.ApplyConfiguration(new ComplaintTypeConfiguration());
+            builder.ApplyConfiguration(new CustomFieldConfiguration());
+            builder.ApplyConfiguration(new CustomerFieldValueConfiguration());
+            builder.ApplyConfiguration(new InquiryConfiguration());
+            builder.ApplyConfiguration(new ComplaintConfiguration());
+            builder.ApplyConfiguration(new StatusChangeConfiguration());
+            builder.ApplyConfiguration(new StockCountLogConfiguration());
+            builder.ApplyConfiguration(new FeedbackConfiguration());
+            builder.ApplyConfiguration(new PurchaseConfiguration());
+            builder.ApplyConfiguration(new TenantSettingConfiguration());
+            builder.ApplyConfiguration(new RetentionActionTypeConfiguration());
+            builder.ApplyConfiguration(new RetentionActionConfiguration());
+            builder.ApplyConfiguration(new EmailTemplateConfiguration());
+            builder.ApplyConfiguration(new EmailSendConfiguration());
+            builder.ApplyConfiguration(new GmailConnectionConfiguration());
+            builder.ApplyConfiguration(new CustomerRiskConfiguration());
+
+            // Revisions R1: IsSynced, SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
+            foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())
+            {
+                var e = builder.Entity(type.ClrType);
+                e.Property(nameof(ISyncTracked.IsSynced)).HasDefaultValue(true).ValueGeneratedNever();
+                e.Property(nameof(ISyncTracked.SyncedAt)).HasColumnType("datetime2");
+                e.HasIndex(nameof(ISyncTracked.ClientRowId)).IsUnique()
+                    .HasFilter("[ClientRowId] IS NOT NULL").HasDatabaseName($"UX_{type.GetTableName()}_ClientRowId");
+            }
+        }
+    }
+}

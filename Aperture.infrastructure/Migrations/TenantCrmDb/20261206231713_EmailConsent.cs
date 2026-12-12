@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Aperture.infrastructure.Migrations.TenantCrmDb
+namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 {
     /// <inheritdoc />
     public partial class EmailConsent : Migration

@@ -1,7 +1,7 @@
 ﻿using System.Security.Claims;
-using Aperture.infrastructure.identity;
+using Aperture.Infrastructure.Identity;
 
-namespace Aperture.api.Auth
+namespace Aperture.Api.Auth
 {
     /// <summary>Claim names inside the JWT, and helpers to read them.</summary>
     public static class AppClaims

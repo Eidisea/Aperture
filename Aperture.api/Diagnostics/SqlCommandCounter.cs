@@ -1,7 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace Aperture.api.Diagnostics
+namespace Aperture.Api.Diagnostics
 {
     /// <summary>
     /// Counts the SQL statements one request runs, in the master and the tenant database, for the request log line (PERF-16).

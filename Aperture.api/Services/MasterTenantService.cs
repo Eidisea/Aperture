@@ -1,12 +1,12 @@
-using Aperture.api.Endpoints.Tenant;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Services
+namespace Aperture.Api.Services
 {
     public sealed record PlanView(string PlanCode, string PlanName, decimal MonthlyFee);
 

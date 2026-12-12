@@ -1,14 +1,14 @@
 using System.Globalization;
 using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Services;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Api.Services;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>One KPI tile: the value in the period and in the previous period of the same length, with the counts behind both.</summary>
     public sealed record Kpi(string Name, string Unit, decimal? Value, decimal? Previous, int? Numerator, int? Denominator,
@@ -96,7 +96,7 @@ namespace Aperture.api.Endpoints.Tenant
                 var (start, end, error) = Period(from, to);
                 if (error != null) return error;
                 int? scopeBranch;
-                if (!u.IsInRole(Aperture.infrastructure.identity.AppRoles.AdminClient))
+                if (!u.IsInRole(Aperture.Infrastructure.Identity.AppRoles.AdminClient))
                 {
                     var own = u.GetBranchId();
                     if (branchId != null && branchId.Value != own)

@@ -1,11 +1,11 @@
 ﻿using System.Globalization;
-using Aperture.api.Auth;
-using Aperture.domain.entities;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     public sealed record CategorySave(string Name, string Kind, short SortOrder, bool IsActive);
     public sealed record ProductCategoryDto(int CategoryId, string Name, string Kind, short SortOrder, bool IsActive);

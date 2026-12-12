@@ -1,10 +1,10 @@
-﻿using Aperture.domain.entities;
-using Aperture.infrastructure.data;
+﻿using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Aperture.infrastructure.services;
+using Aperture.Infrastructure.Time;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>
     /// The stock procedures (tenant migration SalesByReceiptWaitlistSettings). Every change to an item's

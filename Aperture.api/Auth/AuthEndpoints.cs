@@ -1,15 +1,15 @@
 ﻿using System.Security.Claims;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.api.Services;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.identity;
-using Aperture.infrastructure.services;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Api.Services;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace Aperture.api.Auth
+namespace Aperture.Api.Auth
 {
     /// <summary>Username and password. CompanyCode is ignored (kept so older clients still sign in).</summary>
     public sealed record LoginRequest(string Username, string Password, string? CompanyCode = null);
@@ -101,7 +101,7 @@ namespace Aperture.api.Auth
                 user.LastSignInAt = now;
 
                 // PERF-06: the store's first screen comes next; open its database pool in the background
-                if (company != null) Aperture.api.Services.TenantWarmUp.Start(scopes, company.CompanyId);
+                if (company != null) Aperture.Api.Services.TenantWarmUp.Start(scopes, company.CompanyId);
 
                 var (token, expires) = tokens.Create(user, role, company);
                 return Results.Ok(new LoginResponse(token, expires, user.Id, user.ShortName, user.FullName, role,
@@ -135,7 +135,7 @@ namespace Aperture.api.Auth
             }).RequireAuthorization();
 
             // UC-01 Manage Users: who a token belongs to (role, company, plan, branch). The client reads the same values
-            // from the sign-in response; this route is for checking a token by hand (Aperture.api.http).
+            // from the sign-in response; this route is for checking a token by hand (Aperture.Api.http).
             auth.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(new
             {
                 userId = user.GetUserId(),

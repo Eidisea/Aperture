@@ -1,11 +1,12 @@
 using System.Text.Json.Serialization;
-using Aperture.api.Auth;
-using Aperture.api.Diagnostics;
-using Aperture.api.Endpoints;
-using Aperture.api.Endpoints.Tenant;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.identity;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Api.Diagnostics;
+using Aperture.Api.Endpoints;
+using Aperture.Api.Endpoints.Tenant;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Security;
+using Aperture.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -38,27 +39,27 @@ builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddMemoryCache();   // PERF-04: tenant database locations and settings, keyed by company
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
 builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
-builder.Services.AddScoped<Aperture.api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
-builder.Services.AddScoped<Aperture.api.Services.BranchService>();   // UC-08 branch management (Final Lab, LF-R1)
-builder.Services.AddScoped<Aperture.api.Services.CustomerService>();   // UC-03 customer profiles (Phase 8)
-builder.Services.AddScoped<Aperture.api.Services.SalesService>();   // UC-04 sales by receipt (Phase 8)
-builder.Services.AddScoped<Aperture.api.Services.InteractionService>();   // UC-02 inquiries, complaints, feedback (Phase 8)
-builder.Services.AddScoped<Aperture.api.Services.StockService>();   // UC-12 item availability & waitlist (Phase 8)
-builder.Services.AddScoped<Aperture.api.Services.RetentionService>();   // UC-07 retention actions (Phase 8)
-builder.Services.AddScoped<Aperture.api.Services.MasterTenantService>();   // UC-09 master tenants & subscriptions (LF-R4, LF-R6)
-builder.Services.AddScoped<Aperture.api.Services.MasterDashboardService>();   // UC-10 master BI (LF-R5)
-builder.Services.AddScoped<Aperture.api.Services.OnboardingService>();   // UC-09 Mode B onboarding (LF-R4, LF-R7)
+builder.Services.AddScoped<Aperture.Api.Services.BiService>();   // bi/summary and the BI report (PERF-01)
+builder.Services.AddScoped<Aperture.Api.Services.BranchService>();   // UC-08 branch management (Final Lab, LF-R1)
+builder.Services.AddScoped<Aperture.Api.Services.CustomerService>();   // UC-03 customer profiles (Phase 8)
+builder.Services.AddScoped<Aperture.Api.Services.SalesService>();   // UC-04 sales by receipt (Phase 8)
+builder.Services.AddScoped<Aperture.Api.Services.InteractionService>();   // UC-02 inquiries, complaints, feedback (Phase 8)
+builder.Services.AddScoped<Aperture.Api.Services.StockService>();   // UC-12 item availability & waitlist (Phase 8)
+builder.Services.AddScoped<Aperture.Api.Services.RetentionService>();   // UC-07 retention actions (Phase 8)
+builder.Services.AddScoped<Aperture.Api.Services.MasterTenantService>();   // UC-09 master tenants & subscriptions (LF-R4, LF-R6)
+builder.Services.AddScoped<Aperture.Api.Services.MasterDashboardService>();   // UC-10 master BI (LF-R5)
+builder.Services.AddScoped<Aperture.Api.Services.OnboardingService>();   // UC-09 Mode B onboarding (LF-R4, LF-R7)
 
 // ---------- Retention emails (phase 8, D7): options, the server key, Gmail ----------
-var emailOptions = Aperture.api.Services.Email.EmailOptions.From(builder.Configuration);
+var emailOptions = Aperture.Api.Services.Email.EmailOptions.From(builder.Configuration);
 if (emailOptions.UseFakeGmail && !builder.Environment.IsDevelopment())
     throw new InvalidOperationException("Email:UseFakeGmail is for the check scripts on the laptop only.");
 builder.Services.AddSingleton(emailOptions);
-builder.Services.AddSingleton<Aperture.api.Services.Email.ServerKey>();
+builder.Services.AddSingleton<Aperture.Api.Services.Email.ServerKey>();
 if (emailOptions.UseFakeGmail)
-    builder.Services.AddSingleton<Aperture.api.Services.Email.IGmailClient, Aperture.api.Services.Email.FakeGmailClient>();
+    builder.Services.AddSingleton<Aperture.Api.Services.Email.IGmailClient, Aperture.Api.Services.Email.FakeGmailClient>();
 else
-    builder.Services.AddHttpClient<Aperture.api.Services.Email.IGmailClient, Aperture.api.Services.Email.GmailClient>(h => h.Timeout = TimeSpan.FromSeconds(30));
+    builder.Services.AddHttpClient<Aperture.Api.Services.Email.IGmailClient, Aperture.Api.Services.Email.GmailClient>(h => h.Timeout = TimeSpan.FromSeconds(30));
 
 // ---------- Identity (users, roles, PBKDF2 password hashes in the master database) ----------
 builder.Services
@@ -183,7 +184,7 @@ app.MapAuthEndpoints();
 app.MapFoundationEndpoints();
 app.MapMasterEndpoints();
 app.MapTenantEndpoints();
-Aperture.api.Endpoints.Tenant.EmailEndpoints.MapUnsubscribe(app);   // phase 8: the public unsubscribe page
+Aperture.Api.Endpoints.Tenant.EmailEndpoints.MapUnsubscribe(app);   // phase 8: the public unsubscribe page
 
 // R0 (MVC/DB revision): prints every registered route (method, normalized pattern, policy/anonymous) with no DB call.
 if (args.Any(a => a.Equals("list-routes", StringComparison.OrdinalIgnoreCase)))
@@ -231,5 +232,5 @@ if (args.Any(a => a.Equals("list-routes", StringComparison.OrdinalIgnoreCase)))
 // connection before anyone signs in. A failure still stops the API, as before.
 await app.StartAsync();
 await IdentitySeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
-_ = Aperture.api.Services.TenantWarmUp.AtStartAsync(app.Services);   // PERF-06: open the pools of the stores in use
+_ = Aperture.Api.Services.TenantWarmUp.AtStartAsync(app.Services);   // PERF-06: open the pools of the stores in use
 await app.WaitForShutdownAsync();

@@ -1,13 +1,13 @@
 ﻿using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
+using Aperture.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>Changes to the store's thresholds; a field left out (null) keeps its value.</summary>
     public sealed record SettingsSave(int? InquiryFollowUpDays, int? LowStockThreshold, int? ComplaintTimeLimitDays,

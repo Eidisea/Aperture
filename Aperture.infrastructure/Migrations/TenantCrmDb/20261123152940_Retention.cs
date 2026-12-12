@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace Aperture.infrastructure.Migrations.TenantCrmDb
+namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 {
     /// <inheritdoc />
     public partial class Retention : Migration

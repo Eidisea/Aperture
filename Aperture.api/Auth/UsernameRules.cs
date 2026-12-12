@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text;
-using Aperture.infrastructure.identity;
+using Aperture.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace Aperture.api.Auth
+namespace Aperture.Api.Auth
 {
     /// <summary>Usernames are unique across every Aperture store (plan 5.1, 5.11).</summary>
     public static class UsernameRules

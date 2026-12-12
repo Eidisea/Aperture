@@ -1,12 +1,12 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Services;
-using Aperture.api.Reports;
-using Aperture.infrastructure.services;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using Aperture.Api.Auth;
+using Aperture.Api.Services;
+using Aperture.Api.Reports;
+using Aperture.Infrastructure.Tenancy;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     /// <summary>L1-R6: the locked operational PDF, built in the API (PDFsharp / MigraDoc).</summary>
     public static class ReportEndpoints
@@ -46,7 +46,7 @@ namespace Aperture.api.Endpoints.Tenant
                         Interactions = db1.Inquiries.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.CreatedAt >= start && x.CreatedAt < until)
                             + db1.Complaints.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.CreatedAt >= start && x.CreatedAt < until)
                             + db1.Feedback.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.CreatedAt >= start && x.CreatedAt < until),
-                        OpenComplaints = db1.Complaints.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.Status != Aperture.domain.entities.ComplaintStatus.Resolved)
+                        OpenComplaints = db1.Complaints.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.Status != Aperture.Domain.Entities.ComplaintStatus.Resolved)
                     }).FirstOrDefaultAsync(ct);
                 var salesTask = SalesService.SaleRows(db2, start, end, branchId: scopeBranch).GroupBy(r => 1)
                     .Select(g => new
@@ -101,10 +101,10 @@ namespace Aperture.api.Endpoints.Tenant
                     .Select(_ => new
                     {
                         AtRisk = (from r in db.CustomerRisk join c in db.Customers on r.CustomerId equals c.CustomerId
-                                  where (scopeBranch == null || c.BranchId == scopeBranch.Value) && r.Segment == Aperture.domain.entities.RiskSegments.AtRisk
+                                  where (scopeBranch == null || c.BranchId == scopeBranch.Value) && r.Segment == Aperture.Domain.Entities.RiskSegments.AtRisk
                                   select r).Count(),
                         Lost = (from r in db.CustomerRisk join c in db.Customers on r.CustomerId equals c.CustomerId
-                                where (scopeBranch == null || c.BranchId == scopeBranch.Value) && r.Segment == Aperture.domain.entities.RiskSegments.Lost
+                                where (scopeBranch == null || c.BranchId == scopeBranch.Value) && r.Segment == Aperture.Domain.Entities.RiskSegments.Lost
                                 select r).Count(),
                         Actions = db.RetentionActions.Count(a => (scopeBranch == null || a.BranchId == scopeBranch.Value)
                             && ((a.CreatedAt >= start && a.CreatedAt < until) || (a.OutcomeAt >= start && a.OutcomeAt < until)))

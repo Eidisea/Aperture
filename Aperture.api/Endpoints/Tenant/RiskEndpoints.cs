@@ -1,12 +1,12 @@
 ﻿using System.Security.Claims;
-using Aperture.api.Auth;
-using Aperture.api.Services;
-using Aperture.domain.entities;
-using Aperture.infrastructure.services;
+using Aperture.Api.Auth;
+using Aperture.Api.Services;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
-namespace Aperture.api.Endpoints.Tenant
+namespace Aperture.Api.Endpoints.Tenant
 {
     public sealed record RiskRow(int CustomerId, string CustomerName, string? ContactNumber, string Segment, decimal LifetimeValue,
         DateTime FirstSaleAt, DateTime LastSaleAt, int Receipts, int DaysSinceLast, decimal ExpectedCycleDays, string CycleSource,
@@ -52,7 +52,7 @@ namespace Aperture.api.Endpoints.Tenant
                     counts = new { atRisk = n(RiskSegments.AtRisk), lost = n(RiskSegments.Lost), @new = n(RiskSegments.New), active = n(RiskSegments.Active) }
                 });
 
-                IQueryable<RiskRow> Build(Aperture.infrastructure.data.TenantCrmDbContext db)
+                IQueryable<RiskRow> Build(Aperture.Infrastructure.Data.TenantCrmDbContext db)
                 {
                     // Store-wide invariant: LifetimeValue, Segment, DaysSinceLast come from vw_CustomerRisk store-wide;
                     // branch scoping filters customers by their home branch (Customers.BranchId).

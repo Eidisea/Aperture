@@ -1,14 +1,14 @@
 ﻿using System.Globalization;
 using System.Security.Cryptography;
-using Aperture.domain.entities;
-using Aperture.infrastructure.data;
+using Aperture.Domain.Entities;
+using Aperture.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
-using Aperture.infrastructure.services;
+using Aperture.Infrastructure.Time;
 
-namespace Aperture.api.Reports
+namespace Aperture.Api.Reports
 {
     /// <summary>
     /// L1-R6 operational report: store, date range, interactions by type and status, open
@@ -54,7 +54,7 @@ namespace Aperture.api.Reports
                     x.Priority, x.Status, x.CreatedAt, x.Details })
                 .ToListAsync();
             // the sales list as GET /sales reads it: one row per receipt (Lab 2 plan, Phase 9 item 3)
-            var sales = await Aperture.api.Services.SalesService.SaleRows(db, from, to, branchId: branchId)
+            var sales = await Aperture.Api.Services.SalesService.SaleRows(db, from, to, branchId: branchId)
                 .OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId).ToListAsync();
 
             // ---------- Document ----------

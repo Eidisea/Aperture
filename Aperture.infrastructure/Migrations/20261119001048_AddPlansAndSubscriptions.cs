@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace Aperture.infrastructure.Migrations
+namespace Aperture.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddPlansAndSubscriptions : Migration

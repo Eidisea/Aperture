@@ -67,7 +67,7 @@ if (-not [string]::IsNullOrWhiteSpace($sqlUserA) -and -not [string]::IsNullOrWhi
         Add-Type -Path $infraDll
         $mk = $secretMap['Secrets:MasterKey']
         if ([string]::IsNullOrWhiteSpace($mk)) { throw 'Secrets:MasterKey missing in user-secrets; cannot decrypt MasterCrm credentials.' }
-        $prot = [Aperture.infrastructure.services.SecretProtector]::FromBase64($mk)
+        $prot = [Aperture.Infrastructure.Security.SecretProtector]::FromBase64($mk)
         $sqlPassA = $prot.Unprotect($sqlPassEncA)
         $credSource = 'MasterCrm encrypted credentials (SecretProtector)'
     }
