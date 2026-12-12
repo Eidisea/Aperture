@@ -60,6 +60,13 @@ namespace Aperture.Infrastructure.Data
         public DbSet<CustomFieldTypeLookup> CustomFieldTypes => Set<CustomFieldTypeLookup>();
         public DbSet<CategoryKindLookup> CategoryKinds => Set<CategoryKindLookup>();
         public DbSet<GmailConnectionStatusLookup> GmailConnectionStatuses => Set<GmailConnectionStatusLookup>();
+        public DbSet<ConversationKind> ConversationKinds => Set<ConversationKind>();
+        public DbSet<Conversation> Conversations => Set<Conversation>();
+        public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
+        public DbSet<StaffMessage> StaffMessages => Set<StaffMessage>();
+        public DbSet<MessageMention> MessageMentions => Set<MessageMention>();
+        public DbSet<NotificationKind> NotificationKinds => Set<NotificationKind>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -93,6 +100,13 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new GmailConnectionConfiguration());
             builder.ApplyConfiguration(new CustomerRiskConfiguration());
             builder.ApplyConfiguration(new ItemAvailabilityViewConfiguration());
+            builder.ApplyConfiguration(new ConversationKindConfiguration());
+            builder.ApplyConfiguration(new ConversationConfiguration());
+            builder.ApplyConfiguration(new ConversationMemberConfiguration());
+            builder.ApplyConfiguration(new StaffMessageConfiguration());
+            builder.ApplyConfiguration(new MessageMentionConfiguration());
+            builder.ApplyConfiguration(new NotificationKindConfiguration());
+            builder.ApplyConfiguration(new NotificationConfiguration());
 
             // Revisions R1 / R7 (D9): SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
             foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())

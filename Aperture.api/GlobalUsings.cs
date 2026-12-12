@@ -17,3 +17,4 @@ global using Aperture.Domain.Models.Home;
 global using Aperture.Domain.Models.Sync;
 global using Aperture.Domain.Models.Email;
 global using Aperture.Domain.Models.Master;
+global using Aperture.Domain.Models.Messaging;

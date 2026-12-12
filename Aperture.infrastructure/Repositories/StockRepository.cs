@@ -125,6 +125,8 @@ namespace Aperture.Infrastructure.Repositories
                 return RepoResult<StockCountResponse>.Fail(RepoErrors.BadRequest("A stock count cannot be negative."));
             }
             await LogCountAsync(db, body.ProductId, body.QuantityOnHand, previous, false, actor);
+            if (previous == 0 && body.QuantityOnHand > 0 && waiting.Count > 0)
+                await MessagingRepository.NotifyBackInStockAsync(db, body.ProductId, branch, waiting.Count);
             var low = (await GetSettingsAsync(db)).LowStockThreshold;
             return RepoResult<StockCountResponse>.Ok(new StockCountResponse(
                 body.ProductId,

@@ -153,6 +153,7 @@ namespace Aperture.Infrastructure.Repositories
             {
                 return RepoResult<RetentionActionView>.Fail(RepoErrors.Field("customerId", $"{customer.CustomerName} already has a pending action. Record its outcome first.", 409));
             }
+            await MessagingRepository.NotifyAssignedRetentionActionAsync(db, row.ActionId, customer.CustomerId, customer.CustomerName, assignee.Id, actor);
             var view = await RetentionViews(db.RetentionActions.AsNoTracking().Where(x => x.ActionId == row.ActionId), StoreClock.Today).FirstAsync();
             return RepoResult<RetentionActionView>.Ok(view);
         }

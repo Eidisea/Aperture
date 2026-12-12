@@ -350,6 +350,96 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToTable("ComplaintTypes");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.Conversation", b =>
+                {
+                    b.Property<int>("ConversationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ConversationId"));
+
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
+
+                    b.Property<byte>("KindId")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("ConversationId");
+
+                    b.HasIndex("BranchId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Conversations_BranchTeam")
+                        .HasFilter("[KindId] = 1 AND [BranchId] IS NOT NULL");
+
+                    b.HasIndex("KindId");
+
+                    b.ToTable("Conversations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Conversations_KindBranch", "([KindId]=(1) AND [BranchId] IS NOT NULL OR [KindId]=(2) AND [BranchId] IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.ConversationKind", b =>
+                {
+                    b.Property<byte>("KindId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("KindId");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_ConversationKinds_Name");
+
+                    b.ToTable("ConversationKinds", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            KindId = (byte)1,
+                            Name = "Branch team"
+                        },
+                        new
+                        {
+                            KindId = (byte)2,
+                            Name = "Direct"
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.ConversationMember", b =>
+                {
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
+
+                    b.Property<int?>("LastReadMessageId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ConversationId", "UserId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_ConversationMembers_UserId");
+
+                    b.ToTable("ConversationMembers", (string)null);
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.CustomField", b =>
                 {
                     b.Property<int>("FieldId")
@@ -1360,6 +1450,173 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToView("vw_ItemAvailability", (string)null);
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.MessageMention", b =>
+                {
+                    b.Property<int>("MessageId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("MessageId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MessageMentions", (string)null);
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Notification", b =>
+                {
+                    b.Property<int>("NotificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NotificationId"));
+
+                    b.Property<int?>("ActionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ComplaintId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InquiryId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("KindId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int?>("MessageId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("NoticeDay")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("NotificationId");
+
+                    b.HasIndex("ActionId");
+
+                    b.HasIndex("ComplaintId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("InquiryId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("KindId");
+
+                    b.HasIndex("MessageId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Notifications_UserId_Unread")
+                        .HasFilter("[ReadAt] IS NULL");
+
+                    b.HasIndex("UserId", "NotificationId")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_Notifications_UserId_NotificationId");
+
+                    b.HasIndex("UserId", "KindId", "ActionId", "NoticeDay")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Notifications_Daily_Action")
+                        .HasFilter("[ActionId] IS NOT NULL AND [NoticeDay] IS NOT NULL");
+
+                    b.HasIndex("UserId", "KindId", "ComplaintId", "NoticeDay")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Notifications_Daily_Complaint")
+                        .HasFilter("[ComplaintId] IS NOT NULL AND [NoticeDay] IS NOT NULL");
+
+                    b.HasIndex("UserId", "KindId", "ItemId", "NoticeDay")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Notifications_Daily_Item")
+                        .HasFilter("[ItemId] IS NOT NULL AND [NoticeDay] IS NOT NULL");
+
+                    b.ToTable("Notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Notifications_TitleNotBlank", "LEN(LTRIM(RTRIM([Title]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.NotificationKind", b =>
+                {
+                    b.Property<byte>("KindId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("KindId");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_NotificationKinds_Name");
+
+                    b.ToTable("NotificationKinds", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            KindId = (byte)1,
+                            Name = "Mention"
+                        },
+                        new
+                        {
+                            KindId = (byte)2,
+                            Name = "Direct message"
+                        },
+                        new
+                        {
+                            KindId = (byte)3,
+                            Name = "Back in stock"
+                        },
+                        new
+                        {
+                            KindId = (byte)4,
+                            Name = "Complaint near limit"
+                        },
+                        new
+                        {
+                            KindId = (byte)5,
+                            Name = "Complaint past limit"
+                        },
+                        new
+                        {
+                            KindId = (byte)6,
+                            Name = "Retention action due"
+                        },
+                        new
+                        {
+                            KindId = (byte)7,
+                            Name = "Assigned to you"
+                        });
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.PaymentMethodLookup", b =>
                 {
                     b.Property<string>("Code")
@@ -1878,6 +2135,67 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         });
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.StaffMessage", b =>
+                {
+                    b.Property<int>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MessageId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("ComplaintId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InquiryId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("SentAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("ComplaintId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("InquiryId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("SenderUserId");
+
+                    b.HasIndex("ConversationId", "MessageId")
+                        .HasDatabaseName("IX_StaffMessages_ConversationId_MessageId");
+
+                    b.ToTable("StaffMessages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StaffMessages_AtMostOneLink", "(CASE WHEN [CustomerId] IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN [ComplaintId] IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN [InquiryId] IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN [ItemId] IS NOT NULL THEN 1 ELSE 0 END) <= 1");
+
+                            t.HasCheckConstraint("CK_StaffMessages_BodyNotBlank", "LEN(LTRIM(RTRIM([Body]))) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.StockCountLog", b =>
                 {
                     b.Property<int>("StockCountLogId")
@@ -2237,6 +2555,43 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("Complaint");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.Conversation", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.ConversationKind", "Kind")
+                        .WithMany()
+                        .HasForeignKey("KindId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Kind");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.ConversationMember", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.Conversation", "Conversation")
+                        .WithMany("Members")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.CustomField", b =>
                 {
                     b.HasOne("Aperture.Domain.Entities.CustomFieldTypeLookup", null)
@@ -2463,6 +2818,86 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.MessageMention", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.StaffMessage", "Message")
+                        .WithMany("Mentions")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Notification", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.RetentionAction", "Action")
+                        .WithMany()
+                        .HasForeignKey("ActionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.Complaint", "Complaint")
+                        .WithMany()
+                        .HasForeignKey("ComplaintId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.Inquiry", "Inquiry")
+                        .WithMany()
+                        .HasForeignKey("InquiryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.Product", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.NotificationKind", "Kind")
+                        .WithMany()
+                        .HasForeignKey("KindId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.StaffMessage", "Message")
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Action");
+
+                    b.Navigation("Complaint");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Inquiry");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Kind");
+
+                    b.Navigation("Message");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.Product", b =>
                 {
                     b.HasOne("Aperture.Domain.Entities.ProductCategory", "Category")
@@ -2608,6 +3043,53 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("OutcomeByUser");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.StaffMessage", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.Complaint", "Complaint")
+                        .WithMany()
+                        .HasForeignKey("ComplaintId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.Conversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.Inquiry", "Inquiry")
+                        .WithMany()
+                        .HasForeignKey("InquiryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.Product", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Complaint");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Inquiry");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Sender");
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.StockCountLog", b =>
                 {
                     b.HasOne("Aperture.Domain.Entities.Branch", null)
@@ -2642,6 +3124,13 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("Branch");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.Conversation", b =>
+                {
+                    b.Navigation("Members");
+
+                    b.Navigation("Messages");
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.CustomField", b =>
                 {
                     b.Navigation("Options");
@@ -2650,6 +3139,11 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
             modelBuilder.Entity("Aperture.Domain.Entities.Receipt", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.StaffMessage", b =>
+                {
+                    b.Navigation("Mentions");
                 });
 #pragma warning restore 612, 618
         }
