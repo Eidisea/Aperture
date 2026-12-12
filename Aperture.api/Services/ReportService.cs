@@ -54,7 +54,7 @@ namespace Aperture.Api.Services
                         + db1.Feedback.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.CreatedAt >= start && x.CreatedAt < until),
                     OpenComplaints = db1.Complaints.Count(x => (scopeBranch == null || x.BranchId == scopeBranch.Value) && x.Status != ComplaintStatus.Resolved)
                 }).FirstOrDefaultAsync(ct);
-            var salesTask = SalesService.SaleRows(db2, start, end, branchId: scopeBranch).GroupBy(r => 1)
+            var salesTask = Aperture.Infrastructure.Repositories.SharedQueryHelpers.SaleRows(db2, start, end, branchId: scopeBranch).GroupBy(r => 1)
                 .Select(g => new
                 {
                     Sales = g.Count(),

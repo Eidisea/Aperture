@@ -54,7 +54,7 @@ namespace Aperture.Api.Reports
                     x.Priority, x.Status, x.CreatedAt, x.Details })
                 .ToListAsync();
             // the sales list as GET /sales reads it: one row per receipt (Lab 2 plan, Phase 9 item 3)
-            var sales = await Aperture.Api.Services.SalesService.SaleRows(db, from, to, branchId: branchId)
+            var sales = await Aperture.Infrastructure.Repositories.SharedQueryHelpers.SaleRows(db, from, to, branchId: branchId)
                 .OrderBy(r => r.PurchaseDate).ThenBy(r => r.PurchaseId).ToListAsync();
 
             // ---------- Document ----------

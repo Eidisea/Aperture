@@ -20,4 +20,6 @@ namespace Aperture.Domain.Models.Sync
         public const string Contact = "contact", Inquiry = "inquiry", Complaint = "complaint", Feedback = "feedback", Sale = "sale";
         public static readonly string[] All = { Contact, Inquiry, Complaint, Feedback, Sale };
     }
+
+    public sealed record SyncBatchResponse(List<SyncResult> Results, int Accepted, int Duplicates, int Rejected);
 }
