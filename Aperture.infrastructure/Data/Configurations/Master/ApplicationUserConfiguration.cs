@@ -12,6 +12,7 @@ namespace Aperture.Infrastructure.Data.Configurations.Master
             entity.Property(x => x.FullName).HasMaxLength(100).IsRequired();
             entity.Property(x => x.BranchId).HasDefaultValue(1);
             entity.Property(x => x.IsActive).HasDefaultValue(true);
+            entity.Property(x => x.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
             entity.HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(x => x.CompanyId);

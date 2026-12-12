@@ -26,39 +26,64 @@ namespace Aperture.Infrastructure.Data
         public DbSet<Customer> Customers => Set<Customer>();
         public DbSet<Inventory> Inventories => Set<Inventory>();
         public DbSet<Branch> Branches => Set<Branch>();
+        public DbSet<TenantUser> Users => Set<TenantUser>();
+        public DbSet<Receipt> Receipts => Set<Receipt>();
         public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
         public DbSet<ComplaintType> ComplaintTypes => Set<ComplaintType>();
         public DbSet<CustomField> CustomFields => Set<CustomField>();
+        public DbSet<CustomFieldOption> CustomFieldOptions => Set<CustomFieldOption>();
         public DbSet<CustomerFieldValue> CustomerFieldValues => Set<CustomerFieldValue>();
         public DbSet<Inquiry> Inquiries => Set<Inquiry>();
         public DbSet<Complaint> Complaints => Set<Complaint>();
         public DbSet<Feedback> Feedback => Set<Feedback>();
         public DbSet<StatusChange> StatusChanges => Set<StatusChange>();
+        public DbSet<InquiryStatusChange> InquiryStatusChanges => Set<InquiryStatusChange>();
+        public DbSet<ComplaintStatusChange> ComplaintStatusChanges => Set<ComplaintStatusChange>();
         public DbSet<StockCountLog> StockCountLogs => Set<StockCountLog>();
         public DbSet<Purchase> Purchases => Set<Purchase>();
         public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
         public DbSet<CustomerRisk> CustomerRisk => Set<CustomerRisk>();
+        public DbSet<ItemAvailabilityView> ItemAvailability => Set<ItemAvailabilityView>();
         public DbSet<RetentionActionType> RetentionActionTypes => Set<RetentionActionType>();
         public DbSet<RetentionAction> RetentionActions => Set<RetentionAction>();
         public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
         public DbSet<EmailSend> EmailSends => Set<EmailSend>();
         public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
+        public DbSet<PaymentMethodLookup> PaymentMethods => Set<PaymentMethodLookup>();
+        public DbSet<InquiryChannelLookup> InquiryChannels => Set<InquiryChannelLookup>();
+        public DbSet<InquiryStatusLookup> InquiryStatuses => Set<InquiryStatusLookup>();
+        public DbSet<WaitlistStatusLookup> WaitlistStatuses => Set<WaitlistStatusLookup>();
+        public DbSet<ComplaintPriorityLookup> ComplaintPriorities => Set<ComplaintPriorityLookup>();
+        public DbSet<ComplaintStatusLookup> ComplaintStatuses => Set<ComplaintStatusLookup>();
+        public DbSet<RetentionStatusLookup> RetentionStatuses => Set<RetentionStatusLookup>();
+        public DbSet<InsightSourceLookup> InsightSources => Set<InsightSourceLookup>();
+        public DbSet<EmailSendStatusLookup> EmailSendStatuses => Set<EmailSendStatusLookup>();
+        public DbSet<CustomFieldTypeLookup> CustomFieldTypes => Set<CustomFieldTypeLookup>();
+        public DbSet<CategoryKindLookup> CategoryKinds => Set<CategoryKindLookup>();
+        public DbSet<GmailConnectionStatusLookup> GmailConnectionStatuses => Set<GmailConnectionStatusLookup>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
 
+            TenantLookupsConfiguration.Apply(builder);
+
             builder.ApplyConfiguration(new ProductConfiguration());
             builder.ApplyConfiguration(new InventoryConfiguration());
             builder.ApplyConfiguration(new BranchConfiguration());
+            builder.ApplyConfiguration(new TenantUserConfiguration());
             builder.ApplyConfiguration(new CustomerConfiguration());
+            builder.ApplyConfiguration(new ReceiptConfiguration());
             builder.ApplyConfiguration(new ProductCategoryConfiguration());
             builder.ApplyConfiguration(new ComplaintTypeConfiguration());
             builder.ApplyConfiguration(new CustomFieldConfiguration());
+            builder.ApplyConfiguration(new CustomFieldOptionConfiguration());
             builder.ApplyConfiguration(new CustomerFieldValueConfiguration());
             builder.ApplyConfiguration(new InquiryConfiguration());
             builder.ApplyConfiguration(new ComplaintConfiguration());
             builder.ApplyConfiguration(new StatusChangeConfiguration());
+            builder.ApplyConfiguration(new InquiryStatusChangeConfiguration());
+            builder.ApplyConfiguration(new ComplaintStatusChangeConfiguration());
             builder.ApplyConfiguration(new StockCountLogConfiguration());
             builder.ApplyConfiguration(new FeedbackConfiguration());
             builder.ApplyConfiguration(new PurchaseConfiguration());
@@ -69,6 +94,7 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new EmailSendConfiguration());
             builder.ApplyConfiguration(new GmailConnectionConfiguration());
             builder.ApplyConfiguration(new CustomerRiskConfiguration());
+            builder.ApplyConfiguration(new ItemAvailabilityViewConfiguration());
 
             // Revisions R1: IsSynced, SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
             foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())

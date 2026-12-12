@@ -16,10 +16,15 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.Status).HasMaxLength(17).IsRequired().HasDefaultValue(InquiryStatus.Open);
             e.Property(x => x.CreatedBy).HasMaxLength(450).IsRequired();
             e.Property(x => x.CreatedByName).HasMaxLength(100).IsRequired();
-            e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIME()");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
             e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ConvertedReceipt).WithMany().HasForeignKey(x => x.ConvertedReceiptId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.CreatedByUser).WithMany().HasForeignKey(x => x.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<InquiryChannelLookup>().WithMany().HasForeignKey(x => x.Channel).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<InquiryStatusLookup>().WithMany().HasForeignKey(x => x.Status).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<WaitlistStatusLookup>().WithMany().HasForeignKey(x => x.WaitlistStatus).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.ProductId, x.Status });
             e.Property(x => x.WaitlistStatus).HasMaxLength(14);
             e.Property(x => x.ConvertedReceiptNo).HasMaxLength(20);

@@ -150,6 +150,7 @@ namespace Aperture.Infrastructure.Repositories
             if (suspend)
             {
                 company.Status = CompanyStatus.Suspended;
+                company.IsActive = false;
             }
             else
             {

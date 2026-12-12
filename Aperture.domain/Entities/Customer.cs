@@ -19,7 +19,7 @@ namespace Aperture.Domain.Entities
 
         public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; }
 
         public int BranchId { get; set; } = Branch.MainBranchId;   // home branch
 
@@ -34,14 +34,19 @@ namespace Aperture.Domain.Entities
         /// <summary><see cref="ConsentSources"/>: Counter (asked when the contact was added) or Edit (changed later).</summary>
         public string? EmailOptInSource { get; set; }
 
-        /// <summary>Who ticked it.</summary>
+        /// <summary>Who ticked it (legacy display name; dual-written in R6, dropped in R7).</summary>
         public string? EmailOptInBy { get; set; }
+
+        /// <summary>User who recorded consent (D2 FK -> dbo.Users).</summary>
+        public string? EmailOptInByUserId { get; set; }
 
         /// <summary>Set by the unsubscribe link or by unticking. A customer with this date can't be emailed.</summary>
         public DateTime? EmailOptOutAt { get; set; }
 
         /// <summary>The secret in the unsubscribe link; set when consent is first given, never shown on a screen.</summary>
         public Guid? UnsubscribeToken { get; set; }
+
+        public TenantUser? EmailOptInByUser { get; set; }
     }
 
     public static class ConsentSources

@@ -3,6 +3,7 @@ using Aperture.Domain.Models.Common;
 using Aperture.Domain.Rules;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
+using Aperture.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -87,6 +88,34 @@ namespace Aperture.Infrastructure.Repositories
             if (await users.FindByNameAsync(name) == null) return name;
             for (var n = 2; ; n++)
                 if (await users.FindByNameAsync(name + n) == null) return name + n;
+        }
+
+        /// <summary>Upserts a MasterCrm ApplicationUser into the tenant's dbo.Users directory (D2).</summary>
+        public static async Task UpsertTenantUserAsync(TenantCrmDbContext db, ApplicationUser user, string role, CancellationToken ct = default)
+        {
+            var existing = await db.Users.FirstOrDefaultAsync(u => u.UserId == user.Id, ct);
+            if (existing == null)
+            {
+                db.Users.Add(new TenantUser
+                {
+                    UserId = user.Id,
+                    Username = user.ShortName,
+                    FullName = user.FullName,
+                    Role = role,
+                    BranchId = user.BranchId,
+                    IsActive = user.IsActive,
+                    CreatedAt = StoreClock.Now
+                });
+            }
+            else
+            {
+                existing.Username = user.ShortName;
+                existing.FullName = user.FullName;
+                existing.Role = role;
+                existing.BranchId = user.BranchId;
+                existing.IsActive = user.IsActive;
+            }
+            await db.SaveChangesAsync(ct);
         }
     }
 }

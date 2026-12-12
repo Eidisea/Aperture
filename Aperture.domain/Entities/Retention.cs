@@ -37,13 +37,17 @@ namespace Aperture.Domain.Entities
         public string? OutcomeNotes { get; set; }
         public string CreatedByUserId { get; set; } = string.Empty;
         public string CreatedByName { get; set; } = string.Empty;
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; }
         public DateTime? OutcomeAt { get; set; }
+        public string? OutcomeByUserId { get; set; }
         public string? OutcomeByName { get; set; }
         public int BranchId { get; set; } = Branch.MainBranchId;
 
         public Customer? Customer { get; set; }
         public RetentionActionType? ActionType { get; set; }
+        public TenantUser? AssignedToUser { get; set; }
+        public TenantUser? CreatedByUser { get; set; }
+        public TenantUser? OutcomeByUser { get; set; }
     }
 
     public static class RetentionStatus

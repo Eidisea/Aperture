@@ -92,16 +92,18 @@ namespace Aperture.Infrastructure.Repositories
                 .Select(c => new
                 {
                     Type = db.ComplaintTypes.Any(t => t.ComplaintTypeId == body.ComplaintTypeId && t.IsActive),
-                    Receipt = receiptNo == null || db.Purchases.Any(p => p.ReceiptNo == receiptNo && p.CustomerId == c.CustomerId)
+                    ReceiptId = receiptNo == null ? (int?)null
+                        : db.Receipts.Where(r => r.ReceiptNo == receiptNo && r.CustomerId == c.CustomerId).Select(r => (int?)r.ReceiptId).FirstOrDefault()
                 }).FirstOrDefaultAsync();
             if (check == null) return RepoResult<ComplaintView?>.Fail(RepoErrors.NotFound("The customer"));
             if (!check.Type) return RepoResult<ComplaintView?>.Fail(RepoErrors.Field("complaintTypeId", "That complaint type is not in use."));
-            if (!check.Receipt) return RepoResult<ComplaintView?>.Fail(RepoErrors.Field("receiptNo", $"OR {receiptNo} is not one of this customer's sales."));
+            if (receiptNo != null && check.ReceiptId == null) return RepoResult<ComplaintView?>.Fail(RepoErrors.Field("receiptNo", $"OR {receiptNo} is not one of this customer's sales."));
 
             var row = new Complaint
             {
                 BranchId = a.BranchId, CustomerId = body.CustomerId, ComplaintTypeId = body.ComplaintTypeId,
-                Priority = priority, Details = body.Details.Trim(), Status = ComplaintStatus.Open, ReceiptNo = receiptNo,
+                Priority = priority, Details = body.Details.Trim(), Status = ComplaintStatus.Open,
+                ReceiptId = check.ReceiptId, ReceiptNo = receiptNo,
                 CreatedAt = sync?.CreatedAt ?? StoreClock.Now, CreatedBy = a.UserId, CreatedByName = a.Name,
                 SyncedAt = sync?.SyncedAt, ClientRowId = sync?.ClientRowId
             };
@@ -304,8 +306,13 @@ namespace Aperture.Infrastructure.Repositories
                     return RepoResult<InquiryView>.Fail(RepoErrors.Field("convertedReceiptNo", "A receipt number can only be linked when marking an inquiry Converted."));
                 if (convertedReceiptNo.Length > 20)
                     return RepoResult<InquiryView>.Fail(RepoErrors.Field("convertedReceiptNo", "Receipt number: 20 characters or fewer."));
-                if (!await db.Purchases.AsNoTracking().AnyAsync(p => p.ReceiptNo == convertedReceiptNo && p.CustomerId == row.CustomerId && !p.IsVoided))
+                var receiptId = await db.Receipts.AsNoTracking()
+                    .Where(r => r.ReceiptNo == convertedReceiptNo && r.CustomerId == row.CustomerId && r.Lines.Any(p => !p.IsVoided))
+                    .Select(r => (int?)r.ReceiptId)
+                    .FirstOrDefaultAsync();
+                if (receiptId == null)
                     return RepoResult<InquiryView>.Fail(RepoErrors.Field("convertedReceiptNo", $"OR {convertedReceiptNo} is not a recorded sale for this customer."));
+                row.ConvertedReceiptId = receiptId;
                 row.ConvertedReceiptNo = convertedReceiptNo;
             }
             row.Status = body.Status;
@@ -424,9 +431,21 @@ namespace Aperture.Infrastructure.Repositories
         public async Task<List<StatusChangeView>> ListStatusChangesAsync(int companyId, string recordKind, int id)
         {
             await using var db = await _factory.CreateAsync(companyId);
-            return await db.StatusChanges.AsNoTracking().Where(c => c.RecordKind == recordKind && c.RecordId == id)
-                .OrderBy(c => c.ChangedAt).ThenBy(c => c.StatusChangeId).Take(200)
-                .Select(c => new StatusChangeView(c.FromStatus, c.ToStatus, c.Notes, c.ChangedAt, c.ChangedByName)).ToListAsync();
+            if (recordKind == StatusChangeKinds.Inquiry)
+            {
+                return await db.InquiryStatusChanges.AsNoTracking()
+                    .Where(c => c.InquiryId == id)
+                    .OrderBy(c => c.ChangedAt).ThenBy(c => c.InquiryStatusChangeId).Take(200)
+                    .Select(c => new StatusChangeView(c.FromStatus, c.ToStatus, c.Notes, c.ChangedAt,
+                        c.ChangedByUser != null ? c.ChangedByUser.FullName : c.ChangedBy))
+                    .ToListAsync();
+            }
+            return await db.ComplaintStatusChanges.AsNoTracking()
+                .Where(c => c.ComplaintId == id)
+                .OrderBy(c => c.ChangedAt).ThenBy(c => c.ComplaintStatusChangeId).Take(200)
+                .Select(c => new StatusChangeView(c.FromStatus, c.ToStatus, c.Notes, c.ChangedAt,
+                    c.ChangedByUser != null ? c.ChangedByUser.FullName : c.ChangedBy))
+                .ToListAsync();
         }
     }
 }

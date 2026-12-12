@@ -10,6 +10,7 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
         {
             entity.HasKey(x => x.BranchId);
             entity.Property(x => x.BranchName).HasMaxLength(80).IsRequired();
+            entity.HasIndex(x => x.BranchName).IsUnique().HasDatabaseName("UQ_Branches_BranchName");
             entity.Property(x => x.Address).HasMaxLength(200);
             entity.HasData(new Branch
             {

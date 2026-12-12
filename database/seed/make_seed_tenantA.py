@@ -53,6 +53,17 @@ for i, name in enumerate(complaint_types, 1):
 
 w("INSERT dbo.CustomFields (Label, FieldType, Choices, SortOrder, IsActive) "
   "VALUES (N'Preferred contact time', 'Choice', N'Morning|Afternoon|Evening', 1, 1);")
+for idx_opt, opt in enumerate(["Morning", "Afternoon", "Evening"], 1):
+    w("INSERT dbo.CustomFieldOptions (FieldId, OptionValue, SortOrder) "
+      f"VALUES ((SELECT FieldId FROM dbo.CustomFields WHERE Label = N'Preferred contact time'), N'{opt}', {idx_opt});")
+
+for uid, uname, fname, role in [
+    ("$(StaffId)", "staff", "Joy Santos", "Staff"),
+    ("$(ManagerId)", "manager", "Marco Reyes", "Manager"),
+]:
+    w(f"IF EXISTS (SELECT 1 FROM dbo.Users WHERE UserId = '{uid}') "
+      f"UPDATE dbo.Users SET Username = {q(uname)}, FullName = {q(fname)}, Role = '{role}', BranchId = 1, IsActive = 1 WHERE UserId = '{uid}'; "
+      f"ELSE INSERT dbo.Users (UserId, Username, FullName, Role, BranchId, IsActive) VALUES ('{uid}', {q(uname)}, {q(fname)}, '{role}', 1, 1);")
 
 def cat(name):
     return f"(SELECT CategoryId FROM dbo.ProductCategories WHERE Name = {q(name)})"
@@ -177,10 +188,13 @@ for n, (day, c, code, name, catname, qty, amount) in enumerate(rows, 1):
     is_void = n - 1 in voided
     void_cols = ", 1, N'Wrong item rung up; re-entered on a new receipt', " + dt(created + timedelta(minutes=10)) + f", '{user[0]}'" \
         if is_void else ", 0, NULL, NULL, NULL"
-    w(f"INSERT dbo.Purchases (BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, "
+    pay = random.choice(methods)
+    w(f"INSERT dbo.Receipts (BranchId, CustomerId, ReceiptNo, PurchaseDate, PaymentMethod, CreatedAt, CreatedBy) VALUES "
+      f"(1, {cust(c)}, '{receipt}', {d(day)}, '{pay}', {dt(created)}, '{user[0]}');")
+    w(f"INSERT dbo.Purchases (ReceiptId, BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, "
       f"PaymentMethod, PurchaseDate, IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt, CreatedBy, CreatedByName) VALUES "
-      f"(1, {cust(c)}, '{receipt}', {prod(code) if code else 'NULL'}, {q(name)}, {cat(catname)}, {qty}, {amount:.2f}, "
-      f"'{random.choice(methods)}', {d(day)}{void_cols}, {dt(created)}, {by(user)});")
+      f"((SELECT ReceiptId FROM dbo.Receipts WHERE ReceiptNo = '{receipt}'), 1, {cust(c)}, '{receipt}', {prod(code) if code else 'NULL'}, {q(name)}, {cat(catname)}, {qty}, {amount:.2f}, "
+      f"'{pay}', {d(day)}{void_cols}, {dt(created)}, {by(user)});")
 
 # ---------------- Inquiries (~70) ----------------
 subjects = [

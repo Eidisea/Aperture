@@ -37,13 +37,14 @@ namespace Aperture.Infrastructure.Repositories
                 c?.LastError, sent, s.PromoDailyCap, s.PromoCooldownDays, callerEmail);
         }
 
-        public async Task SaveConnectionAsync(int companyId, string refreshTokenEnc, string connectedByName, CancellationToken ct = default)
+        public async Task SaveConnectionAsync(int companyId, string refreshTokenEnc, string connectedByUserId, string connectedByName, CancellationToken ct = default)
         {
             await using var db = await _factory.CreateAsync(companyId);
             var row = await db.GmailConnections.FindAsync(new object[] { GmailConnection.SingleRowId }, ct);
             if (row == null) db.GmailConnections.Add(row = new GmailConnection());
             row.RefreshTokenEnc = refreshTokenEnc;
             row.ConnectedAt = StoreClock.Now;
+            row.ConnectedByUserId = connectedByUserId;
             row.ConnectedByName = connectedByName;
             row.Status = GmailStatus.Connected;
             row.LastError = null;

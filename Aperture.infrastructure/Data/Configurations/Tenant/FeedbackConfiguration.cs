@@ -15,8 +15,9 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.HasIndex(x => x.CreatedAt);
             e.Property(x => x.CreatedBy).HasMaxLength(450).IsRequired();
             e.Property(x => x.CreatedByName).HasMaxLength(100).IsRequired();
-            e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIME()");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
             e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.CreatedByUser).WithMany().HasForeignKey(x => x.CreatedBy).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_Feedback_Rating", "[Rating] BETWEEN 1 AND 5"));
         }
     }

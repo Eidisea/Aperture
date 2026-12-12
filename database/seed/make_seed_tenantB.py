@@ -85,6 +85,18 @@ for i, name in enumerate(complaint_types, 1):
 systems = ["Canon", "Nikon", "Sony", "Fujifilm", "Other"]
 w("INSERT dbo.CustomFields (Label, FieldType, Choices, SortOrder, IsActive, IsRequired) "
   f"VALUES (N'Camera system', 'Choice', {q('|'.join(systems))}, 1, 1, 1);")
+for idx_opt, opt in enumerate(systems, 1):
+    w("INSERT dbo.CustomFieldOptions (FieldId, OptionValue, SortOrder) "
+      f"VALUES ((SELECT FieldId FROM dbo.CustomFields WHERE Label = N'Camera system'), {q(opt)}, {idx_opt});")
+
+for uid, uname, fname, role in [
+    ("$(Staff1Id)", "ana.lenslight", "Ana Villareal", "Staff"),
+    ("$(Staff2Id)", "jun.lenslight", "Jun Pascual", "Staff"),
+    ("$(ManagerId)", "manager2", "Paolo Lim", "Manager"),
+]:
+    w(f"IF EXISTS (SELECT 1 FROM dbo.Users WHERE UserId = '{uid}') "
+      f"UPDATE dbo.Users SET Username = {q(uname)}, FullName = {q(fname)}, Role = '{role}', BranchId = 1, IsActive = 1 WHERE UserId = '{uid}'; "
+      f"ELSE INSERT dbo.Users (UserId, Username, FullName, Role, BranchId, IsActive) VALUES ('{uid}', {q(uname)}, {q(fname)}, '{role}', 1, 1);")
 
 
 def cat(name):
@@ -357,10 +369,12 @@ for n, c, lines, voided in receipts:
     pay = random.choice(methods)
     void = (f", 1, N'Rung up on the wrong item; re-entered on a new receipt', {DT(n, minute + 12)}, '{user[0]}'"
             if voided else ", 0, NULL, NULL, NULL")
+    w("INSERT dbo.Receipts (BranchId, CustomerId, ReceiptNo, PurchaseDate, PaymentMethod, CreatedAt, CreatedBy) VALUES "
+      f"(1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), '{or_no}', {D(n)}, '{pay}', {DT(n, minute)}, '{user[0]}');")
     for p, qty in lines:
-        w("INSERT dbo.Purchases (BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, PaymentMethod, "
+        w("INSERT dbo.Purchases (ReceiptId, BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, PaymentMethod, "
           "PurchaseDate, IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt, CreatedBy, CreatedByName) VALUES "
-          f"(1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), '{or_no}', "
+          f"((SELECT ReceiptId FROM dbo.Receipts WHERE ReceiptNo = '{or_no}'), 1, (SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), '{or_no}', "
           f"(SELECT ProductId FROM dbo.Products WHERE ProductCode = '{p[0]}'), {q(p[1])}, {cat(p[2])}, {qty}, {p[4] * qty:.2f}, "
           f"'{pay}', {D(n)}{void}, {DT(n, minute)}, {by(user)});")
         line_count += 1
@@ -540,7 +554,7 @@ for c in customers:
         cust_sql.append("INSERT dbo.CustomerFieldValues (CustomerId, FieldId, Value) VALUES "
                         f"((SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), "
                         f"(SELECT FieldId FROM dbo.CustomFields WHERE Label = N'Camera system'), {q(c['system'])});")
-marker = next(i for i, line in enumerate(out) if line.startswith("INSERT dbo.Purchases"))
+marker = next(i for i, line in enumerate(out) if line.startswith("INSERT dbo.Receipts"))
 out[marker:marker] = cust_sql
 
 w("COMMIT;")
@@ -653,11 +667,12 @@ rout = ["/* Aperture CRM - Tenant B (COMP002) Lens & Light: 210 retention action
 for c, t, src, reasons, why, u, created, due, status, outcome, notes in ret_rows:
     out_at = f"DATEADD(hour, 16, CAST(DATEADD(day, -{outcome}, @T) AS datetime2))" if outcome is not None else "NULL"
     rout.append("INSERT dbo.RetentionActions (CustomerId, ActionTypeId, InsightSource, RiskReasons, Justification, AssignedToUserId, AssignedToName, "
-                "DueDate, Status, OutcomeNotes, CreatedByUserId, CreatedByName, CreatedAt, OutcomeAt, OutcomeByName, BranchId) VALUES ("
+                "DueDate, Status, OutcomeNotes, CreatedByUserId, CreatedByName, CreatedAt, OutcomeAt, OutcomeByUserId, OutcomeByName, BranchId) VALUES ("
                 f"(SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), "
                 f"(SELECT ActionTypeId FROM dbo.RetentionActionTypes WHERE Name = {q(t)}), {q(src)}, {q(reasons)}, {q(why)}, "
                 f"'{u[0]}', {q(u[1])}, DATEADD(day, -{created - due}, @T), '{status}', {q(notes) if notes else 'NULL'}, "
-                f"'{MANAGER[0]}', {q(MANAGER[1])}, {DT(created, random.randint(540, 1020))}, {out_at}, {q(u[1]) if outcome is not None else 'NULL'}, 1);")
+                f"'{MANAGER[0]}', {q(MANAGER[1])}, {DT(created, random.randint(540, 1020))}, {out_at}, "
+                f"{repr(u[0]) if outcome is not None else 'NULL'}, {q(u[1]) if outcome is not None else 'NULL'}, 1);")
 rout += ["IF (SELECT COUNT(*) FROM dbo.RetentionActions) <> 210", "BEGIN", "    ROLLBACK TRANSACTION;",
          "    THROW 50103, 'Expected 210 retention actions (a customer code did not match). Nothing was added.', 1;", "END;",
          "COMMIT TRANSACTION;", "SELECT Status, COUNT(*) AS Actions FROM dbo.RetentionActions GROUP BY Status;", "SET NOEXEC OFF;"]
