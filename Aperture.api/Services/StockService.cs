@@ -111,7 +111,7 @@ namespace Aperture.Api.Services
             row.WaitlistUpdatedAt = StoreClock.Now;
             row.Status = to == WaitlistStatus.NotInterested ? InquiryStatus.Closed : InquiryStatus.WaitingForStock;
             await db.SaveChangesAsync();
-            await InteractionService.RecordChangeAsync(db, StatusChangeKinds.Inquiry, row.InquiryId, from, to!, null, u.Actor());
+            await Aperture.Infrastructure.Repositories.SharedQueryHelpers.RecordStatusChangeAsync(db, StatusChangeKinds.Inquiry, row.InquiryId, from, to!, null, u.Actor());
             return Results.Ok(new { row.InquiryId, row.WaitlistStatus, row.WaitlistUpdatedAt, InquiryStatus = row.Status });
         }
 

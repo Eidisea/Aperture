@@ -352,7 +352,7 @@ namespace Aperture.Api.Services
                     .Where(q => waitingIds.Contains(q.InquiryId) && q.WaitlistStatus == WaitlistStatus.Sold)
                     .Select(q => q.InquiryId).ToListAsync();
                 foreach (var inquiryId in soldIds)
-                    InteractionService.AddChange(db, StatusChangeKinds.Inquiry, inquiryId, null, WaitlistStatus.Sold, $"Sold on {receiptNo}", a);
+                    Aperture.Infrastructure.Repositories.SharedQueryHelpers.AddStatusChange(db, StatusChangeKinds.Inquiry, inquiryId, null, WaitlistStatus.Sold, $"Sold on {receiptNo}", a);
                 if (soldIds.Count > 0) await db.SaveChangesAsync();
             }
 

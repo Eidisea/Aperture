@@ -44,4 +44,20 @@ namespace Aperture.Domain.Models.Customers
     }
 
     public sealed record FieldValueDto(int FieldId, string Label, string FieldType, string? Choices, bool IsActive, string? Value);
+
+    public sealed record CustomerPicksResponse(List<CustomerPick> Items, int Total);
+
+    public sealed record CustomerDetail(
+        int CustomerId, string CustomerCode, string CustomerName, string ContactNumber, string? EmailAddress,
+        bool IsActive, DateTime CreatedAt, int BranchId,
+        bool EmailOptIn, DateTime? EmailOptInAt, string? EmailOptInSource, string? EmailOptInBy, DateTime? EmailOptOutAt,
+        int PurchaseCount, int SalesCount, DateTime? FirstSaleDate, int OpenComplaints, string Status,
+        decimal LifetimeValue, DateTime? LastPurchaseDate, string? Segment, string? RiskReasons,
+        List<string> MissingRequired, List<FieldValueDto> FieldValues,
+        List<Aperture.Domain.Models.Interactions.InquiryView> Inquiries,
+        List<Aperture.Domain.Models.Interactions.ComplaintView> Complaints,
+        List<Aperture.Domain.Models.Interactions.FeedbackView> Feedback,
+        List<PurchaseView> Purchases,
+        int? PendingActionId,
+        Aperture.Domain.Models.Common.Paged<HistoryEntry> History);
 }
