@@ -1,8 +1,9 @@
 # V-regress: copies the client build to tools\clientbuild\ (BehTest references it), builds tools\behtest to <scratch>\harness\behtest,
 # copies the whole client build in (the SQLite provider DLLs are not copied by the build), runs it against the test API on 7199
-# and writes the result to -Out. The baseline is 18 of 19 (the "This month" date filter fails, UI-03).
-# Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Invoke-Regression.ps1 [-Out <file>] [-User staff]
-param([string]$Out = '', [string]$User = 'staff')
+# and writes the result to -Out. It signs in as tenant B staff (the demo store, which has sales up to the current month):
+# the baseline is 19 of 19. With -User staff (tenant A, no December sales) "This month" fails, 18 of 19.
+# Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Invoke-Regression.ps1 [-Out <file>] [-User ana.lenslight]
+param([string]$Out = '', [string]$User = 'ana.lenslight')
 . "$PSScriptRoot\Common.ps1"
 if (-not $Out) { $Out = Join-Path $Scratch 'regression.txt' }
 if (-not (Test-Path (Join-Path $ClientBuild 'Aperture CRM.exe'))) { throw "No client build in $ClientBuild (run Build-All.ps1 first)" }

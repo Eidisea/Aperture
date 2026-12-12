@@ -34,7 +34,7 @@ static class Program
         h.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         typeof(ApiClient).GetField("Http", Any).SetValue(null, h);
         var seed = JObject.Parse(File.ReadAllText(@"C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture.api\appsettings.Development.json"))
-            ["SeedUsers"].First(u => (string)u["CompanyCode"] == "COMP001" && (string)u["Username"] == user);
+            ["SeedUsers"].First(u => (string)u["Username"] == user);
         var login = ApiClient.PostAsync<LoginResponse>("auth/login",
             new LoginRequest { Username = user, Password = (string)seed["Password"] }).GetAwaiter().GetResult();
         Session.Start(login);
@@ -125,8 +125,12 @@ static class Program
         var pickers = typeof(SearchPicker).GetField("Pickers", Any).GetValue(null);
         var lookup = new object[] { picker, null };
         pickers.GetType().GetMethod("TryGetValue").Invoke(pickers, lookup);
-        var task = (Task)typeof(SearchPicker).GetMethod("RefreshPickerAsync", Any).Invoke(null, new object[] { picker, lookup[1], "bea", false });
-        await task;
+        // The term must match a customer in whichever tenant the run signs in to (COMP001 has "bea", COMP002 others).
+        foreach (var term in new[] { "bea", "ana", "mar", "jo" })
+        {
+            await (Task)typeof(SearchPicker).GetMethod("RefreshPickerAsync", Any).Invoke(null, new object[] { picker, lookup[1], term, false });
+            if (picker.Items.Count >= 2) break;
+        }
         var items = picker.Items.Cast<object>().Select(o => o.ToString()).ToList();
         Check("customer picker: name · phone, then + Add contact",
             items.Count >= 2 && items.Last().StartsWith("Add contact") && items[0].Contains(" · "), string.Join(" || ", items));
