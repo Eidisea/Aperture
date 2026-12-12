@@ -1,12 +1,11 @@
 using System.Security.Claims;
 using Aperture.Api.Auth;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
 using Aperture.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {

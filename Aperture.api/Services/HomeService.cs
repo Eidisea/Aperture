@@ -1,11 +1,10 @@
 using System.Security.Claims;
 using Aperture.Api.Auth;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
 using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
@@ -16,9 +15,16 @@ namespace Aperture.Api.Services
     /// waiting-for-stock are store-wide; the follow-ups are the caller's default scope (Staff: mine, everyone else: everyone).
     /// Up to three contexts run at the same time; Admin Client's setup reminders stay their own call.
     /// </summary>
-    public static class HomeService
+    public sealed class HomeService
     {
         public const int Rows = 8;
+
+        private readonly ITenantDbContextFactory _factory;
+
+        public HomeService(ITenantDbContextFactory factory) => _factory = factory;
+
+        public Task<IResult> BuildAsync(ClaimsPrincipal u, int? branchId, CancellationToken ct) =>
+            BuildAsync(_factory, u, branchId, ct);
 
         public static async Task<IResult> BuildAsync(ITenantDbContextFactory f, ClaimsPrincipal u, int? branchId, CancellationToken ct)
         {
@@ -36,7 +42,7 @@ namespace Aperture.Api.Services
 
             await using var db2 = await f.OpenAsync(u);
             await using var db3 = lists ? await f.OpenAsync(u) : null;
-            var settings = await SettingsEndpoints.GetAsync(db1);
+            var settings = await SettingsService.GetAsync(db1);
             var ask = new FollowUpAsk(u.Actor(), scope == FollowUpService.Mine, null, settings, u.IsStandardOrUp(), now, scopeBranch);
 
             // db1: the counts (with Home's plain counts) in one statement, then the complaint and ready rows
@@ -91,8 +97,5 @@ namespace Aperture.Api.Services
                 branchName
             });
         }
-
-        public static void MapHomeEndpoints(this RouteGroupBuilder tenant) =>
-            tenant.MapGet("/home", (int? branchId, ITenantDbContextFactory f, ClaimsPrincipal u, CancellationToken ct) => BuildAsync(f, u, branchId, ct));
     }
 }

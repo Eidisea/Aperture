@@ -2,13 +2,12 @@ using Aperture.Domain.Models.Interactions;
 using StatusChange = Aperture.Domain.Entities.StatusChange;
 using System.Security.Claims;
 using Aperture.Api.Auth;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
@@ -366,7 +365,7 @@ namespace Aperture.Api.Services
             {
                 var key = $"fieldValues.{fieldId}";
                 if (!fields.TryGetValue(fieldId, out var field)) return FieldError(key, $"Custom field {fieldId} does not exist.");
-                var (value, error) = StoreListEndpoints.ValidateFieldValue(field, raw);
+                var (value, error) = StoreListService.ValidateFieldValue(field, raw);
                 if (error != null) return FieldError(key, error);
 
                 existing.TryGetValue(fieldId, out var row);

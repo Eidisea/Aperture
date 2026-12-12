@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -74,7 +73,7 @@ namespace Aperture.Api.Services
             {
                 var factory = scope.ServiceProvider.GetRequiredService<ITenantDbContextFactory>();
                 await using var db = await factory.CreateAsync(companyId);
-                await SettingsEndpoints.GetAsync(db);
+                await SettingsService.GetAsync(db);
                 await db.Database.OpenConnectionAsync();   // a no-op when the settings came from the cache and the read opened nothing
             }
             catch (Exception e)

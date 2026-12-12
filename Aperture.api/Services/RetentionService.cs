@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Aperture.Api.Auth;
-using Aperture.Api.Endpoints.Tenant;
 using Aperture.Domain.Entities;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
@@ -8,7 +7,7 @@ using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using static Aperture.Api.Endpoints.Tenant.TenantApi;
+using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
@@ -92,7 +91,7 @@ namespace Aperture.Api.Services
         {
             if (Gate(u) is IResult no) return no;
             var companyId = u.RequireCompanyId();
-            var people = await UserEndpoints.WithRole(_master,
+            var people = await UserService.WithRole(_master,
                 _master.Users.AsNoTracking().Where(x => x.CompanyId == companyId && x.IsActive).OrderBy(x => x.FullName).Take(200)).ToListAsync();
             var list = new List<Assignee>();
             foreach (var p in people)
