@@ -171,15 +171,18 @@ namespace Aperture_CRM.Themes
 
         /// <summary>
         /// Spacing between panels laid out in a TableLayoutPanel (KPI rows, entry + history, login split):
-        /// a gap after every column but the last, none on the outer edges, so cards line up with the gutter.
+        /// a gap after every column but the last (and, for cards, below every row but the last), none on the outer edges, so cards line up with the gutter.
         /// </summary>
         private static void SetCellGap(Control c, TableLayoutPanel cells, string role)
         {
             if (c.GetType() != typeof(Panel)) return;   // plain panels only; field rows keep their own spacing
-            var gap = role == "kpi" ? Tokens.S3 : role == "card" ? Tokens.S4 : 0;
+            var gap = role == "kpi" ? Tokens.S3 : role == "card" ? Tokens.S3 : 0;   // 12 px between cards (compact scale)
             var col = cells.GetColumn(c);
             var last = col + cells.GetColumnSpan(c) >= cells.ColumnCount;
-            c.Margin = Pad(c, 0, 0, last ? 0 : gap, role == "kpi" ? Tokens.S3 : 0);
+            // cards stacked in rows (the dashboard's graphs) get the same gap below as beside, except in the last row
+            var lastRow = cells.GetRow(c) + cells.GetRowSpan(c) >= cells.RowCount;
+            var below = role == "kpi" ? Tokens.S3 : role == "card" && !lastRow ? gap : 0;
+            c.Margin = Pad(c, 0, 0, last ? 0 : gap, below);
         }
 
         internal static bool IsOnDark(Control c)

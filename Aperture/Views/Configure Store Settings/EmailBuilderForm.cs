@@ -73,8 +73,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             ShowInTaskbar = false;
             KeyPreview = true;
             AutoScaleMode = AutoScaleMode.Dpi;
-            Size = new Size(1180, 780);
-            MinimumSize = new Size(980, 640);
+            Size = new Size(UiTheme.Px(this, 1180), UiTheme.Px(this, 780));          // logical 1180 x 780 at any display scale
+            MinimumSize = new Size(UiTheme.Px(this, 980), UiTheme.Px(this, 640));
             BackColor = Tokens.Page;
             Controls.Add(_left);
             Controls.Add(_right);
@@ -155,8 +155,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             }
             field(_lblSubject, _subject, px(Tokens.HInput));
             field(_lblPreviewText, _previewText, px(Tokens.HInput));
-            _previewHelp.SetBounds(x, y - px(8), w, px(16));
-            y += px(14);
+            _previewHelp.SetBounds(x, y - px(4), w, px(18));   // under the box, not over its border
+            y += px(20);
             _lblBlocks.Location = new Point(x, y + px(6));
             _remove.SetBounds(x + w - px(84), y, px(84), px(Tokens.HButton));
             _add.SetBounds(_remove.Left - px(8) - px(100), y, px(100), px(Tokens.HButton));
@@ -181,7 +181,8 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 y = _choose.Bottom + px(10);
                 field(_lblAlt, _alt, px(Tokens.HInput));
             }
-            _placeholders.SetBounds(x, y, w, px(34));
+            var phH = TextRenderer.MeasureText(_placeholders.Text ?? "", _placeholders.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height;
+            _placeholders.SetBounds(x, y, w, Math.Max(px(34), phH + px(2)));   // the whole note, however many lines it wraps to
             y = _placeholders.Bottom + px(8);
             _message.SetBounds(x, y, w, px(36));
             y = _message.Bottom + px(6);
@@ -190,9 +191,13 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
             var rx = px(16);
             _widths.Location = new Point(rx, px(12));
-            _as.SetBounds(_right.Width - rx - px(240), px(12), px(240), px(Tokens.HInput));
+            // the picker gives up width before it runs into the Desktop | Phone chips (narrow window)
+            var asW = Math.Max(px(150), Math.Min(px(240), _right.Width - rx * 2 - _widths.Width - px(16) - _lblAs.PreferredWidth - px(8)));
+            _as.SetBounds(_right.Width - rx - asW, px(12), asW, px(Tokens.HInput));
             _lblAs.Location = new Point(_as.Left - px(8) - _lblAs.PreferredWidth, px(12) + (px(Tokens.HInput) - _lblAs.PreferredHeight) / 2);
-            _previewState.SetBounds(rx, _as.Bottom + px(8), _right.Width - rx * 2, px(18));
+            // below the chips themselves as well (their AutoSize panel runs taller than they do; the line used to hide under it)
+            _previewState.SetBounds(rx, Math.Max(_as.Bottom, _widths.Top + _widths.Controls.Cast<Control>().Select(c => c.Bottom).DefaultIfEmpty(0).Max()) + px(8), _right.Width - rx * 2, px(18));
+            _previewState.BringToFront();
             _webHost.SetBounds(rx, _previewState.Bottom + px(6), _right.Width - rx * 2, _right.Height - _previewState.Bottom - px(22));
         }
 

@@ -211,8 +211,8 @@ namespace Aperture_CRM.Views.Shared.Components
                     if (focus)
                         using (var path = Rounded(Half(fillRect), Px(b, Tokens.RControl)))
                         using (var pen = new Pen(Tokens.FocusRingColor, Px(b, Tokens.FocusEdge))) g.DrawPath(pen, path);
-                    var icon = Px(b, 16);
-                    var iconX = look.Compact ? (b.Width - icon) / 2f : Px(b, 10);
+                    var icon = Px(b, 15);   // 15 px icons, 8 px from the label
+                    var iconX = look.Compact ? (b.Width - icon) / 2f : Px(b, 8);
                     DrawIcon(g, look.Icon, new RectangleF(iconX, (b.Height - icon) / 2f, icon, icon), current ? Tokens.Text : Tokens.TextLabel);
                     string count = NavBadges.TryGetValue((Button)b, out var badge) ? badge.Text : null;
                     if (look.Compact)
@@ -237,7 +237,7 @@ namespace Aperture_CRM.Views.Shared.Components
                         TextRenderer.DrawText(g, count, bf, r, Tokens.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                         right = r.Left - Px(b, 6);
                     }
-                    var x = Px(b, 36);
+                    var x = (int)iconX + icon + Px(b, 8);
                     TextRenderer.DrawText(g, b.Text, current ? Font(Tokens.BodyStrong, b) : Body(b), new Rectangle(x, 0, Math.Max(0, right - x), b.Height),
                         current ? Tokens.Text : Tokens.BodyText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
                     break;

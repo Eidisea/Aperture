@@ -150,17 +150,16 @@ static class Program
         await WaitFor(() => Session.Branches.Count >= 3 && Switcher.Items.Count > 1, 30);
         var names = Session.Branches.Select(b => b.BranchName).ToList();
         Console.WriteLine("== top bar");
-        Check("the switcher shows for the Admin Client on Premium", Switcher.Visible);
+        Check("the switcher shows for the Admin Client on Premium (the branch line opens a menu)", Pill.Visible && Pill.AccessibleRole == AccessibleRole.ButtonDropDown);
         Check("its items: All branches, then the 3 active branches", Switcher.Items.Cast<string>().SequenceEqual(new[] { "All branches" }.Concat(names)),
             string.Join("|", Switcher.Items.Cast<string>()));
         Check("it starts on All branches", (string)Switcher.SelectedItem == "All branches" && Session.ActiveBranchId == null);
-        Check("no pill for the Admin Client", !Pill.Visible);
+        Check("the branch line reads All branches", Pill.Text == "All branches", Pill.Text);
         var bell = Find<Button>(_shell, "btnBell"); var updated = Find<Label>(_shell, "lblUpdated");
         var homeView = (ViewBase)_shell.Open(Feature.Home);
         await WaitFor(() => Subtitle(homeView).EndsWith("All branches"), 20);
         Check("Home's line under the day says All branches", Subtitle(homeView) == "All branches", Subtitle(homeView));
-        Check("the switcher sits left of the bell, Updated left of it", Switcher.Right <= bell.Left && updated.Right <= Switcher.Left,
-            $"updated {updated.Left}-{updated.Right} switch {Switcher.Left}-{Switcher.Right} bell {bell.Left}");
+        Check("the switcher is on the sidebar's workspace card", Pill.Parent?.Name == "pnlWorkspace", Pill.Parent?.Name);
 
         Console.WriteLine("\n== Users & Branches");
         var screen = (ManageUsersView)_shell.Open(Feature.Users);
@@ -329,20 +328,20 @@ static class Program
     {
         await WaitFor(() => Session.Branches.Count >= 3, 30);
         await Task.Delay(500);
-        Check("no switcher for a Manager", !Switcher.Visible);
+        Check("no switcher for a Manager", Pill.AccessibleRole != AccessibleRole.ButtonDropDown);
         Check("a read-only pill with their branch", Pill.Visible && Pill.Text == Session.BranchName, Pill.Text);
         var homeView = (ViewBase)_shell.Open(Feature.Home);
         await WaitFor(() => Subtitle(homeView).EndsWith(Session.BranchName), 20);
         Check("Home's line under the day names their branch, not a number", Subtitle(homeView) == Session.BranchName && !Subtitle(homeView).Contains("Branch 2"), Subtitle(homeView));
         var bell = Find<Button>(_shell, "btnBell");
-        Check("the pill sits left of the bell", Pill.Right <= bell.Left && Pill.Width > 20, $"pill {Pill.Left}-{Pill.Right} bell {bell.Left}");
+        Check("their branch is on the sidebar's workspace card", Pill.Parent?.Name == "pnlWorkspace" && Pill.Width > 20, Pill.Parent?.Name);
     }
 
     // ---------------- Admin Client, Basic ----------------
     static async Task BasicAdminPart()
     {
         await Task.Delay(1500);
-        Check("Basic: no switcher and no pill", !Switcher.Visible && !Pill.Visible);
+        Check("Basic: no switcher", Pill.AccessibleRole != AccessibleRole.ButtonDropDown);
         var screen = (ManageUsersView)_shell.Open(Feature.Users);
         await WaitFor(() => screen.Users.Visible && !screen.Users.UseWaitCursor && Grid(screen.Users).Rows.Count > 0, 60);
         Check("Basic: plain Users, no tab bar", !screen.ShowsTabs && Title(screen) == "Users" && screen.Users.Visible, $"tabs {screen.ShowsTabs} title {Title(screen)}");

@@ -452,33 +452,72 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
                 var note = d.Graphs.Notes[i];
                 Titles[i].Text = note.Title;
                 Types[i].Text = BiChartKit.TypeLabel(note.ChartType);
-                Descriptions[i].Text = note.Description + "\n" + note.HowToRead;
+                Types[i].Visible = false;   // no chart-type pill on the card (the text stays for checks)
+                Descriptions[i].Text = Summaries[i];
+                InfoFor(i).TipText = note.Description + "\n\n" + note.HowToRead;
                 Insights[i].Text = "Insight · " + note.Insight;
                 FitCard(i + 1);
             }
         }
 
-        /// <summary>The title (clear of the chart-type pill), the description and the Insight line are as tall as their text (the Insight at most 4 lines).</summary>
+        /// <summary>
+        /// One short summary line under each graph's title (the longer "what it shows, how to read it" text is in the ⓘ
+        /// popover), so the graph starts near the top of its card. In the order of the API's six graphs.
+        /// </summary>
+        private static readonly string[] Summaries =
+        {
+            "Returning and new customers per month",
+            "Inquiries by product category",
+            "Complaints by type",
+            "Retention outcomes by action type",
+            "Average days to resolve, by month logged",
+            "At-risk and lost customers by spend and recency",
+        };
+
+        private readonly InfoTip[] _infos = new InfoTip[6];
+
+        /// <summary>The ⓘ beside a graph's title (made once, on the title label).</summary>
+        private InfoTip InfoFor(int i)
+        {
+            if (_infos[i] != null) return _infos[i];
+            var tip = new InfoTip { Name = $"infChart{i + 1}", AccessibleName = "About this graph: " + Titles[i].Text };
+            Titles[i].Controls.Add(tip);
+            return _infos[i] = tip;
+        }
+
+        /// <summary>
+        /// The card's header: a one-line title with its ⓘ 6 px after the text, one 11 px muted summary line, then the graph.
+        /// The Insight line under the graph is as tall as its text (at most 4 lines).
+        /// </summary>
         private void FitCard(int graph)
         {
             var i = graph - 1;
             var desc = Descriptions[i];
             var insight = Insights[i];
             var title = Titles[i];
-            var pill = Types[i];
             const TextFormatFlags wrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+            int px(float v) => UiTheme.Px(this, v);
             if (title.Width > 0)
             {
-                // a narrow card's question wraps onto a second line instead of ending in "…"; it stops short of the pill
-                var clear = pill.Width > 0 ? pill.Width + UiTheme.Px(this, Tokens.S2) : 0;
-                title.AutoEllipsis = false;
-                title.Padding = new Padding(0, 0, clear, 0);
-                title.Height = TextRenderer.MeasureText(title.Text, title.Font, new System.Drawing.Size(Math.Max(10, title.Width - clear), 0), wrap).Height + UiTheme.Px(this, Tokens.S1);
-                pill.Top = title.Top + UiTheme.Px(this, 1);
-                pill.BringToFront();
+                var info = InfoFor(i);
+                var icon = px(14);
+                var gap = px(6);
+                title.AutoEllipsis = true;
+                title.Padding = new Padding(0, 0, icon + gap, 0);
+                var titleLine = TextRenderer.MeasureText("Ag", title.Font, new System.Drawing.Size(10000, 0), TextFormatFlags.NoPrefix).Height;
+                title.Height = titleLine + px(Tokens.S1);
+                var textW = TextRenderer.MeasureText(title.Text, title.Font, new System.Drawing.Size(10000, 0), TextFormatFlags.NoPrefix).Width;
+                info.Size = new System.Drawing.Size(icon, icon);
+                info.Location = new System.Drawing.Point(Math.Min(textW, title.Width - icon - gap) + gap, (titleLine - icon) / 2 + px(1));
+                info.AccessibleName = "About this graph: " + title.Text;
             }
             if (desc.Width > 0)
-                desc.Height = TextRenderer.MeasureText(desc.Text, desc.Font, new System.Drawing.Size(desc.Width, 0), wrap).Height + UiTheme.Px(this, Tokens.S2);
+            {
+                desc.Font = UiTheme.Font(Tokens.Caption, this);
+                desc.ForeColor = Tokens.Muted;
+                desc.AutoEllipsis = true;
+                desc.Height = TextRenderer.MeasureText("Ag", desc.Font).Height + px(Tokens.S2);
+            }
             var room = insight.Width - insight.Padding.Horizontal;
             if (room <= 0) return;
             var line = TextRenderer.MeasureText("Ag", insight.Font, new System.Drawing.Size(room, 0), wrap).Height;

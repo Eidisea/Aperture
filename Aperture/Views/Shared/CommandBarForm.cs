@@ -118,7 +118,7 @@ namespace Aperture_CRM.Views.Shared
         {
             base.OnLoad(e);
             Region = Region.FromHrgn(CreateRoundRectRgn(0, 0, Width + 1, Height + 1, UiTheme.Px(_shell, 28), UiTheme.Px(_shell, 28)));
-            SendMessage(_query.Handle, 0x1501 /* EM_SETCUEBANNER */, (IntPtr)1, "Search customers, OR numbers, items");
+            SendMessage(_query.Handle, 0x1501 /* EM_SETCUEBANNER */, (IntPtr)1, SearchHint());
             Show(Fixed(""));
         }
 
@@ -131,6 +131,20 @@ namespace Aperture_CRM.Views.Shared
             _cts?.Cancel();
             _debounce.Dispose();
             base.OnFormClosed(e);
+        }
+
+        /// <summary>
+        /// The search field's hint, from what this role can find: customers, OR numbers and items for the counter roles,
+        /// less for a role without them, and "Search screens" when only screens can be found (the Super Admin).
+        /// </summary>
+        public static string SearchHint()
+        {
+            var parts = new List<string>();
+            if (Features.Has(Feature.Customers) || Features.Has(Feature.Transactions)) parts.Add("customers");
+            if (Features.Has(Feature.Transactions)) parts.Add("OR numbers");
+            if (Features.Has(Feature.ItemAvailability)) parts.Add("items");
+            if (parts.Count == 0) return "Search screens";
+            return "Search " + (parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[parts.Count - 1]);
         }
 
         // ---------------- results ----------------

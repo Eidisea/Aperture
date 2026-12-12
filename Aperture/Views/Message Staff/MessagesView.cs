@@ -41,6 +41,7 @@ namespace Aperture_CRM.Views.Message_Staff
         public MessagesView()
         {
             lblTitle.Text = "Messages";
+            lblSubtitle.Text = "Your branch team and direct messages with other staff.";
             Controls.Add(_left);
             Controls.Add(_right);
             _left.Controls.Add(_new);
@@ -440,7 +441,7 @@ namespace Aperture_CRM.Views.Message_Staff
                         var nameFont = Font(Tokens.BodyStrong, this);
                         var nameW = TextRenderer.MeasureText(g, name, nameFont).Width;
                         TextRenderer.DrawText(g, name, nameFont, new Point(Pad, y), Tokens.Text, TextFormatFlags.NoPadding);
-                        TextRenderer.DrawText(g, (day == local.Date ? "" : MessageStaffClient.When(local) + " · ") + local.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture),
+                        TextRenderer.DrawText(g, (day == local.Date || local.Date == DateTime.Today ? "" : MessageStaffClient.When(local) + " · ") + local.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture),
                             Font(Tokens.Caption, this), new Point(Pad + nameW + Px(this, 8), y + Px(this, 2)), Tokens.Muted, TextFormatFlags.NoPadding);
                         var bodyH = TextRenderer.MeasureText(g, m.Body ?? "", Font(Tokens.Body, this), new Size(width, 0), TextFormatFlags.WordBreak).Height;
                         DrawBody(g, m.Body ?? "", new Rectangle(Pad, y + Px(this, 22), width, bodyH));

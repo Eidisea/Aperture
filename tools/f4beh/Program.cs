@@ -180,10 +180,11 @@ static class Program
         var mark = Mark();
         var screen = (PlatformView)_shell.Open(Feature.Platform);
         await WaitFor(() => screen.Overview.Data != null && !screen.Overview.UseWaitCursor, 60);
-        Check("Platform opens as the Super Admin's screen", Title(screen) == "Platform", Title(screen));
-        var tabs = Find<TabControl>(screen, "tabPlatform");
-        Check("two tabs: Overview and Tenants & Subscriptions", tabs.TabPages.Count == 2 && tabs.TabPages[0].Text == "Overview" && tabs.TabPages[1].Text == "Tenants & Subscriptions",
-            string.Join(" | ", tabs.TabPages.Cast<TabPage>().Select(t => t.Text)));
+        Check("Platform opens as the Super Admin's screen, on Overview", Title(screen) == "Overview", Title(screen));
+        var tabOverview = Find<Label>(_shell, "lnkPlatformOverview"); var tabTenants = Find<Label>(_shell, "lnkPlatformTenants");
+        Check("two header tabs: Overview and Tenants & Subscriptions, no sidebar and no inner tab bar",
+            tabOverview.Text == "Overview" && tabTenants.Text == "Tenants & Subscriptions" && !Find<Panel>(_shell, "pnlSidebar").Visible
+            && !screen.Controls.OfType<TabControl>().Any(), $"{tabOverview.Text} | {tabTenants.Text}");
         var onboard = Find<Button>(screen, "btnOnboard");
         Check("one primary action: Onboard tenant", onboard.Visible && onboard.Text == "Onboard tenant" && (string)onboard.Tag == "primary", onboard.Text);
         Check("only the Platform in the menu", Features.Has(Feature.Platform) && !Features.Has(Feature.Home) && !Features.Has(Feature.Customers));
@@ -227,7 +228,7 @@ static class Program
         mark = Mark();
         Call(screen.Overview, "kpi_Click", Find<Panel>(screen.Overview, "pnlKpi3"), EventArgs.Empty);
         var url = await WaitList(list, mark);
-        Check("Expiring tile opens Tenants & Subscriptions", tabs.SelectedIndex == 1);
+        Check("Expiring tile opens Tenants & Subscriptions", screen.Tenants.Visible && Title(screen) == "Tenants & Subscriptions", Title(screen));
         Check("…asking expiringWithinDays=30", url != null && url.Contains("expiringWithinDays=30") && !url.Contains("status="), url ?? "no request");
         Check("…with Status showing Expiring soon", (string)Find<ComboBox>(list, "cboStatus").SelectedItem == "Expiring soon", (string)Find<ComboBox>(list, "cboStatus").SelectedItem);
         Check("…and the rows are the dashboard's count", Grid(list).Rows.Count == (int)dash["expiringWithin30Days"], Grid(list).Rows.Count.ToString());

@@ -128,7 +128,13 @@ namespace Aperture_CRM.Views.Shared
             ShowPlan();
             ShowNav();
             UiTheme.Apply(this);
+            if (platform) UsePlatformHeader();   // Super Admin: a full-width header with two tabs, no sidebar
+            UseProfileLine();                    // "Name · Role" beside the avatar (MainShellForm.Workspace.cs)
+            if (!platform) BuildWorkspace();     // Aperture at the sidebar's top, the store's workspace card at its bottom
+            btnSearch.Text = CommandBarForm.SearchHint();
+            btnSearch.AccessibleName = btnSearch.Text + " (Ctrl+K)";
             BuildUserMenu();
+            pnlSidebar.Width = UiTheme.Px(this, Tokens.WSidebarLight);
             LayoutSidebar();
             LayoutTopBar();
             var first = Nav.FirstOrDefault(n => n.Create != null && Features.Has(n.Feature));
@@ -170,9 +176,9 @@ namespace Aperture_CRM.Views.Shared
         /// </summary>
         private void ShowBranches()
         {
-            lblUserRole.Text = $"{RoleName(Session.Role)} · {Session.BranchName}";
+            lblUserRole.Text = "· " + RoleLine();   // the branch is on the sidebar's workspace card
             var premium = Session.PlanCode == "PREMIUM";
-            cboBranchSwitch.Visible = Session.CanSwitchBranch;
+            cboBranchSwitch.Visible = false;   // the list behind the one-line switcher (lblBranchPill opens it as a menu)
             if (Session.CanSwitchBranch)
             {
                 // a branch closed since it was picked: back to All branches
@@ -181,8 +187,7 @@ namespace Aperture_CRM.Views.Shared
                     Session.ActiveBranchId is int shown ? Session.NameOfBranch(shown) : AllBranches);
             }
             // U2: the branch sits under the store name in the sidebar's switcher; a switcher where the role can change it
-            lblBranchPill.Text = Session.BranchName;
-            lblBranchPill.Visible = !Session.CanSwitchBranch && !_collapsed;
+            ShowBranchLine();
             BuildUserMenu();
             LayoutSidebar();
         }
@@ -196,16 +201,18 @@ namespace Aperture_CRM.Views.Shared
             lblAvatar.Size = new Size(px(Tokens.AvatarTop), px(Tokens.AvatarTop));
             lblAvatar.Location = new Point(right - lblAvatar.Width, (pnlTopBar.Height - lblAvatar.Height) / 2);
             btnBell.Size = new Size(px(Tokens.BellSize), px(Tokens.BellSize));
-            btnBell.Location = new Point((btnBell.Visible ? lblAvatar.Left - px(10) - btnBell.Width : lblAvatar.Left), (pnlTopBar.Height - btnBell.Height) / 2);
-            var edge = btnBell.Visible ? btnBell.Left : lblAvatar.Left;
+            var profile = LayoutProfileLine(lblAvatar.Left);
+            btnBell.Location = new Point((btnBell.Visible ? profile - px(12) - btnBell.Width : profile), (pnlTopBar.Height - btnBell.Height) / 2);
+            var edge = btnBell.Visible ? btnBell.Left : profile;
             lblUpdated.TextAlign = ContentAlignment.MiddleRight;
             lblUpdated.Height = px(20);
             lblUpdated.Width = px(170);
             lblUpdated.Location = new Point(edge - px(16) - lblUpdated.Width, (pnlTopBar.Height - lblUpdated.Height) / 2);
             lblSyncPill.Top = lnkSyncIssues.Top = (pnlTopBar.Height - lblSyncPill.Height) / 2;
             btnSearch.Location = new Point(px(24), (pnlTopBar.Height - px(Tokens.HButton)) / 2);
-            btnSearch.Size = new Size(Math.Max(px(200), Math.Min(px(Tokens.WTopSearch), lblUpdated.Left - px(200) - btnSearch.Left)), px(Tokens.HButton));
+            btnSearch.Size = new Size(Math.Max(px(200), Math.Min(px(Tokens.WTopSearch), lblUpdated.Left - px(24) - btnSearch.Left)), px(Tokens.HButton));
             if (_sync.IsStarted) ShowSyncState();
+            if (IsPlatform) LayoutPlatformHeader();
         }
 
         protected override void OnResize(EventArgs e)
@@ -218,6 +225,60 @@ namespace Aperture_CRM.Views.Shared
         {
             var name = (string)cboBranchSwitch.SelectedItem;
             Session.SetActiveBranch(Session.Branches.FirstOrDefault(b => b.BranchName == name)?.BranchId);
+            ShowBranchLine();
+        }
+
+        private ContextMenuStrip _branchMenu;
+        private bool _chevronHooked;
+
+        /// <summary>
+        /// The line under the store name: the user's branch, or for a role that can switch, "All branches ▾" (one line, the
+        /// same size as the branch text, instead of a boxed dropdown squeezed under the name). A click opens the branch menu.
+        /// </summary>
+        private void ShowBranchLine()
+        {
+            var switcher = Session.CanSwitchBranch;
+            lblBranchPill.Text = switcher ? cboBranchSwitch.SelectedItem as string ?? AllBranches : Session.BranchName;
+            if (switcher && !_chevronHooked)
+            {
+                // a small chevron after the text says it opens a list (drawn: Inter has no ▾ glyph)
+                _chevronHooked = true;
+                lblBranchPill.Paint += (s, e) =>
+                {
+                    if (!Session.CanSwitchBranch) return;
+                    var w = TextRenderer.MeasureText(lblBranchPill.Text, lblBranchPill.Font).Width;
+                    var c = UiTheme.Px(this, 3.5f);
+                    var x = w + UiTheme.Px(this, 4) + c;
+                    var y = lblBranchPill.Height / 2f;
+                    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using (var pen = new Pen(lblBranchPill.ForeColor, Math.Max(1f, UiTheme.Px(this, 1.25f))))
+                        e.Graphics.DrawLines(pen, new[] { new PointF(x - c, y - c / 2f), new PointF(x, y + c / 2f), new PointF(x + c, y - c / 2f) });
+                };
+            }
+            lblBranchPill.Invalidate();
+            lblBranchPill.Visible = !_collapsed && (switcher || !string.IsNullOrEmpty(Session.BranchName));
+            lblBranchPill.Cursor = switcher ? Cursors.Hand : Cursors.Default;
+            lblBranchPill.AccessibleRole = switcher ? AccessibleRole.ButtonDropDown : AccessibleRole.StaticText;
+            lblBranchPill.AccessibleName = switcher ? "Branch shown" : null;
+        }
+
+        private void lblBranchPill_Click(object sender, EventArgs e)
+        {
+            if (!Session.CanSwitchBranch) return;
+            _branchMenu?.Dispose();
+            _branchMenu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
+            foreach (string name in cboBranchSwitch.Items)
+            {
+                var item = new ToolStripMenuItem(name) { Checked = name == (string)cboBranchSwitch.SelectedItem };
+                item.Click += (s, a) =>
+                {
+                    cboBranchSwitch.SelectedItem = name;
+                    cboBranchSwitch_SelectionChangeCommitted(cboBranchSwitch, EventArgs.Empty);
+                };
+                _branchMenu.Items.Add(item);
+            }
+            NavShell.StyleMenu(_branchMenu, this);
+            _branchMenu.Show(lblBranchPill, new Point(0, lblBranchPill.Height + UiTheme.Px(this, 2)));
         }
 
         /// <summary>Raised once the branch list arrives (the top bar's switcher fills itself from it).</summary>
@@ -359,23 +420,14 @@ namespace Aperture_CRM.Views.Shared
         /// </summary>
         private void LayoutSidebar()
         {
+            if (IsPlatform) return;   // no sidebar for the Super Admin (MainShellForm.Platform.cs)
             int px(float v) => UiTheme.Px(this, v);
             var side = px(Tokens.SidebarPad);
             var width = pnlSidebar.ClientSize.Width - side * 2;
 
-            // the store switcher: mark, store name, and the branch (text, or the switcher where the role can change it)
-            picMark.Location = new Point(_collapsed ? (pnlSidebar.ClientSize.Width - picMark.Width) / 2 : px(16), px(16));
-            lblStore.Visible = !_collapsed;
-            lblStore.Font = UiTheme.Font(Tokens.BodyStrong, this);
-            lblStore.ForeColor = Tokens.Text;
-            lblStore.SetBounds(px(52), px(15), width - px(44), px(18));
-            lblBranchPill.SetBounds(px(52), px(33), width - px(44), px(16));
-            if (cboBranchSwitch.Visible || Session.CanSwitchBranch)
-            {
-                cboBranchSwitch.Visible = Session.CanSwitchBranch && !_collapsed;
-                cboBranchSwitch.SetBounds(px(48), px(32), width - px(40), cboBranchSwitch.Height);
-            }
-            var top = px(_collapsed ? 60 : 72);
+            // Aperture's mark and wordmark at the top, the store's workspace card at the bottom (MainShellForm.Workspace.cs)
+            var bottom = LayoutSidebarEnds();
+            var top = px(_collapsed ? 60 : 60);
 
             flpTiles.SuspendLayout();
             foreach (var label in _groupLabels)
@@ -394,15 +446,10 @@ namespace Aperture_CRM.Views.Shared
                 first = false;
             }
             var height = _tiles.Sum(c => c.Height + c.Margin.Vertical) + (_collapsed ? 0 : _groupLabels.Sum(c => c.Height + c.Margin.Vertical));
-            flpTiles.SetBounds(side, top, width, Math.Min(height + px(4), pnlSidebar.ClientSize.Height - top - px(56)));
+            flpTiles.SetBounds(side, top, width, Math.Min(height + px(4), bottom - px(8) - top));
             flpTiles.AutoScroll = height + px(4) > flpTiles.Height;
             flpTiles.ResumeLayout(true);
 
-            // the fold button sits at the bottom, where the account card was
-            btnCollapse.Size = new Size(px(28), px(28));
-            btnCollapse.Location = new Point(_collapsed ? (pnlSidebar.ClientSize.Width - btnCollapse.Width) / 2 : pnlSidebar.ClientSize.Width - side - btnCollapse.Width,
-                pnlSidebar.ClientSize.Height - px(16) - btnCollapse.Height);
-            btnCollapse.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         }
 
         private void btnCollapse_Click(object sender, EventArgs e) => SetCollapsed(!_collapsed);
@@ -414,7 +461,7 @@ namespace Aperture_CRM.Views.Shared
             int px(float v) => UiTheme.Px(this, v);
             SuspendLayout();
             pnlSidebar.Width = px(collapsed ? Tokens.WSidebarCollapsed : Tokens.WSidebarLight);
-            lblBranchPill.Visible = !collapsed && !Session.CanSwitchBranch && Session.Role != Roles.SuperAdmin;
+            ShowBranchLine();
             NavShell.SetButtonIcon(btnCollapse, collapsed ? Icons.Expand : Icons.Collapse);
             LayoutSidebar();
             LayoutTopBar();
@@ -434,6 +481,7 @@ namespace Aperture_CRM.Views.Shared
             if (!_views.TryGetValue(feature, out var view) || view.IsDisposed)
             {
                 view = item.Create();
+                AdoptPlatformView(view);
                 view.Dock = DockStyle.Fill;
                 _views[feature] = view;
                 pnlContent.Controls.Add(view);   // the view styles itself once, in ViewBase.OnLoad (PERF-17)

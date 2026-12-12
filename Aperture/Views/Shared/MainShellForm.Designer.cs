@@ -149,6 +149,7 @@
             this.lblBranchPill.Text = "";
             this.lblBranchPill.Visible = false;
             this.lblBranchPill.Name = "lblBranchPill";
+            this.lblBranchPill.Click += new System.EventHandler(this.lblBranchPill_Click);
             // 
             // btnSearch
             // 
@@ -188,7 +189,7 @@
             this.pnlSidebar.Controls.Add(this.pnlUser);
             this.pnlSidebar.Dock = System.Windows.Forms.DockStyle.Left;
             this.pnlSidebar.Location = new System.Drawing.Point(0, 0);
-            this.pnlSidebar.Size = new System.Drawing.Size(232, 760);
+            this.pnlSidebar.Size = new System.Drawing.Size(200, 760);
             this.pnlSidebar.Tag = "sidebar";
             this.pnlSidebar.Name = "pnlSidebar";
             // 

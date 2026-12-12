@@ -121,7 +121,7 @@ namespace Aperture_CRM.Themes
                 TextRenderer.DrawText(e.Graphics, text, Body(g), area, Tokens.Muted,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
             };
-            g.DataBindingComplete += (s, e) => { FitPillColumns(g); RestoreWeights(g); g.Invalidate(); };
+            g.DataBindingComplete += (s, e) => { FitPillColumns(g); FitShortColumns(g); RestoreWeights(g); g.Invalidate(); };
         }
 
         /// <summary>A column, once: its fill weight remembered, header in capitals, minimum width scaled, an amount's header over the digits.</summary>
@@ -160,6 +160,24 @@ namespace Aperture_CRM.Themes
                     .Select(t => TextRenderer.MeasureText(t, font).Width).DefaultIfEmpty(0).Max();
                 var header = TextRenderer.MeasureText(c.HeaderText ?? "", Font(Tokens.Section, g)).Width + Px(g, Tokens.S4);
                 c.MinimumWidth = Math.Max(Math.Max(header, widest + Px(g, Tokens.S3 + Tokens.S4)), Px(g, 60));
+            }
+        }
+
+        /// <summary>
+        /// A column of short values (a date like "Dec 12", a count) is at least as wide as its longest value, so a two-digit
+        /// day never ends in "…" when the grid is narrow (the split view, 150%). Longer text (names, items) still truncates.
+        /// </summary>
+        private static void FitShortColumns(DataGridView g)
+        {
+            var font = Body(g);
+            foreach (DataGridViewColumn c in g.Columns)
+            {
+                if (!c.Visible || IsPillColumn(c) || !(c is DataGridViewTextBoxColumn)) continue;
+                var values = g.Rows.Cast<DataGridViewRow>().Select(r => Convert.ToString(r.Cells[c.Index].FormattedValue))
+                    .Where(t => !string.IsNullOrEmpty(t)).Distinct().ToList();
+                if (values.Count == 0 || values.Any(t => t.Length > 8)) continue;
+                var need = values.Max(t => TextRenderer.MeasureText(t, font).Width) + Px(g, Tokens.S3 + Tokens.S4);
+                if (need > c.MinimumWidth) c.MinimumWidth = need;
             }
         }
 
