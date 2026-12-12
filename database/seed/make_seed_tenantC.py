@@ -637,17 +637,16 @@ missing_field = {c["code"] for c in random.sample(buyers[3:] + contacts_only, 12
 for c in customers:
     created_ago = min(first_seen[c["code"]], SPAN) + random.randint(2, 20)
     email = c["name"].lower().replace(" ", ".") + "@example.com"
-    addr = random.choice(branch_cities[c["home_branch"]])
     if c["existing"]:
         cust_sql.append(
             f"UPDATE dbo.Customers SET CustomerName = {q(c['name'])}, ContactNumber = '{c['phone']}', "
-            f"EmailAddress = {q(email)}, Address = {q(addr)}, IsActive = 1, CreatedAt = {DT(created_ago, 600)}, "
+            f"EmailAddress = {q(email)}, IsActive = 1, CreatedAt = {DT(created_ago, 600)}, "
             f"BranchId = {c['home_branch']} WHERE CustomerCode = 'CUST001';"
         )
     else:
         cust_sql.append(
-            "INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, Address, IsActive, CreatedAt, BranchId) "
-            f"VALUES ('{c['code']}', {q(c['name'])}, '{c['phone']}', {q(email)}, {q(addr)}, 1, {DT(created_ago, 600)}, {c['home_branch']});"
+            "INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, IsActive, CreatedAt, BranchId) "
+            f"VALUES ('{c['code']}', {q(c['name'])}, '{c['phone']}', {q(email)}, 1, {DT(created_ago, 600)}, {c['home_branch']});"
         )
     if c["code"] not in missing_field:
         cust_sql.append(

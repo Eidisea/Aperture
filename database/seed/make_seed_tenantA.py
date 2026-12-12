@@ -129,8 +129,8 @@ for i in range(44):
     phone = "09" + "".join(random.choice("0123456789") for _ in range(9))
     email = (first[i] + "." + last[i].replace(" ", "")).lower() + "@example.com"
     created = datetime.combine(START - timedelta(days=random.randint(0, 60)), datetime.min.time()) + timedelta(hours=10)
-    w(f"INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, Address, IsActive, CreatedAt, BranchId) "
-      f"VALUES ('{code}', {q(name)}, '{phone}', {q(email)}, {q(random.choice(cities))}, 1, {dt(created)}, 1);")
+    w(f"INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, IsActive, CreatedAt, BranchId) "
+      f"VALUES ('{code}', {q(name)}, '{phone}', {q(email)}, 1, {dt(created)}, 1);")
     customers.append(code)
 
 def cust(code):

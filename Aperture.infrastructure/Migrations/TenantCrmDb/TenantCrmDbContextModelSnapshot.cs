@@ -239,9 +239,6 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerId"));
 
-                    b.Property<string>("Address")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<int>("BranchId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -251,21 +248,26 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ContactNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("CustomerCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("EmailAddress")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<bool>("EmailOptIn")
                         .ValueGeneratedOnAdd()
@@ -308,7 +310,15 @@ namespace Aperture.infrastructure.Migrations.TenantCrmDb
                         .HasDatabaseName("UX_Customers_ClientRowId")
                         .HasFilter("[ClientRowId] IS NOT NULL");
 
+                    b.HasIndex("ContactNumber")
+                        .IsUnique();
+
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CustomerCode")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerName");
 
                     b.HasIndex("UnsubscribeToken")
                         .IsUnique()

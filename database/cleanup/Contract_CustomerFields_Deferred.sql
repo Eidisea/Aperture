@@ -15,4 +15,4 @@
     CREATE UNIQUE INDEX IX_Customers_CustomerCode ON dbo.Customers (CustomerCode);
     CREATE INDEX IX_Customers_CustomerName ON dbo.Customers (CustomerName);
 */
-SELECT 'Deferred contract step - do not execute until frontend removes Address binding.' AS Notice;
+SELECT 'Applied as EF Core migration 20261212020059_CustomerFieldsContract on 2026-12-12 (Tenant C, Tenant A, Tenant B).' AS Notice;

@@ -534,8 +534,8 @@ for c in customers:
         cust_sql.append(f"UPDATE dbo.Customers SET CreatedAt = {DT(created_ago, 600)} WHERE CustomerCode = 'CUST001';")
     else:
         email = c["name"].lower().replace(" ", ".") + "@example.com"
-        cust_sql.append("INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, Address, IsActive, CreatedAt, BranchId) "
-                        f"VALUES ('{c['code']}', {q(c['name'])}, '{phone()}', {q(email)}, {q(random.choice(cities))}, 1, {DT(created_ago, 600)}, 1);")
+        cust_sql.append("INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, IsActive, CreatedAt, BranchId) "
+                        f"VALUES ('{c['code']}', {q(c['name'])}, '{phone()}', {q(email)}, 1, {DT(created_ago, 600)}, 1);")
     if c["code"] not in missing:
         cust_sql.append("INSERT dbo.CustomerFieldValues (CustomerId, FieldId, Value) VALUES "
                         f"((SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), "

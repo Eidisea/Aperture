@@ -104,6 +104,13 @@ namespace Aperture.infrastructure.data
 
             builder.Entity<Customer>(entity =>
             {
+                entity.Property(x => x.CustomerName).HasMaxLength(200).IsRequired();
+                entity.Property(x => x.CustomerCode).HasMaxLength(20).IsRequired();
+                entity.Property(x => x.ContactNumber).HasMaxLength(11).IsRequired();
+                entity.Property(x => x.EmailAddress).HasMaxLength(256);
+                entity.HasIndex(x => x.ContactNumber).IsUnique();
+                entity.HasIndex(x => x.CustomerCode).IsUnique();
+                entity.HasIndex(x => x.CustomerName);
                 entity.Property(x => x.BranchId).HasDefaultValue(Branch.MainBranchId);
                 entity.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId)
                     .OnDelete(DeleteBehavior.Restrict);
