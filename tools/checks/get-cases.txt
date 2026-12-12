@@ -1,0 +1,98 @@
+# Baseline GET cases for Compare-Get.ps1 (R0 of 04-mvc-database-revision.md).
+# Format: user|path   (user = 'anonymous' sends no token; placeholders: {TODAY}, {YEAR_AGO}, {MONTH_AGO})
+# Covers all 53 GET routes across manager2 (Tenant B), lenslight.admin / aperture.admin (AdminClient),
+# manager.main / staff.main (Tenant C branch user), staff (Tenant A), and superadmin (Master).
+
+# --- Public / Auth ---
+anonymous|ping
+anonymous|openapi/v1.json
+anonymous|unsubscribe?t=not-a-real-token
+manager2|auth/me
+lenslight.admin|auth/me
+manager.main|auth/me
+superadmin|auth/me
+
+# --- Master (SuperAdmin) ---
+superadmin|master/dashboard
+superadmin|master/plans
+superadmin|master/tenants?page=1&size=10&sortBy=companyName
+superadmin|master/tenants/2
+
+# --- Home & Follow-ups ---
+manager2|tenant/home
+lenslight.admin|tenant/home
+manager.main|tenant/home
+staff|tenant/home
+manager2|tenant/follow-ups
+manager.main|tenant/follow-ups?branchId=1
+
+# --- Customers ---
+manager2|tenant/customers?q=a&page=1&size=10&sortBy=name
+aperture.admin|tenant/customers?branchId=1&page=1&size=10&sortBy=code
+manager2|tenant/customers/picks
+manager.main|tenant/customers/picks
+manager2|tenant/customers/by-mobile/09990000001
+manager2|tenant/customers/1
+manager2|tenant/customers/1/history?page=1&size=10
+
+# --- Sales ---
+manager2|tenant/sales?q=1001&page=1&size=10&sortBy=saleDate
+manager.main|tenant/sales?branchId=1&page=1&size=10&sortBy=receiptNo
+manager2|tenant/sales/next-receipt
+manager2|tenant/sales/1001
+
+# --- Stock / Availability ---
+manager2|tenant/availability?q=a&page=1&size=10&sortBy=productName
+manager.main|tenant/availability?branchId=1&page=1&size=10&sortBy=quantityOnHand
+manager2|tenant/items/1
+manager2|tenant/items/1/history?page=1&size=10
+manager2|tenant/items/1/waitlist
+
+# --- Inquiries, Complaints, Feedback, Interactions ---
+manager2|tenant/inquiries?q=a&page=1&size=10&sortBy=createdAt
+manager.main|tenant/inquiries?branchId=1&page=1&size=10
+manager2|tenant/inquiries/board
+manager.main|tenant/inquiries/board?branchId=1
+manager2|tenant/inquiries/1
+manager2|tenant/complaints?q=a&page=1&size=10&sortBy=createdAt
+manager.main|tenant/complaints?branchId=1&page=1&size=10
+manager2|tenant/complaints/1
+manager2|tenant/feedback?q=a&page=1&size=10&sortBy=createdAt
+manager2|tenant/feedback/1
+manager2|tenant/interactions?q=a&page=1&size=10&sortBy=createdAt
+manager2|tenant/interactions/Inquiry/1/changes
+
+# --- Retention & Risk ---
+manager2|tenant/retention/action-types
+manager2|tenant/retention/actions?page=1&size=10&sortBy=dueDate
+manager2|tenant/retention/actions/28
+manager2|tenant/retention/assignees
+manager2|tenant/risk?page=1&size=10&sortBy=daysSinceLast
+
+# --- Email ---
+manager2|tenant/email/status
+manager2|tenant/email/templates
+manager2|tenant/email/sends?customerId=1
+manager2|tenant/email/recipients?customerIds=1,2
+
+# --- BI & Reports ---
+manager2|tenant/bi/summary?from={YEAR_AGO}&to={TODAY}
+aperture.admin|tenant/bi/summary?from={YEAR_AGO}&to={TODAY}&branchId=1
+manager2|tenant/bi/graphs/1/records?key=2026-11:all&from={YEAR_AGO}&to={TODAY}&page=1&size=10
+manager2|tenant/bi/graphs/5/records?key=2026-11&from={YEAR_AGO}&to={TODAY}&page=1&size=10
+manager2|tenant/reports/bi/preview?from={YEAR_AGO}&to={TODAY}
+manager2|tenant/reports/bi?from={YEAR_AGO}&to={TODAY}
+manager2|tenant/reports/operational/preview?from={MONTH_AGO}&to={TODAY}
+manager2|tenant/reports/operational?from={MONTH_AGO}&to={TODAY}
+
+# --- Store Lists, Settings, Branches, Users ---
+manager2|tenant/branches
+aperture.admin|tenant/branches
+manager.main|tenant/branches
+manager2|tenant/categories
+manager2|tenant/complaint-types
+manager2|tenant/custom-fields
+manager2|tenant/settings
+lenslight.admin|tenant/users?q=a&page=1&size=10&sortBy=username
+aperture.admin|tenant/users?branchId=1&page=1&size=10&sortBy=fullName
+lenslight.admin|tenant/users/suggest-username?fullName=Juan%20Dela%20Cruz

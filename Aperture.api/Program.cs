@@ -185,6 +185,48 @@ app.MapMasterEndpoints();
 app.MapTenantEndpoints();
 Aperture.api.Endpoints.Tenant.EmailEndpoints.MapUnsubscribe(app);   // phase 8: the public unsubscribe page
 
+// R0 (MVC/DB revision): prints every registered route (method, normalized pattern, policy/anonymous) with no DB call.
+if (args.Any(a => a.Equals("list-routes", StringComparison.OrdinalIgnoreCase)))
+{
+    var lines = new List<string>();
+    foreach (var ds in ((IEndpointRouteBuilder)app).DataSources)
+    {
+        foreach (var ep in ds.Endpoints.OfType<RouteEndpoint>())
+        {
+            var pattern = (ep.RoutePattern.RawText ?? "").Trim('/');
+            var methods = ep.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods;
+            if (methods == null || methods.Count == 0) continue;
+
+            string policy;
+            if (ep.Metadata.GetMetadata<IAllowAnonymous>() != null)
+            {
+                policy = "anonymous";
+            }
+            else
+            {
+                var policies = ep.Metadata.GetOrderedMetadata<IAuthorizeData>()
+                    .Select(a => a.Policy)
+                    .Where(p => !string.IsNullOrWhiteSpace(p))
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(p => p, StringComparer.Ordinal)
+                    .ToList();
+                policy = policies.Count > 0 ? string.Join("+", policies) : "authenticated";
+            }
+
+            foreach (var method in methods)
+            {
+                lines.Add($"{method.ToUpperInvariant()} {pattern} {policy}");
+            }
+        }
+    }
+
+    foreach (var line in lines.Distinct(StringComparer.Ordinal).OrderBy(l => l, StringComparer.Ordinal))
+    {
+        Console.WriteLine(line);
+    }
+    return;
+}
+
 // PERF-18: listen first, then check the seed (one statement when there is nothing to do). The check also opens the first master
 // connection before anyone signs in. A failure still stops the API, as before.
 await app.StartAsync();

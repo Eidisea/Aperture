@@ -60,17 +60,22 @@ $sqlPassA = $null
 $credSource = ''
 
 if (-not [string]::IsNullOrWhiteSpace($sqlUserA) -and -not [string]::IsNullOrWhiteSpace($sqlPassEncA)) {
-    # Decrypt using Aperture.infrastructure.dll's SecretProtector (built in scratch)
-    $infraDll = Join-Path $Scratch 'build\api\Aperture.infrastructure.dll'
-    if (-not (Test-Path $infraDll)) { throw "Built API not found at $infraDll (run Build-All.ps1 first)." }
-    Add-Type -Path $infraDll
-    $mk = $secretMap['Secrets:MasterKey']
-    if ([string]::IsNullOrWhiteSpace($mk)) { throw 'Secrets:MasterKey missing in user-secrets; cannot decrypt MasterCrm credentials.' }
-    $prot = [Aperture.infrastructure.services.SecretProtector]::FromBase64($mk)
-    $sqlPassA = $prot.Unprotect($sqlPassEncA)
-    $credSource = 'MasterCrm encrypted credentials (SecretProtector)'
+    # Decrypt using Aperture.infrastructure.dll's SecretProtector (requires PowerShell 7+/.NET 9; PS 5.1 falls back below)
+    try {
+        $infraDll = Join-Path $Scratch 'build\api\Aperture.infrastructure.dll'
+        if (-not (Test-Path $infraDll)) { throw "Built API not found at $infraDll (run Build-All.ps1 first)." }
+        Add-Type -Path $infraDll
+        $mk = $secretMap['Secrets:MasterKey']
+        if ([string]::IsNullOrWhiteSpace($mk)) { throw 'Secrets:MasterKey missing in user-secrets; cannot decrypt MasterCrm credentials.' }
+        $prot = [Aperture.infrastructure.services.SecretProtector]::FromBase64($mk)
+        $sqlPassA = $prot.Unprotect($sqlPassEncA)
+        $credSource = 'MasterCrm encrypted credentials (SecretProtector)'
+    }
+    catch {
+        $sqlPassA = $null
+    }
 }
-else {
+if ([string]::IsNullOrWhiteSpace($sqlPassA)) {
     # Fallback to TenantCredentials:TenantA or ConnectionStrings:TenantA_Aperture
     if ($settings.TenantCredentials -and $settings.TenantCredentials.$credKeyA) {
         $sqlUserA = [string]$settings.TenantCredentials.$credKeyA.UserId

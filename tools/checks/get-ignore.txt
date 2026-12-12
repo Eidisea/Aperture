@@ -1,0 +1,8 @@
+# R0 baseline noise list for Compare-Get.ps1 (fields/files that legitimately differ between two calls on the same build).
+# Format:
+#   routePath|jsonPath   (ignores that JSON value while still verifying field order, types, and all other fields)
+#   pdf|routePath        (verifies HTTP status, Content-Type, Content-Disposition filename, and %PDF- header; ignores QuestPDF embedded creation timestamps/IDs)
+
+openapi/v1.json|$.servers[0].url
+pdf|tenant/reports/bi
+pdf|tenant/reports/operational
