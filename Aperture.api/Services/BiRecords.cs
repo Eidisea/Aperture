@@ -31,7 +31,7 @@ namespace Aperture.Api.Services
                     var mTo = monthLast > end ? end : monthLast;
                     var chosen = (await ReceiptsAsync(db, mFrom, mTo, branchId)).Where(r => all || r.IsNew == isNew)
                         .Select(r => r.ReceiptNo).ToHashSet();
-                    var rows = (await SalesService.SaleRows(db, mFrom, mTo, status: SaleStatus.Recorded, branchId: branchId)
+                    var rows = (await Aperture.Infrastructure.Repositories.SharedQueryHelpers.SaleRows(db, mFrom, mTo, status: SaleStatus.Recorded, branchId: branchId)
                             .Select(r => new { r.PurchaseId, r.ReceiptNo, r.PurchaseDate, r.CustomerId, r.CustomerName, r.ItemName, r.LineCount, r.RecordedTotal })
                             .ToListAsync())
                         .Where(r => chosen.Contains(r.ReceiptNo)).OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.PurchaseId).ToList();

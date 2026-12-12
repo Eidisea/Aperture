@@ -31,4 +31,7 @@ namespace Aperture.Domain.Models.Sales
         public const string Recorded = "Recorded";
         public const string Voided = "Voided";
     }
+
+    public sealed record SalesListResponse(List<SaleSummary> Items, int Total, decimal TotalAmount);
+    public sealed record NextReceiptResponse(string ReceiptNo);
 }

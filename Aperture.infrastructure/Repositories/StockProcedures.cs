@@ -1,17 +1,16 @@
 using Aperture.Domain.Entities;
+using Aperture.Domain.Models.Common;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Time;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace Aperture.Api.Services
+namespace Aperture.Infrastructure.Repositories
 {
     /// <summary>
     /// The stock procedures (tenant migration SalesByReceiptWaitlistSettings). Every change to an item's
     /// quantity goes through one of them, so the quantity, the sale and the waitlist always change together.
-    /// The procedures ROLLBACK before they THROW; the numbers below are their error codes. Sales and voids pass @Now,
-    /// the API's clock (the store's time), so the procedures' times match everything the API writes itself.
-    /// (Moves to Aperture.infrastructure\Repositories in R5.)
+    /// The procedures ROLLBACK before they THROW; the numbers below are their error codes.
     /// </summary>
     public static class StockProcedures
     {
@@ -38,7 +37,6 @@ namespace Aperture.Api.Services
             public string? WaitlistStatus { get; set; }
         }
 
-        /// <summary>usp_RecordPurchase: one sale line of a PRODUCT. Lowers stock, closes the waitlist entry as Sold.</summary>
         public static async Task<RecordResult> RecordPurchaseAsync(TenantCrmDbContext db, Actor a, int customerId, string receiptNo,
             int productId, short quantity, decimal amount, string paymentMethod, DateTime saleDate)
         {
@@ -49,16 +47,13 @@ namespace Aperture.Api.Services
             return rows.Single();
         }
 
-        /// <summary>usp_VoidPurchase: voids one line and puts a product's quantity back on the shelf.</summary>
         public static Task VoidPurchaseAsync(TenantCrmDbContext db, int purchaseId, string reason, string userId) =>
             db.Database.ExecuteSqlAsync($"EXEC dbo.usp_VoidPurchase @PurchaseId = {purchaseId}, @VoidReason = {reason}, @VoidedBy = {userId}, @Now = {StoreClock.Now}");
 
-        /// <summary>usp_SetStockCount: sets the counted quantity and returns who is waiting for the item now.</summary>
         public static Task<List<WaitlistRow>> SetStockCountAsync(TenantCrmDbContext db, int productId, int branchId, int quantityOnHand) =>
             db.Database.SqlQuery<WaitlistRow>(
                 $"EXEC dbo.usp_SetStockCount @ProductId = {productId}, @BranchId = {branchId}, @QtyOnHand = {quantityOnHand}").ToListAsync();
 
-        /// <summary>The error number a procedure threw, or null for any other failure.</summary>
         public static int? ProcedureError(Exception ex)
         {
             for (var e = ex; e != null; e = e.InnerException)
@@ -66,16 +61,11 @@ namespace Aperture.Api.Services
             return null;
         }
 
-        /// <summary>
-        /// A procedure that fails rolls the whole transaction back itself (ROLLBACK before THROW), so the
-        /// caller's transaction may already be gone; this ends it quietly either way.
-        /// </summary>
         public static async Task EndQuietlyAsync(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction tx)
         {
             try { await tx.RollbackAsync(); } catch (InvalidOperationException) { } catch (SqlException) { }
         }
 
-        /// <summary>True when the item is a service: it never has or uses stock (plan 5.5, 5.12).</summary>
         public static Task<bool> IsServiceAsync(TenantCrmDbContext db, int productId) =>
             db.Products.AnyAsync(p => p.ProductId == productId && p.Category != null && p.Category.Kind == CategoryKinds.Service);
     }

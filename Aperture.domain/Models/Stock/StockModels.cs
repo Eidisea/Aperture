@@ -20,4 +20,8 @@ namespace Aperture.Domain.Models.Stock
 
     /// <summary>One line of an item's stock history: Count (or Start), Sale, or Void (stock put back).</summary>
     public sealed record StockMove(DateTime At, string Kind, int Quantity, int? PreviousQty, string? ReceiptNo, string? CustomerName, string? ByName);
+
+    public sealed record WaitlistUpdatedResponse(int InquiryId, string? WaitlistStatus, DateTime? WaitlistUpdatedAt, string InquiryStatus);
+    public sealed record StockCountResponse(int ProductId, int QuantityOnHand, string Availability, List<WaitingCustomer> WaitingCustomers);
+    public sealed record ItemCreatedResponse(int ProductId, string ProductCode, string ProductName, string Kind);
 }

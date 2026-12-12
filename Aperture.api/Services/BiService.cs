@@ -64,10 +64,10 @@ namespace Aperture.Api.Services
         public static async Task<List<ReceiptRow>> ReceiptsAsync(TenantCrmDbContext db, DateTime start, DateTime end, int? branchId = null, CancellationToken ct = default)
         {
             // Store-wide first-ever receipt determines New vs Returning even when filtered to one branch.
-            var first = await SalesService.SaleRows(db, null, end, status: SaleStatus.Recorded)
+            var first = await Aperture.Infrastructure.Repositories.SharedQueryHelpers.SaleRows(db, null, end, status: SaleStatus.Recorded)
                 .GroupBy(r => r.CustomerId).Select(g => new { CustomerId = g.Key, First = g.Min(r => r.PurchaseDate) })
                 .ToDictionaryAsync(x => x.CustomerId, x => x.First, ct);
-            var rows = await SalesService.SaleRows(db, start, end, status: SaleStatus.Recorded, branchId: branchId)
+            var rows = await Aperture.Infrastructure.Repositories.SharedQueryHelpers.SaleRows(db, start, end, status: SaleStatus.Recorded, branchId: branchId)
                 .Select(r => new { r.ReceiptNo, r.PurchaseDate, r.CustomerId }).ToListAsync(ct);
             return rows.Select(r => new ReceiptRow(r.ReceiptNo, r.PurchaseDate, r.CustomerId,
                 first.TryGetValue(r.CustomerId, out var d) && d.Date == r.PurchaseDate.Date)).ToList();
@@ -203,7 +203,7 @@ namespace Aperture.Api.Services
             var endDate = until.AddDays(-1).Date;
             var prevStartDate = prevStart.Date;
             var prevLast = prevEnd.Date;
-            var perCustomer = await SalesService.SaleRows(db, null, endDate, status: SaleStatus.Recorded)
+            var perCustomer = await Aperture.Infrastructure.Repositories.SharedQueryHelpers.SaleRows(db, null, endDate, status: SaleStatus.Recorded)
                 .GroupBy(r => r.CustomerId)
                 .Select(x => new
                 {
