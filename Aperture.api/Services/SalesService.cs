@@ -98,7 +98,7 @@ namespace Aperture.Api.Services
             return await SaveSaleAsync(body, db, u, sync);
         }
 
-        public static IQueryable<SaleRow> SaleRows(TenantCrmDbContext db, DateTime? from = null, DateTime? to = null, int? customerId = null,
+        internal static IQueryable<SaleRow> SaleRows(TenantCrmDbContext db, DateTime? from = null, DateTime? to = null, int? customerId = null,
             string? payment = null, string? q = null, string? status = null, int? branchId = null)
         {
             var firstLines = FirstLines(db);
@@ -126,14 +126,14 @@ namespace Aperture.Api.Services
             return rows;
         }
 
-        public static async Task<SaleTotals> TotalsAsync(IQueryable<SaleRow> rows, CancellationToken ct = default) =>
+        internal static async Task<SaleTotals> TotalsAsync(IQueryable<SaleRow> rows, CancellationToken ct = default) =>
             await rows.GroupBy(r => 1).Select(g => new SaleTotals(g.Count(), g.Sum(r => r.RecordedTotal))).FirstOrDefaultAsync(ct)
             ?? new SaleTotals(0, 0.00m);
 
-        public static Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, CancellationToken ct = default) =>
+        internal static Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, CancellationToken ct = default) =>
             PageAsync(rows, page, size, new SortRequest(null, true), ct);
 
-        public static async Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, SortRequest sort,
+        internal static async Task<List<SaleSummary>> PageAsync(IQueryable<SaleRow> rows, int? page, int? size, SortRequest sort,
             CancellationToken ct = default)
         {
             var ordered = sort.Key switch

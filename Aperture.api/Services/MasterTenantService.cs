@@ -8,24 +8,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Services
 {
-    public sealed record PlanView(string PlanCode, string PlanName, decimal MonthlyFee);
-
-    public sealed record TenantSummary(
-        int CompanyId, string CompanyCode, string CompanyName, string PlanCode, string PlanName, decimal MonthlyFee,
-        string Status, bool IsActive, DateTime SubscriptionStart, DateTime SubscriptionEnd,
-        int DaysRemaining, bool IsExpired, bool IsExpiringSoon, int UserCount, DateTime CreatedAt);
-
-    public sealed record TenantDatabaseView(
-        int CompanyDatabaseId, int CompanyId, string ServerName, string DatabaseName,
-        bool IsActive, string CredentialKey, bool HasEncryptedCredentials, string? SqlUserId);
-
-    public sealed record TenantDetail(
-        TenantSummary Tenant, TenantDatabaseView? Database, int ActiveUsers, int DisabledUsers);
-
-    public sealed record TenantPlanChange(string? PlanCode);
-
-    public sealed record TenantSubscriptionChange(DateTime? SubscriptionStart, DateTime? SubscriptionEnd);
-
     /// <summary>UC-09 Master tenant & subscription management (SuperAdmin only; reads MasterCrm only, returns DTOs only).</summary>
     public sealed class MasterTenantService
     {

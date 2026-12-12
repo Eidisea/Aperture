@@ -1,0 +1,13 @@
+namespace Aperture.Domain.Models.Auth
+{
+    /// <summary>Username and password. CompanyCode is ignored (kept so older clients still sign in).</summary>
+    public sealed record LoginRequest(string Username, string Password, string? CompanyCode = null);
+
+    public sealed record LoginResponse(
+        string Token, DateTime ExpiresAt, string UserId, string Username, string FullName, string Role,
+        int? CompanyId, string? CompanyCode, string? CompanyName, string? PlanCode, int BranchId,
+        DateTime? SubscriptionStart = null, DateTime? SubscriptionEnd = null, bool MustChangePassword = false);
+
+    /// <summary>The signed-in user's own password change (the user card's Change password).</summary>
+    public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+}

@@ -1,3 +1,7 @@
+using Aperture.Api.Auth;
+using Aperture.Domain.Models.Interactions;
+using StatusChange = Aperture.Domain.Entities.StatusChange;
+using StatusChangeRequest = Aperture.Domain.Models.Interactions.StatusChange;
 using System.Linq.Expressions;
 using System.Security.Claims;
 using Aperture.Api.Endpoints.Tenant;
@@ -324,18 +328,15 @@ namespace Aperture.Api.Services
             }
         }
 
-        public async Task<IResult> UpdateInquiryStatusAsync(int id, Endpoints.Tenant.StatusChange body, ClaimsPrincipal u)
+        public async Task<IResult> UpdateInquiryStatusAsync(int id, StatusChangeRequest body, ClaimsPrincipal u)
         {
             if (!InquiryStatus.All.Contains(body.Status)) return BadRequest("Unknown inquiry status.");
             await using var db = await _factory.OpenAsync(u);
             var row = await db.Inquiries.FindAsync(id);
             if (row == null) return NotFound("The inquiry");
-            if (row.Status == InquiryStatus.Converted || row.Status == InquiryStatus.Closed)
-                return Conflict($"This inquiry is already {row.Status}.");
-            if (body.Status == row.Status) return Conflict($"This inquiry is already {row.Status}.");
+            if (StatusRules.CheckInquiryTransition(row.Status, body.Status, row.ProductId, out var statusCode, out var field) is string err)
+                return field != null ? FieldError(field, err, statusCode) : Results.Problem(err, statusCode: statusCode);
             var previous = row.Status;
-            if (body.Status == InquiryStatus.WaitingForStock && row.ProductId == null)
-                return FieldError("status", "Only an inquiry about a listed product can wait for stock.");
             var convertedReceiptNo = Clean(body.ConvertedReceiptNo);
             if (convertedReceiptNo != null)
             {
@@ -421,24 +422,18 @@ namespace Aperture.Api.Services
             return row == null ? NotFound("The inquiry") : Results.Ok(row);
         }
 
-        public async Task<IResult> UpdateComplaintStatusAsync(int id, Endpoints.Tenant.StatusChange body, ClaimsPrincipal u)
+        public async Task<IResult> UpdateComplaintStatusAsync(int id, StatusChangeRequest body, ClaimsPrincipal u)
         {
             if (!ComplaintStatus.All.Contains(body.Status)) return BadRequest("Status must be Open, In Progress or Resolved.");
             await using var db = await _factory.OpenAsync(u);
             var row = await db.Complaints.FindAsync(id);
             if (row == null) return NotFound("The complaint");
-            if (row.Status == ComplaintStatus.Resolved) return Conflict("This complaint is already resolved.");
-            if (body.Status == row.Status) return Conflict($"This complaint is already {row.Status}.");
+            if (StatusRules.CheckComplaintTransition(row.Status, body.Status, row.Priority, u.GetRole(), body.ResolutionNotes, out var statusCode) is string err)
+                return Results.Problem(err, statusCode: statusCode);
             var before = row.Status;
 
             if (body.Status == ComplaintStatus.Resolved)
             {
-                if (row.Priority == ComplaintPriority.High && !u.IsInRole(AppRoles.Manager))
-                    return Forbidden("A High priority complaint must be resolved by a Manager. Set it to In Progress to escalate it.");
-                if (!u.IsInRole(AppRoles.Manager) && !u.IsInRole(AppRoles.Staff))
-                    return Forbidden("Only Staff and Managers resolve complaints.");
-                if (string.IsNullOrWhiteSpace(body.ResolutionNotes))
-                    return BadRequest("Enter resolution notes before resolving.");
                 var a = u.Actor();
                 row.ResolvedAt = StoreClock.Now;
                 row.ResolvedBy = a.UserId;

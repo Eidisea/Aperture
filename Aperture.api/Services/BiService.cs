@@ -10,26 +10,6 @@ using static Aperture.Api.Endpoints.Tenant.BiEndpoints;
 
 namespace Aperture.Api.Services
 {
-    /// <summary>One row of vw_CustomerRisk with the customer's name and whether a retention action is pending for them (internal BI projection).</summary>
-    public sealed record BiRiskEntry(int CustomerId, string Name, int DaysSinceLast, decimal LifetimeValue, string Segment, decimal CycleDays,
-        bool HasPendingAction);
-
-    /// <summary>A complaint logged in the period and resolved, with its type (Graph 5 and its insight).</summary>
-    public sealed record ResolvedComplaint(string TypeName, DateTime CreatedAt, DateTime ResolvedAt);
-
-    /// <summary>The counts the six insights need besides the graphs themselves (BiInsights.Notes).</summary>
-    public sealed record BiFacts(
-        int AskedNeverBought,          // Graph 1: active customers who asked in the period and never bought
-        int AtRiskNow,                 // Graph 1: customers At risk today
-        string? MostAskedItem,         // Graph 2: the item asked about most in the top category, and how often
-        int MostAskedCount,
-        int OpenInTopCategory,         // Graph 2: open inquiries in the top category older than the follow-up days
-        int PeopleInTopType,           // Graph 3: customers the top complaint type affected in the period
-        int PastLimit,                 // Graphs 3 and 5: complaints open past the time limit
-        int DuePast,                   // Graph 4: pending actions past their due date
-        IReadOnlyList<ResolvedComplaint> Resolved,   // Graph 5
-        IReadOnlyList<BiRiskEntry> Risk);  // Graph 6: every row of vw_CustomerRisk, the most valuable first
-
     /// <summary>
     /// bi/summary (PERF-01, PERF-07): the 7 KPIs, the 6 graphs and their notes for a period, for the dashboard and the BI report.
     /// Each KPI's two periods come from one conditional-count statement; vw_CustomerRisk is read once (with the customer's name and

@@ -30,7 +30,7 @@ namespace Aperture.Api.Auth
             {
                 var old = user.UserName!;
                 var plain = old[..old.IndexOf('@')];
-                var candidate = await UsernameRules.FirstFreeAsync(users, plain);
+                var candidate = await UsernameLookup.FirstFreeAsync(users, plain);
                 var result = await users.SetUserNameAsync(user, candidate);
                 if (result.Succeeded) logger.LogInformation("Username {Old} is now {New}", old, candidate);
                 else logger.LogWarning("Could not rename {Old}: {Errors}", old, string.Join("; ", result.Errors.Select(e => e.Description)));

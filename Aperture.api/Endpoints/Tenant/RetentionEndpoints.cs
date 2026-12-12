@@ -4,21 +4,6 @@ using Aperture.Api.Services;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    public sealed record ActionTypeSave(string Name, short SortOrder, bool IsActive);
-    public sealed record RetentionActionTypeDto(int ActionTypeId, string Name, string? Code, short SortOrder, bool IsActive);
-
-    public sealed record ActionSave(int CustomerId, int ActionTypeId, string? InsightSource, string? Justification,
-        string? AssignedToUserId, DateTime? DueDate);
-
-    public sealed record OutcomeSave(string? Outcome, string? Notes);
-
-    public sealed record Assignee(string UserId, string FullName, string Role);
-
-    public sealed record RetentionActionView(int ActionId, int CustomerId, string CustomerName, int ActionTypeId, string ActionType,
-        string InsightSource, string? RiskReasons, string Justification, string AssignedToUserId, string AssignedToName,
-        DateTime DueDate, string Status, bool Overdue, string? OutcomeNotes, DateTime? OutcomeAt, string? OutcomeByName,
-        string CreatedByName, DateTime CreatedAt);
-
     /// <summary>UC-07 Retention action types, actions and outcomes (thin route map delegating to RetentionService).</summary>
     public static class RetentionEndpoints
     {

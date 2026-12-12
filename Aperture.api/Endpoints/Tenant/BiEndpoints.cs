@@ -10,53 +10,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    /// <summary>One KPI tile: the value in the period and in the previous period of the same length, with the counts behind both.</summary>
-    public sealed record Kpi(string Name, string Unit, decimal? Value, decimal? Previous, int? Numerator, int? Denominator,
-        int? PreviousNumerator, int? PreviousDenominator, bool AsOfToday, string Definition,
-        int? PreviousBase = null, bool ChangeShown = true);
-
-    public sealed record LabelCount(string Label, int Count, int? Id = null);
-    public sealed record MonthAverage(string Month, decimal? Average, int Count);
-
-    /// <summary>Graph 1: receipts in a month from new customers (their first-ever receipt) and from returning ones.</summary>
-    public sealed record MonthSplit(string Month, int New, int Returning);
-
-    /// <summary>Graph 4: the outcomes recorded in the period for one action type.</summary>
-    public sealed record OutcomeRow(int ActionTypeId, string Label, int Retained, int NoResponse, int Lost)
-    {
-        public int Total => Retained + NoResponse + Lost;
-    }
-
-    /// <summary>Graph 6: customers At risk or Lost today in one lifetime-value band, and their value.</summary>
-    public sealed record BandRow(string Key, string Label, int Customers, decimal Value, int AtRisk, int Lost,
-        decimal Min = 0, decimal? Max = null);   // Revisions R5: the band's range, for the scatter's stripes (no Max for the top band)
-
-    /// <summary>
-    /// What a graph shows, how to read it, and the rule-based insight with 1 to 3 suggestions (Revisions R3). Computed here from the
-    /// same numbers the graph draws; worded as suggestions, never orders; never blank.
-    /// </summary>
-    public sealed record GraphNote(int Number, string Title, string Description, string HowToRead, string Insight, IReadOnlyList<string> Suggestions,
-        string ChartType = "");   // Revisions R5: stackedArea, doughnut, hbar, heatmap, line or scatter
-
-    /// <summary>Graph 6's dots (Revisions R5): one customer At risk or Lost today.</summary>
-    public sealed record RiskPoint(int CustomerId, string Name, int DaysSinceLast, decimal LifetimeValue, string Segment, decimal CycleDays);
-
-    /// <summary>The dashboard in one call: 7 KPIs and the data of the 6 graphs, with their notes.</summary>
-    public sealed record BiSummary(string Store, DateTime From, DateTime To, DateTime PreviousFrom, DateTime PreviousTo,
-        IReadOnlyList<Kpi> Kpis, BiGraphs Graphs);
-
-    public sealed record BiGraphs(
-        IReadOnlyList<MonthSplit> ReturningVsNew,       // Graph 1
-        IReadOnlyList<LabelCount> InquiryTopics,        // Graph 2
-        IReadOnlyList<LabelCount> ComplaintTypes,       // Graph 3
-        IReadOnlyList<OutcomeRow> RetentionOutcomes,    // Graph 4
-        IReadOnlyList<MonthAverage> ResolutionSpeed,    // Graph 5 (average days to resolve)
-        int ComplaintTimeLimitDays,                     // Graph 5's dashed line
-        IReadOnlyList<BandRow> ValueAtRisk,             // Graph 6, today: the value bands
-        IReadOnlyList<RiskPoint> ValuePoints,           // Graph 6, today: one dot per customer (Revisions R5)
-        IReadOnlyList<string> Titles,
-        IReadOnlyList<GraphNote> Notes);
-
     /// <summary>
     /// UC-06 BI dashboard data. Standard and up; Manager and Admin Client. Every number is computed here from the tenant's
     /// own rows (Revisions R2 chose the six graphs; R3 added the notes and GET /bi/graphs/{n}/records, the rows behind a point).
@@ -96,7 +49,7 @@ namespace Aperture.Api.Endpoints.Tenant
                 var (start, end, error) = Period(from, to);
                 if (error != null) return error;
                 int? scopeBranch;
-                if (!u.IsInRole(Aperture.Infrastructure.Identity.AppRoles.AdminClient))
+                if (!u.IsInRole(AppRoles.AdminClient))
                 {
                     var own = u.GetBranchId();
                     if (branchId != null && branchId.Value != own)
@@ -154,8 +107,6 @@ namespace Aperture.Api.Endpoints.Tenant
         public static List<Aperture.Charts.Slice> TopicSlices(IReadOnlyList<LabelCount> topics) =>
             Aperture.Charts.BiChartKit.GroupSlices(topics.Select(t => t.Id == null ? "none" : t.Id.Value.ToString(En)).ToList(),
                 topics.Select(t => t.Label).ToList(), topics.Select(t => (double)t.Count).ToList());
-
-        public sealed record ReceiptRow(string ReceiptNo, DateTime Date, int CustomerId, bool IsNew);
 
         /// <summary>
         /// Recorded receipts in the period, each marked New when it falls on the customer's first-ever receipt day (Graph 1 and its

@@ -43,7 +43,7 @@ namespace Aperture.Api.Services.Email
     }
 
     /// <summary>The values a template's placeholders take for one customer.</summary>
-    public sealed record OfferValues(string FirstName, string StoreName, string LastCategory, string VoucherCode, string ValidUntil);
+    internal sealed record OfferValues(string FirstName, string StoreName, string LastCategory, string VoucherCode, string ValidUntil);
 
     /// <summary>Fills a template for one customer and writes the message Gmail sends (plain text, UTF-8, with unsubscribe headers).</summary>
     public static class EmailComposer
@@ -55,7 +55,7 @@ namespace Aperture.Api.Services.Email
             Placeholder.Matches(text).Select(m => m.Value).Distinct()
                 .Where(p => !Aperture.Domain.Entities.EmailTemplate.Placeholders.Contains(p)).ToArray();
 
-        public static string Fill(string text, OfferValues v) => Placeholder.Replace(text, m => m.Groups[1].Value switch
+        internal static string Fill(string text, OfferValues v) => Placeholder.Replace(text, m => m.Groups[1].Value switch
         {
             "FirstName" => v.FirstName, "StoreName" => v.StoreName, "LastCategory" => v.LastCategory,
             "VoucherCode" => v.VoucherCode, "ValidUntil" => v.ValidUntil, _ => m.Value

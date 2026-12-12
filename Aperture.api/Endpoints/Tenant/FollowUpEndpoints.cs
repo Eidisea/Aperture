@@ -7,16 +7,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    public sealed record ComplaintFollowUp(int ComplaintId, int CustomerId, string CustomerName, string? ContactNumber,
-        string ComplaintType, string Priority, string Details, string Status, string? ReceiptNo, DateTime CreatedAt,
-        int AgeDays, bool Overdue, string CreatedByName);
-
-    public sealed record ReadyToCall(int InquiryId, int CustomerId, string CustomerName, string? ContactNumber, int ProductId,
-        string ItemName, int QuantityOnHand, string WaitlistStatus, DateTime WaitingSince, int WaitedDays, string CreatedByName);
-
-    public sealed record InquiryFollowUp(int InquiryId, int CustomerId, string CustomerName, string? ContactNumber,
-        string Subject, string? ItemName, DateTime CreatedAt, int AgeDays, string CreatedByName);
-
     /// <summary>
     /// Follow-ups (plan 5.3): work that needs someone to act now, computed and never stored. Three groups,
     /// each with its count: complaints to resolve, ready to call (back in stock with people waiting) and

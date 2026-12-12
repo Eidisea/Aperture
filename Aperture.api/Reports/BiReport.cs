@@ -21,10 +21,6 @@ namespace Aperture.Api.Reports
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private static readonly Color Muted = Color.FromRgb(0x6B, 0x65, 0x60);
 
-        public sealed record AtRiskRow(string Customer, string Segment, decimal LifetimeValue, string? Reasons);
-        public sealed record ActionRow(DateTime CreatedAt, string Customer, string Action, string BasedOn, string Justification,
-            string AssignedTo, string Status, string? OutcomeNotes, DateTime? OutcomeAt);
-
         /// <summary>At risk and Lost today, highest lifetime value first (store-wide LTV; filtered by home branch when branchId is set).</summary>
         public static Task<List<AtRiskRow>> AtRiskAsync(TenantCrmDbContext db, int? branchId = null) =>
             (from r in db.CustomerRisk.AsNoTracking()

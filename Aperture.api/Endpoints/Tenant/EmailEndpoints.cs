@@ -15,20 +15,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Endpoints.Tenant
 {
-    public sealed record EmailStatus(bool SetUp, string Connection, DateTime? ConnectedAt, string? ConnectedByName, string? LastError,
-        bool TestMode, bool CanSend, int SentToday, int DailyCap, int CooldownDays);
-    public sealed record ConnectStart(string? RedirectUri, string? CodeChallenge, string? State);
-    public sealed record ConnectFinish(string? Code, string? CodeVerifier, string? RedirectUri);
-    public sealed record TemplateSave(string? Name, string? Subject, string? Body, short SortOrder, bool IsActive);
-    public sealed record PromoSettingsSave(int? PromoCooldownDays, int? PromoDailyCap);
-    public sealed record Recipient(int CustomerId, string CustomerName, string? EmailAddress, bool CanEmail, string? Reason);
-    public sealed record OfferRequest(int? TemplateId, List<int>? CustomerIds, string? VoucherCode, DateTime? ValidUntil,
-        string? InsightSource, string? Justification, string? AssignedToUserId, DateTime? DueDate);
-    public sealed record OfferPreview(int CustomerId, string CustomerName, string To, string Subject, string Body);
-    public sealed record SendResult(int CustomerId, string CustomerName, int ActionId, int SendId, string Status, string To, string? Error);
-    public sealed record SendView(int SendId, int ActionId, int CustomerId, string ToAddress, string IntendedAddress, string Subject,
-        string Body, string Status, string? Error, string? GmailMessageId, bool TestMode, DateTime SentAt, string SentByName, short Attempts);
-
     /// <summary>
     /// Phase 8 (D7, RET-01 to RET-04): retention offers by email through the store's own Gmail account, inside UC-07. One email is
     /// one "Email offer" retention action plus one EmailSends row. Standard and Premium only; Manager and Admin Client send, the
@@ -36,8 +22,6 @@ namespace Aperture.Api.Endpoints.Tenant
     /// configuration turns it off. Tokens never leave the API: the refresh token is stored encrypted (SecretProtector), the access
     /// token lives in memory, neither is logged.
     /// </summary>
-    public sealed record EmailTemplateDto(int TemplateId, string Name, string Subject, string Body, short SortOrder, bool IsActive);
-
     public static class EmailEndpoints
     {
         public const int MaxPerSend = 20;

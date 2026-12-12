@@ -9,17 +9,8 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Services
 {
-    /// <summary>The follow-up counts (the badge, the Shortcuts, Home's numbers); RetentionDue is 0 on the Basic plan.</summary>
-    public sealed record FollowUpCounts(int Complaints, int Overdue, int ReadyToCall, int Inquiries, int RetentionDue)
-    {
-        public int Total => Complaints + ReadyToCall + Inquiries + RetentionDue;
-    }
-
-    /// <summary>Home's numbers that are plain counts (scoped by branch when set), plus the anchor branch name.</summary>
-    public sealed record HomeCounts(int OpenComplaints, int WaitingForStock, int NewThisMonth, int NewLastMonth, string? BranchName = null);
-
     /// <summary>Who asks and which follow-ups they mean (scope, search, optional branch filter), with the store's settings.</summary>
-    public sealed record FollowUpAsk(Actor Actor, bool Mine, string? Term, TenantSetting Settings, bool Retention, DateTime Now,
+    internal sealed record FollowUpAsk(Actor Actor, bool Mine, string? Term, TenantSetting Settings, bool Retention, DateTime Now,
         int? BranchId = null)
     {
         public DateTime OverdueBefore => Now.AddDays(-Settings.ComplaintTimeLimitDays);
@@ -117,7 +108,7 @@ namespace Aperture.Api.Services
         /// The four counts and the overdue count in one statement: scalar subqueries over the anchor branch row.
         /// With <paramref name="withHome"/>, Home's counts (respecting <see cref="FollowUpAsk.BranchId"/>) ride along in the same statement.
         /// </summary>
-        public static async Task<(FollowUpCounts Counts, HomeCounts? Home)> CountsAsync(TenantCrmDbContext db, FollowUpAsk k, bool withHome,
+        internal static async Task<(FollowUpCounts Counts, HomeCounts? Home)> CountsAsync(TenantCrmDbContext db, FollowUpAsk k, bool withHome,
             DateTime monthStart, CancellationToken ct)
         {
             var complaints = Complaints(db, k);
@@ -192,7 +183,7 @@ namespace Aperture.Api.Services
         /// GET /tenant/follow-ups's answer. <paramref name="db"/> runs the counts, then the complaints and ready pages;
         /// <paramref name="db2"/> (null for counts only) runs the inquiry and retention pages at the same time.
         /// </summary>
-        public static async Task<object> PageAsync(TenantCrmDbContext db, TenantCrmDbContext? db2, string scope, FollowUpAsk k, int? page, int? size,
+        internal static async Task<object> PageAsync(TenantCrmDbContext db, TenantCrmDbContext? db2, string scope, FollowUpAsk k, int? page, int? size,
             CancellationToken ct)
         {
             if (db2 == null)

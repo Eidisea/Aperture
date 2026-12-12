@@ -1,3 +1,5 @@
+using Aperture.Domain.Models.Interactions;
+using StatusChange = Aperture.Domain.Entities.StatusChange;
 using System.Security.Claims;
 using Aperture.Api.Auth;
 using Aperture.Api.Endpoints.Tenant;
@@ -442,7 +444,7 @@ namespace Aperture.Api.Services
         private static IQueryable<RetentionLine> RetentionLines(TenantCrmDbContext db, int id, ClaimsPrincipal u, int? branchId = null)
         {
             var me = u.GetUserId();
-            var staff = u.IsInRole(Aperture.Infrastructure.Identity.AppRoles.Staff);
+            var staff = u.IsInRole(AppRoles.Staff);
             return db.RetentionActions.AsNoTracking().Where(a => a.CustomerId == id && (!staff || a.AssignedToUserId == me) && (branchId == null || a.BranchId == branchId.Value))
                 .Select(a => new RetentionLine { ActionId = a.ActionId, Type = a.ActionType!.Name, Justification = a.Justification, Status = a.Status,
                     CreatedAt = a.CreatedAt, CreatedByName = a.CreatedByName, AssignedToName = a.AssignedToName });
@@ -452,7 +454,7 @@ namespace Aperture.Api.Services
         {
             var segments = u.IsStandardOrUp();
             var me = u.GetUserId();
-            var staff = u.IsInRole(Aperture.Infrastructure.Identity.AppRoles.Staff);
+            var staff = u.IsInRole(AppRoles.Staff);
             return db.Customers.AsNoTracking().Where(c => c.CustomerId == id)
                 .Select(c => new DetailHead
                 {

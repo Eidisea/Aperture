@@ -10,10 +10,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Services
 {
-    public sealed record BranchSave(string? BranchName, string? Address, bool IsActive = true);
-
-    public sealed record BranchView(int BranchId, string BranchName, string? Address, bool IsActive, int UserCount, bool IsMain);
-
     /// <summary>UC-08 Branch management (Final Lab, LF-R1 / LF-R2): list, create, and update branches without schema changes.</summary>
     public sealed class BranchService
     {

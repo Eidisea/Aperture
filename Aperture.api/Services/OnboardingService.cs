@@ -11,26 +11,6 @@ using static Aperture.Api.Endpoints.Tenant.TenantApi;
 
 namespace Aperture.Api.Services
 {
-    public sealed record TenantOnboardRequest(
-        string? CompanyCode,
-        string? CompanyName,
-        string? PlanCode,
-        DateTime? SubscriptionStart,
-        DateTime? SubscriptionEnd,
-        string? AdminFullName,
-        string? AdminUsername,
-        string? ServerName,
-        string? DatabaseName,
-        string? SqlUserId,
-        string? SqlPassword);
-
-    public sealed record TenantOnboarded(
-        TenantDetail Tenant,
-        string AdminUserId,
-        string AdminUsername,
-        string AdminFullName,
-        string TemporaryPassword);
-
     /// <summary>
     /// UC-09 Mode B Onboarding (LF-R4, LF-R7): registers a pre-created tenant database and SQL login on MonsterASP,
     /// tests connectivity, applies TenantCrmDbContext migrations + default seeds, encrypts the SQL password with
@@ -114,7 +94,7 @@ namespace Aperture.Api.Services
             var adminUsername = ApplicationUser.ToUserName(adminRaw!);
             if (await _users.FindByNameAsync(adminUsername) != null)
             {
-                var free = await UsernameRules.FirstFreeAsync(_users, adminUsername);
+                var free = await UsernameLookup.FirstFreeAsync(_users, adminUsername);
                 return FieldError("adminUsername", $"{adminUsername} is taken. Use {free}.", status: 409,
                     extra: new Dictionary<string, object?> { ["suggestion"] = free });
             }
