@@ -14,4 +14,27 @@ namespace Aperture.Domain.Models.Email
     public sealed record SendView(int SendId, int ActionId, int CustomerId, string ToAddress, string IntendedAddress, string Subject,
         string Body, string Status, string? Error, string? GmailMessageId, bool TestMode, DateTime SentAt, string SentByName, short Attempts);
     public sealed record EmailTemplateDto(int TemplateId, string Name, string Subject, string Body, short SortOrder, bool IsActive);
+
+    public sealed record EmailStatusData(string ConnectionStatus, DateTime? ConnectedAt, string? ConnectedByName,
+        string? LastError, int SentToday, int DailyCap, int CooldownDays, string? CallerEmail);
+
+    public sealed record PromoSettingsResponse(int PromoCooldownDays, int PromoDailyCap);
+
+    public sealed record EmailEligibility(int CustomerId, string CustomerName, string? Email, bool IsActive, bool OptIn,
+        DateTime? OptOutAt, Guid? UnsubscribeToken, string? Segment, string? Reasons, bool HasPending,
+        DateTime? LastSent, string? LastCategory);
+
+    public sealed record EmailPreviewData(EmailTemplateDto Template, string? CallerEmail, List<EmailEligibility> Rows);
+
+    public sealed record QueuedEmailItem(int CustomerId, string CustomerName, int ActionId, int SendId, Guid? UnsubscribeToken,
+        string ToAddress, string Subject, string Body, bool TestMode);
+
+    public sealed record RetrySendContext(int SendId, int ActionId, int CustomerId, string IntendedAddress, string Subject,
+        string? UnsubscribeTokenStr, Guid? UnsubscribeToken, string? CallerEmail);
+
+    public sealed record SendBatchReserveInput(
+        List<int> CustomerIds, int TemplateId, string InsightSource, string Justification,
+        string AssignedToUserId, DateTime DueDate, string? VoucherCode, DateTime? ValidUntil,
+        bool TestMode, Func<EmailEligibility, EmailTemplateDto, (string To, string Subject, string Body)> Composer,
+        Func<EmailEligibility, int, Recipient> ToRecipient);
 }

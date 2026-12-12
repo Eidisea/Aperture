@@ -68,4 +68,25 @@ namespace Aperture.Domain.Models.Bi
         int DuePast,
         IReadOnlyList<ResolvedComplaint> Resolved,
         IReadOnlyList<BiRiskEntry> Risk);
+
+    public sealed record BiKpiCounts(
+        int Rep, int Buyers, int PrevRep, int PrevBuyers,
+        int Conv, int Inq, int PrevConv, int PrevInq,
+        int Res, int Cmp, int PrevRes, int PrevCmp,
+        int RSum, int RCount, int PrSum, int PrCount,
+        int Ret, int Outc, int PrevRet, int PrevOutc);
+
+    public sealed record BiLoadedData(
+        BiKpiCounts KpiCounts,
+        List<MonthSplit> ReturningVsNew,
+        List<LabelCount> InquiryTopics,
+        List<LabelCount> ComplaintTypes,
+        List<OutcomeRow> RetentionOutcomes,
+        List<MonthAverage> ResolutionSpeed,
+        List<BandRow> ValueAtRisk,
+        List<RiskPoint> ValuePoints,
+        int ActiveNow,
+        int AtRiskNow,
+        Aperture.Domain.Entities.TenantSetting Settings,
+        BiFacts Facts);
 }

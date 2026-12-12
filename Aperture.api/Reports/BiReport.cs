@@ -1,8 +1,6 @@
 using System.Globalization;
 using Aperture.Api.Services;
 using Aperture.Domain.Entities;
-using Aperture.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using static Aperture.Api.Reports.OperationalReport;
@@ -21,34 +19,13 @@ namespace Aperture.Api.Reports
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private static readonly Color Muted = Color.FromRgb(0x6B, 0x65, 0x60);
 
-        /// <summary>At risk and Lost today, highest lifetime value first (store-wide LTV; filtered by home branch when branchId is set).</summary>
-        public static Task<List<AtRiskRow>> AtRiskAsync(TenantCrmDbContext db, int? branchId = null) =>
-            (from r in db.CustomerRisk.AsNoTracking()
-             join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
-             where (branchId == null || c.BranchId == branchId.Value)
-                && (r.Segment == RiskSegments.AtRisk || r.Segment == RiskSegments.Lost)
-             orderby r.LifetimeValue descending, c.CustomerName
-             select new AtRiskRow(c.CustomerName, r.Segment, r.LifetimeValue, r.Reasons)).ToListAsync();
-
-        /// <summary>Retention actions in the period: logged in it, or given their outcome in it.</summary>
-        public static IQueryable<RetentionAction> ActionsIn(TenantCrmDbContext db, DateTime start, DateTime end, int? branchId = null)
-        {
-            var until = end.AddDays(1);
-            return db.RetentionActions.AsNoTracking()
-                .Where(a => (branchId == null || a.BranchId == branchId.Value)
-                    && ((a.CreatedAt >= start && a.CreatedAt < until) || (a.OutcomeAt >= start && a.OutcomeAt < until)));
-        }
-
+        /// <param name="data">At-risk customers and retention actions loaded by IReportRepository.</param>
         /// <param name="bi">The period's summary from BiService (the dashboard's numbers).</param>
-        public static async Task<byte[]> BuildAsync(TenantCrmDbContext db, BiSummary bi, string store, DateTime start, DateTime end,
-            string generatedBy, string? ownerPassword, int? branchId = null, string? branchName = null)
+        public static byte[] Build(BiReportData data, BiSummary bi, string store, string generatedBy, string? ownerPassword)
         {
-            var branchLabel = string.IsNullOrWhiteSpace(branchName) ? "All branches" : branchName;
-            var atRisk = await AtRiskAsync(db, branchId);
-            var actions = await ActionsIn(db, start, end, branchId).OrderBy(a => a.CreatedAt)
-                .Select(a => new ActionRow(a.CreatedAt, a.Customer!.CustomerName, a.ActionType!.Name, a.InsightSource, a.Justification,
-                    a.AssignedToName, a.Status, a.OutcomeNotes, a.OutcomeAt))
-                .ToListAsync();
+            var branchLabel = string.IsNullOrWhiteSpace(data.BranchLabel) ? "All branches" : data.BranchLabel;
+            var atRisk = data.AtRisk;
+            var actions = data.Actions;
             var now = StoreClock.Now;
 
             var doc = new Document();

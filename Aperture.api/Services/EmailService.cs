@@ -3,22 +3,16 @@ using System.Text.RegularExpressions;
 using Aperture.Api.Auth;
 using Aperture.Api.Services.Email;
 using Aperture.Domain.Entities;
-using Aperture.Infrastructure.Data;
-using Aperture.Infrastructure.Identity;
 using Aperture.Infrastructure.Security;
-using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
 {
     /// <summary>
-    /// Phase 8 (D7, RET-01 to RET-04): retention offers by email through the store's own Gmail account, inside UC-07. One email is
-    /// one "Email offer" retention action plus one EmailSends row. Standard and Premium only; Manager and Admin Client send, the
-    /// Admin Client connects Gmail and keeps the templates.
+    /// Phase 8 (D7, RET-01 to RET-04): retention offers by email through Gmail, inside UC-07.
+    /// OAuth, routing, MIME composition, and delivery live here; all DB/applock operations live in IEmailRepository.
     /// </summary>
     public sealed class EmailService
     {
@@ -26,51 +20,38 @@ namespace Aperture.Api.Services
         private static readonly TimeSpan StaleSending = TimeSpan.FromMinutes(5);
         private static readonly Regex EmailShape = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 
-        private readonly ITenantDbContextFactory _factory;
-        private readonly MasterCrmDbContext _master;
+        private readonly IEmailRepository _repo;
         private readonly EmailOptions _options;
         private readonly ServerKey _serverKey;
         private readonly IGmailClient _gmail;
         private readonly IMemoryCache _cache;
-        private readonly UserManager<ApplicationUser> _um;
         private readonly ILoggerFactory _loggerFactory;
 
         public EmailService(
-            ITenantDbContextFactory factory,
-            MasterCrmDbContext master,
+            IEmailRepository repo,
             EmailOptions options,
             ServerKey serverKey,
             IMemoryCache cache,
-            UserManager<ApplicationUser> um,
             ILoggerFactory loggerFactory,
             IServiceProvider services)
         {
-            _factory = factory;
-            _master = master;
+            _repo = repo;
             _options = options;
             _serverKey = serverKey;
             _gmail = services.GetRequiredService<IGmailClient>();
             _cache = cache;
-            _um = um;
             _loggerFactory = loggerFactory;
         }
 
-        private static IResult Field(string message, string field, int status = 400) =>
-            FieldError(field, message, status);
-
-        private static IResult? Gate(ClaimsPrincipal u) =>
-            u.IsStandardOrUp() ? null : Forbidden("Retention comes with the Standard and Premium plans.");
-
+        private static IResult Field(string message, string field, int status = 400) => FieldError(field, message, status);
+        private static IResult? Gate(ClaimsPrincipal u) => u.IsStandardOrUp() ? null : Forbidden("Retention comes with the Standard and Premium plans.");
         private static IResult NotSetUp() => Results.Problem("Email isn't set up on the server (see docs\\GMAIL-SETUP.md).", statusCode: 503);
-
-        private static string CacheKey(ClaimsPrincipal u) => "gmail:" + u.RequireCompanyId();
+        private static string CacheKey(int companyId) => "gmail:" + companyId;
 
         public async Task<IResult> GetStatusAsync(ClaimsPrincipal u)
         {
             if (Gate(u) is IResult no) return no;
-            var p = _serverKey.Protector;
-            await using var db = await _factory.OpenAsync(u);
-            return Results.Ok(await StatusAsync(db, u, _options, p, _um));
+            return Results.Ok(await BuildStatusAsync(u.RequireCompanyId(), u.GetUserId()));
         }
 
         public IResult ConnectStart(ConnectStart body, ClaimsPrincipal u)
@@ -97,33 +78,27 @@ namespace Aperture.Api.Services
             if (string.IsNullOrEmpty(tokens.RefreshToken))
                 return Results.Problem("Google didn't give a lasting connection. Remove Aperture from the account's third-party access and connect again.", statusCode: 502);
 
-            await using var db = await _factory.OpenAsync(u);
-            var row = await db.GmailConnections.FindAsync(GmailConnection.SingleRowId);
-            if (row == null) db.GmailConnections.Add(row = new GmailConnection());
-            row.RefreshTokenEnc = p.Protect(tokens.RefreshToken);
-            row.ConnectedAt = StoreClock.Now; row.ConnectedByName = u.Actor().Name;
-            row.Status = GmailStatus.Connected; row.LastError = null; row.LastErrorAt = null;
-            await db.SaveChangesAsync(ct);
-            _cache.Set(CacheKey(u), tokens.AccessToken, TimeSpan.FromSeconds(Math.Max(60, tokens.ExpiresInSeconds - 60)));
-            _loggerFactory.CreateLogger("Email").LogInformation("gmail connected company={Company} by={User}", u.RequireCompanyId(), u.GetUserId());
-            return Results.Ok(await StatusAsync(db, u, _options, p, _um));
+            var companyId = u.RequireCompanyId();
+            await _repo.SaveConnectionAsync(companyId, p.Protect(tokens.RefreshToken), u.Actor().Name, ct);
+            _cache.Set(CacheKey(companyId), tokens.AccessToken, TimeSpan.FromSeconds(Math.Max(60, tokens.ExpiresInSeconds - 60)));
+            _loggerFactory.CreateLogger("Email").LogInformation("gmail connected company={Company} by={User}", companyId, u.GetUserId());
+            return Results.Ok(await BuildStatusAsync(companyId, u.GetUserId()));
         }
 
         public async Task<IResult> DisconnectAsync(ClaimsPrincipal u, CancellationToken ct)
         {
             if (Gate(u) is IResult no) return no;
             var p = _serverKey.Protector;
-            await using var db = await _factory.OpenAsync(u);
-            var row = await db.GmailConnections.FindAsync(GmailConnection.SingleRowId);
-            if (row != null)
+            var companyId = u.RequireCompanyId();
+            var enc = await _repo.RemoveConnectionAsync(companyId, ct);
+            if (enc != null && p != null)
             {
-                if (p != null) { try { await _gmail.RevokeAsync(p.Unprotect(row.RefreshTokenEnc), ct); } catch (System.Security.Cryptography.CryptographicException) { } }
-                db.GmailConnections.Remove(row);
-                await db.SaveChangesAsync(ct);
+                try { await _gmail.RevokeAsync(p.Unprotect(enc), ct); }
+                catch (System.Security.Cryptography.CryptographicException) { }
             }
-            _cache.Remove(CacheKey(u));
-            _loggerFactory.CreateLogger("Email").LogInformation("gmail disconnected company={Company} by={User}", u.RequireCompanyId(), u.GetUserId());
-            return Results.Ok(await StatusAsync(db, u, _options, p, _um));
+            _cache.Remove(CacheKey(companyId));
+            _loggerFactory.CreateLogger("Email").LogInformation("gmail disconnected company={Company} by={User}", companyId, u.GetUserId());
+            return Results.Ok(await BuildStatusAsync(companyId, u.GetUserId()));
         }
 
         public async Task<IResult> UpdateSettingsAsync(PromoSettingsSave body, ClaimsPrincipal u)
@@ -131,50 +106,30 @@ namespace Aperture.Api.Services
             if (Gate(u) is IResult no) return no;
             if (body.PromoCooldownDays is < 7 or > 365) return Field("Wait between offers: 7 to 365 days.", "promoCooldownDays");
             if (body.PromoDailyCap is < 1 or > 400) return Field("Offers a day: 1 to 400 (Gmail allows about 500).", "promoDailyCap");
-            await using var db = await _factory.OpenAsync(u);
-            var s = await db.TenantSettings.FindAsync(TenantSetting.SingleRowId);
-            if (s == null) return NotFound("The store settings");
-            s.PromoCooldownDays = body.PromoCooldownDays ?? s.PromoCooldownDays;
-            s.PromoDailyCap = body.PromoDailyCap ?? s.PromoDailyCap;
-            await db.SaveChangesAsync();
-            return Results.Ok(new { s.PromoCooldownDays, s.PromoDailyCap });
+            var res = await _repo.UpdatePromoSettingsAsync(u.RequireCompanyId(), body);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
         }
 
         public async Task<IResult> ListTemplatesAsync(bool? includeInactive, int? page, int? size, ClaimsPrincipal u)
         {
             if (Gate(u) is IResult no) return no;
-            await using var db = await _factory.OpenAsync(u);
-            return Results.Ok(await db.EmailTemplates.AsNoTracking().Where(t => includeInactive == true || t.IsActive)
-                .OrderBy(t => t.SortOrder).ThenBy(t => t.Name)
-                .Select(t => new EmailTemplateDto(t.TemplateId, t.Name, t.Subject, t.Body, t.SortOrder, t.IsActive))
-                .ToPagedAsync(page, size));
+            return Results.Ok(await _repo.ListTemplatesAsync(u.RequireCompanyId(), includeInactive == true, page, size));
         }
 
         public async Task<IResult> CreateTemplateAsync(TemplateSave body, ClaimsPrincipal u)
         {
             if (Gate(u) is IResult no) return no;
             if (CheckTemplate(body) is IResult bad) return bad;
-            await using var db = await _factory.OpenAsync(u);
-            var name = body.Name!.Trim();
-            if (await db.EmailTemplates.AsNoTracking().AnyAsync(t => t.Name == name)) return Field($"A template named '{name}' already exists.", "name", 409);
-            var row = new EmailTemplate { Name = name, Subject = body.Subject!.Trim(), Body = body.Body!.Trim(), SortOrder = body.SortOrder, IsActive = body.IsActive };
-            db.EmailTemplates.Add(row);
-            await db.SaveChangesAsync();
-            return Results.Created($"/tenant/email/templates/{row.TemplateId}", new EmailTemplateDto(row.TemplateId, row.Name, row.Subject, row.Body, row.SortOrder, row.IsActive));
+            var res = await _repo.CreateTemplateAsync(u.RequireCompanyId(), body.Name!.Trim(), body.Subject!.Trim(), body.Body!.Trim(), body.SortOrder, body.IsActive);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Created($"/tenant/email/templates/{res.Value!.TemplateId}", res.Value);
         }
 
         public async Task<IResult> UpdateTemplateAsync(int id, TemplateSave body, ClaimsPrincipal u)
         {
             if (Gate(u) is IResult no) return no;
             if (CheckTemplate(body) is IResult bad) return bad;
-            await using var db = await _factory.OpenAsync(u);
-            var row = await db.EmailTemplates.FindAsync(id);
-            if (row == null) return NotFound("The template");
-            var name = body.Name!.Trim();
-            if (await db.EmailTemplates.AsNoTracking().AnyAsync(t => t.Name == name && t.TemplateId != id)) return Field($"A template named '{name}' already exists.", "name", 409);
-            row.Name = name; row.Subject = body.Subject!.Trim(); row.Body = body.Body!.Trim(); row.SortOrder = body.SortOrder; row.IsActive = body.IsActive;
-            await db.SaveChangesAsync();
-            return Results.Ok(new EmailTemplateDto(row.TemplateId, row.Name, row.Subject, row.Body, row.SortOrder, row.IsActive));
+            var res = await _repo.UpdateTemplateAsync(u.RequireCompanyId(), id, body.Name!.Trim(), body.Subject!.Trim(), body.Body!.Trim(), body.SortOrder, body.IsActive);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
         }
 
         public async Task<IResult> RecipientsAsync(string? customerIds, ClaimsPrincipal u)
@@ -182,10 +137,8 @@ namespace Aperture.Api.Services
             if (Gate(u) is IResult no) return no;
             var ids = ParseIds(customerIds);
             if (ids.Count == 0 || ids.Count > 200) return BadRequest("Give 1 to 200 customer ids.");
-            await using var db = await _factory.OpenAsync(u);
-            var settings = await db.TenantSettings.AsNoTracking().FirstAsync();
-            var rows = await EligibilityAsync(db, ids);
-            return Results.Ok(rows.Select(r => r.ToRecipient(settings.PromoCooldownDays)).ToList());
+            var (cooldownDays, rows) = await _repo.LoadRecipientsAsync(u.RequireCompanyId(), ids);
+            return Results.Ok(rows.Select(r => ToRecipient(r, cooldownDays)).ToList());
         }
 
         public async Task<IResult> PreviewAsync(OfferRequest body, HttpContext http, ClaimsPrincipal u)
@@ -193,14 +146,14 @@ namespace Aperture.Api.Services
             if (Gate(u) is IResult no) return no;
             var ids = body.CustomerIds?.Distinct().ToList() ?? new();
             if (ids.Count == 0 || ids.Count > MaxPerSend) return Field($"Pick 1 to {MaxPerSend} customers.", "customerIds");
-            await using var db = await _factory.OpenAsync(u);
-            var template = body.TemplateId is int tid ? await db.EmailTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.TemplateId == tid && t.IsActive) : null;
-            if (template == null) return Field("Pick a template.", "templateId");
-            var router = new EmailRouter(_options, (await _um.FindByIdAsync(u.GetUserId()))?.Email);
-            var rows = await EligibilityAsync(db, ids);
-            return Results.Ok(rows.Where(r => r.Email != null).Select(r =>
+            var res = await _repo.LoadPreviewDataAsync(u.RequireCompanyId(), u.GetUserId(), body.TemplateId, ids);
+            if (res.IsError) return ToErrorResult(res.Error!);
+            var data = res.Value!;
+            var router = new EmailRouter(_options, data.CallerEmail);
+            var baseUrl = BaseUrl(_options, http);
+            return Results.Ok(data.Rows.Where(r => r.Email != null).Select(r =>
             {
-                var (to, subject, text) = Compose(r, template, body, u, router, BaseUrl(_options, http));
+                var (to, subject, text) = Compose(r, data.Template, body, u, router, baseUrl);
                 return new OfferPreview(r.CustomerId, r.CustomerName, to, subject, text);
             }).ToList());
         }
@@ -221,76 +174,30 @@ namespace Aperture.Api.Services
             if (body.DueDate.Value.Date < StoreClock.Today) return Field("The due date can't be in the past.", "dueDate");
             if (Clean(body.VoucherCode) is { Length: > 30 }) return Field("Voucher code: 30 characters or fewer.", "voucherCode");
 
-            var me = await _um.FindByIdAsync(u.GetUserId());
-            var router = new EmailRouter(_options, me?.Email);
+            var callerEmail = await _repo.GetUserEmailAsync(u.GetUserId());
+            var router = new EmailRouter(_options, callerEmail);
             if (!router.CanSend) return Field(EmailRouter.NoRecipientMessage, "testRecipients", 409);
-            var assignee = Clean(body.AssignedToUserId) is string aid ? await _um.FindByIdAsync(aid) : null;
-            if (assignee == null || assignee.CompanyId != u.RequireCompanyId() || !assignee.IsActive) return Field("Pick who will follow up.", "assignedToUserId");
-            var role = (await _um.GetRolesAsync(assignee)).FirstOrDefault();
-            if (role is not (AppRoles.Staff or AppRoles.Manager)) return Field("Assign it to Staff or a Manager.", "assignedToUserId");
+            if (body.TemplateId is not int tid) return Field("Pick a template.", "templateId");
 
-            await using var db = await _factory.OpenAsync(u);
-            var connection = await db.GmailConnections.AsNoTracking().FirstOrDefaultAsync(ct);
-            if (connection == null) return Results.Problem("Connect Gmail in Store settings first.", statusCode: 409);
-            if (connection.Status == GmailStatus.Expired) return Results.Problem("Gmail needs reconnecting in Store settings.", statusCode: 409);
-            var template = body.TemplateId is int tid ? await db.EmailTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.TemplateId == tid && t.IsActive, ct) : null;
-            if (template == null) return Field("Pick a template.", "templateId");
-            var typeId = await db.RetentionActionTypes.Where(t => t.Code == ActionTypeCodes.EmailOffer).Select(t => (int?)t.ActionTypeId).FirstOrDefaultAsync(ct);
-            if (typeId == null) return Results.Problem("The Email offer action type is missing (run the RetentionEmail migration).", statusCode: 500);
-
-            // checks and inserts one sender at a time per store: the cap, the cooldown and "one pending action" can't race
-            var actor = u.Actor();
+            var companyId = u.RequireCompanyId();
             var baseUrl = BaseUrl(_options, http);
-            var queued = new List<(Eligibility Who, RetentionAction Action, EmailSend Send)>();
-            await using (var tx = await db.Database.BeginTransactionAsync(ct))
-            {
-                await db.Database.ExecuteSqlRawAsync("EXEC sp_getapplock @Resource = N'email-send', @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 15000", ct);
-                var settings = await db.TenantSettings.AsNoTracking().FirstAsync(ct);
-                var rows = await EligibilityAsync(db, ids);
-                var missing = ids.Except(rows.Select(r => r.CustomerId)).ToList();
-                if (missing.Count > 0) return NotFound($"Customer {missing[0]}");
-                var refused = rows.Select(r => r.ToRecipient(settings.PromoCooldownDays)).Where(r => !r.CanEmail).ToList();
-                if (refused.Count > 0)
-                    return Results.Problem(string.Join(" ", refused.Select(r => $"{r.CustomerName}: {r.Reason}.")), statusCode: 409,
-                        extensions: new Dictionary<string, object?> { ["field"] = "customerIds", ["refused"] = refused });
-                var today = StoreClock.Today;
-                var sentToday = await db.EmailSends.CountAsync(s => s.SentAt >= today && s.Status != EmailSendStatus.Failed, ct);
-                if (sentToday + rows.Count > settings.PromoDailyCap)
-                    return Results.Problem($"Today's limit is {settings.PromoDailyCap}: {sentToday} sent, {rows.Count} selected.", statusCode: 409,
-                        extensions: new Dictionary<string, object?> { ["field"] = "customerIds" });
+            var input = new SendBatchReserveInput(
+                ids, tid, source, why, Clean(body.AssignedToUserId) ?? "", body.DueDate.Value.Date,
+                body.VoucherCode, body.ValidUntil, router.TestMode,
+                (r, t) => Compose(r, t, body, u, router, baseUrl),
+                ToRecipient);
 
-                foreach (var r in rows)
-                {
-                    var (to, subject, text) = Compose(r, template, body, u, router, baseUrl);
-                    var action = new RetentionAction
-                    {
-                        CustomerId = r.CustomerId, ActionTypeId = typeId.Value, InsightSource = source, RiskReasons = r.Reasons,
-                        Justification = why, AssignedToUserId = assignee.Id, AssignedToName = assignee.FullName, DueDate = body.DueDate.Value.Date,
-                        Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedByName = actor.Name, CreatedAt = StoreClock.Now,
-                        BranchId = actor.BranchId
-                    };
-                    var send = new EmailSend
-                    {
-                        Action = action, CustomerId = r.CustomerId, ToAddress = to, IntendedAddress = r.Email!, Subject = subject, Body = text,
-                        Status = EmailSendStatus.Sending, TestMode = router.TestMode, SentAt = StoreClock.Now,
-                        SentByUserId = actor.UserId, SentByName = actor.Name
-                    };
-                    db.RetentionActions.Add(action);
-                    db.EmailSends.Add(send);
-                    queued.Add((r, action, send));
-                }
-                try { await db.SaveChangesAsync(ct); }
-                catch (DbUpdateException) { return Results.Problem("Someone else just logged an action for one of these customers. Refresh the list.", statusCode: 409); }
-                await tx.CommitAsync(ct);
-            }
+            var reserved = await _repo.ReserveSendBatchAsync(companyId, u.Actor(), input, ct);
+            if (reserved.IsError) return ToErrorResult(reserved.Error!);
 
-            // the emails, outside the transaction: a slow Gmail never holds the store's rows
             var log = _loggerFactory.CreateLogger("Email");
             var results = new List<SendResult>();
-            foreach (var (who, action, send) in queued)
+            foreach (var item in reserved.Value!)
             {
-                await DeliverAsync(db, send, who.UnsubscribeToken, u, p, _gmail, _cache, baseUrl, log, ct);
-                results.Add(new SendResult(who.CustomerId, who.CustomerName, action.ActionId, send.SendId, send.Status, send.ToAddress, send.Error));
+                var delivered = await DeliverAsync(companyId, item.SendId, item.ActionId, item.ToAddress, item.Subject,
+                    item.Body, item.TestMode, item.UnsubscribeToken, p, baseUrl, log, ct);
+                results.Add(new SendResult(item.CustomerId, item.CustomerName, item.ActionId, item.SendId,
+                    delivered.Status, item.ToAddress, delivered.Error));
             }
             return Results.Ok(results);
         }
@@ -300,39 +207,35 @@ namespace Aperture.Api.Services
             if (Gate(u) is IResult no) return no;
             var p = _serverKey.Protector;
             if (p == null || !_options.HasGoogleClient) return NotSetUp();
-            await using var db = await _factory.OpenAsync(u);
-            var send = await db.EmailSends.FirstOrDefaultAsync(s => s.SendId == id, ct);
-            if (send == null) return NotFound("The email");
-            var stale = send.Status == EmailSendStatus.Sending && StoreClock.Now - send.SentAt > StaleSending;
-            if (send.Status != EmailSendStatus.Failed && !stale) return Results.Problem("Only a failed email can be sent again.", statusCode: 409);
-            var customer = await db.Customers.AsNoTracking().Where(c => c.CustomerId == send.CustomerId)
-                .Select(c => new { c.EmailOptIn, c.EmailOptOutAt, c.UnsubscribeToken }).FirstAsync(ct);
-            if (!customer.EmailOptIn || customer.EmailOptOutAt != null) return Results.Problem("This customer has unsubscribed since. Nothing was sent.", statusCode: 409);
-            var router = new EmailRouter(_options, (await _um.FindByIdAsync(u.GetUserId()))?.Email);
-            if (!router.CanSend) return Field(EmailRouter.NoRecipientMessage, "testRecipients", 409);
-            var to = router.Route(send.IntendedAddress, out var prefix);
-            send.ToAddress = to;
-            send.Subject = prefix + StripTestPrefix(send.Subject);
-            send.TestMode = router.TestMode;
-            send.Attempts++;
-            send.Status = EmailSendStatus.Sending; send.Error = null; send.SentAt = StoreClock.Now;
-            await db.SaveChangesAsync(ct);
-            await DeliverAsync(db, send, customer.UnsubscribeToken, u, p, _gmail, _cache, BaseUrl(_options, http), _loggerFactory.CreateLogger("Email"), ct);
-            return Results.Ok(ToView(send));
+            var companyId = u.RequireCompanyId();
+
+            var prepared = await _repo.PrepareRetryAsync(companyId, u.GetUserId(), id, StaleSending, (intended, oldSubject, callerEmail) =>
+            {
+                var router = new EmailRouter(_options, callerEmail);
+                if (!router.CanSend) return (false, "", "", router.TestMode);
+                var to = router.Route(intended, out var prefix);
+                return (true, to, prefix + StripTestPrefix(oldSubject), router.TestMode);
+            }, ct);
+            if (prepared.IsError)
+            {
+                if (prepared.Error!.Field == "testRecipients") return Field(EmailRouter.NoRecipientMessage, "testRecipients", 409);
+                return ToErrorResult(prepared.Error!);
+            }
+
+            var (send, unsubToken, _) = prepared.Value;
+            var baseUrl = BaseUrl(_options, http);
+            var updated = await DeliverAsync(companyId, send.SendId, send.ActionId, send.ToAddress, send.Subject,
+                send.Body, send.TestMode, unsubToken, p, baseUrl, _loggerFactory.CreateLogger("Email"), ct);
+            return Results.Ok(updated);
         }
 
         public async Task<IResult> ListSendsAsync(int? actionId, int? customerId, ClaimsPrincipal u)
         {
             if (Gate(u) is IResult no) return no;
             if (actionId == null && customerId == null) return BadRequest("Give actionId or customerId.");
-            await using var db = await _factory.OpenAsync(u);
-            var q = db.EmailSends.AsNoTracking();
-            if (actionId != null) q = q.Where(s => s.ActionId == actionId);
-            if (customerId != null) q = q.Where(s => s.CustomerId == customerId);
-            return Results.Ok((await q.OrderByDescending(s => s.SentAt).Take(50).ToListAsync()).Select(ToView).ToList());
+            return Results.Ok(await _repo.ListSendsAsync(u.RequireCompanyId(), actionId, customerId, StaleSending));
         }
 
-        // ---------- the public unsubscribe page (no sign-in) ----------
         public async Task<string> UnsubscribeHtmlAsync(string? t)
         {
             var store = "the store";
@@ -340,11 +243,8 @@ namespace Aperture.Api.Services
             {
                 try
                 {
-                    store = await _master.Companies.AsNoTracking().Where(c => c.CompanyId == companyId).Select(c => c.CompanyName).FirstOrDefaultAsync() ?? store;
-                    await using var db = await _factory.CreateAsync(companyId);
-                    var now = StoreClock.Now;
-                    var n = await db.Customers.Where(c => c.UnsubscribeToken == token && c.EmailOptOutAt == null)
-                        .ExecuteUpdateAsync(s => s.SetProperty(c => c.EmailOptOutAt, now).SetProperty(c => c.EmailOptIn, false));
+                    var (storeName, n) = await _repo.UnsubscribeByTokenAsync(companyId, token);
+                    store = storeName;
                     if (n > 0) _loggerFactory.CreateLogger("Email").LogInformation("unsubscribe company={Company}", companyId);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -357,18 +257,70 @@ namespace Aperture.Api.Services
                 $"<h1 style=\"font-size:22px\">You're unsubscribed</h1><p>You won't get offers by email from {System.Net.WebUtility.HtmlEncode(store)} any more.</p></body></html>";
         }
 
-        // ---------- helpers ----------
-
-        private static async Task<EmailStatus> StatusAsync(TenantCrmDbContext db, ClaimsPrincipal u, EmailOptions o, SecretProtector? p,
-            UserManager<ApplicationUser> um)
+        private async Task<EmailStatus> BuildStatusAsync(int companyId, string callerUserId)
         {
-            var c = await db.GmailConnections.AsNoTracking().FirstOrDefaultAsync();
-            var s = await db.TenantSettings.AsNoTracking().FirstAsync();
-            var today = StoreClock.Today;
-            var sent = await db.EmailSends.CountAsync(x => x.SentAt >= today && x.Status != EmailSendStatus.Failed);
-            var router = new EmailRouter(o, (await um.FindByIdAsync(u.GetUserId()))?.Email);
-            return new EmailStatus(p != null && o.HasGoogleClient, c == null ? "Not connected" : c.Status, c?.ConnectedAt, c?.ConnectedByName,
-                c?.LastError, router.TestMode, router.CanSend, sent, s.PromoDailyCap, s.PromoCooldownDays);
+            var d = await _repo.GetStatusDataAsync(companyId, callerUserId);
+            var router = new EmailRouter(_options, d.CallerEmail);
+            return new EmailStatus(_serverKey.Protector != null && _options.HasGoogleClient, d.ConnectionStatus,
+                d.ConnectedAt, d.ConnectedByName, d.LastError, router.TestMode, router.CanSend, d.SentToday, d.DailyCap, d.CooldownDays);
+        }
+
+        private async Task<SendView> DeliverAsync(int companyId, int sendId, int actionId, string toAddress, string subject, string body,
+            bool testMode, Guid? unsubscribeToken, SecretProtector p, string baseUrl, ILogger log, CancellationToken ct)
+        {
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            string? code = null;
+            string status;
+            string? gmailMessageId = null;
+            string? error = null;
+            try
+            {
+                var access = await AccessTokenAsync(companyId, p, ct);
+                var mime = EmailComposer.Mime(toAddress, subject, body, UnsubscribeUrl(baseUrl, companyId, unsubscribeToken));
+                gmailMessageId = await _gmail.SendAsync(access, mime, ct);
+                status = EmailSendStatus.Sent;
+            }
+            catch (GmailException ex)
+            {
+                code = ex.Code;
+                status = EmailSendStatus.Failed;
+                error = ex.ForPeople;
+                if (ex.Failure == GmailFailure.InvalidGrant) await MarkExpiredAsync(companyId, ex.Code);
+            }
+            catch (System.Security.Cryptography.CryptographicException)
+            {
+                code = "decrypt";
+                status = EmailSendStatus.Failed;
+                error = "Gmail needs reconnecting in Store settings.";
+                await MarkExpiredAsync(companyId, "decrypt");
+            }
+            catch (HttpRequestException)
+            {
+                code = "network";
+                status = EmailSendStatus.Failed;
+                error = "Gmail couldn't be reached. Try again in a minute.";
+            }
+            var view = await _repo.UpdateSendOutcomeAsync(companyId, sendId, status, gmailMessageId, error, StaleSending);
+            log.LogInformation("email send action={Action} status={Status} gmail={Code} test={Test} ms={Ms}",
+                actionId, status, code ?? "ok", testMode, started.ElapsedMilliseconds);
+            return view ?? new SendView(sendId, actionId, 0, toAddress, toAddress, subject, body, status, error, gmailMessageId, testMode, StoreClock.Now, "", 1);
+        }
+
+        private async Task<string> AccessTokenAsync(int companyId, SecretProtector p, CancellationToken ct)
+        {
+            if (_cache.TryGetValue(CacheKey(companyId), out string? token) && token != null) return token;
+            var (refreshEnc, status) = await _repo.GetConnectionForSendAsync(companyId, ct);
+            if (refreshEnc == null) throw new GmailException(GmailFailure.InvalidGrant, "not_connected", "not connected");
+            if (status == GmailStatus.Expired) throw new GmailException(GmailFailure.InvalidGrant, "expired", "expired");
+            var tokens = await _gmail.RefreshAsync(p.Unprotect(refreshEnc), ct);
+            _cache.Set(CacheKey(companyId), tokens.AccessToken, TimeSpan.FromSeconds(Math.Max(60, tokens.ExpiresInSeconds - 60)));
+            return tokens.AccessToken;
+        }
+
+        private async Task MarkExpiredAsync(int companyId, string code)
+        {
+            _cache.Remove(CacheKey(companyId));
+            await _repo.MarkConnectionExpiredAsync(companyId, code);
         }
 
         private static bool IsLoopback(string? uri) =>
@@ -390,119 +342,34 @@ namespace Aperture.Api.Services
         private static string BaseUrl(EmailOptions o, HttpContext http) =>
             !string.IsNullOrWhiteSpace(o.PublicBaseUrl) ? o.PublicBaseUrl!.TrimEnd('/') + "/" : $"{http.Request.Scheme}://{http.Request.Host}/";
 
-        private static string UnsubscribeUrl(string baseUrl, ClaimsPrincipal u, Guid? token) =>
-            baseUrl + "unsubscribe?t=" + EmailComposer.UnsubscribeKey(u.RequireCompanyId(), token ?? Guid.Empty);
+        private static string UnsubscribeUrl(string baseUrl, int companyId, Guid? token) =>
+            baseUrl + "unsubscribe?t=" + EmailComposer.UnsubscribeKey(companyId, token ?? Guid.Empty);
 
-        private static (string To, string Subject, string Body) Compose(Eligibility r, EmailTemplate t, OfferRequest b, ClaimsPrincipal u,
+        private static (string To, string Subject, string Body) Compose(EmailEligibility r, EmailTemplateDto t, OfferRequest b, ClaimsPrincipal u,
             EmailRouter router, string baseUrl)
         {
             var values = new OfferValues(EmailComposer.FirstName(r.CustomerName), u.GetCompanyName(), r.LastCategory ?? "camera gear",
                 Clean(b.VoucherCode) ?? "", b.ValidUntil?.ToString("d MMM yyyy") ?? "");
             var to = router.Route(r.Email!, out var prefix);
-            var text = EmailComposer.Fill(t.Body, values) + EmailComposer.Footer(u.GetCompanyName(), UnsubscribeUrl(baseUrl, u, r.UnsubscribeToken));
+            var text = EmailComposer.Fill(t.Body, values) + EmailComposer.Footer(u.GetCompanyName(), UnsubscribeUrl(baseUrl, u.RequireCompanyId(), r.UnsubscribeToken));
             return (to, prefix + EmailComposer.Fill(t.Subject, values), text);
         }
 
         private static string StripTestPrefix(string subject) => Regex.Replace(subject, @"^\[TEST for [^\]]*\] ", "");
 
-        /// <summary>One email to Gmail; updates the row to Sent or Failed. invalid_grant marks the connection Expired.</summary>
-        private static async Task DeliverAsync(TenantCrmDbContext db, EmailSend send, Guid? unsubscribeToken, ClaimsPrincipal u,
-            SecretProtector p, IGmailClient gmail, IMemoryCache cache, string baseUrl, ILogger log, CancellationToken ct)
+        private static Recipient ToRecipient(EmailEligibility e, int cooldownDays)
         {
-            var started = System.Diagnostics.Stopwatch.StartNew();
-            string? code = null;
-            try
-            {
-                var access = await AccessTokenAsync(db, u, p, gmail, cache, ct);
-                var mime = EmailComposer.Mime(send.ToAddress, send.Subject, send.Body, UnsubscribeUrl(baseUrl, u, unsubscribeToken));
-                send.GmailMessageId = await gmail.SendAsync(access, mime, ct);
-                send.Status = EmailSendStatus.Sent;
-                send.Error = null;
-            }
-            catch (GmailException ex)
-            {
-                code = ex.Code;
-                send.Status = EmailSendStatus.Failed;
-                send.Error = ex.ForPeople;
-                if (ex.Failure == GmailFailure.InvalidGrant) await MarkExpiredAsync(db, u, cache, ex.Code);
-            }
-            catch (System.Security.Cryptography.CryptographicException)
-            {
-                code = "decrypt";
-                send.Status = EmailSendStatus.Failed;
-                send.Error = "Gmail needs reconnecting in Store settings.";
-                await MarkExpiredAsync(db, u, cache, "decrypt");
-            }
-            catch (HttpRequestException)
-            {
-                code = "network";
-                send.Status = EmailSendStatus.Failed;
-                send.Error = "Gmail couldn't be reached. Try again in a minute.";
-            }
-            await db.SaveChangesAsync(CancellationToken.None);   // the outcome is recorded even if the caller hung up
-            log.LogInformation("email send action={Action} status={Status} gmail={Code} test={Test} ms={Ms}",
-                send.ActionId, send.Status, code ?? "ok", send.TestMode, started.ElapsedMilliseconds);
+            var since = e.LastSent == null ? (int?)null : (StoreClock.Today - e.LastSent.Value.Date).Days;
+            var reason =
+                !e.IsActive ? "Inactive"
+                : e.Email == null || !EmailShape.IsMatch(e.Email) ? "No email"
+                : e.OptOutAt != null ? "Unsubscribed"
+                : !e.OptIn ? "No consent"
+                : e.HasPending ? "Has a pending action"
+                : since != null && since < cooldownDays ? $"Emailed {since} day{(since == 1 ? "" : "s")} ago (wait {cooldownDays})"
+                : e.Segment is not (RiskSegments.AtRisk or RiskSegments.Lost) ? "Not at risk"
+                : null;
+            return new Recipient(e.CustomerId, e.CustomerName, e.Email, reason == null, reason);
         }
-
-        private static async Task<string> AccessTokenAsync(TenantCrmDbContext db, ClaimsPrincipal u, SecretProtector p, IGmailClient gmail,
-            IMemoryCache cache, CancellationToken ct)
-        {
-            if (cache.TryGetValue(CacheKey(u), out string? token) && token != null) return token;
-            var row = await db.GmailConnections.AsNoTracking().FirstOrDefaultAsync(ct)
-                ?? throw new GmailException(GmailFailure.InvalidGrant, "not_connected", "not connected");
-            if (row.Status == GmailStatus.Expired) throw new GmailException(GmailFailure.InvalidGrant, "expired", "expired");
-            var tokens = await gmail.RefreshAsync(p.Unprotect(row.RefreshTokenEnc), ct);
-            cache.Set(CacheKey(u), tokens.AccessToken, TimeSpan.FromSeconds(Math.Max(60, tokens.ExpiresInSeconds - 60)));
-            return tokens.AccessToken;
-        }
-
-        private static async Task MarkExpiredAsync(TenantCrmDbContext db, ClaimsPrincipal u, IMemoryCache cache, string code)
-        {
-            cache.Remove(CacheKey(u));
-            var now = StoreClock.Now;
-            await db.GmailConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, GmailStatus.Expired)
-                .SetProperty(c => c.LastError, "Google: " + code).SetProperty(c => c.LastErrorAt, now));
-        }
-
-        private static SendView ToView(EmailSend s)
-        {
-            var status = s.Status == EmailSendStatus.Sending && StoreClock.Now - s.SentAt > StaleSending ? "Not confirmed" : s.Status;
-            var error = status == "Not confirmed" ? "Not confirmed: check the account's Sent folder before sending again." : s.Error;
-            return new SendView(s.SendId, s.ActionId, s.CustomerId, s.ToAddress, s.IntendedAddress, s.Subject, s.Body, status, error,
-                s.GmailMessageId, s.TestMode, s.SentAt, s.SentByName, s.Attempts);
-        }
-
-        /// <summary>One customer's standing for an email offer (rule 2.3.1 of docs\RETENTION-EMAIL-DESIGN.md), read in one statement.</summary>
-        private sealed record Eligibility(int CustomerId, string CustomerName, string? Email, bool IsActive, bool OptIn, DateTime? OptOutAt,
-            Guid? UnsubscribeToken, string? Segment, string? Reasons, bool HasPending, DateTime? LastSent, string? LastCategory)
-        {
-            public Recipient ToRecipient(int cooldownDays)
-            {
-                var since = LastSent == null ? (int?)null : (StoreClock.Today - LastSent.Value.Date).Days;
-                var reason =
-                    // the specific reasons first: a customer just emailed is no longer "at risk" (the action counts as
-                    // engagement), and "Has a pending action" says more than "Not at risk"
-                    !IsActive ? "Inactive"
-                    : Email == null || !EmailShape.IsMatch(Email) ? "No email"
-                    : OptOutAt != null ? "Unsubscribed"
-                    : !OptIn ? "No consent"
-                    : HasPending ? "Has a pending action"
-                    : since != null && since < cooldownDays ? $"Emailed {since} day{(since == 1 ? "" : "s")} ago (wait {cooldownDays})"
-                    : Segment is not (RiskSegments.AtRisk or RiskSegments.Lost) ? "Not at risk"
-                    : null;
-                return new Recipient(CustomerId, CustomerName, Email, reason == null, reason);
-            }
-        }
-
-        private static Task<List<Eligibility>> EligibilityAsync(TenantCrmDbContext db, List<int> ids) =>
-            db.Customers.AsNoTracking().Where(c => ids.Contains(c.CustomerId)).Select(c => new Eligibility(
-                c.CustomerId, c.CustomerName, c.EmailAddress, c.IsActive, c.EmailOptIn, c.EmailOptOutAt, c.UnsubscribeToken,
-                db.CustomerRisk.Where(r => r.CustomerId == c.CustomerId).Select(r => r.Segment).FirstOrDefault(),
-                db.CustomerRisk.Where(r => r.CustomerId == c.CustomerId).Select(r => r.Reasons).FirstOrDefault(),
-                db.RetentionActions.Any(a => a.CustomerId == c.CustomerId && a.Status == RetentionStatus.Pending),
-                db.EmailSends.Where(s => s.CustomerId == c.CustomerId && s.Status != EmailSendStatus.Failed).Max(s => (DateTime?)s.SentAt),
-                db.Purchases.Where(x => x.CustomerId == c.CustomerId && !x.IsVoided).OrderByDescending(x => x.PurchaseDate)
-                    .Select(x => x.Category!.Name).FirstOrDefault()))
-            .ToListAsync();
     }
 }

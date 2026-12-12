@@ -19,4 +19,7 @@ namespace Aperture.Domain.Models.Retention
         DateTime FirstSaleAt, DateTime LastSaleAt, int Receipts, int DaysSinceLast, decimal ExpectedCycleDays, string CycleSource,
         bool Overdue, bool OpenComplaintPastLimit, decimal? RecentAvgRating, string? Reasons,
         int? PendingActionId = null, string? PendingAction = null);
+
+    public sealed record RiskSegmentCounts(int AtRisk, int Lost, int New, int Active);
+    public sealed record RiskListResponse(IReadOnlyList<RiskRow> Items, int Total, RiskSegmentCounts Counts);
 }
