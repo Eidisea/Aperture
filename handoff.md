@@ -625,6 +625,18 @@ This is the Lab 2 requirement "actions based on BI, documented with reason" (L2-
 - The store's Gmail stays protected. It connects through Google's own sign-in (OAuth with PKCE) and asks only for permission to send. The client secret stays in the API's user secrets, and the refresh token is encrypted with AES-256-GCM before it is saved, so it never reaches the counter's computer.
 - Test mode is on by default, and only the person running the API can turn it off. In test mode every email goes to the test address instead of the customer, and the seeded customers all use `example.com` addresses, so the checks and the demo can't reach a real person.
 
+**What happens when the app hits an unexpected error?** (2026-12-13)
+- Most errors are expected ones, and each screen handles them where they happen. A rule the API refuses comes back as RFC 7807 ProblemDetails, and its message shows under the control it belongs to (no MessageBox). A lost connection switches the app to offline mode, and a 401 signs the shell out with the API's message.
+- An error that no screen catches is handled in the client's `Program.cs`. It is written to `%LOCALAPPDATA%\Aperture CRM\crash.log`, and a red banner at the bottom of the window says "Something went wrong. The error was logged, so you can keep working or try again." The banner has a Dismiss button and closes by itself after 8 seconds. Since the app keeps running, the user doesn't lose the screen they were on.
+- On the API, an unexpected error (for example a database timeout) returns a ProblemDetails 500 instead of an empty reply, with no stack trace outside Development. A request the user cancels, for example by switching screens while a list loads, still ends quietly as 499 and is not logged as an error.
+- PDF downloads and email images go through the same handling as every other API call, so a dropped connection during a PDF preview shows a message instead of closing the app.
+
+**How does Request stock work, and when does it close?** (2026-12-13)
+- Request stock records that the branch has asked for more of an item. It is a note for the team, not a purchase order, since Aperture is a CRM and keeps no suppliers (the unused Suppliers table was dropped in DATA-01).
+- In the Stock drawer, Request stock saves a row in `RestockRequests` with the status "On order", an optional quantity and an optional expected date. Only one request per item and branch can be open at a time (a filtered unique index), so asking again updates the open one. The Stock list shows "On order" with an amber dot and the expected date.
+- The request closes in one of two ways. Cancel request marks it Cancelled. A stock count that goes up marks it Received by itself, since a higher count means the order arrived. A count that stays the same leaves it open.
+- Notify waiting marks every customer still Waiting for that item at the branch as Contacted, and records the change in the status history. When a count puts the item back in stock, the waiting customers move to Follow-ups under Ready to call.
+- Both flows were checked on tenant C on 2026-12-13 through the test API (8 of 8 passed), and the data was put back as it was afterwards.
 ### Data state after the revisions
 - **Tenant B (Lens & Light)** was reseeded in R3: 214 customers, 1,066 receipts, 240 inquiries, 210 complaints, 240 feedback and 210 retention actions. Segments today: Active 156, At risk 33, Lost 10, New 7. Paolo is not flagged at 200 days (his cycle is 700); Bianca is flagged at 75 days ("usually every 40"). Neither has an action.
 - R1's test rows were removed. The R3 and R4 checks saved nothing to the cloud.
@@ -639,13 +651,13 @@ The client was changed only in `Aperture\`, `Shared\BiChartKit.cs` and the clien
 
 | Phase | Commit | What the client gained | Evidence |
 |---|---|---|---|
-| F1 | 0f93f2d | The API's whole `errors` map, each message under its control (no MessageBox). A 401 signs the shell out, and the sign-in window shows the API's message. Session branch, with `branchId` on every list, Home, Follow-ups, dashboard and PDF request. Sorting by column header on 7 lists. Mobiles shown as `0917 555 0142`. | `audit\baseline\frontend-f1\` (f1beh 74/74) |
-| F2 | 4e1fe25, ac5b7c8 | The off-white theme (Page `#F2EFE9`, Surface `#FBFAF7`), darker input borders, a 2 px focus ring, the doughnut's hues. No pure-white surface. | `ui-check\revisions-2\phase-5\` |
-| F3 | 6e73be1 | Users & Branches (two tabs), the branch panel, a Branch picker on users, the top-bar switcher (Admin Client, Premium) and a read-only pill (Manager, Staff). | `frontend-f3\` (f3beh 48/48) |
-| F4 | c8ae583 | Platform for the Super Admin: Overview (tiles, plans, 12-month revenue), Tenants & Subscriptions, the store panel (plan, dates, Suspend, Reactivate), Onboard tenant (Mode B, temporary password shown once). | `frontend-f4\` (f4beh 67/67) |
-| F5 | a8c650f | Serial No on product lines, the API's sale limits, Void with 5 reason chips and a note, the converted receipt picker on inquiries. | `frontend-f5\` (f5beh 43/43) |
-| F6 | 770f2e5 | Each KPI tile opens its list for the period, with removable chips; "n = 23" when the earlier period is too small. | `frontend-f6\` |
-| F7 | see `git log` | "View records" on each graph card; tiles answer Tab, Enter and Space and show an amber outline on hover; month axes like "Dec 2025"; a partial last month shaded, its tick "Dec 1–12". Sign-in errors under each box; Staff don't see Deactivate; the contact form stops sending `Address`. Home titled with the day; one-line empty texts; "Loading…" until a list's first page. The full screenshot set at 100% and 150%. | `frontend-f7\` (f6beh, f7beh, 40 count pairs) |
+| F1 | ef07218 | The API's whole `errors` map, each message under its control (no MessageBox). A 401 signs the shell out, and the sign-in window shows the API's message. Session branch, with `branchId` on every list, Home, Follow-ups, dashboard and PDF request. Sorting by column header on 7 lists. Mobiles shown as `0917 555 0142`. | `audit\baseline\frontend-f1\` (f1beh 74/74) |
+| F2 | 7001079, 1ef9e3d | The off-white theme (Page `#F2EFE9`, Surface `#FBFAF7`), darker input borders, a 2 px focus ring, the doughnut's hues. No pure-white surface. | `ui-check\revisions-2\phase-5\` |
+| F3 | c77b1dc | Users & Branches (two tabs), the branch panel, a Branch picker on users, the top-bar switcher (Admin Client, Premium) and a read-only pill (Manager, Staff). | `frontend-f3\` (f3beh 48/48) |
+| F4 | a4e2335 | Platform for the Super Admin: Overview (tiles, plans, 12-month revenue), Tenants & Subscriptions, the store panel (plan, dates, Suspend, Reactivate), Onboard tenant (Mode B, temporary password shown once). | `frontend-f4\` (f4beh 67/67) |
+| F5 | 474faca | Serial No on product lines, the API's sale limits, Void with 5 reason chips and a note, the converted receipt picker on inquiries. | `frontend-f5\` (f5beh 43/43) |
+| F6 | a352b33 | Each KPI tile opens its list for the period, with removable chips; "n = 23" when the earlier period is too small. | `frontend-f6\` |
+| F7 | 35af3ce | "View records" on each graph card; tiles answer Tab, Enter and Space and show an amber outline on hover; month axes like "Dec 2025"; a partial last month shaded, its tick "Dec 1–12". Sign-in errors under each box; Staff don't see Deactivate; the contact form stops sending `Address`. Home titled with the day; one-line empty texts; "Loading…" until a list's first page. The full screenshot set at 100% and 150%. | `frontend-f7\` (f6beh, f7beh, 40 count pairs) |
 
 ### What the next session should know
 - **Checks.** Each phase has a harness, `tools\fNbeh\` (text only, off-screen) and `tools\fNshot\` (screenshots). Run one with `tools\checks\Invoke-Harness.ps1 -Name fNbeh -Out <file>`, after `tools\checks\Build-All.ps1`. f5beh records and voids one real ₱100 sale in store C each run, so it isn't run for phases that don't touch sales.
@@ -653,3 +665,25 @@ The client was changed only in `Aperture\`, `Shared\BiChartKit.cs` and the clien
 - **For the backend:** the client no longer reads or sends `Customers.Address` and always requires the mobile, so `database\cleanup\Contract_CustomerFields_Deferred.sql` can be applied when the backend chooses. Until then, saving an edited contact clears its old address.
 - **Known small things, not fixed:** Graph 5's "View records" and its months' "Open full list" filter complaints by the date they were logged, which is how the graph groups them. The optional List | Board toggle for inquiries wasn't built. (Graph 5's key, which covered the dashed limit line, was removed after phase 9, in the dashboard and the BI PDF.)
 
+---
+
+## 6. Fixes and checks after the frontend pass (2026-12-13)
+
+This round fixed what the F7 screenshots and a full audit found, and ran the checks that were still missing. The client changes stayed in `Aperture\` and the check tools, except for the restock feature and the API error handler, which the user approved for the backend.
+
+| Commit | What changed | Evidence |
+|---|---|---|
+| f4310ee | NuGet packages with known vulnerabilities moved to their patch versions (still .NET 10). | `dotnet list package --vulnerable`: 0 |
+| b6a24c4 | A cancelled request ends as 499 and the client ignores it. Sales and Customers have one-row toolbars (`FilterBar`). Stock gained a Unit price column, Request stock and Notify waiting, with the `RestockRequests` table (migration `20261213035926_TenantRestockRequests`, applied to A, B and C). At risk shows an "Email consent" column, and a dimmed tick says why it can't be picked. Messages has an auto-growing composer and initials avatars. | Restock endpoints 12/12, regression 19/19, f1beh, f3beh, f4beh, f7beh, r1beh, u89beh |
+| 637bc99 | Messages uses a pill composer: a 36 px pill with a "Message..." hint, an emoji picker and a paper-plane Send that turns amber when there is text. Enter sends, and Shift+Enter adds a line, up to four. The sign-in eye button stays inside the password box, and the Stock drawer has no stray scroll bar. | u89beh (4 pill checks), f7shot screenshots |
+| 2cfff86 | `Build-All.ps1` fails with STALE when a project's output was not rebuilt, and `Invoke-Harness.ps1` refuses a client build older than the client source. | Tested both ways |
+| 8baaf58 | The 64-bit SQLite DLL is taken from the restored package (2.1.13) instead of a fixed 2.1.6 path, so offline mode works on a clean computer. Both `Program.cs` files catch unexpected errors (see the defense note above). `GetBytesAsync` handles a lost connection, a timeout and a 401 like the other calls. | Clean Debug and Release builds, Check-Layers 7/7, Check-RevisionApi 39/39, r1beh (offline) |
+| 4b3f0e6 | The error banner's wording. `Check-EmailUi.ps1` keeps the real master key, since a made-up one can't decrypt the tenant connection strings. | p8beh 23/23 |
+| 4fcd763 | The email offer preview shows "[voucher code]" and "[end date]" until they are filled in, instead of "show voucher  at the counter until ." | p8beh 24/24 |
+
+### What the next session should know
+- **Commit IDs.** On 2026-12-13 the history was rewritten to remove the co-author lines, so every commit ID changed while the code stayed the same. The IDs in this file are the new ones. The repository is on GitHub (`Eidisea/Aperture`), and commits list only the user as author.
+- **Build first, and read the whole output.** Piping `Build-All.ps1` into `Select-Object -First` stops it before the client builds. Wait for the last line, `BUILD OK`.
+- **p8beh is safe to run** through `tools\checks\Check-EmailUi.ps1` only. It uses a stand-in Gmail and `example.com` addresses, so no real email is sent, and it deletes what it made in tenant B at the end.
+- **Moved out of the project:** `publish\`, `tools\clientbuild\`, `scratch\` and `.superpowers\` are in `..\ApertureCRM-Archive\2026-12-13-cleanup\`. The harness folders (`tools\*beh`, `tools\*shot`) stay, since the checks still run them.
+- **Known, not fixed:** the audit's list of rare edge cases (for example a panel closed while it is still loading), kept as known limitations. `App.Release.config` still points to `localhost:7117`, which is right while the demo runs on this computer. The emoji picker draws in black and white, since WinForms on .NET Framework can't draw color emoji. Most tenant B products have a price of 0, so the Unit price column falls back to the last sale price.
