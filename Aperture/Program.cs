@@ -80,7 +80,7 @@ namespace Aperture_CRM
                 Action show = () =>
                 {
                     if (form.IsDisposed || !form.IsHandleCreated) return;
-                    ErrorBannerToast.Show(form, "Something went wrong. The error was logged — you can keep working or try again.");
+                    ErrorBannerToast.Show(form, "Something went wrong. The error was logged, so you can keep working or try again.");
                 };
                 if (form.InvokeRequired) form.BeginInvoke(show);
                 else show();

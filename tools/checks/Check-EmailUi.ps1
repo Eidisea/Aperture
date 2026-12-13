@@ -1,5 +1,6 @@
 # Phase 8 (D7) screens: runs tools\p8beh (text only, off-screen, posted clicks) against its own test API on -Port with the stand-in
-# Gmail (Email:UseFakeGmail, Development only), a key made for this run and test recipient = customer A's seeded example.com address.
+# Gmail (Email:UseFakeGmail, Development only) and test recipient = customer A's seeded example.com address. It keeps the real
+# Secrets:MasterKey: since TenantCredentialsInMaster the tenant connection strings are encrypted with it, so a made-up key fails every tenant call.
 # Picks two at-risk customers of tenant B with an email and no pending action, ticks "OK to send promos by email" for them, and at
 # the end prints the rows the run made, deletes them, puts consent back, disconnects and stops the API.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\checks\Check-EmailUi.ps1 [-Port 7199] [-Source <api build>] [-Out <file>]
@@ -17,12 +18,11 @@ $ids = ($pick.Id) -join ','
 Sql "UPDATE dbo.Customers SET EmailOptIn = 1, EmailOptInAt = DATEADD(HOUR, 8, SYSUTCDATETIME()), EmailOptInSource = N'Counter', EmailOptInByUserId = (SELECT TOP (1) UserId FROM dbo.Users WHERE IsActive = 1 ORDER BY UserId) WHERE CustomerId IN ($ids)"
 
 & "$PSScriptRoot\Stop-TestApi.ps1" -Port $Port | Out-Null
-$keep = @{ F = $env:Email__UseFakeGmail; K = $env:Secrets__MasterKey; R = $env:Email__TestRecipients }
+$keep = @{ F = $env:Email__UseFakeGmail; R = $env:Email__TestRecipients }
 $env:Email__UseFakeGmail = 'true'
-$env:Secrets__MasterKey = [Convert]::ToBase64String((1..32 | ForEach-Object { [byte](Get-Random -Maximum 256) }))
 $env:Email__TestRecipients = $A.Email
 try { & "$PSScriptRoot\Start-TestApi.ps1" -Port $Port -Source $Source | Select-Object -Last 1 }
-finally { $env:Email__UseFakeGmail = $keep.F; $env:Secrets__MasterKey = $keep.K; $env:Email__TestRecipients = $keep.R }
+finally { $env:Email__UseFakeGmail = $keep.F; $env:Email__TestRecipients = $keep.R }
 try {
     & "$PSScriptRoot\Invoke-Harness.ps1" -Name p8beh -HarnessArgs "$($A.Id),$($B.Id),$($A.Name),$($B.Name)" -Out $Out | Out-Null
     Get-Content $Out -Encoding utf8
