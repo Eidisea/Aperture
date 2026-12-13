@@ -6,6 +6,10 @@ param([Parameter(Mandatory)][string]$Name, [string[]]$HarnessArgs = @(), [string
 $proj = Get-ChildItem (Join-Path $App "tools\$Name") -Filter *.csproj | Select-Object -First 1
 if (-not $proj) { throw "No project in tools\$Name" }
 if (-not (Test-Path (Join-Path $ClientBuild 'Aperture CRM.exe'))) { throw "No client build in $ClientBuild (run Build-All.ps1 first)" }
+# refuse a client build older than the newest client source: the harness would test old code
+$clientExe = Get-Item (Join-Path $ClientBuild 'Aperture CRM.exe')
+$newest = Get-ChildItem (Join-Path $App 'Aperture') -Recurse -Include *.cs, *.resx, *.csproj | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($newest -and $newest.LastWriteTime -gt $clientExe.LastWriteTime) { throw "Client build ($($clientExe.LastWriteTime)) is older than $($newest.Name) ($($newest.LastWriteTime)): run Build-All.ps1 first" }
 if (-not $Out) { $Out = Join-Path $Scratch "harness-$Name.txt" }
 
 $bin = Join-Path $Scratch "harness\$Name"
