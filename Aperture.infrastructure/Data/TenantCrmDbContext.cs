@@ -39,6 +39,7 @@ namespace Aperture.Infrastructure.Data
         public DbSet<InquiryStatusChange> InquiryStatusChanges => Set<InquiryStatusChange>();
         public DbSet<ComplaintStatusChange> ComplaintStatusChanges => Set<ComplaintStatusChange>();
         public DbSet<StockCountLog> StockCountLogs => Set<StockCountLog>();
+        public DbSet<RestockRequest> RestockRequests => Set<RestockRequest>();
         public DbSet<Purchase> Purchases => Set<Purchase>();
         public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
         public DbSet<CustomerRisk> CustomerRisk => Set<CustomerRisk>();
@@ -93,6 +94,7 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new InquiryStatusChangeConfiguration());
             builder.ApplyConfiguration(new ComplaintStatusChangeConfiguration());
             builder.ApplyConfiguration(new StockCountLogConfiguration());
+            builder.ApplyConfiguration(new RestockRequestConfiguration());
             builder.ApplyConfiguration(new FeedbackConfiguration());
             builder.ApplyConfiguration(new PurchaseConfiguration());
             builder.ApplyConfiguration(new TenantSettingConfiguration());

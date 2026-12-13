@@ -44,15 +44,25 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             dtpTo.Value = DateTime.Today;
             ApplyPeriod(DefaultPeriod, reload: false);
-            // U10: Period and Payment as pills; the two Custom dates sit on row one, after the search
-            FilterPills.Build(pnlTools, txtSearch, lblCount,
-                new FilterPills.Group { Combo = cboPeriod, Label = lblFilter, Commit = () => ApplyPeriod((string)cboPeriod.SelectedItem, reload: true) },
-                new FilterPills.Group { Combo = cboPayment, Label = lblPayment, Commit = () => cboPayment_SelectionChangeCommitted(cboPayment, EventArgs.Empty), Text = t => t == "All" ? "Any payment" : t });
-            dtpFrom.Location = new System.Drawing.Point(txtSearch.Right + Themes.UiTheme.Px(this, 16), txtSearch.Top);
-            dtpTo.Location = new System.Drawing.Point(dtpFrom.Right + Themes.UiTheme.Px(this, 8), txtSearch.Top);
+            // One toolbar row: search, Period, the two Custom dates (only for Custom), Payment. The chips, Clear all and the
+            // count share the strip under it, shown only while a filter is on.
+            lblFilter.Visible = lblPayment.Visible = false;
+            FilterBar.Use(cboPeriod);
+            FilterBar.Use(cboPayment, t => t == "All" ? "All payments" : t);
+            FilterBar.CountInStrip(flpFilters, lblCount);
+            dtpFrom.VisibleChanged += (s, e) => LayoutTools();
+            pnlTools.Resize += (s, e) => LayoutTools();
+            LayoutTools();
             dgvMain.CellFormatting += MuteVoided;
             Disposed += (s, e) => _struck?.Dispose();
             return RefreshAsync();
+        }
+
+        private void LayoutTools()
+        {
+            var right = FilterBar.Row(txtSearch, new Control[] { cboPeriod, dtpFrom, dtpTo, cboPayment });
+            var height = Math.Max(txtSearch.Bottom, right > 0 ? cboPayment.Bottom : 0) + Themes.UiTheme.Px(this, Themes.Tokens.S2);
+            if (pnlTools.Height != height) pnlTools.Height = height;
         }
 
         private System.Drawing.Font _struck;

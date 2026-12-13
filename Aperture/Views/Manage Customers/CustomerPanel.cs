@@ -95,6 +95,7 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         protected override async Task OnLoadDataAsync()
         {
+            HideCloseFooter = true;   // the header's × closes it; no Close footer
             if (_follows) { SetViewOnly(); PrepareChips(); return; }   // waits for Preview
             await LoadAllAsync(_version);
         }

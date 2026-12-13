@@ -622,8 +622,8 @@ namespace Aperture_CRM.Themes
             {
                 var tb = RevealTarget(b);
                 if (tb == null) return;
-                tb.UseSystemPasswordChar = !tb.UseSystemPasswordChar;
-                b.AccessibleName = tb.UseSystemPasswordChar ? "Show password" : "Hide password";
+                SetMasked(tb, tb.PasswordChar == '\0');
+                b.AccessibleName = tb.PasswordChar != '\0' ? "Show password" : "Hide password";
                 b.Invalidate();
                 tb.Focus();
                 tb.SelectionStart = tb.TextLength;
@@ -648,7 +648,7 @@ namespace Aperture_CRM.Themes
             g.Clear(Tokens.Surface);
             Hq(g);
             var tb = RevealTarget(b);
-            var hidden = tb == null || tb.UseSystemPasswordChar;
+            var hidden = tb == null || tb.UseSystemPasswordChar || tb.PasswordChar != '\0';
             var hover = b.ClientRectangle.Contains(b.PointToClient(Cursor.Position));
             var w = Px(b, 18f); var h = Px(b, 12f);
             var x = (b.Width - w) / 2f; var y = (b.Height - h) / 2f;

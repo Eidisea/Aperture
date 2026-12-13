@@ -218,6 +218,26 @@ namespace Aperture_CRM.Models
         public int QuantityOnHand { get; set; }
         public string Availability { get; set; }
         public int WaitingCustomers { get; set; }
+        public decimal UnitPrice { get; set; }
+        public string RestockStatus { get; set; }   // "On order" while a stock request is open, else null
+        public DateTime? ExpectedOn { get; set; }
+    }
+
+    /// <summary>An open (or just closed) stock request: Request stock on the Stock list or the item panel.</summary>
+    public sealed class RestockView
+    {
+        public int ProductId { get; set; }
+        public string Status { get; set; }   // On order, Received, Cancelled
+        public int? Quantity { get; set; }
+        public DateTime? ExpectedOn { get; set; }
+        public DateTime RequestedAt { get; set; }
+        public string RequestedByName { get; set; }
+    }
+
+    public sealed class NotifyWaitingResult
+    {
+        public int ProductId { get; set; }
+        public int Notified { get; set; }
     }
 
     public sealed class WaitingCustomer
@@ -245,6 +265,8 @@ namespace Aperture_CRM.Models
         public string Availability { get; set; }
         public int WaitingCustomers { get; set; }
         public LastCount LastCount { get; set; }
+        public decimal UnitPrice { get; set; }
+        public RestockView Restock { get; set; }   // the open request at this branch, or null
 
         public AvailabilityView ToAvailability() => new AvailabilityView
         {

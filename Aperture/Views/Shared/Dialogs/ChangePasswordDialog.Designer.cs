@@ -32,7 +32,7 @@ namespace Aperture_CRM.Views.Shared.Dialogs
             this.txtCurrent.Location = new System.Drawing.Point(36, 40);
             this.txtCurrent.MaxLength = 128;
             this.txtCurrent.Size = new System.Drawing.Size(448, 25);
-            this.txtCurrent.UseSystemPasswordChar = true;
+            this.txtCurrent.PasswordChar = '•';
             this.txtCurrent.Name = "txtCurrent";
             // 
             // errCurrent
@@ -58,7 +58,7 @@ namespace Aperture_CRM.Views.Shared.Dialogs
             this.txtNew.Location = new System.Drawing.Point(36, 126);
             this.txtNew.MaxLength = 128;
             this.txtNew.Size = new System.Drawing.Size(448, 25);
-            this.txtNew.UseSystemPasswordChar = true;
+            this.txtNew.PasswordChar = '•';
             this.txtNew.Name = "txtNew";
             // 
             // errNew
@@ -92,7 +92,7 @@ namespace Aperture_CRM.Views.Shared.Dialogs
             this.txtConfirm.Location = new System.Drawing.Point(36, 232);
             this.txtConfirm.MaxLength = 128;
             this.txtConfirm.Size = new System.Drawing.Size(448, 25);
-            this.txtConfirm.UseSystemPasswordChar = true;
+            this.txtConfirm.PasswordChar = '•';
             this.txtConfirm.Name = "txtConfirm";
             // 
             // errConfirm

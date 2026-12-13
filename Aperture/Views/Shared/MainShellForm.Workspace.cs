@@ -28,10 +28,14 @@ namespace Aperture_CRM.Views.Shared
                 l.Parent?.Controls.Remove(l);
                 pnlTopBar.Controls.Add(l);
                 l.AutoSize = true;
+                l.AutoEllipsis = false;
+                l.Anchor = AnchorStyles.Top | AnchorStyles.Right;   // move with the avatar when the top bar resizes
                 l.Visible = true;
                 l.Cursor = Cursors.Hand;
                 l.BackColor = Color.Transparent;
                 l.Click += (s, e) => ShowUserMenu();
+                // the theme and the branch list can change the text or font after the first layout: keep it beside the avatar
+                l.SizeChanged += (s, e) => { if (IsHandleCreated) LayoutTopBar(); };
             }
             lblUserName.Font = UiTheme.Font(Tokens.BodyStrong, this);
             lblUserName.ForeColor = Tokens.Text;

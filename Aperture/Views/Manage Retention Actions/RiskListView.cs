@@ -106,16 +106,51 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             if (key == "show") cboSegment.SelectedItem = "Both";
         }
 
-        /// <summary>The tick and the "Can't email" reason of each row on this page (unbound cells: filled after each page loads).</summary>
+        /// <summary>
+        /// The tick and the Email consent of each row on this page (unbound cells: filled after each page loads). A row that
+        /// can't be emailed now has its tick dimmed, and the tick's tooltip says why ("No email consent").
+        /// </summary>
         private void FillEmailCells()
         {
+            dgvMain.ShowCellToolTips = true;
             foreach (DataGridViewRow gr in dgvMain.Rows)
             {
                 if (!(gr.DataBoundItem is RiskListRow row)) continue;
                 _recipients.TryGetValue(row.CustomerId, out var r);
                 gr.Cells[colPick.Index].Value = _picked.ContainsKey(row.CustomerId);
-                gr.Cells[colEmail.Index].Value = r == null || r.CanEmail ? "" : r.Reason;
+                gr.Cells[colPick.Index].ToolTipText = r == null ? "" : r.CanEmail ? "Tick to email an offer" : WhyNot(r.Reason);
+                gr.Cells[colEmail.Index].Value = r == null ? "" : Consent(r.Reason);
             }
+            if (!_pickHooked) { _pickHooked = true; dgvMain.CellPainting += PaintPick; }
+            dgvMain.Invalidate();
+        }
+
+        private bool _pickHooked;
+
+        /// <summary>The consent itself: Opted in, No consent or Unsubscribed (No email and Inactive when there is nothing to consent with).</summary>
+        private static string Consent(string reason) =>
+            reason == "No consent" || reason == "Unsubscribed" || reason == "No email" || reason == "Inactive" ? reason : "Opted in";
+
+        /// <summary>The dimmed tick's tooltip.</summary>
+        private static string WhyNot(string reason) =>
+            reason == "No consent" ? "No email consent"
+            : reason == "Unsubscribed" ? "Unsubscribed from offers"
+            : reason == "No email" ? "No email address"
+            : reason == "Has a pending action" ? "Has a pending retention action"
+            : reason ?? "Can't be emailed";
+
+        private bool CanPick(int customerId) => _recipients.TryGetValue(customerId, out var r) && r.CanEmail;
+
+        /// <summary>A tick that can't be used is drawn disabled, so it never looks like a broken checkbox.</summary>
+        private void PaintPick(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != colPick.Index || !(dgvMain.Rows[e.RowIndex].DataBoundItem is RiskListRow row)) return;
+            if (!_recipients.ContainsKey(row.CustomerId) || CanPick(row.CustomerId)) return;
+            e.PaintBackground(e.CellBounds, (e.State & DataGridViewElementStates.Selected) != 0);
+            var size = System.Windows.Forms.CheckBoxRenderer.GetGlyphSize(e.Graphics, System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedDisabled);
+            var at = new System.Drawing.Point(e.CellBounds.X + (e.CellBounds.Width - size.Width) / 2, e.CellBounds.Y + (e.CellBounds.Height - size.Height) / 2);
+            System.Windows.Forms.CheckBoxRenderer.DrawCheckBox(e.Graphics, at, System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedDisabled);
+            e.Handled = true;
         }
 
         private void UpdateEmailButton()
@@ -127,7 +162,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private void TogglePick(DataGridViewRow gr, RiskListRow row)
         {
             if (_picked.Remove(row.CustomerId)) { }
-            else if (!_recipients.TryGetValue(row.CustomerId, out var r) || !r.CanEmail) { lblHint.Text = r == null ? "Email offers need the connection." : $"{row.CustomerName} can't be emailed: {r.Reason}."; return; }
+            else if (!_recipients.TryGetValue(row.CustomerId, out var r) || !r.CanEmail) { lblHint.Text = r == null ? "Email offers need the connection." : $"{row.CustomerName} can't be emailed: {WhyNot(r.Reason).ToLowerInvariant()}."; return; }
             else if (_picked.Count >= RetentionEmailClient.MaxPerSend) { lblHint.Text = $"Up to {RetentionEmailClient.MaxPerSend} customers at a time."; return; }
             else _picked[row.CustomerId] = row.Risk;
             gr.Cells[colPick.Index].Value = _picked.ContainsKey(row.CustomerId);

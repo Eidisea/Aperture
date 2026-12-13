@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -6,6 +7,7 @@ using System.Windows.Forms;
 using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Models;
 using Aperture_CRM.Services;
+using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
@@ -16,7 +18,8 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
     /// Stock (plan 5.9; UI Guide S6): what is on the shelf at this branch. Item, Category, On hand, Status (In stock,
     /// Low stock, Out of stock), Waiting. Search item or category; filter Status. Count stock (Staff and Manager) and
     /// Add item (Manager). Services have no stock and are not listed. A row opens the item panel.
-    /// No prices, suppliers or reorder levels.
+    /// Unit price (to quote at the counter) and two row actions: + Waitlist (log an inquiry for the item) and Request stock
+    /// (an On order request, with its expected date once known). No suppliers or reorder levels.
     /// </summary>
     public partial class ManageItemAvailabilityView : ViewBase
     {
@@ -35,9 +38,91 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         {
             cboStatus.BindStrings(ManageItemAvailabilityClient.StatusLabels, "All");
             btnAddItem.Visible = _client.CanAddItem;   // Manager only; Staff count stock
-            FilterPills.Build(pnlTools, txtSearch, lblCount,   // U10: Status as pills
-                new FilterPills.Group { Combo = cboStatus, Label = lblFilter, Commit = () => cboStatus_SelectionChangeCommitted(cboStatus, EventArgs.Empty) });
+            // one toolbar row (as Sales and Customers): search, then Status as a dropdown
+            lblFilter.Visible = false;
+            FilterBar.Use(cboStatus, t => t == "All" ? "Status" : t);
+            FilterBar.CountInStrip(flpFilters, lblCount);
+            pnlTools.Resize += (s, e) => LayoutTools();
+            LayoutTools();
+            AddColumns();
             return RefreshAsync();
+        }
+
+        private void LayoutTools()
+        {
+            FilterBar.Row(txtSearch, new Control[] { cboStatus });
+            var height = txtSearch.Bottom + UiTheme.Px(this, 8);
+            if (pnlTools.Height != height) pnlTools.Height = height;
+        }
+
+        // ---------------- Unit price and the row actions ----------------
+        private DataGridViewTextBoxColumn _colPrice;
+        private DataGridViewButtonColumn _colWait, _colRestock;
+        private int _hover = -1;
+
+        private void AddColumns()
+        {
+            _colPrice = new DataGridViewTextBoxColumn { Name = "colUnitPrice", DataPropertyName = nameof(ItemListRow.UnitPrice), HeaderText = "Unit price",
+                FillWeight = 85F, MinimumWidth = 96, SortMode = DataGridViewColumnSortMode.NotSortable };
+            _colPrice.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            _colPrice.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            _colWait = new DataGridViewButtonColumn { Name = "colWaitAction", DataPropertyName = nameof(ItemListRow.WaitAction), HeaderText = "",
+                FillWeight = 70F, MinimumWidth = 84, SortMode = DataGridViewColumnSortMode.NotSortable, FlatStyle = FlatStyle.Flat };
+            _colRestock = new DataGridViewButtonColumn { Name = "colRestockAction", DataPropertyName = nameof(ItemListRow.RestockAction), HeaderText = "Restock",
+                FillWeight = 95F, MinimumWidth = 112, SortMode = DataGridViewColumnSortMode.NotSortable, FlatStyle = FlatStyle.Flat };
+            dgvMain.Columns.Insert(colCategoryName.Index + 1, _colPrice);
+            dgvMain.Columns.Add(_colWait);
+            dgvMain.Columns.Add(_colRestock);
+            dgvMain.CellPainting += PaintActions;
+            dgvMain.CellMouseEnter += (s, e) => { if (e.RowIndex != _hover) { var old = _hover; _hover = e.RowIndex; if (old >= 0 && old < dgvMain.RowCount) dgvMain.InvalidateRow(old); if (_hover >= 0) dgvMain.InvalidateRow(_hover); } };
+            dgvMain.MouseLeave += (s, e) => { var old = _hover; _hover = -1; if (old >= 0 && old < dgvMain.RowCount) dgvMain.InvalidateRow(old); };
+        }
+
+        private void PaintActions(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            var col = dgvMain.Columns[e.ColumnIndex];
+            if (col != _colWait && col != _colRestock) return;
+            if (!(dgvMain.Rows[e.RowIndex].DataBoundItem is ItemListRow row)) return;
+            var selected = (e.State & DataGridViewElementStates.Selected) != 0;
+            if (!selected && e.RowIndex == _hover) e.CellStyle.BackColor = Tokens.RowHover;
+            e.PaintBackground(e.CellBounds, selected);
+            var text = col == _colWait ? row.WaitAction : row.RestockAction;
+            if (col == _colRestock && ManageItemAvailabilityClient.IsOnOrder(text))
+            {
+                // the On order state: an amber dot and the words, not a button
+                int px(float v) => UiTheme.Px(this, v);
+                var d = px(7);
+                var x = e.CellBounds.X + px(Tokens.S2) + px(2);
+                var y = e.CellBounds.Y + (e.CellBounds.Height - d) / 2;
+                UiTheme.Hq(e.Graphics);
+                using (var dot = new SolidBrush(Tokens.Amber)) e.Graphics.FillEllipse(dot, x, y, d, d);
+                TextRenderer.DrawText(e.Graphics, text, UiTheme.Font(Tokens.Caption, this),
+                    new Rectangle(x + d + px(6), e.CellBounds.Y, e.CellBounds.Right - x - d - px(8), e.CellBounds.Height), Tokens.TextLabel,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            }
+            else RowActions.Paint(e.Graphics, e.CellBounds, text, false, this);
+            e.Handled = true;
+        }
+
+        private async void RunRowAction(ItemListRow row, DataGridViewColumn col)
+        {
+            if (col == _colWait)
+            {
+                // + Waitlist: log an inquiry for this item; the panel picks the waitlist status for an item that is out
+                MainShellForm.Current?.OpenPanel(new Log_Customer_Interaction.LogInteractionPanel(null, "Inquiry", row.Item));
+                return;
+            }
+            if (ManageItemAvailabilityClient.IsOnOrder(row.RestockAction)) { OpenSelected(); return; }   // the panel sets the date or cancels
+            try
+            {
+                ClearError();
+                await _client.RequestRestockAsync(row.ProductId);
+                AppEvents.Raise(AppEvents.Stock);
+                // the item panel shows the On order state, where the expected date is set or the request cancelled
+                MainShellForm.Current?.OpenPanel(new ItemPanel(row.ProductId));
+            }
+            catch (ApiException ex) { ShowError(ex.Message); }
         }
 
         private async void OnChanged(string what)
@@ -71,7 +156,10 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
         // ---------------- a row opens the item panel ----------------
         private void dgvMain_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0) OpenSelected();
+            if (e.RowIndex < 0) return;
+            var col = dgvMain.Columns[e.ColumnIndex];
+            if ((col == _colWait || col == _colRestock) && dgvMain.Rows[e.RowIndex].DataBoundItem is ItemListRow row) { RunRowAction(row, col); return; }
+            OpenSelected();
         }
 
         private void dgvMain_KeyDown(object sender, KeyEventArgs e)

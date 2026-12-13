@@ -211,6 +211,18 @@ namespace Aperture_CRM.Views.Shared.Base
             PlaceCancel();
         }
 
+        /// <summary>
+        /// A view-only panel with no Close footer: the header's × (and Esc) close it. The footer comes back only to show a
+        /// message (an error, "Saved") or when the panel has Save again.
+        /// </summary>
+        protected bool HideCloseFooter
+        {
+            get => _hideCloseFooter;
+            set { _hideCloseFooter = value; SyncFooter(); }
+        }
+
+        private bool _hideCloseFooter;
+
         /// <summary>An error: under the field when one is given (plan section 7 wording), otherwise in the footer.</summary>
         protected bool Fail(string message, Control field = null)
         {
@@ -429,6 +441,7 @@ namespace Aperture_CRM.Views.Shared.Base
         private void SyncFooter()
         {
             var showing = lblMessage.Visible && !string.IsNullOrEmpty(lblMessage.Text);
+            if (_hideCloseFooter) pnlFooter.Visible = showing || btnSave.Visible || btnAnother.Visible;
             lblKeys.Visible = !showing && !IsDocked;   // docked (U4) the pane is narrower: the buttons keep their room
             if (!showing) return;
             lblMessage.AutoSize = false;

@@ -133,11 +133,13 @@ static class Program
         await WaitFor(() => grid.Rows.Count > 0);
         await Task.Delay(1500);
         var pick = grid.Columns["colPick"]; var why = grid.Columns["colEmail"];
-        Check("the tick and \"Can't email\" columns show (Standard, Admin Client)", pick.Visible && why.Visible);
+        Check("the tick and \"Email consent\" columns show (Standard, Admin Client)", pick.Visible && why.Visible && why.HeaderText == "Email consent");
         Check("Email offer shows and is off with nothing ticked", btnOffer.Visible && !btnOffer.Enabled, $"visible {btnOffer.Visible} enabled {btnOffer.Enabled}");
         var reasons = grid.Rows.Cast<DataGridViewRow>().Select(r => r.Cells[why.Index].Value as string).Where(s => !string.IsNullOrEmpty(s)).GroupBy(s => s).Select(g => $"{g.Key}×{g.Count()}").ToList();
         Console.WriteLine("  reasons on page 1: " + string.Join(", ", reasons));
-        Check("rows that can't be emailed say why (No consent / No email)", reasons.Count > 0);
+        Check("Email consent says Opted in / No consent (and the dimmed tick says why)", reasons.Count > 0
+            && reasons.All(s => new[] { "Opted in", "No consent", "Unsubscribed", "No email", "Inactive" }.Any(k => s.StartsWith(k + "×")))
+            && grid.Rows.Cast<DataGridViewRow>().Where(r => (r.Cells[why.Index].Value as string) == "No consent").All(r => r.Cells[pick.Index].ToolTipText == "No email consent"));
 
         async Task Tick(int id, string name)
         {

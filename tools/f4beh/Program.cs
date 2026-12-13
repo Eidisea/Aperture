@@ -408,7 +408,7 @@ static class Program
         Check("Onboard tenant opens its panel", panel != null && Find<Label>(panel, "lblTitle").Text == "Onboard tenant");
         Check("dates start today and a year on; a plan is picked", Find<DateTimePicker>(panel, "dtpSubscriptionStart").Value.Date == DateTime.Today
             && Find<DateTimePicker>(panel, "dtpSubscriptionEnd").Value.Date == DateTime.Today.AddYears(1) && Find<ComboBox>(panel, "cboPlan").SelectedItem != null);
-        Check("the SQL password is masked", Find<TextBox>(panel, "txtSqlPassword").UseSystemPasswordChar);
+        Check("the SQL password is masked", Find<TextBox>(panel, "txtSqlPassword").PasswordChar == UiTheme.PasswordDot);
         var mark = Mark();
         await Save(panel);
         var missing = new[] { "errCompanyCode", "errCompanyName", "errAdminFullName", "errAdminUsername", "errServerName", "errDatabaseName", "errSqlUserId", "errSqlPassword" };

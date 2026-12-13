@@ -32,6 +32,17 @@ namespace Aperture.Api.Controllers.Tenant
         public Task<IResult> RecordStockCount([FromBody] StockCount body) =>
             _stock.RecordStockCountAsync(body, User);
 
+        /// <summary>Request stock: opens (or updates) the item's On order request for the user's branch.</summary>
+        [HttpPost("items/{id:int}/restock")]
+        public Task<IResult> RequestRestock(int id, [FromBody] RestockRequestBody body) => _stock.RequestRestockAsync(id, body, User);
+
+        [HttpPost("items/{id:int}/restock/cancel")]
+        public Task<IResult> CancelRestock(int id) => _stock.CancelRestockAsync(id, User);
+
+        /// <summary>Notify waiting: every Waiting entry for the item becomes Contacted.</summary>
+        [HttpPost("items/{id:int}/waitlist/notify")]
+        public Task<IResult> NotifyWaiting(int id) => _stock.NotifyWaitingAsync(id, User);
+
         [HttpGet("items/{id:int}")]
         public Task<IResult> GetItem(int id, CancellationToken ct) =>
             _stock.GetItemAsync(id, User, ct);

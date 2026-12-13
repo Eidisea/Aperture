@@ -135,9 +135,19 @@ namespace Aperture.Infrastructure.Repositories
             return rows;
         }
 
-        public static async Task<SaleTotals> SaleTotalsAsync(IQueryable<SaleRow> rows, CancellationToken ct = default) =>
-            await rows.GroupBy(r => 1).Select(g => new SaleTotals(g.Count(), g.Sum(r => r.RecordedTotal))).FirstOrDefaultAsync(ct)
-            ?? new SaleTotals(0, 0.00m);
+        public static async Task<SaleTotals> SaleTotalsAsync(IQueryable<SaleRow> rows, CancellationToken ct = default)
+        {
+            try
+            {
+                return await rows.GroupBy(r => 1).Select(g => new SaleTotals(g.Count(), g.Sum(r => r.RecordedTotal))).FirstOrDefaultAsync(ct)
+                    ?? new SaleTotals(0, 0.00m);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // The caller went away (fast page change or KPI click); the empty totals are never sent.
+                return new SaleTotals(0, 0.00m);
+            }
+        }
 
         public static Task<List<SaleSummary>> SalePageAsync(IQueryable<SaleRow> rows, int? page, int? size, CancellationToken ct = default) =>
             SalePageAsync(rows, page, size, new SortRequest(null, true), ct);

@@ -113,7 +113,11 @@ static class Program
         var login = new LoginForm { StartPosition = FormStartPosition.Manual, Location = new Point(0, 0) };
         login.Show();
         await Task.Delay(1500);
+        var pw = (TextBox)login.Controls.Find("txtPassword", true)[0];
+        pw.Text = "sample-text";   // not a password: shows the masked dots in the shot
+        await Task.Delay(200);
         Snap(login, "login");
+        pw.Text = "";
         typeof(LoginForm).GetMethod("btnSignIn_Click", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(login, new object[] { login, EventArgs.Empty });
         await Task.Delay(600);
         Snap(login, "login-errors");
@@ -143,6 +147,10 @@ static class Program
         await Screen(shell, Feature.Interactions, "interactions");
         await Panel(shell, new Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel(), "log-interaction");
         await Screen(shell, Feature.ItemAvailability, "stock");
+        // the item drawer: price, restock state and the waitlist (an item someone is waiting for, if any)
+        var stockItems = (await ApiClient.GetAsync<Paged<AvailabilityView>>("tenant/availability?page=1&size=100")).Items;
+        var waited = stockItems.FirstOrDefault(a => a.WaitingCustomers > 0) ?? stockItems.FirstOrDefault();
+        if (waited != null) await Panel(shell, new Aperture_CRM.Views.Manage_Item_Availability.ItemPanel(waited.ProductId), "item-panel");
         await Screen(shell, Feature.BusinessIntelligence, "dashboard", 9000);
         var dash = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.View_BI_Dashboard.ViewBiDashboardView>().FirstOrDefault();
         if (dash != null)

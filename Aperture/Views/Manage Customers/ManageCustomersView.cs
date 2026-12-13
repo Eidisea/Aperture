@@ -30,13 +30,8 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         private static readonly string[] Statuses = { "All", "Contact", "Customer", "Inactive" };
         private static readonly string[] Segments = { "All", "New", "Active", "At risk", "Lost" };
-        // U5 pills: what they say, and the filter value each sends
-        private static readonly (string Text, string Value)[] StatusPills = { ("All", null), ("Customers", "Customer"), ("Contacts", "Contact"), ("Inactive", "Inactive") };
-        private static readonly (string Text, string Value)[] SegmentPills = { ("Any segment", null), ("New", "New"), ("Active", "Active"), ("At risk", "At risk"), ("Lost", "Lost") };
 
         private CustomerPanel _pane;
-        private FlowLayoutPanel _pills, _statusPills, _segmentPills;
-        private bool _settingPills;
 
         public ManageCustomersView()
         {
@@ -51,14 +46,7 @@ namespace Aperture_CRM.Views.Manage_Customers
         {
             cboStatus.BindStrings(Statuses);
             cboSegment.BindStrings(Segments, "All");
-            lblSegment.Visible = cboSegment.Visible = _client.ShowsSegments;   // Basic stores have no segments
-            if (!_client.ShowsSegments)   // close the gap the Segment filter leaves
-            {
-                var dx = chkMissing.Left - lblSegment.Left;
-                chkMissing.Left -= dx;
-                lblCount.Left -= dx;
-            }
-            BuildPills();
+            BuildToolbar();
             dgvMain.SelectionChanged += (s, e) => FollowSelection();
             return RefreshAsync();
         }
@@ -84,70 +72,43 @@ namespace Aperture_CRM.Views.Manage_Customers
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        // ---------------- U5: Status and Segment pills ----------------
-        private void BuildPills()
+        // ---------------- one toolbar row: search, Status, Segment, Details ----------------
+        private ComboBox _cboMissing;
+        private static readonly string[] MissingChoices = { "Details", "Missing info" };
+
+        private void BuildToolbar()
         {
-            foreach (var c in new Control[] { lblFilter, cboStatus, lblSegment, cboSegment }) c.Visible = false;   // kept for the harnesses; the pills replace them
-            _pills = new FlowLayoutPanel { Name = "flpCustomerPills", WrapContents = true, BackColor = Color.Transparent };
-            _statusPills = new FlowLayoutPanel { Tag = "chips", Name = "flpStatusPills", AutoSize = true, WrapContents = false };
-            _pills.Controls.Add(_statusPills);
-            ChipGroup.SetChips(_statusPills, StatusPills.Select(p => p.Text), "All");
-            Hook(_statusPills, StatusPills, "status", "Status: ");
-            if (_client.ShowsSegments)
-            {
-                _segmentPills = new FlowLayoutPanel { Tag = "chips", Name = "flpSegmentPills", AutoSize = true, WrapContents = false };
-                _segmentPills.Margin = new Padding(UiTheme.Px(this, 10), 0, 0, 0);
-                _pills.Controls.Add(_segmentPills);
-                ChipGroup.SetChips(_segmentPills, SegmentPills.Select(p => p.Text), "Any segment");
-                Hook(_segmentPills, SegmentPills, "segment", "Segment: ");
-            }
-            pnlTools.Controls.Add(_pills);
-            UiTheme.Apply(_pills);
+            lblFilter.Visible = lblSegment.Visible = chkMissing.Visible = false;   // the checkbox stays (hidden) as the filter's switch
+            // each box names its filter until one is picked ("Status", "Segment", "Details")
+            FilterBar.Use(cboStatus, t => t == "All" ? "Status" : t == "Contact" ? "Contacts" : t == "Customer" ? "Customers" : t);
+            if (_client.ShowsSegments) FilterBar.Use(cboSegment, t => t == "All" ? "Segment" : t);
+            else cboSegment.Visible = false;
+            _cboMissing = new ComboBox { Name = "cboMissing", DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Details missing" };
+            pnlTools.Controls.Add(_cboMissing);
+            UiTheme.Apply(_cboMissing);
+            _cboMissing.BindStrings(MissingChoices, MissingChoices[0]);
+            FilterBar.Use(_cboMissing);
+            _cboMissing.SelectionChangeCommitted += (s, e) => chkMissing.Checked = _cboMissing.SelectedIndex == 1;
+            FilterBar.CountInStrip(flpFilters, lblCount);
             pnlTools.Resize += (s, e) => LayoutTools();
             LayoutTools();
         }
 
-        private void Hook(FlowLayoutPanel host, (string Text, string Value)[] pills, string key, string chip)
-        {
-            foreach (var rb in host.Controls.OfType<RadioButton>())
-                rb.CheckedChanged += (s, e) =>
-                {
-                    if (!rb.Checked || _settingPills) return;
-                    var value = pills.First(p => p.Text == rb.Text).Value;
-                    SetFilter(key, chip + rb.Text, value);
-                };
-        }
-
-        private void SelectPill(FlowLayoutPanel host, string text)
-        {
-            if (host == null) return;
-            _settingPills = true;
-            ChipGroup.SelectChip(host, text);
-            _settingPills = false;
-        }
-
-        /// <summary>Row one: search, Details missing, the count. Row two: the pills, wrapping when the pane leaves little room.</summary>
         private int _searchWidth;
 
+        /// <summary>One row. With the pane docked the row is narrow: the search box gives up room first.</summary>
         private void LayoutTools()
         {
             int px(float v) => UiTheme.Px(this, v);
-            // with the pane docked the row is narrow: the search box gives up room so the count stays whole
             if (_searchWidth == 0) _searchWidth = txtSearch.Width;
-            txtSearch.Width = _searchWidth;
-            var over = txtSearch.Right + px(16) + chkMissing.Width + px(12) + lblCount.Width + px(4) - pnlTools.ClientSize.Width;
-            if (over > 0) txtSearch.Width = Math.Max(px(180), _searchWidth - over);
-            chkMissing.Left = txtSearch.Right + px(16);
-            lblCount.Left = Math.Max(chkMissing.Right + px(12), pnlTools.ClientSize.Width - lblCount.Width - px(4));
+            var filters = new Control[] { cboStatus, cboSegment, _cboMissing };
+            var need = filters.Where(c => c != null && c.Visible).Sum(c => c.Width + px(8));
+            txtSearch.Width = Math.Max(px(88), Math.Min(_searchWidth, pnlTools.ClientSize.Width - txtSearch.Left - need - px(14)));
+            FilterBar.Row(txtSearch, filters);
             colContactNumber.Visible = _pane == null || _pane.IsDisposed;   // the docked pane shows the mobile number
-            var top = Math.Max(txtSearch.Bottom, chkMissing.Bottom) + px(8);
-            var width = Math.Max(px(200), pnlTools.ClientSize.Width);
-            var height = _pills.GetPreferredSize(new Size(width, 0)).Height;
-            _pills.SetBounds(txtSearch.Left - px(2), top, width, height);
-            var tools = _pills.Bottom + px(6);
-            if (pnlTools.Height != tools) pnlTools.Height = tools;
+            var height = txtSearch.Bottom + px(Tokens.S2);
+            if (pnlTools.Height != height) pnlTools.Height = height;
         }
-
         private async void OnChanged(string what)
         {
             if (AppEvents.Is(what, AppEvents.Customers) && !IsDisposed) await RefreshWhenShownAsync();
@@ -203,9 +164,9 @@ namespace Aperture_CRM.Views.Manage_Customers
 
         protected override void OnFilterRemoved(string key)
         {
-            if (key == "status") { cboStatus.SelectedIndex = 0; SelectPill(_statusPills, "All"); }
-            if (key == "segment") { cboSegment.SelectedIndex = 0; SelectPill(_segmentPills, "Any segment"); }
-            if (key == "missing") { _settingMissing = true; chkMissing.Checked = false; _settingMissing = false; }
+            if (key == "status") cboStatus.SelectedIndex = 0;
+            if (key == "segment") cboSegment.SelectedIndex = 0;
+            if (key == "missing") { _settingMissing = true; chkMissing.Checked = false; _settingMissing = false; if (_cboMissing != null) _cboMissing.SelectedIndex = 0; }
         }
 
         private void cboSegment_SelectionChangeCommitted(object sender, EventArgs e)

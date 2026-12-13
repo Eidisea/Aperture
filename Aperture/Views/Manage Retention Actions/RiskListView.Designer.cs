@@ -120,7 +120,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             // colEmail
             // 
             this.colEmail.FillWeight = 90F;
-            this.colEmail.HeaderText = "Can't email";
+            this.colEmail.HeaderText = "Email consent";
             this.colEmail.MinimumWidth = 90;
             this.colEmail.Name = "colEmail";
             this.colEmail.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;

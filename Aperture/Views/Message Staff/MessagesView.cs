@@ -56,7 +56,7 @@ namespace Aperture_CRM.Views.Message_Staff
             _send.Click += async (s, e) => await SendAsync();
             _new.Click += (s, e) => ShowNewMenu();
             _composer.KeyDown += Composer_KeyDown;
-            _composer.TextChanged += (s, e) => ShowMentions();
+            _composer.TextChanged += (s, e) => { ShowMentions(); FitComposer(); };
             _mentions.Click += (s, e) => PickMention();
             _poll.Tick += async (s, e) => await PollAsync();
             Resize += (s, e) => LayoutParts();
@@ -109,11 +109,38 @@ namespace Aperture_CRM.Views.Message_Staff
             _list.SetBounds(px(4), _new.Bottom + px(8), _left.Width - px(8), _left.Height - _new.Bottom - px(12));
             var pad = px(16);
             _threadTitle.Location = new Point(pad, px(14));
-            var composerH = px(64);
-            _send.SetBounds(_right.Width - pad - px(90), _right.Height - pad - composerH, px(90), px(Tokens.HButton));
-            _composer.SetBounds(pad, _right.Height - pad - composerH, _send.Left - pad - px(8), composerH);
-            _composerNote.SetBounds(pad, _composer.Top - px(20), _composer.Width, px(18));
+            // one line (38 px) that grows with the text up to five lines; Send sits on the last line
+            var composerH = ComposerHeight(_send.Left > 0 ? _send.Left - pad - px(8) : _right.Width - pad * 2 - px(98));
+            var line = px(ComposerMin);
+            _send.SetBounds(_right.Width - pad - px(90), _right.Height - pad - line, px(90), line);
+            // the theme draws a multi-line box's frame 4 px outside it, so the box sits 4 px inside the frame we want
+            var ring = px(4);
+            _composer.SetBounds(pad + ring, _right.Height - pad - composerH + ring, _send.Left - pad - px(8) - ring * 2, composerH - ring * 2);
+            _composer.ScrollBars = composerH >= px(ComposerMax) ? ScrollBars.Vertical : ScrollBars.None;
+            _composerNote.SetBounds(pad, _composer.Top - ring - px(20), _composer.Width + ring * 2, px(18));
             _thread.SetBounds(px(4), _threadTitle.Bottom + px(10), _right.Width - px(8), _composerNote.Top - _threadTitle.Bottom - px(14));
+        }
+
+        private const int ComposerMin = 38, ComposerMax = 120;
+
+        /// <summary>The composer's height for its text: one line is 38 px, more lines add their height, up to 120 px.</summary>
+        private int ComposerHeight(int width)
+        {
+            int px(float v) => Px(this, v);
+            var text = string.IsNullOrEmpty(_composer.Text) ? "X" : _composer.Text + (_composer.Text.EndsWith("\n") ? "X" : "");
+            var textH = TextRenderer.MeasureText(text, _composer.Font, new Size(Math.Max(px(40), width - px(12)), 0), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+            var oneLine = TextRenderer.MeasureText("X", _composer.Font, new Size(Math.Max(px(40), width - px(12)), 0), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+            return Math.Min(px(ComposerMax), px(ComposerMin) + Math.Max(0, textH - oneLine));
+        }
+
+        private int _composerH;
+
+        private void FitComposer()
+        {
+            var h = ComposerHeight(_composer.Width + Px(this, 8));
+            if (h == _composerH) return;
+            _composerH = h;
+            LayoutParts();
         }
 
         // ---------------- open, poll, read ----------------
@@ -223,7 +250,7 @@ namespace Aperture_CRM.Views.Message_Staff
             _mentions.SelectedIndex = 0;
             _mentions.Font = Font(Tokens.Body, this);
             var h = _mentions.ItemHeight * people.Count + Px(this, 4);
-            _mentions.SetBounds(_composer.Left, _composer.Top - h - Px(this, 4), Px(this, 240), h);
+            _mentions.SetBounds(_composer.Left, _composer.Top - h - Px(this, 8), Px(this, 240), h);
             _mentions.Visible = true;
             _mentions.BringToFront();
         }
@@ -318,6 +345,13 @@ namespace Aperture_CRM.Views.Message_Staff
                         using (var path = Rounded(r, Px(this, Tokens.RControl)))
                         using (var b = new SolidBrush(selected ? Tokens.Selected : Tokens.RowHover)) g.FillPath(b, path);
                     var inner = Rectangle.Inflate(r, -Px(this, 10), -Px(this, 8));
+                    // the initials avatar: the person for a direct message, the branch for the team
+                    var d = Px(this, 34);
+                    var circle = new Rectangle(inner.Left, r.Top + (r.Height - d) / 2, d, d);
+                    using (var tile = new SolidBrush(c.Kind == "Direct" ? Tokens.Tile : Tokens.Mist)) g.FillEllipse(tile, circle);
+                    TextRenderer.DrawText(g, Initials(c.Title), Font(Tokens.Section, this), circle, Tokens.Muted,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    inner = new Rectangle(circle.Right + Px(this, 10), inner.Top, inner.Right - circle.Right - Px(this, 10), inner.Height);
                     var when = c.LastSentAt == null ? "" : MessageStaffClient.When(c.LastSentAt.Value);
                     var small = Font(Tokens.Caption, this);
                     var whenW = TextRenderer.MeasureText(g, when, small).Width;

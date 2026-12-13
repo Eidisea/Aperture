@@ -187,7 +187,7 @@ namespace Aperture_CRM.Views.Shared
             this.txtPassword.Location = new System.Drawing.Point(12, 197);
             this.txtPassword.MaxLength = 128;
             this.txtPassword.Size = new System.Drawing.Size(300, 25);
-            this.txtPassword.UseSystemPasswordChar = true;
+            this.txtPassword.PasswordChar = '•';
             this.txtPassword.Name = "txtPassword";
             // 
             // btnReveal

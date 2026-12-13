@@ -35,9 +35,28 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             return (result.Items.Select(a => new ItemListRow
             {
                 ProductId = a.ProductId, ProductName = a.ProductName, CategoryName = a.CategoryName, QuantityOnHand = a.QuantityOnHand,
-                Status = Lookups.StatusLabel(a.Availability), Waiting = a.WaitingCustomers == 0 ? "—" : a.WaitingCustomers.ToString(), Item = a
+                Status = Lookups.StatusLabel(a.Availability), Waiting = a.WaitingCustomers == 0 ? "—" : a.WaitingCustomers.ToString(), Item = a,
+                UnitPrice = a.UnitPrice > 0 ? Formats.Peso(a.UnitPrice, full: true) : "—", WaitAction = "+ Waitlist", RestockAction = RestockText(a.RestockStatus, a.ExpectedOn)
             }).ToList(), result.Total);
         }
+
+        /// <summary>"Request stock", or "On order" with its expected date ("On order · ETA Dec 20").</summary>
+        public static string RestockText(string status, System.DateTime? expectedOn) =>
+            status != "On order" ? "Request stock"
+            : expectedOn is System.DateTime eta ? "On order · ETA " + eta.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture) : "On order";
+
+        public static bool IsOnOrder(string restockAction) => restockAction != null && restockAction.StartsWith("On order", System.StringComparison.Ordinal);
+
+        /// <summary>POST /tenant/items/{id}/restock: opens the On order request (or updates its quantity and date).</summary>
+        public Task<RestockView> RequestRestockAsync(int productId, int? quantity = null, System.DateTime? expectedOn = null) =>
+            ApiClient.PostAsync<RestockView>($"tenant/items/{productId}/restock", new { quantity, expectedOn = expectedOn?.ToString("yyyy-MM-dd") });
+
+        public Task<RestockView> CancelRestockAsync(int productId) =>
+            ApiClient.PostAsync<RestockView>($"tenant/items/{productId}/restock/cancel", new { });
+
+        /// <summary>POST /tenant/items/{id}/waitlist/notify: everyone Waiting becomes Contacted. Returns how many.</summary>
+        public async Task<int> NotifyWaitingAsync(int productId) =>
+            (await ApiClient.PostAsync<NotifyWaitingResult>($"tenant/items/{productId}/waitlist/notify", new { })).Notified;
 
         // ---------------- the item panel ----------------
         /// <summary>The item, everyone on its waitlist, and the latest stock moves (counts, sales and voids), in one go.</summary>

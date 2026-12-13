@@ -46,12 +46,20 @@ namespace Aperture.Infrastructure.Repositories
                 Qty = db.Inventories.Where(i => i.ProductId == p.ProductId && (scopeBranch == null || i.BranchId == scopeBranch.Value))
                     .Sum(i => (int?)i.QuantityOnHand) ?? 0,
                 Waiting = db.Inquiries.Count(x => x.ProductId == p.ProductId && (scopeBranch == null || x.BranchId == scopeBranch.Value)
-                    && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted))
+                    && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted)),
+                // the item's price; with none set, the price it last sold for (Amount is the line total)
+                UnitPrice = p.UnitPrice > 0 ? p.UnitPrice
+                    : db.Purchases.Where(x => x.ProductId == p.ProductId && !x.IsVoided && x.Quantity > 0)
+                        .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.PurchaseId).Select(x => x.Amount / x.Quantity).FirstOrDefault(),
+                OnOrder = db.RestockRequests.Any(x => x.ProductId == p.ProductId && x.Status == RestockStatus.OnOrder
+                    && (scopeBranch == null || x.BranchId == scopeBranch.Value)),
+                ExpectedOn = db.RestockRequests.Where(x => x.ProductId == p.ProductId && x.Status == RestockStatus.OnOrder
+                    && (scopeBranch == null || x.BranchId == scopeBranch.Value)).Min(x => x.ExpectedOn)
             }).Select(r => new
             {
                 r.ProductId, r.ProductCode, r.ProductName, r.CategoryId, r.CategoryName, r.Kind,
                 Qty = r.Kind == CategoryKinds.Service ? 0 : r.Qty,
-                r.Waiting,
+                r.Waiting, r.UnitPrice, r.OnOrder, r.ExpectedOn,
                 Availability = r.Kind == CategoryKinds.Service ? Service
                     : r.Qty <= 0 ? OutOfStock : r.Qty <= low ? LowStock : InStock
             });
@@ -62,13 +70,14 @@ namespace Aperture.Infrastructure.Repositories
                 "productCode" => sort.Descending ? rows.OrderByDescending(r => r.ProductCode).ThenBy(r => r.ProductId) : rows.OrderBy(r => r.ProductCode).ThenBy(r => r.ProductId),
                 "quantityOnHand" => sort.Descending ? rows.OrderByDescending(r => r.Qty).ThenBy(r => r.ProductName) : rows.OrderBy(r => r.Qty).ThenBy(r => r.ProductName),
                 "availability" => sort.Descending ? rows.OrderByDescending(r => r.Availability).ThenBy(r => r.ProductName) : rows.OrderBy(r => r.Availability).ThenBy(r => r.ProductName),
+                "unitPrice" => sort.Descending ? rows.OrderByDescending(r => r.UnitPrice).ThenBy(r => r.ProductName) : rows.OrderBy(r => r.UnitPrice).ThenBy(r => r.ProductName),
                 "waitingCustomers" => sort.Descending ? rows.OrderByDescending(r => r.Waiting).ThenBy(r => r.ProductName) : rows.OrderBy(r => r.Waiting).ThenBy(r => r.ProductName),
                 "productName" => sort.Descending ? rows.OrderByDescending(r => r.ProductName) : rows.OrderBy(r => r.ProductName),
                 _ => sort.Descending ? rows.OrderByDescending(r => r.ProductName) : rows.OrderBy(r => r.ProductName)
             };
             return RepoResult<Paged<AvailabilityView>>.Ok(await ordered
                 .Select(r => new AvailabilityView(r.ProductId, r.ProductCode, r.ProductName, r.CategoryId, r.CategoryName,
-                    r.Kind, r.Qty, r.Availability, r.Waiting))
+                    r.Kind, r.Qty, r.Availability, r.Waiting, r.UnitPrice, r.OnOrder ? RestockStatus.OnOrder : null, r.ExpectedOn))
                 .ToPagedAsync(page, size, ct));
         }
 
@@ -125,6 +134,9 @@ namespace Aperture.Infrastructure.Repositories
                 return RepoResult<StockCountResponse>.Fail(RepoErrors.BadRequest("A stock count cannot be negative."));
             }
             await LogCountAsync(db, body.ProductId, body.QuantityOnHand, previous, false, actor);
+            if (body.QuantityOnHand > previous)   // the order arrived: the open request is Received
+                await db.RestockRequests.Where(x => x.ProductId == body.ProductId && x.BranchId == branch && x.Status == RestockStatus.OnOrder)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, RestockStatus.Received).SetProperty(x => x.ClosedAt, StoreClock.Now));
             if (previous == 0 && body.QuantityOnHand > 0 && waiting.Count > 0)
                 await MessagingRepository.NotifyBackInStockAsync(db, body.ProductId, branch, waiting.Count);
             var low = (await GetSettingsAsync(db)).LowStockThreshold;
@@ -134,6 +146,58 @@ namespace Aperture.Infrastructure.Repositories
                 AvailabilityOf(body.QuantityOnHand, low),
                 waiting.Select(w => new WaitingCustomer(w.InquiryId, w.CustomerId, w.CustomerName,
                     w.ContactNumber, w.EmailAddress, w.Subject, w.CreatedAt, w.WaitlistStatus)).ToList()));
+        }
+
+        // ---------------- Request stock, Notify waiting ----------------
+        public async Task<RepoResult<RestockView>> RequestRestockAsync(int companyId, Actor actor, int productId, RestockRequestBody body)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            if (!await db.Products.AsNoTracking().AnyAsync(p => p.ProductId == productId && p.IsActive))
+                return RepoResult<RestockView>.Fail(RepoErrors.NotFound("The item"));
+            if (await StockProcedures.IsServiceAsync(db, productId))
+                return RepoResult<RestockView>.Fail(RepoErrors.BadRequest("A service has no stock to order."));
+            var row = await db.RestockRequests.FirstOrDefaultAsync(x => x.ProductId == productId && x.BranchId == actor.BranchId && x.Status == RestockStatus.OnOrder);
+            if (row == null)
+            {
+                row = new RestockRequest { ProductId = productId, BranchId = actor.BranchId, RequestedBy = actor.UserId, RequestedAt = StoreClock.Now };
+                db.RestockRequests.Add(row);
+            }
+            row.Quantity = body.Quantity;   // asking again updates the open request (new quantity or date)
+            row.ExpectedOn = body.ExpectedOn?.Date;
+            await db.SaveChangesAsync();
+            return RepoResult<RestockView>.Ok(new RestockView(row.ProductId, row.Status, row.Quantity, row.ExpectedOn, row.RequestedAt, actor.Name));
+        }
+
+        public async Task<RepoResult<RestockView>> CancelRestockAsync(int companyId, Actor actor, int productId)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            var row = await db.RestockRequests.FirstOrDefaultAsync(x => x.ProductId == productId && x.BranchId == actor.BranchId && x.Status == RestockStatus.OnOrder);
+            if (row == null) return RepoResult<RestockView>.Fail(RepoErrors.NotFound("The open stock request"));
+            row.Status = RestockStatus.Cancelled;
+            row.ClosedAt = StoreClock.Now;
+            await db.SaveChangesAsync();
+            return RepoResult<RestockView>.Ok(new RestockView(row.ProductId, row.Status, row.Quantity, row.ExpectedOn, row.RequestedAt, null));
+        }
+
+        /// <summary>Marks every Waiting entry for the item at the actor's branch as Contacted (the staff member told them).</summary>
+        public async Task<RepoResult<NotifyWaitingResponse>> NotifyWaitingAsync(int companyId, Actor actor, int productId)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            if (!await db.Products.AsNoTracking().AnyAsync(p => p.ProductId == productId))
+                return RepoResult<NotifyWaitingResponse>.Fail(RepoErrors.NotFound("The item"));
+            var rows = await db.Inquiries.Where(x => x.ProductId == productId && x.BranchId == actor.BranchId
+                && x.WaitlistStatus == WaitlistStatus.Waiting).ToListAsync();
+            var now = StoreClock.Now;
+            foreach (var row in rows)
+            {
+                row.WaitlistStatus = WaitlistStatus.Contacted;
+                row.WaitlistUpdatedAt = now;
+                row.Status = InquiryStatus.WaitingForStock;
+            }
+            await db.SaveChangesAsync();
+            foreach (var row in rows)
+                await RecordStatusChangeAsync(db, StatusChangeKinds.Inquiry, row.InquiryId, WaitlistStatus.Waiting, WaitlistStatus.Contacted, null, actor);
+            return RepoResult<NotifyWaitingResponse>.Ok(new NotifyWaitingResponse(productId, rows.Count));
         }
 
         public async Task<ItemDetail?> GetItemAsync(int companyId, Actor actor, int id, CancellationToken ct = default)
@@ -153,13 +217,19 @@ namespace Aperture.Infrastructure.Repositories
                         && (x.WaitlistStatus == WaitlistStatus.Waiting || x.WaitlistStatus == WaitlistStatus.Contacted)),
                     Last = db.StockCountLogs.Where(c => c.ProductId == id && c.BranchId == branch)
                         .OrderByDescending(c => c.CountedAt).ThenByDescending(c => c.StockCountLogId)
-                        .Select(c => new LastCount(c.CountedAt, c.CountedByUser != null ? c.CountedByUser.FullName : "", c.CountedQty)).FirstOrDefault()
+                        .Select(c => new LastCount(c.CountedAt, c.CountedByUser != null ? c.CountedByUser.FullName : "", c.CountedQty)).FirstOrDefault(),
+                    UnitPrice = p.UnitPrice > 0 ? p.UnitPrice
+                    : db.Purchases.Where(x => x.ProductId == p.ProductId && !x.IsVoided && x.Quantity > 0)
+                        .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.PurchaseId).Select(x => x.Amount / x.Quantity).FirstOrDefault(),
+                    Restock = db.RestockRequests.Where(x => x.ProductId == id && x.BranchId == branch && x.Status == RestockStatus.OnOrder)
+                        .Select(x => new RestockView(x.ProductId, x.Status, x.Quantity, x.ExpectedOn, x.RequestedAt,
+                            x.RequestedByUser != null ? x.RequestedByUser.FullName : null)).FirstOrDefault()
                 })
                 .FirstOrDefaultAsync(ct);
             if (row == null) return null;
             var qty = row.Kind == CategoryKinds.Service ? 0 : row.Qty;
             return new ItemDetail(row.ProductId, row.ProductCode, row.ProductName, row.CategoryId, row.CategoryName, row.Kind, qty,
-                row.Kind == CategoryKinds.Service ? Service : AvailabilityOf(qty, low), row.Waiting, row.Last);
+                row.Kind == CategoryKinds.Service ? Service : AvailabilityOf(qty, low), row.Waiting, row.Last, row.UnitPrice, row.Restock);
         }
 
         public async Task<RepoResult<Paged<StockMove>>> GetItemHistoryAsync(int companyId, Actor actor, int id, int? page, int? size, CancellationToken ct = default)

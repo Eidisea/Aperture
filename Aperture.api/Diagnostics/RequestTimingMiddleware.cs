@@ -27,6 +27,12 @@ namespace Aperture.Api.Diagnostics
             {
                 await _next(context);
             }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                // The client cancelled (a newer search, a fast page change or a KPI click): EF Core stops the query and throws.
+                // Nobody is waiting for an answer, so end quietly instead of logging an unhandled exception.
+                if (!context.Response.HasStarted) context.Response.StatusCode = 499;
+            }
             catch
             {
                 failed = true;   // the server answers 500 after this middleware has finished

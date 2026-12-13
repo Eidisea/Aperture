@@ -54,6 +54,22 @@ namespace Aperture_CRM.Themes
                 ? (Px(c, Tokens.HInputLarge), Px(c, Tokens.RInputLarge), Px(c, Tokens.PadInputLarge))
                 : (Px(c, Tokens.HInput), Px(c, Tokens.RControl), Px(c, Tokens.PadInput));
 
+        // ---------------- password boxes ----------------
+        private static readonly ConditionalWeakTable<TextBox, object> PasswordBoxes = new ConditionalWeakTable<TextBox, object>();
+
+        /// <summary>The bullet a hidden password shows (U+2022), drawn a little smaller than the text so the dots look even.</summary>
+        public const char PasswordDot = '•';
+
+        /// <summary>Hides (bullets, slightly smaller font) or shows a password box; it keeps its vertical centre.</summary>
+        internal static void SetMasked(TextBox tb, bool masked)
+        {
+            var centre = tb.Top + tb.Height / 2;
+            var body = Body(tb);
+            tb.PasswordChar = masked ? PasswordDot : '\0';
+            tb.Font = masked ? new Font(body.FontFamily, body.Size * 0.85f, body.Style, body.Unit) : body;
+            tb.Top = centre - tb.Height / 2;
+        }
+
         internal static void StyleInput(Control input)
         {
             input.Font = Body(input);
@@ -68,6 +84,13 @@ namespace Aperture_CRM.Themes
                     tb.BorderStyle = BorderStyle.None;
                     tb.Top += Math.Max(0, (before - tb.Height) / 2);
                     Borderless.Add(tb, Marker);
+                }
+                if (tb.UseSystemPasswordChar || tb.PasswordChar != '\0' || PasswordBoxes.TryGetValue(tb, out _))
+                {
+                    if (!PasswordBoxes.TryGetValue(tb, out _)) PasswordBoxes.Add(tb, Marker);
+                    var masked = tb.UseSystemPasswordChar || tb.PasswordChar != '\0';
+                    tb.UseSystemPasswordChar = false;
+                    SetMasked(tb, masked);
                 }
             }
             else if (input is TextBox mtb)

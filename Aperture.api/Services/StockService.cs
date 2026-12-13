@@ -8,7 +8,7 @@ namespace Aperture.Api.Services
     /// <summary>UC-12 item availability, stock counts, waitlist management and item history; DB/SPs live in IStockRepository.</summary>
     public sealed class StockService
     {
-        private static readonly string[] AvailabilitySortKeys = { "productName", "productCode", "quantityOnHand", "availability", "waitingCustomers" };
+        private static readonly string[] AvailabilitySortKeys = { "productName", "productCode", "quantityOnHand", "availability", "waitingCustomers", "unitPrice" };
 
         private readonly IStockRepository _repo;
 
@@ -45,6 +45,27 @@ namespace Aperture.Api.Services
         {
             if (body.QuantityOnHand < 0) return BadRequest("A stock count cannot be negative.");
             var res = await _repo.RecordStockCountAsync(u.RequireCompanyId(), u.Actor(), body);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
+        public async Task<IResult> RequestRestockAsync(int id, RestockRequestBody body, ClaimsPrincipal u)
+        {
+            if (body.Quantity is <= 0) return FieldError("quantity", "Enter a quantity of 1 or more, or leave it empty.");
+            if (body.ExpectedOn is DateTime eta && eta.Date < DateTime.UtcNow.AddHours(8).Date)
+                return FieldError("expectedOn", "The expected date can't be in the past.");
+            var res = await _repo.RequestRestockAsync(u.RequireCompanyId(), u.Actor(), id, body);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
+        public async Task<IResult> CancelRestockAsync(int id, ClaimsPrincipal u)
+        {
+            var res = await _repo.CancelRestockAsync(u.RequireCompanyId(), u.Actor(), id);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
+        public async Task<IResult> NotifyWaitingAsync(int id, ClaimsPrincipal u)
+        {
+            var res = await _repo.NotifyWaitingAsync(u.RequireCompanyId(), u.Actor(), id);
             return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
         }
 

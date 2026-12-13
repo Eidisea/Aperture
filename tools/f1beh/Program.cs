@@ -172,12 +172,22 @@ static class Program
         if (plainColumn != null)
         {
             var col = Col(plainColumn);
+            // the compact layout can leave the column scrolled out of view: bring it in, or the click lands on Name at x=0
+            if (col.Visible && !col.Displayed) { grid.FirstDisplayedScrollingColumnIndex = col.Index; await Task.Delay(300); }
+            if (!col.Visible)
+            {
+                // Customers hides its mobile column while the docked pane is open (ManageCustomersView): nothing to click,
+                // so only the sort mode is checked.
+                Check($"{list}: '{plainColumn}' (no API key) doesn't sort", col.SortMode == DataGridViewColumnSortMode.NotSortable, $"hidden, mode={col.SortMode}");
+                return;
+            }
             int before; lock (Log) before = Log.Count;
             var r = grid.GetCellDisplayRectangle(col.Index, -1, false);
             PostClick(grid, new Point(r.X + r.Width / 2, r.Y + r.Height / 2));
             await Task.Delay(1500);
             bool asked; lock (Log) asked = Log.Skip(before).Any(l => l.Url.StartsWith(apiPath + "?"));
-            Check($"{list}: '{plainColumn}' (no API key) doesn't sort", !asked && col.SortMode == DataGridViewColumnSortMode.NotSortable, $"asked={asked} mode={col.SortMode}");
+            string sent; lock (Log) sent = string.Join(" ; ", Log.Skip(before).Select(l => l.Url));
+            Check($"{list}: '{plainColumn}' (no API key) doesn't sort", !asked && col.SortMode == DataGridViewColumnSortMode.NotSortable, $"asked={asked} mode={col.SortMode} header={r} sent={sent}");
         }
     }
 
@@ -188,8 +198,9 @@ static class Program
         await WaitFor(() => Session.Branches.Count > 1, 30);
         Check("the store's branches load (3 active)", Session.Branches.Count == 3, string.Join(", ", Session.Branches.Select(b => b.BranchName)));
         Check("the Admin Client on Premium can switch branch", Session.CanSwitchBranch);
-        var role = Find<Label>(_shell, "lblUserRole")?.Text;
-        Check("the role line names the real branch", role != null && role.Contains(Session.NameOfBranch(Session.BranchId)) && !role.Contains("Branch 1"), role);
+        // Since the workspace card (7a412f9) the branch is shown on the card's branch line, not in the header's role line.
+        var role = Find<Label>(_shell, "lblBranchPill")?.Text;
+        Check("the workspace card names the real branch", role != null && (role.Contains(Session.NameOfBranch(Session.BranchId)) || role == "All branches") && !role.Contains("Branch 1"), role);
 
         await SortCheck("Users", ((ManageUsersView)_shell.Open(Feature.Users)).Users, "tenant/users", "FullName", "fullName", "fullName", "LastSignIn", "lastSignInAt", null);
 

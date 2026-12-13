@@ -17,7 +17,7 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -2060,6 +2060,62 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToTable("Receipts", (string)null);
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.RestockRequest", b =>
+                {
+                    b.Property<int>("RestockRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RestockRequestId"));
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpectedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("RestockRequestId");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("RequestedBy");
+
+                    b.HasIndex("ProductId", "BranchId")
+                        .IsUnique()
+                        .HasFilter("[Status] = N'On order'");
+
+                    b.ToTable("RestockRequests", t =>
+                        {
+                            t.HasCheckConstraint("CK_RestockRequests_Quantity", "[Quantity] IS NULL OR [Quantity] > 0");
+
+                            t.HasCheckConstraint("CK_RestockRequests_Status", "[Status] IN (N'On order', N'Received', N'Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.RetentionAction", b =>
                 {
                     b.Property<int>("ActionId")
@@ -3178,6 +3234,29 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.RestockRequest", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "RequestedByUser")
+                        .WithMany()
+                        .HasForeignKey("RequestedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RequestedByUser");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.RetentionAction", b =>

@@ -79,6 +79,7 @@ namespace Aperture_CRM.Views.Shared.Base
             var mine = grid != null && OwnerOf(grid) == this;
             if (mine) UiTheme.SetLoading(grid, true);
             try { await OnFirstShownAsync(); }
+            catch (OperationCanceledException) { }   // left the screen (or clicked a KPI) before the first page arrived
             catch (ApiException ex) { ShowError(ex.Message); }
             finally { if (mine && _cts == null) UiTheme.SetLoading(grid, false); }
             Offline.ScreenLoaded();   // the offline copy refreshes after the first screen, not beside it (PERF-03)
@@ -132,7 +133,12 @@ namespace Aperture_CRM.Views.Shared.Base
         {
             if (IsDisposed || !_shownOnce) return;   // not loaded yet: its first load reads the latest
             var run = refresh ?? RefreshAsync;
-            if (Visible) { _whenShown = null; await run(); }
+            if (Visible)
+            {
+                _whenShown = null;
+                try { await run(); }
+                catch (OperationCanceledException) { }   // a newer request or a page change replaced this one
+            }
             else _whenShown = run;
         }
 
@@ -146,6 +152,7 @@ namespace Aperture_CRM.Views.Shared.Base
             var run = _whenShown;
             _whenShown = null;
             try { await run(); }
+            catch (OperationCanceledException) { }
             catch (ApiException ex) { ShowError(ex.Message); }
         }
 

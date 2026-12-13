@@ -442,7 +442,7 @@
             this.txtSqlPassword.Location = new System.Drawing.Point(26, 912);
             this.txtSqlPassword.MaxLength = 256;
             this.txtSqlPassword.Size = new System.Drawing.Size(388, 25);
-            this.txtSqlPassword.UseSystemPasswordChar = true;
+            this.txtSqlPassword.PasswordChar = '•';
             this.txtSqlPassword.Name = "txtSqlPassword";
             // 
             // errSqlPassword
