@@ -70,6 +70,54 @@ namespace Aperture_CRM.Themes
             tb.Top = centre - tb.Height / 2;
         }
 
+        /// <summary>
+        /// A label on top of its input: 11.5 px medium, then 4 px, then the input's painted frame, which spans
+        /// <paramref name="x"/> to <paramref name="x"/> + <paramref name="width"/>. The theme paints a borderless box's frame
+        /// a few px outside the box itself, so placing the box straight under a label let the frame run into the label.
+        /// <paramref name="height"/> is the frame height of a multi-line box (single-line boxes use the input height token).
+        /// <paramref name="labelWidth"/> &gt; 0 gives the label a fixed width (one line, ellipsis), for grids of fields.
+        /// Returns the frame's bottom edge.
+        /// </summary>
+        public static int PlaceField(Label label, Control input, int x, int y, int width, int height = 0, int labelWidth = 0)
+        {
+            label.Font = Font(Tokens.FieldLabel, label);
+            label.ForeColor = Tokens.TextLabel;
+            if (labelWidth > 0)
+            {
+                label.AutoSize = false;
+                label.AutoEllipsis = true;
+                label.SetBounds(x, y, labelWidth, label.PreferredHeight);
+            }
+            else
+            {
+                label.AutoSize = true;
+                label.Location = new Point(x, y);
+            }
+            var top = label.Bottom + Px(label, 4);
+            if (input is TextBox multi && multi.Multiline && Borderless.TryGetValue(input, out _))
+            {
+                var inset = Px(input, 4);   // FrameBounds draws a multi-line frame 4 px outside the box
+                var h = Math.Max(height, Px(input, Tokens.HInput));
+                input.SetBounds(x + inset, top + inset, width - inset * 2, h - inset * 2);
+                return top + h;
+            }
+            if (Borderless.TryGetValue(input, out _))
+            {
+                var m = InputMetrics(input);
+                var h = Math.Max(m.Height, input.Height + m.Pad);   // the same frame height FrameBounds paints
+                input.SetBounds(x + m.Pad, top + (h - input.Height) / 2, width - m.Pad * 2, input.Height);
+                return top + h;
+            }
+            if (input is ComboBox || input is DateTimePicker || input is NumericUpDown)
+            {
+                var fh = Math.Max(InputMetrics(input).Height, input.Height + Px(input, 2));   // FrameBounds: flush inside, 1 px each side
+                input.SetBounds(x + 1, top + (fh - input.Height) / 2, width - 2, input.Height);
+                return top + fh;
+            }
+            input.SetBounds(x, top, width, height > 0 ? height : input.Height);
+            return input.Bottom;
+        }
+
         internal static void StyleInput(Control input)
         {
             input.Font = Body(input);

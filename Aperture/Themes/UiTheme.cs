@@ -228,7 +228,7 @@ namespace Aperture_CRM.Themes
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD = 19,
-                          DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_CAPTION_COLOR = 35, DWMWA_TEXT_COLOR = 36,
+                          DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_BORDER_COLOR = 34, DWMWA_CAPTION_COLOR = 35, DWMWA_TEXT_COLOR = 36,
                           DWMWCP_ROUND = 2;
 
         private static Icon _appIcon;
@@ -260,7 +260,7 @@ namespace Aperture_CRM.Themes
 
         /// <summary>
         /// Windows 11: an espresso caption with latte text, light caption buttons (immersive dark mode,
-        /// so the minimize/close glyphs stay visible on espresso) and rounded corners.
+        /// so the minimize/close glyphs stay visible on espresso), rounded corners and a neutral grey window edge.
         /// Windows 10 ignores these attributes, so the call fails silently and the default frame stays.
         /// </summary>
         private static void ApplyFrame(Form f)
@@ -276,6 +276,9 @@ namespace Aperture_CRM.Themes
                 DwmSetWindowAttribute(f.Handle, DWMWA_CAPTION_COLOR, ref caption, 4);
                 var text = ColorRef(Tokens.OnDark);
                 DwmSetWindowAttribute(f.Handle, DWMWA_TEXT_COLOR, ref text, 4);
+                // a quiet grey edge, not the Windows accent colour (amber on some PCs, which made dialogs look like warnings)
+                var border = ColorRef(Tokens.LineStrong);
+                DwmSetWindowAttribute(f.Handle, DWMWA_BORDER_COLOR, ref border, 4);
             }
             catch (DllNotFoundException) { }
             catch (EntryPointNotFoundException) { }

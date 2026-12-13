@@ -223,15 +223,18 @@ namespace Aperture_CRM.Views.Generate_PDF_Report
             var y = (pnlCustom.Visible ? pnlCustom.Bottom : flpPeriod.Bottom) + px(14);
             _branchLabel.Location = new Point(x, y);
             _branch.Location = new Point(x, _branchLabel.Bottom + px(4));
-            _nameLabel.Location = new Point(x, _branch.Bottom + px(14));
-            _name.SetBounds(x, _nameLabel.Bottom + px(6), inner, _name.Height);
-            btnExport.Location = new Point(x, _name.Bottom + px(18));
+            // File name is as wide as the name it suggests ("Lens & Light operational report 2026-12-01 to 2026-12-13"),
+            // up to 460 px; the options column widens with it
+            var longest = _client.DefaultName(GeneratePdfReportClient.Operational, new DateTime(2026, 12, 31), new DateTime(2026, 12, 31));   // "operational" is the longer word
+            var nameW = Math.Max(inner, Math.Min(px(460), TextRenderer.MeasureText(longest, _name.Font).Width + UiTheme.InputMetrics(_name).Pad * 2 + px(12)));
+            var nameBottom = UiTheme.PlaceField(_nameLabel, _name, x, _branch.Bottom + px(14), nameW);
+            btnExport.Location = new Point(x, nameBottom + px(18));
             lblMessage.AutoSize = false;
             lblMessage.SetBounds(x, btnExport.Bottom + px(8), inner, TextRenderer.MeasureText(lblMessage.Text + " ", lblMessage.Font, new Size(inner, 0), TextFormatFlags.WordBreak).Height);
             pnlSaved.SetBounds(x, lblMessage.Bottom + px(6), inner, pnlSaved.Height);
             lblSaved.Width = inner - lnkOpen.Width - px(30);
             lnkOpen.Left = inner - lnkOpen.Width - px(10);
-            pnlForm.SetBounds(pnlForm.Left, pnlForm.Top, inner + x * 2, (pnlSaved.Visible ? pnlSaved.Bottom : lblMessage.Bottom) + px(20));
+            pnlForm.SetBounds(pnlForm.Left, pnlForm.Top, Math.Max(inner, nameW) + x * 2, (pnlSaved.Visible ? pnlSaved.Bottom : lblMessage.Bottom) + px(20));
 
             var left = pnlForm.Right + px(Tokens.S4);
             var bottom = ClientSize.Height - Padding.Bottom - px(4);

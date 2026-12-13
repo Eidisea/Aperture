@@ -52,10 +52,15 @@ namespace Aperture_CRM.Views.Shared.Components
             foreach (var old in flp.Controls.Cast<Control>().ToList()) { flp.Controls.Remove(old); old.Dispose(); }
             var list = filters.ToList();
             var h = Px(flp, Tokens.HFilterChip);
+            // a strip docked to the top keeps 8 px clear above and below the chips, so they touch neither the toolbar
+            // nor the list's header row; the list below (docked Fill) reflows when the strip shows or hides
+            var docked = flp.Dock == DockStyle.Top;
+            if (docked) flp.Padding = new Padding(flp.Padding.Left, Px(flp, Tokens.S2), flp.Padding.Right, Px(flp, Tokens.S2));
+            var below = docked ? 0 : Tokens.S1;
             foreach (var f in list)
             {
                 var key = f.Key;
-                var chip = new Button { Text = f.Value + "  ×", AutoSize = true, Height = h, Margin = Pad(flp, 0, 0, Tokens.S2, Tokens.S1), Tag = "filter-chip" };
+                var chip = new Button { Text = f.Value + "  ×", AutoSize = true, Height = h, Margin = Pad(flp, 0, 0, Tokens.S2, below), Tag = "filter-chip" };
                 var look = new ButtonLook { Back = Tokens.Graphite, Fore = Tokens.OnGraphite, Border = Tokens.Graphite, HoverBack = Tokens.GraphiteHover, PressedBack = Tokens.GraphitePressed, Radius = Tokens.HFilterChip / 2 };
                 chip.FlatStyle = FlatStyle.Flat; chip.FlatAppearance.BorderSize = 0; chip.Font = UiTheme.Font(Tokens.Caption, flp); chip.Cursor = Cursors.Hand;
                 Looks.Add(chip, look);
@@ -65,15 +70,15 @@ namespace Aperture_CRM.Views.Shared.Components
             }
             if (list.Count > 0)
             {
-                var clear = new Button { Text = "Clear all", AutoSize = true, Height = h, Margin = Pad(flp, 0, 0, 0, Tokens.S1), Tag = "ghost" };
+                var clear = new Button { Text = "Clear all", AutoSize = true, Height = h, Margin = Pad(flp, 0, 0, 0, below), Tag = "ghost" };
                 clear.Click += (s, e) => FindHost(flp)?.OnClearFilters();
                 flp.Controls.Add(clear);
                 StyleButton(clear, "ghost");
                 clear.Font = UiTheme.Font(Tokens.Caption, flp);
             }
             flp.Visible = list.Count > 0;
-            // a row docked to the top (the Retention tabs) is drawn 6 px high in the designer: give it the chips' height
-            if (flp.Dock == DockStyle.Top && list.Count > 0) flp.Height = h + Px(flp, Tokens.S1) + flp.Padding.Vertical;
+            // a row docked to the top is drawn at the designer's height (6 px on the Retention tabs): give it the chips' height
+            if (docked && list.Count > 0) flp.Height = h + flp.Padding.Vertical;
             flp.ResumeLayout(true);
         }
     }

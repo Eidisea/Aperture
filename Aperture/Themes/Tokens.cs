@@ -129,6 +129,7 @@ namespace Aperture_CRM.Themes
         public static readonly TypeToken Label = new TypeToken(InterMedium, FallbackFamily, 8.25f);
         public static readonly TypeToken Tip = new TypeToken(Inter, FallbackFamily, 8.625f);   // 11.5 px text in an ⓘ popover
         public static readonly TypeToken Caption = new TypeToken(Inter, FallbackFamily, 8.25f);   // density: 11 px metadata, timestamps
+        public static readonly TypeToken EmptyTitle = new TypeToken(InterMedium, FallbackFamily, 9.375f);   // 12.5 px "Nothing needs you today."
         public static readonly TypeToken CaptionStrong = new TypeToken(InterSemiBold, FallbackSemibold, 8.25f);   // status pills, "1–25" in the pager
         public static readonly TypeToken Kpi = new TypeToken(InterTabSemiBold, FallbackSemibold, 15f);   // density: 22 px tabular
         public static readonly TypeToken Brand = new TypeToken(InterSemiBold, FallbackSemibold, 20f);

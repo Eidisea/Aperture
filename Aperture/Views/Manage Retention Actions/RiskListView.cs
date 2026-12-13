@@ -11,6 +11,8 @@ using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared;
 
+using Aperture_CRM.Views.Shared.Components;
+
 namespace Aperture_CRM.Views.Manage_Retention_Actions
 {
     /// <summary>
@@ -112,7 +114,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         /// </summary>
         private void FillEmailCells()
         {
-            dgvMain.ShowCellToolTips = true;
+            dgvMain.ShowCellToolTips = false;   // the tick's reason shows in the app's own HoverTip (11 px), not Windows' tooltip
             foreach (DataGridViewRow gr in dgvMain.Rows)
             {
                 if (!(gr.DataBoundItem is RiskListRow row)) continue;
@@ -121,7 +123,19 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
                 gr.Cells[colPick.Index].ToolTipText = r == null ? "" : r.CanEmail ? "Tick to email an offer" : WhyNot(r.Reason);
                 gr.Cells[colEmail.Index].Value = r == null ? "" : Consent(r.Reason);
             }
-            if (!_pickHooked) { _pickHooked = true; dgvMain.CellPainting += PaintPick; }
+            if (!_pickHooked)
+            {
+                _pickHooked = true;
+                dgvMain.CellPainting += PaintPick;
+                dgvMain.CellMouseEnter += (s, e) =>
+                {
+                    if (e.RowIndex < 0 || e.ColumnIndex != colPick.Index) { HoverTip.Hide(dgvMain); return; }
+                    HoverTip.Show(dgvMain, dgvMain.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, true), dgvMain.Rows[e.RowIndex].Cells[e.ColumnIndex].ToolTipText);
+                };
+                dgvMain.CellMouseLeave += (s, e) => HoverTip.Hide(dgvMain);
+                dgvMain.MouseLeave += (s, e) => HoverTip.Hide(dgvMain);
+                dgvMain.Scroll += (s, e) => HoverTip.Hide(dgvMain);
+            }
             dgvMain.Invalidate();
         }
 
@@ -141,7 +155,10 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private bool CanPick(int customerId) => _recipients.TryGetValue(customerId, out var r) && r.CanEmail;
 
-        /// <summary>A tick that can't be used is drawn disabled, so it never looks like a broken checkbox.</summary>
+        /// <summary>
+        /// A tick that can't be used is drawn disabled and at 40% opacity, so it reads as unavailable before the mouse gets
+        /// there (the hover tip then says why).
+        /// </summary>
         private void PaintPick(object sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != colPick.Index || !(dgvMain.Rows[e.RowIndex].DataBoundItem is RiskListRow row)) return;
@@ -149,7 +166,17 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             e.PaintBackground(e.CellBounds, (e.State & DataGridViewElementStates.Selected) != 0);
             var size = System.Windows.Forms.CheckBoxRenderer.GetGlyphSize(e.Graphics, System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedDisabled);
             var at = new System.Drawing.Point(e.CellBounds.X + (e.CellBounds.Width - size.Width) / 2, e.CellBounds.Y + (e.CellBounds.Height - size.Height) / 2);
-            System.Windows.Forms.CheckBoxRenderer.DrawCheckBox(e.Graphics, at, System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedDisabled);
+            using (var glyph = new System.Drawing.Bitmap(size.Width, size.Height))
+            {
+                using (var gg = System.Drawing.Graphics.FromImage(glyph))
+                    System.Windows.Forms.CheckBoxRenderer.DrawCheckBox(gg, System.Drawing.Point.Empty, System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedDisabled);
+                var fade = new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.4f };
+                using (var attrs = new System.Drawing.Imaging.ImageAttributes())
+                {
+                    attrs.SetColorMatrix(fade);
+                    e.Graphics.DrawImage(glyph, new System.Drawing.Rectangle(at, size), 0, 0, size.Width, size.Height, System.Drawing.GraphicsUnit.Pixel, attrs);
+                }
+            }
             e.Handled = true;
         }
 

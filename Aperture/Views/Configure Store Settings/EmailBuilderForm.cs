@@ -48,7 +48,10 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         private readonly Label _imageNote = new Label { Tag = "hint", AutoSize = false };
         private readonly Label _lblAlt = new Label { Text = "Alt text (what the image shows)", Tag = "field-label", AutoSize = true };
         private readonly TextBox _alt = new TextBox { Name = "txtBlockAlt" };
-        private readonly Label _placeholders = new Label { Tag = "hint", AutoSize = false };
+        private readonly Label _placeholders = new Label { Tag = "hint", AutoSize = false };   // the footer note under the pills
+        private readonly Label _lblPlaceholders = new Label { Text = "Placeholders", Tag = "field-label", AutoSize = true };
+        private readonly FlowLayoutPanel _pills = new FlowLayoutPanel { Name = "flpPlaceholders", WrapContents = true, Tag = "own", BackColor = Color.Transparent };
+        private TextBox _lastField;   // where a placeholder pill inserts: the last of Subject, Preview text, Text or Alt text to have focus
         private readonly Label _message = new Label { Name = "lblBuilderMessage", AutoSize = false };
         private readonly Button _save = new Button { Name = "btnSaveBlocks", Text = "Save template", Tag = "primary" };
         private readonly Button _close = new Button { Name = "btnCloseBuilder", Text = "Close", Tag = "secondary" };
@@ -78,10 +81,17 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             BackColor = Tokens.Page;
             Controls.Add(_left);
             Controls.Add(_right);
+            // the form column scrolls up and down only (a sideways bar showed under it)
+            _left.AutoScroll = false;
+            _left.HorizontalScroll.Maximum = 0;
+            _left.HorizontalScroll.Visible = false;
+            _left.VerticalScroll.Visible = true;
+            _left.AutoScroll = true;
             _left.Controls.AddRange(new Control[] { _lblSubject, _subject, _lblPreviewText, _previewText, _previewHelp, _lblBlocks, _add, _remove, _blocks,
-                _lblBlock, _lblText, _text, _lblLink, _link, _choose, _imageNote, _lblAlt, _alt, _placeholders, _message, _save, _close });
+                _lblBlock, _lblText, _text, _lblLink, _link, _choose, _imageNote, _lblAlt, _alt, _lblPlaceholders, _pills, _placeholders, _message, _save, _close });
             _right.Controls.AddRange(new Control[] { _widths, _lblAs, _as, _previewState, _webHost });
-            _placeholders.Text = "Placeholders: " + string.Join(" ", EmailBuilderClient.Placeholders.Select(p => "{" + p + "}")) + ". The footer with the store's name and Unsubscribe is on every email.";
+            _placeholders.Text = "Click one to put it where the cursor is. The footer with the store's name and Unsubscribe is on every email.";
+            foreach (var t in new[] { _subject, _previewText, _text, _alt }) t.Enter += (s, e) => _lastField = (TextBox)s;
             _subject.TextChanged += (s, e) => Changed();
             _previewText.TextChanged += (s, e) => Changed();
             _text.TextChanged += (s, e) => { if (Current != null && !_loading) { Current.Text = _text.Text; _blocks.Invalidate(); Changed(); } };
@@ -106,6 +116,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             base.OnLoad(e);
             UiTheme.Apply(this);
             foreach (var t in new[] { _subject, _previewText, _text, _link, _alt }) t.Font = UiTheme.Font(Tokens.Body, this);
+            BuildPlaceholderPills();
             ChipGroup.SetChips(_widths, new[] { "Desktop", "Phone" }, "Desktop");
             foreach (var rb in _widths.Controls.OfType<RadioButton>()) rb.CheckedChanged += (s, e2) => { if (((RadioButton)s).Checked) { _realFor = null; QueueDraft(); } };
             SearchPicker.BindPicker(_as, _client.CustomerPicksAsync);
@@ -144,13 +155,14 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             _left.SetBounds(pad, pad, leftW, ClientSize.Height - pad * 2);
             _right.SetBounds(_left.Right + px(12), pad, ClientSize.Width - _left.Right - px(12) - pad, ClientSize.Height - pad * 2);
             var x = px(16);
-            var w = _left.ClientSize.Width - x * 2 - (_left.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0);
-            var y = px(14);
+            var top = _left.AutoScrollPosition.Y;   // the panel may be scrolled: lay out in content coordinates
+            // room for the scroll bar always: measured only once it showed, the fields came out a bar too wide (a sideways
+            // scroll bar and frames cut off on the right)
+            var w = _left.Width - x * 2 - SystemInformation.VerticalScrollBarWidth - (_left.Width - _left.ClientSize.Width - (_left.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0));
+            var y = px(14) + top;
             int field(Label label, Control input, int h)
             {
-                label.Location = new Point(x, y);
-                input.SetBounds(x, label.Bottom + px(4), w, h);
-                y = input.Bottom + px(10);
+                y = UiTheme.PlaceField(label, input, x, y, w, h) + px(10);   // label on top, 4 px, then the frame
                 return y;
             }
             field(_lblSubject, _subject, px(Tokens.HInput));
@@ -181,8 +193,13 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 y = _choose.Bottom + px(10);
                 field(_lblAlt, _alt, px(Tokens.HInput));
             }
+            _lblPlaceholders.Font = UiTheme.Font(Tokens.FieldLabel, this);
+            _lblPlaceholders.ForeColor = Tokens.TextLabel;
+            _lblPlaceholders.Location = new Point(x, y);
+            _pills.SetBounds(x, _lblPlaceholders.Bottom + px(4), w, Math.Max(px(24), _pills.GetPreferredSize(new Size(w, 0)).Height));
+            y = _pills.Bottom + px(4);
             var phH = TextRenderer.MeasureText(_placeholders.Text ?? "", _placeholders.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height;
-            _placeholders.SetBounds(x, y, w, Math.Max(px(34), phH + px(2)));   // the whole note, however many lines it wraps to
+            _placeholders.SetBounds(x, y, w, phH + px(2));   // the whole note, however many lines it wraps to
             y = _placeholders.Bottom + px(8);
             _message.SetBounds(x, y, w, px(36));
             y = _message.Bottom + px(6);
@@ -199,6 +216,37 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             _previewState.SetBounds(rx, Math.Max(_as.Bottom, _widths.Top + _widths.Controls.Cast<Control>().Select(c => c.Bottom).DefaultIfEmpty(0).Max()) + px(8), _right.Width - rx * 2, px(18));
             _previewState.BringToFront();
             _webHost.SetBounds(rx, _previewState.Bottom + px(6), _right.Width - rx * 2, _right.Height - _previewState.Bottom - px(22));
+        }
+
+        /// <summary>One 11 px pill per placeholder; a click types it where the cursor was in the last field used.</summary>
+        private void BuildPlaceholderPills()
+        {
+            _pills.Controls.Clear();
+            foreach (var name in EmailBuilderClient.Placeholders)
+            {
+                var token = "{" + name + "}";
+                var pill = new Button { Name = "btnPlaceholder" + name, Text = token, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, TabStop = true,
+                    Height = UiTheme.Px(this, 22), Margin = new Padding(0, 0, UiTheme.Px(this, 6), UiTheme.Px(this, 6)), Padding = new Padding(UiTheme.Px(this, 4), 0, UiTheme.Px(this, 4), 0) };
+                pill.FlatStyle = FlatStyle.Flat;
+                pill.FlatAppearance.BorderSize = 0;
+                pill.Font = UiTheme.Font(Tokens.Caption, this);
+                pill.Cursor = Cursors.Hand;
+                UiTheme.Looks.Add(pill, new UiTheme.ButtonLook { Back = Tokens.Tile, Fore = Tokens.TextLabel, Border = Tokens.Line, HoverBack = Tokens.Line, PressedBack = Tokens.LineStrong, Radius = 11 });
+                UiTheme.AttachButtonPainter(pill);
+                pill.Click += (s, e) => InsertPlaceholder(token);
+                _pills.Controls.Add(pill);
+            }
+        }
+
+        /// <summary>Puts <paramref name="token"/> at the cursor of the last field used (Subject when none was), replacing a selection.</summary>
+        public void InsertPlaceholder(string token)
+        {
+            var box = _lastField != null && _lastField.Visible ? _lastField : _subject;
+            var at = box.SelectionStart;
+            box.SelectedText = token;
+            box.Focus();
+            box.SelectionStart = at + token.Length;
+            box.SelectionLength = 0;
         }
 
         // ---------------- blocks ----------------

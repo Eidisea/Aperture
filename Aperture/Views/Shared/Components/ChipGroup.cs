@@ -104,13 +104,18 @@ namespace Aperture_CRM.Views.Shared.Components
             foreach (var rb in flp.Controls.OfType<RadioButton>()) rb.Checked = rb.Text == text;
         }
 
+        // The segmented track: 26 px buttons inside a 32 px track with 3 px padding on every side, so the selected pill
+        // never runs past the track (the designers' 30 px buttons with default margins did, in a 36-38 px track).
+        private const int SegTrack = 32, SegButton = 26, SegPad = 3, SegRadius = 6;
+
         internal static void StyleSegmented(FlowLayoutPanel flp)
         {
             flp.BackColor = Tokens.Tile;
-            flp.Padding = Pad(flp, Tokens.S1, Tokens.S1, Tokens.S1, Tokens.S1);
+            flp.Padding = Pad(flp, SegPad, SegPad, SegPad, SegPad);
             flp.WrapContents = false;
+            if (FirstTime(flp, "segsize")) FitSegmented(flp);
             if (FirstTime(flp, "segpaint"))
-                flp.Paint += (s, e) => PaintRoundedFrame(flp, e.Graphics, Px(flp, Tokens.RControl + 2), Tokens.Tile);
+                flp.Paint += (s, e) => PaintRoundedFrame(flp, e.Graphics, Px(flp, SegRadius), Tokens.Tile);
             foreach (var rb in flp.Controls.OfType<RadioButton>())
             {
                 rb.Appearance = Appearance.Button;
@@ -120,7 +125,7 @@ namespace Aperture_CRM.Views.Shared.Components
                 rb.Cursor = Cursors.Hand;
                 if (!Looks.TryGetValue(rb, out var look))
                 {
-                    look = new ButtonLook { Radius = Tokens.RControl };
+                    look = new ButtonLook { Radius = SegRadius - SegPad / 2 };   // 4 px: concentric with the 6 px track
                     Looks.Add(rb, look);
                 }
                 var current = look;
@@ -138,6 +143,24 @@ namespace Aperture_CRM.Views.Shared.Components
                 if (FirstTime(rb, "seg")) rb.CheckedChanged += (s, e) => refresh();
                 AttachButtonPainter(rb);
             }
+        }
+
+        private static void FitSegmented(FlowLayoutPanel flp)
+        {
+            var buttons = flp.Controls.OfType<RadioButton>().ToList();
+            if (buttons.Count == 0) return;
+            var h = Px(flp, SegButton);
+            foreach (var rb in buttons) { rb.AutoSize = false; rb.Margin = Padding.Empty; rb.Height = h; }
+            var pad = Px(flp, SegPad);
+            var track = Px(flp, SegTrack);
+            var oldH = flp.Height;
+            var oldRight = flp.Right;
+            flp.AutoSize = false;
+            flp.Size = new Size(buttons.Sum(b => b.Width) + pad * 2, track);
+            // a track anchored right keeps its right edge (the Follow-ups one sits at the end of the filter row)
+            if (flp.Dock == DockStyle.None && (flp.Anchor & AnchorStyles.Right) != 0 && (flp.Anchor & AnchorStyles.Left) == 0) flp.Left = oldRight - flp.Width;
+            if (flp.Dock == DockStyle.None && (flp.Anchor & AnchorStyles.Bottom) == 0)
+                flp.Top += (oldH - track) / 2;   // stays centred on the row the designer placed it in
         }
     }
 }

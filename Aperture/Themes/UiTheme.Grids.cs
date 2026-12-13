@@ -115,6 +115,11 @@ namespace Aperture_CRM.Themes
             g.Paint += (s, e) =>
             {
                 if (g.Rows.Count > 0) return;
+                if (!LoadingGrids.TryGetValue(g, out _) && EmptyStates.TryGetValue(g, out var state) && g.AccessibleDescription == state[0])
+                {
+                    PaintEmptyState(g, e.Graphics, state[0], state[1]);
+                    return;
+                }
                 var text = LoadingGrids.TryGetValue(g, out _) ? "Loading…"   // never the empty-state text while a page loads
                     : string.IsNullOrEmpty(g.AccessibleDescription) ? "Nothing to show yet." : g.AccessibleDescription;
                 var area = new Rectangle(0, g.ColumnHeadersHeight, g.Width, Math.Max(Px(g, 60), g.Height - g.ColumnHeadersHeight));
@@ -405,6 +410,48 @@ namespace Aperture_CRM.Themes
 
         /// <summary>Keeps the current rows visible but dimmed while a new page loads.</summary>
         private static readonly ConditionalWeakTable<DataGridView, object> LoadingGrids = new ConditionalWeakTable<DataGridView, object>();
+        private static readonly ConditionalWeakTable<DataGridView, string[]> EmptyStates = new ConditionalWeakTable<DataGridView, string[]>();
+
+        /// <summary>
+        /// An empty list that means "all done" rather than "nothing here": a compact centred block with a subtle check,
+        /// <paramref name="title"/> (12.5 px medium) and a muted <paramref name="sub"/> line. It shows while the grid's
+        /// AccessibleDescription equals <paramref name="title"/>, so an error message still shows as plain text.
+        /// </summary>
+        public static void SetEmptyState(DataGridView g, string title, string sub)
+        {
+            EmptyStates.Remove(g);
+            EmptyStates.Add(g, new[] { title, sub ?? "" });
+            g.Invalidate();
+        }
+
+        private static void PaintEmptyState(DataGridView g, Graphics gr, string title, string sub)
+        {
+            Hq(gr);
+            var area = new Rectangle(0, g.ColumnHeadersHeight, g.Width, Math.Max(Px(g, 96), g.Height - g.ColumnHeadersHeight));
+            var titleFont = UiTheme.Font(Tokens.EmptyTitle, g);
+            var subFont = UiTheme.Font(Tokens.Caption, g);
+            const TextFormatFlags flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+            var maxW = Math.Min(area.Width - Px(g, 32), Px(g, 360));
+            var icon = Px(g, 28);
+            var gap1 = Px(g, 10);
+            var gap2 = Px(g, 4);
+            var th = TextRenderer.MeasureText(gr, title, titleFont, new Size(maxW, 0), flags).Height;
+            var sh = sub.Length == 0 ? 0 : TextRenderer.MeasureText(gr, sub, subFont, new Size(maxW, 0), flags).Height;
+            var total = icon + gap1 + th + (sh > 0 ? gap2 + sh : 0);
+            var y = area.Top + (area.Height - total) / 2;
+            var cx = area.Left + area.Width / 2;
+            // the check: a soft green disc with a thin green tick
+            var disc = new RectangleF(cx - icon / 2f, y, icon, icon);
+            using (var fill = new SolidBrush(Tokens.Good.Back)) gr.FillEllipse(fill, disc);
+            using (var pen = new Pen(Tokens.ChartGood, Math.Max(1.5f, Px(g, 2))) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            {
+                var s = icon / 28f;
+                gr.DrawLines(pen, new[] { new PointF(disc.X + 9 * s, disc.Y + 14.5f * s), new PointF(disc.X + 12.5f * s, disc.Y + 18 * s), new PointF(disc.X + 19 * s, disc.Y + 10.5f * s) });
+            }
+            y += icon + gap1;
+            TextRenderer.DrawText(gr, title, titleFont, new Rectangle(cx - maxW / 2, y, maxW, th), Tokens.Text, flags);
+            if (sh > 0) TextRenderer.DrawText(gr, sub, subFont, new Rectangle(cx - maxW / 2, y + th + gap2, maxW, sh), Tokens.Muted, flags);
+        }
 
         /// <summary>True while the grid waits for a page (for checks).</summary>
         public static bool IsLoading(DataGridView g) => g != null && LoadingGrids.TryGetValue(g, out _);

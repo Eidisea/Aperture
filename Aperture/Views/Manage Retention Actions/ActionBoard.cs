@@ -28,7 +28,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private Point _down;
         private bool _dragging;
         private Point _dragAt;
-        private int _scroll;
+        private readonly int[] _scroll = new int[Columns.Length];   // each column scrolls on its own
         private string _note;
 
         /// <summary>A Pending card dropped on another column: (row, outcome).</summary>
@@ -51,7 +51,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         public ActionListRow Selected => _selected;
 
-        /// <summary>The cards, and a note under the board ("Showing the latest 100 of 240").</summary>
+        /// <summary>The cards, and a note in its own 28 px bar under the board ("Showing the latest 100 of 240").</summary>
         public void SetRows(IEnumerable<ActionListRow> rows, string note = null)
         {
             var keep = _selected?.ActionId;
@@ -59,7 +59,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             _note = note;
             _selected = _rows.FirstOrDefault(r => r.ActionId == keep);
             _details.Clear();
-            _scroll = 0;
+            Array.Clear(_scroll, 0, _scroll.Length);
             if (_selected != null) _ = LoadDetailAsync(_selected);
             Invalidate();
         }
@@ -69,11 +69,20 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private int ColGap => P(Tokens.S3);
         private int HeadH => P(36);
         private int Pad => P(10);
+        private int BodyTop => HeadH + P(10);   // 10 px between a column's header and its first card
+        private int FooterH => string.IsNullOrEmpty(_note) ? 0 : P(28);   // the note's own bar under the columns
 
         private Rectangle Column(int i)
         {
             var w = (Width - ColGap * (Columns.Length - 1)) / Columns.Length;
-            return new Rectangle(i * (w + ColGap), 0, w, Height - (string.IsNullOrEmpty(_note) ? 0 : P(24)));
+            return new Rectangle(i * (w + ColGap), 0, w, Height - FooterH);
+        }
+
+        /// <summary>Where a column's cards show: under the header, above the column's bottom edge. Cards are clipped to it.</summary>
+        private Rectangle Body(int i)
+        {
+            var col = Column(i);
+            return new Rectangle(col.Left, col.Top + BodyTop, col.Width, Math.Max(0, col.Height - BodyTop - P(6)));
         }
 
         private IEnumerable<ActionListRow> In(int col) => _rows.Where(r => ColumnOf(r) == col);
@@ -109,7 +118,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             for (var c = 0; c < Columns.Length; c++)
             {
                 var col = Column(c);
-                var y = col.Top + HeadH - _scroll;
+                var y = col.Top + BodyTop - _scroll[c];
                 foreach (var r in In(c))
                 {
                     var h = CardHeight(r, col.Width - P(12));
@@ -119,18 +128,10 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             }
         }
 
-        private int ContentHeight()
-        {
-            var most = 0;
-            for (var c = 0; c < Columns.Length; c++)
-            {
-                var col = Column(c);
-                most = Math.Max(most, HeadH + In(c).Sum(r => CardHeight(r, col.Width - P(12)) + P(6)));
-            }
-            return most;
-        }
+        private int ContentHeight(int c) => In(c).Sum(r => CardHeight(r, Column(c).Width - P(12)) + P(6));
 
-        private ActionListRow CardAt(Point p) => Cards().Where(x => x.Rect.Contains(p) && x.Rect.Top >= Column(0).Top + HeadH - P(2)).Select(x => x.Row).FirstOrDefault();
+        private ActionListRow CardAt(Point p) =>
+            Cards().Where(x => x.Rect.Contains(p) && Body(ColumnOf(x.Row)).Contains(p)).Select(x => x.Row).FirstOrDefault();
 
         private int ColumnAt(Point p)
         {
@@ -164,19 +165,31 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
                 TextRenderer.DrawText(g, count, small, new Rectangle(head.Left + size.Width + P(6), head.Top, P(40), head.Height), Tokens.Muted,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
                 if (!In(c).Any())
-                    TextRenderer.DrawText(g, c == 0 ? "Nothing pending" : "None yet", small, new Rectangle(col.Left, col.Top + HeadH, col.Width, P(40)), Tokens.Muted,
+                    TextRenderer.DrawText(g, c == 0 ? "Nothing pending" : "None yet", small, new Rectangle(col.Left, col.Top + BodyTop, col.Width, P(40)), Tokens.Muted,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
-            var clip = new Rectangle(0, HeadH, Width, Column(0).Bottom - HeadH - P(6));
-            g.SetClip(clip);
-            foreach (var (row, rect) in Cards())
+            foreach (var group in Cards().GroupBy(x => ColumnOf(x.Row)))
             {
-                if (rect.Bottom < clip.Top || rect.Top > clip.Bottom) continue;
-                if (_dragging && row == _drag) { DrawGhostSlot(g, rect); continue; }
-                DrawCard(g, row, rect);
+                var clip = Body(group.Key);
+                g.SetClip(clip);
+                foreach (var (row, rect) in group)
+                {
+                    if (rect.Bottom < clip.Top || rect.Top > clip.Bottom) continue;
+                    if (_dragging && row == _drag) { DrawGhostSlot(g, rect); continue; }
+                    DrawCard(g, row, rect);
+                }
+                g.ResetClip();
+                // a thin scroll thumb when the column holds more than it shows
+                var content = ContentHeight(group.Key);
+                if (content > clip.Height && clip.Height > 0)
+                {
+                    var thumbH = Math.Max(P(24), clip.Height * clip.Height / content);
+                    var top = clip.Top + (clip.Height - thumbH) * _scroll[group.Key] / Math.Max(1, content - clip.Height);
+                    using (var path = Rounded(new Rectangle(clip.Right - P(4), top, P(3), thumbH), P(1.5f)))
+                    using (var thumb = new SolidBrush(Tokens.LineStrong)) g.FillPath(thumb, path);
+                }
             }
-            g.ResetClip();
 
             if (_dragging && _drag != null)
             {
@@ -185,7 +198,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
                 DrawCard(g, _drag, rect, lifted: true);
             }
             if (!string.IsNullOrEmpty(_note))
-                TextRenderer.DrawText(g, _note, Font(Tokens.Caption, this), new Rectangle(0, Height - P(22), Width, P(22)), Tokens.Muted,
+                TextRenderer.DrawText(g, _note, Font(Tokens.Caption, this), new Rectangle(0, Height - FooterH, Width, FooterH), Tokens.Muted,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
 
@@ -260,13 +273,18 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             var card = Cards().FirstOrDefault(x => x.Row == row);
             if (card.Row == null) return;
-            var bottom = Column(0).Bottom - P(6);
-            if (card.Rect.Top < HeadH) _scroll -= HeadH - card.Rect.Top;
-            else if (card.Rect.Bottom > bottom) _scroll += card.Rect.Bottom - bottom;
+            var c = ColumnOf(row);
+            var body = Body(c);
+            if (card.Rect.Top < body.Top) _scroll[c] -= body.Top - card.Rect.Top;
+            else if (card.Rect.Bottom > body.Bottom) _scroll[c] += card.Rect.Bottom - body.Bottom;
             ClampScroll();
         }
 
-        private void ClampScroll() => _scroll = Math.Max(0, Math.Min(_scroll, Math.Max(0, ContentHeight() - (Column(0).Height - P(6)))));
+        private void ClampScroll()
+        {
+            for (var c = 0; c < Columns.Length; c++)
+                _scroll[c] = Math.Max(0, Math.Min(_scroll[c], Math.Max(0, ContentHeight(c) - Body(c).Height)));
+        }
 
         // ---------------- mouse ----------------
         protected override void OnMouseDown(MouseEventArgs e)
@@ -326,7 +344,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            _scroll -= e.Delta / 120 * P(48);
+            var c = ColumnAt(e.Location);   // the wheel scrolls the column under the mouse
+            if (c < 0) c = _selected == null ? 0 : ColumnOf(_selected);
+            _scroll[c] -= e.Delta / 120 * P(48);
             ClampScroll();
             Invalidate();
         }

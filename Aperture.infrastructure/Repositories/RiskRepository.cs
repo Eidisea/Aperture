@@ -33,7 +33,12 @@ namespace Aperture.Infrastructure.Repositories
                               select r;
             var countsTask = countsQuery.GroupBy(r => r.Segment)
                 .Select(g => new { Segment = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Segment, x => x.Count, ct);
-            await Task.WhenAll(pageTask, countsTask);
+            try { await Task.WhenAll(pageTask, countsTask); }
+            catch (Exception) when (ct.IsCancellationRequested)
+            {
+                // the screen changed while both reads ran: nobody is waiting, so end quietly with an empty list
+                return RepoResult<RiskListResponse>.Ok(new RiskListResponse(new List<RiskRow>(), 0, new RiskSegmentCounts(0, 0, 0, 0)));
+            }
             var page1 = await pageTask;
             var counts = await countsTask;
             int n(string s) => counts.TryGetValue(s, out var v) ? v : 0;

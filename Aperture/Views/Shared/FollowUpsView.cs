@@ -139,7 +139,15 @@ namespace Aperture_CRM.Views.Shared
             // one row when the pills and the scope switch fit side by side; otherwise the pills take the row and the
             // switch moves under them (the docked pane leaves the list narrow)
             _chips.WrapContents = true;   // ChipGroup styling turns wrapping on too
+            // the tab strip around this row ends a pixel or two before the row does: lay out to what is actually visible,
+            // so the scope toggle's right end is never cut off
             var full = pnlTools.ClientSize.Width;
+            if (pnlTools.IsHandleCreated)
+            {
+                var right = pnlTools.RectangleToScreen(pnlTools.ClientRectangle).Right;
+                for (Control c = pnlTools.Parent; c != null && !(c is Form); c = c.Parent)
+                    if (c.IsHandleCreated) full = Math.Min(full, pnlTools.ClientSize.Width - (right - c.RectangleToScreen(c.ClientRectangle).Right));
+            }
             var line = _chips.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal) + px(4);
             var oneRow = line + px(12) + flpScope.Width <= full;
             var width = oneRow ? full - flpScope.Width - px(12) : full;

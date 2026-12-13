@@ -80,6 +80,17 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             pnlThresholds.Controls.Add(_ruleHelp);
             UiTheme.Apply(_rulesTitle);
             UiTheme.Apply(_ruleHelp);
+            // the selected field's help: a tinted banner across the card under the header
+            _ruleHelp.BackColor = Tokens.Tile;
+            _ruleHelp.ForeColor = Tokens.TextLabel;
+            _ruleHelp.TextAlign = ContentAlignment.MiddleLeft;
+            _ruleHelp.Padding = new Padding(UiTheme.Px(this, 10), 0, UiTheme.Px(this, 10), 0);
+            _ruleHelp.SizeChanged += (s, e) => { using (var path = UiTheme.Rounded(new Rectangle(0, 0, _ruleHelp.Width, _ruleHelp.Height), UiTheme.Px(this, Tokens.RControl))) _ruleHelp.Region = new Region(path); };
+            pnlThresholds.Paint += (s, e) =>
+            {
+                using (var line = new SolidBrush(Tokens.Line))
+                    foreach (var d in _ruleDividers) e.Graphics.FillRectangle(line, d.X, d.Y, d.Width, 1);
+            };
             btnSaveThresholds.Text = "Save rules";
             lblSecFollowUps.Text = "Follow-ups and stock";
             lblSecStock.Visible = false;
@@ -116,7 +127,12 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             pnlThresholds.SetBounds(0, top + cardsHeight + gap - _listsHost.VerticalScroll.Value, width, rulesHeight);
         }
 
-        /// <summary>The Rules card: a header (title, the selected field's help, Save rules), then each group as a grid.</summary>
+        private readonly List<Rectangle> _ruleDividers = new List<Rectangle>();
+
+        /// <summary>
+        /// The Rules card: a header (title, Save rules), the selected field's help as a banner, then each group under a
+        /// divider as an aligned 3-column grid: label on top, 120 px box under it, every row the same height.
+        /// </summary>
         private int LayoutRules(int width)
         {
             int px(float v) => UiTheme.Px(this, v);
@@ -127,35 +143,39 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             lblThresholdsMessage.AutoSize = false;
             lblThresholdsMessage.SetBounds(btnSaveThresholds.Left - px(260), btnSaveThresholds.Top, px(250), btnSaveThresholds.Height);
             lblThresholdsMessage.TextAlign = ContentAlignment.MiddleRight;
-            _ruleHelp.SetBounds(_rulesTitle.Right + px(14), _rulesTitle.Top + (_rulesTitle.Height - _ruleHelp.PreferredHeight) / 2,
-                Math.Max(px(80), lblThresholdsMessage.Left - _rulesTitle.Right - px(24)), _ruleHelp.PreferredHeight);
             var y = btnSaveThresholds.Bottom + px(12);
-            var cols = Math.Max(2, Math.Min(5, inner / px(190)));
+            _ruleHelp.SetBounds(pad, y, inner, px(32));
+            y = _ruleHelp.Bottom + px(14);
+            var cols = inner >= px(3 * 200) ? 3 : 2;   // 3 columns; 2 only on a very narrow window
             var colWidth = inner / cols;
+            _ruleDividers.Clear();
 
             int group(Label head, Label extra, (Label Label, NumericUpDown Box, Label Help)[] rules, int at)
             {
                 if (!head.Visible) return at;
+                _ruleDividers.Add(new Rectangle(pad, at, inner, 1));   // a thin line above each section
+                at += px(12);
                 head.Location = new Point(pad, at);
                 if (extra != null && extra.Visible) { extra.AutoSize = true; extra.Location = new Point(head.Right + px(12), at + (head.Height - extra.Height) / 2); }
-                at = head.Bottom + px(8);
+                at = head.Bottom + px(10);
                 var rowHeight = 0;
+                for (var i = 0; i < rules.Length; i++)   // every row the height of the tallest cell, so nothing staggers
+                {
+                    var (label, box, _) = rules[i];
+                    var bottom = UiTheme.PlaceField(label, box, pad + (i % cols) * colWidth, at, Math.Min(px(120), colWidth - px(16)), labelWidth: colWidth - px(16));
+                    rowHeight = Math.Max(rowHeight, bottom - at + px(14));
+                }
                 for (var i = 0; i < rules.Length; i++)
                 {
                     var (label, box, _) = rules[i];
-                    var x = pad + (i % cols) * colWidth;
-                    var rowTop = at + (i / cols) * rowHeight;
-                    label.AutoSize = false;
-                    label.AutoEllipsis = true;
-                    label.SetBounds(x, rowTop, colWidth - px(14), label.PreferredHeight);
-                    box.SetBounds(x, label.Bottom + px(4), Math.Min(px(120), colWidth - px(14)), box.Height);
-                    rowHeight = Math.Max(rowHeight, box.Bottom - rowTop + px(12));
+                    UiTheme.PlaceField(label, box, pad + (i % cols) * colWidth, at + (i / cols) * rowHeight, Math.Min(px(120), colWidth - px(16)), labelWidth: colWidth - px(16));
                 }
                 return at + (rules.Length + cols - 1) / cols * rowHeight;
             }
 
             y = group(lblSecFollowUps, null, _followRules, y);
-            if (lblSecAtRisk.Visible || !_thresholdsLoaded) y = group(lblSecAtRisk, lblRiskLive, _riskRules, y + px(6));
+            if (lblSecAtRisk.Visible || !_thresholdsLoaded) y = group(lblSecAtRisk, lblRiskLive, _riskRules, y + px(4));
+            pnlThresholds.Invalidate();
             return y + px(6);
         }
 

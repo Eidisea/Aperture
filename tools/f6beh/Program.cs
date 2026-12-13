@@ -227,8 +227,10 @@ static class Program
         (list, url) = await Open(dash, "Inquiry conversion", "tenant/interactions?", click: true);
         Check("Inquiry conversion (tile click): type=Inquiry status=Converted from/to", url.Contains("type=Inquiry") && url.Contains("status=Converted")
             && url.Contains("from=" + from) && url.Contains("to=" + to), url);
-        var log = (Aperture_CRM.Views.Log_Customer_Interaction.LogCustomerInteractionView)_shell.Controls.Find("pnlContent", true).First().Controls
-            .OfType<Aperture_CRM.Views.Log_Customer_Interaction.LogCustomerInteractionView>().FirstOrDefault();
+        // the Interactions list sits inside Follow-ups (its Interactions tab) since the U redesign: search the whole page
+        IEnumerable<Control> under(Control c) => c.Controls.Cast<Control>().SelectMany(k => new[] { k }.Concat(under(k)));
+        var log = under(_shell.Controls.Find("pnlContent", true).First())
+            .OfType<Aperture_CRM.Views.Log_Customer_Interaction.LogCustomerInteractionView>().FirstOrDefault(v => v.Visible);
         if (log != null)
         {
             await WaitFor(() => !log.UseWaitCursor, 30);

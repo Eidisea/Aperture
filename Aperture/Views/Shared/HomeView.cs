@@ -193,6 +193,10 @@ namespace Aperture_CRM.Views.Shared
         private void SetUpNeeds()
         {
             dgvNeeds.CellPainting += dgvNeeds_CellPainting;
+            dgvNeeds.AccessibleDescription = EmptyText();
+            UiTheme.SetEmptyState(dgvNeeds, EmptyText(), IsAdmin
+                ? "No stores or users are waiting on you."
+                : "All complaints, inquiries, and restock calls are caught up.");
             dgvNeeds.CellMouseEnter += (s, e) => Hover(dgvNeeds, ref _needsHover, e.RowIndex);
             dgvNeeds.MouseLeave += (s, e) => Hover(dgvNeeds, ref _needsHover, -1);
             dgvNeeds.SelectionChanged += (s, e) => dgvNeeds.Invalidate();
