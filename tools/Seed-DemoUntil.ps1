@@ -1,10 +1,29 @@
 <#
-  Revision task 6.7: adds Tenant B (COMP002, Lens & Light) sales and interactions from 2026-11-28
-  up to -Until (default: today in StoreClock UTC+08:00), tagged CreatedBy = 'demo-seed'.
-  Removes its own earlier CreatedBy = 'demo-seed' rows first in the same transaction so it is idempotent
-  and safe to re-run before a demo. Uses only existing Active customers (never Paolo, Bianca, At risk, or Lost).
+  Revision task 6.7 (UI-03): extends Tenant B (COMP002, Lens & Light) sales and interactions
+  from the day after the newest existing non-seeded receipt through -Until (default: today in
+  StoreClock UTC+08:00), so Home's month-to-date numbers and Sales' "This month" view stay live.
+
+  Idempotency marker:
+    Every row inserted by this script carries a fixed ClientRowId GUID prefix:
+      D3005EED-0001-4000-8000-000000000NNN  -> dbo.Receipts   (200 rows)
+      D3005EED-0002-4000-8000-000000000NNN  -> dbo.Purchases  (300 lines linked to those 200 receipts)
+      D3005EED-0003-4000-8000-000000000NNN  -> dbo.Inquiries  (200 rows)
+      D3005EED-0004-4000-8000-000000000NNN  -> dbo.Complaints (200 rows)
+      D3005EED-0005-4000-8000-000000000NNN  -> dbo.Feedback   (200 rows)
+    Matched via: ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE 'D3005EED-%'.
+    Earlier marker rows (and any child status/notification/message rows pointing to them) are
+    deleted first inside the same XACT_ABORT transaction; non-seeded rows are never touched.
+
+  Attribution & risk safety:
+    - CreatedBy / ResolvedBy use real active Tenant B staff & manager user IDs looked up from MasterCrm.
+    - Uses only already-Active customers (never CUST001-CUST003, Paolo, Bianca, New, At risk, or Lost).
+    - Spreads categories across passes so no 1-day category cycle distortion is introduced, keeps
+      open complaints within the 7-day limit, and weights ratings to 4-5 (with occasional 3) so
+      dbo.vw_CustomerRisk segment counts remain unchanged.
+
   Run from the "Aperture CRM" folder:
-    powershell -ExecutionPolicy Bypass -File tools\Seed-DemoUntil.ps1 -Until 2026-12-11
+    powershell -ExecutionPolicy Bypass -File tools\Seed-DemoUntil.ps1
+    powershell -ExecutionPolicy Bypass -File tools\Seed-DemoUntil.ps1 -Until 2026-12-13
 #>
 param(
     [string]$Until = ''
@@ -21,194 +40,494 @@ if (-not $Until) {
 else {
     $UntilDate = [DateTime]::ParseExact($Until, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture).Date
 }
-
-$startDate = [DateTime]::ParseExact('2026-11-28', 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture).Date
 $untilStr = $UntilDate.ToString('yyyy-MM-dd')
 
-$sql = New-Object System.Collections.Generic.List[string]
-$sql.Add('SET NOCOUNT ON;')
-$sql.Add('SET XACT_ABORT ON;')
-$sql.Add('SET QUOTED_IDENTIFIER ON;')
-$sql.Add('BEGIN TRANSACTION;')
-$sql.Add("DELETE FROM dbo.Feedback WHERE CreatedBy = 'demo-seed';")
-$sql.Add("DELETE FROM dbo.Complaints WHERE CreatedBy = 'demo-seed';")
-$sql.Add("DELETE FROM dbo.Inquiries WHERE CreatedBy = 'demo-seed';")
-$sql.Add("DELETE FROM dbo.Purchases WHERE CreatedBy = 'demo-seed';")
+# Look up active Tenant B (COMP002) Staff & Manager user IDs through Invoke-AppSql.ps1
+$userQuery = @"
+SET NOCOUNT ON;
+SELECT u.Id + '|' + ISNULL(r.Name, '') + '|' + u.UserName
+FROM dbo.AspNetUsers u
+JOIN dbo.Companies c ON c.CompanyId = u.CompanyId
+LEFT JOIN dbo.AspNetUserRoles ur ON ur.UserId = u.Id
+LEFT JOIN dbo.AspNetRoles r ON r.Id = ur.RoleId
+WHERE c.CompanyCode = 'COMP002'
+  AND u.IsActive = 1
+  AND r.Name IN ('Staff', 'Manager')
+ORDER BY r.Name, u.UserName;
+"@
+$userRows = & 'tools\Invoke-AppSql.ps1' -Database 'MasterCrm' -Query $userQuery
+if ($LASTEXITCODE -ne 0) { throw "Failed to look up Tenant B users from MasterCrm (exit $LASTEXITCODE)." }
 
-if ($UntilDate -ge $startDate) {
-    # Pick 20 already-Active customers (never CUST001/Paolo/Bianca, never At risk / Lost) so risk segments stay intact
-    $sql.Add(@"
-DECLARE @Pool TABLE (Seq int IDENTITY(1,1) PRIMARY KEY, CustomerId int NOT NULL);
-INSERT @Pool (CustomerId)
-SELECT TOP (20) r.CustomerId
-FROM dbo.vw_CustomerRisk r
-JOIN dbo.Customers c ON c.CustomerId = r.CustomerId
-WHERE r.Segment = 'Active'
-  AND c.IsActive = 1
-  AND c.CustomerCode NOT IN ('CUST001', 'CUST002', 'CUST003')
-ORDER BY r.CustomerId;
-
-IF (SELECT COUNT(*) FROM @Pool) < 10
-BEGIN
-    ROLLBACK TRANSACTION;
-    THROW 50301, 'Not enough Active customers in Tenant B for demo-seed.', 1;
-END;
-"@)
-
-    $items = @(
-        @{ Code = 'LL-LEN-008'; Name = 'Canon RF 50mm f/1.8 STM';        Cat = 'Lenses';           Price = 11990.00 }
-        @{ Code = 'LL-LEN-003'; Name = 'Sigma 30mm f/1.4 DC DN';         Cat = 'Lenses';           Price = 15990.00 }
-        @{ Code = 'LL-ACC-001'; Name = 'SanDisk Extreme Pro 128GB SD';   Cat = 'Accessories';      Price =  2490.00 }
-        @{ Code = 'LL-ACC-004'; Name = 'NiSi 67mm UV filter';            Cat = 'Accessories';      Price =  1890.00 }
-        @{ Code = 'LL-ACC-005'; Name = 'Peak Design Slide strap';        Cat = 'Accessories';      Price =  3990.00 }
-        @{ Code = 'LL-LGT-002'; Name = 'Godox V860III flash';            Cat = 'Lighting';         Price = 11990.00 }
-        @{ Code = 'LL-BAG-002'; Name = 'Peak Design Everyday Sling 6L';  Cat = 'Bags and tripods'; Price =  6990.00 }
-        @{ Code = 'LL-SVC-001'; Name = 'Sensor cleaning (mirrorless)';   Cat = 'Sensor cleaning';  Price =  1800.00 }
-        @{ Code = 'LL-CAM-004'; Name = 'Sony A6700 body';                Cat = 'Cameras';          Price = 84990.00 }
-        @{ Code = 'LL-LEN-005'; Name = 'Fujifilm XF 23mm f/2';           Cat = 'Lenses';           Price = 25990.00 }
-    )
-    $payments = @('Cash', 'Card', 'E-Wallet', 'Bank Transfer')
-    $channels = @('Walk-in', 'Chat', 'Phone', 'Email')
-    $staffNames = @('Ana Villareal', 'Jun Pascual')
-    $inqTopics = @(
-        @{ Cat = 'Lenses';          Code = 'LL-LEN-008'; Subject = 'Is the Canon RF 50mm f/1.8 STM in stock for December?' }
-        @{ Cat = 'Lenses';          Code = 'LL-LEN-003'; Subject = 'Price check on Sigma 30mm f/1.4 DC DN' }
-        @{ Cat = 'Cameras';         Code = 'LL-CAM-004'; Subject = 'Holiday bundle inquiry for Sony A6700 body' }
-        @{ Cat = 'Accessories';     Code = 'LL-ACC-001'; Subject = 'Fast SD card recommendation for 4K shoots' }
-        @{ Cat = 'Sensor cleaning'; Code = 'LL-SVC-001'; Subject = 'Same-day sensor cleaning availability' }
-        @{ Cat = 'Lighting';        Code = 'LL-LGT-002'; Subject = 'Flash recommendation for indoor events' }
-    )
-    $cmpItems = @(
-        @{ Type = 'Delay';          Priority = 'Medium'; Details = 'Lens calibration took longer than quoted during holiday rush.' }
-        @{ Type = 'Staff service';  Priority = 'Low';    Details = 'Longer counter queue during weekend afternoon.' }
-        @{ Type = 'Pricing';        Priority = 'Low';    Details = 'Clarified holiday bundle discount at checkout.' }
-        @{ Type = 'Product defect'; Priority = 'Medium'; Details = 'Memory card reader exchanged on warranty.' }
-    )
-    $fbComments = @(
-        @{ Rating = 5; Comment = 'Quick service even during the December rush.' }
-        @{ Rating = 4; Comment = 'Helpful advice on lenses, short wait at checkout.' }
-        @{ Rating = 5; Comment = 'Great staff and smooth sensor cleaning.' }
-        @{ Rating = 4; Comment = 'Good selection of accessories in stock.' }
-    )
-
-    $dayIndex = 0
-    for ($d = $startDate; $d -le $UntilDate; $d = $d.AddDays(1)) {
-        $ds = $d.ToString('yyyy-MM-dd')
-        $tag = $d.ToString('yyMMdd')
-        $daysFromEnd = ($UntilDate - $d).Days
-
-        # 2 receipts per day (3 on weekends / Dec 1+ every 3rd day for December lift)
-        $rcptCount = if ($d.Month -eq 12 -and ($dayIndex % 3 -eq 0)) { 3 } else { 2 }
-        for ($r = 1; $r -le $rcptCount; $r++) {
-            $seq = (($dayIndex * 3 + $r) % 20) + 1
-            $it = $items[($dayIndex * 2 + $r) % $items.Count]
-            $pay = $payments[($dayIndex + $r) % $payments.Count]
-            $staff = $staffNames[($dayIndex + $r) % $staffNames.Count]
-            $hr = 10 + (($r * 2 + ($dayIndex % 3)) % 8)
-            $min = 10 + (($dayIndex * 7 + $r * 13) % 45)
-            $ts = "{0}T{1:D2}:{2:D2}:00" -f $ds, $hr, $min
-            $rcptNo = "DS-$tag-$r"
-            $pName = $it.Name.Replace("'", "''")
-            $cName = $it.Cat.Replace("'", "''")
-            $sql.Add(
-                "INSERT dbo.Purchases (BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, PaymentMethod, " +
-                "PurchaseDate, IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt, CreatedBy, CreatedByName) VALUES (" +
-                "1, (SELECT CustomerId FROM @Pool WHERE Seq = $seq), '$rcptNo', " +
-                "(SELECT ProductId FROM dbo.Products WHERE ProductCode = '$($it.Code)'), N'$pName', " +
-                "(SELECT CategoryId FROM dbo.ProductCategories WHERE Name = N'$cName'), 1, $($it.Price.ToString('0.00', [Globalization.CultureInfo]::InvariantCulture)), '$pay', " +
-                "'$ds', 0, NULL, NULL, NULL, '$ts', 'demo-seed', N'$staff');"
-            )
-            # Add a second accessory line on every other receipt for realistic basket size
-            if (($dayIndex + $r) % 2 -eq 0 -and $it.Code -ne 'LL-ACC-001') {
-                $sql.Add(
-                    "INSERT dbo.Purchases (BranchId, CustomerId, ReceiptNo, ProductId, ItemName, CategoryId, Quantity, Amount, PaymentMethod, " +
-                    "PurchaseDate, IsVoided, VoidReason, VoidedAt, VoidedBy, CreatedAt, CreatedBy, CreatedByName) VALUES (" +
-                    "1, (SELECT CustomerId FROM @Pool WHERE Seq = $seq), '$rcptNo', " +
-                    "(SELECT ProductId FROM dbo.Products WHERE ProductCode = 'LL-ACC-001'), N'SanDisk Extreme Pro 128GB SD', " +
-                    "(SELECT CategoryId FROM dbo.ProductCategories WHERE Name = N'Accessories'), 1, 2490.00, '$pay', " +
-                    "'$ds', 0, NULL, NULL, NULL, '$ts', 'demo-seed', N'$staff');"
-                )
-            }
-        }
-
-        # 1 inquiry per day
-        $inqSeq = (($dayIndex * 5 + 3) % 20) + 1
-        $topic = $inqTopics[$dayIndex % $inqTopics.Count]
-        $ch = $channels[$dayIndex % $channels.Count]
-        $st = if ($daysFromEnd -le 1) { 'Open' } elseif ($dayIndex % 2 -eq 0) { 'Converted' } else { 'Closed' }
-        $staff = $staffNames[$dayIndex % $staffNames.Count]
-        $inqTs = "{0}T11:{1:D2}:00" -f $ds, (15 + ($dayIndex % 40))
-        $subj = $topic.Subject.Replace("'", "''")
-        $tCat = $topic.Cat.Replace("'", "''")
-        $sql.Add(
-            "INSERT dbo.Inquiries (BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status, CreatedAt, CreatedBy, CreatedByName, WaitlistStatus, WaitlistUpdatedAt) VALUES (" +
-            "1, (SELECT CustomerId FROM @Pool WHERE Seq = $inqSeq), " +
-            "(SELECT CategoryId FROM dbo.ProductCategories WHERE Name = N'$tCat'), " +
-            "(SELECT ProductId FROM dbo.Products WHERE ProductCode = '$($topic.Code)'), N'$subj', '$ch', '$st', " +
-            "'$inqTs', 'demo-seed', N'$staff', NULL, NULL);"
-        )
-
-        # 1 complaint every 4 days (resolved within 1-2 days, except if within last 2 days leave Open)
-        if ($dayIndex % 4 -eq 1) {
-            $cmpSeq = (($dayIndex * 7 + 2) % 20) + 1
-            $cm = $cmpItems[($dayIndex / 4) % $cmpItems.Count]
-            $staff = $staffNames[$dayIndex % $staffNames.Count]
-            $cmpTs = "{0}T13:20:00" -f $ds
-            $det = $cm.Details.Replace("'", "''")
-            if ($daysFromEnd -ge 2) {
-                $resDate = $d.AddDays(1).ToString('yyyy-MM-dd')
-                $resTs = "${resDate}T15:10:00"
-                $sql.Add(
-                    "INSERT dbo.Complaints (BranchId, CustomerId, ComplaintTypeId, Priority, Details, Status, ResolutionNotes, ResolvedAt, ResolvedBy, ResolvedByName, CreatedAt, CreatedBy, CreatedByName) VALUES (" +
-                    "1, (SELECT CustomerId FROM @Pool WHERE Seq = $cmpSeq), " +
-                    "(SELECT ComplaintTypeId FROM dbo.ComplaintTypes WHERE Name = N'$($cm.Type)'), '$($cm.Priority)', N'$det', 'Resolved', " +
-                    "N'Resolved promptly with follow-up.', '$resTs', 'demo-seed', N'Paolo Lim', '$cmpTs', 'demo-seed', N'$staff');"
-                )
-            }
-            else {
-                $sql.Add(
-                    "INSERT dbo.Complaints (BranchId, CustomerId, ComplaintTypeId, Priority, Details, Status, ResolutionNotes, ResolvedAt, ResolvedBy, ResolvedByName, CreatedAt, CreatedBy, CreatedByName) VALUES (" +
-                    "1, (SELECT CustomerId FROM @Pool WHERE Seq = $cmpSeq), " +
-                    "(SELECT ComplaintTypeId FROM dbo.ComplaintTypes WHERE Name = N'$($cm.Type)'), '$($cm.Priority)', N'$det', 'Open', " +
-                    "NULL, NULL, NULL, NULL, '$cmpTs', 'demo-seed', N'$staff');"
-                )
-            }
-        }
-
-        # 1 feedback every 2 days (ratings 4-5 so no Active customer drops below 2.5)
-        if ($dayIndex % 2 -eq 0) {
-            $fbSeq = (($dayIndex * 3 + 1) % 20) + 1
-            $fb = $fbComments[($dayIndex / 2) % $fbComments.Count]
-            $staff = $staffNames[$dayIndex % $staffNames.Count]
-            $fbTs = "{0}T16:{1:D2}:00" -f $ds, (10 + ($dayIndex % 45))
-            $com = $fb.Comment.Replace("'", "''")
-            $sql.Add(
-                "INSERT dbo.Feedback (BranchId, CustomerId, Rating, Comment, CreatedAt, CreatedBy, CreatedByName) VALUES (" +
-                "1, (SELECT CustomerId FROM @Pool WHERE Seq = $fbSeq), $($fb.Rating), N'$com', '$fbTs', 'demo-seed', N'$staff');"
-            )
-        }
-
-        $dayIndex++
-    }
+$staffIds = New-Object System.Collections.Generic.List[string]
+$managerIds = New-Object System.Collections.Generic.List[string]
+$allCrewIds = New-Object System.Collections.Generic.List[string]
+foreach ($line in $userRows) {
+    $trimmed = "$line".Trim()
+    if (-not $trimmed) { continue }
+    $parts = $trimmed -split '\|'
+    if ($parts.Count -lt 2) { continue }
+    $uid = $parts[0].Trim()
+    $role = $parts[1].Trim()
+    if ($uid -notmatch '^[0-9a-fA-F-]{36}$') { continue }
+    if (-not $allCrewIds.Contains($uid)) { $allCrewIds.Add($uid) }
+    if ($role -eq 'Staff' -and -not $staffIds.Contains($uid)) { $staffIds.Add($uid) }
+    if ($role -eq 'Manager' -and -not $managerIds.Contains($uid)) { $managerIds.Add($uid) }
+}
+if ($allCrewIds.Count -eq 0) {
+    throw "No active Staff or Manager users found for COMP002 in MasterCrm."
+}
+if ($staffIds.Count -eq 0) {
+    foreach ($uid in $allCrewIds) { $staffIds.Add($uid) }
+}
+if ($managerIds.Count -eq 0) {
+    foreach ($uid in $allCrewIds) { $managerIds.Add($uid) }
 }
 
-$sql.Add('COMMIT TRANSACTION;')
-$sql.Add(@"
+function Format-SqlValues([System.Collections.Generic.List[string]]$ids) {
+    $vals = for ($i = 0; $i -lt $ids.Count; $i++) { "($($i + 1), N'$($ids[$i])')" }
+    return ($vals -join ", ")
+}
+
+$crewValuesSql = Format-SqlValues $allCrewIds
+$staffValuesSql = Format-SqlValues $staffIds
+# Match existing Tenant B Complaints.ResolvedBy mix: Manager + Staff
+$resolverIds = New-Object System.Collections.Generic.List[string]
+foreach ($uid in $managerIds) { $resolverIds.Add($uid) }
+foreach ($uid in $staffIds) { if (-not $resolverIds.Contains($uid)) { $resolverIds.Add($uid) } }
+$resolverValuesSql = Format-SqlValues $resolverIds
+
+$sqlText = @"
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+SET QUOTED_IDENTIFIER ON;
+
+BEGIN TRANSACTION;
+
+DECLARE @UntilDate date = '$untilStr';
+DECLARE @StoreToday date = CAST(DATEADD(HOUR, 8, SYSUTCDATETIME()) AS date);
+DECLARE @MarkerLike varchar(16) = 'D3005EED-%';
+
+-- 1. Remove any child rows pointing to earlier demo-seed inquiries/complaints, then remove earlier demo-seed rows only
+DELETE FROM dbo.Notifications
+WHERE InquiryId IN (SELECT InquiryId FROM dbo.Inquiries WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike)
+   OR ComplaintId IN (SELECT ComplaintId FROM dbo.Complaints WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike);
+
+DELETE FROM dbo.StaffMessages
+WHERE InquiryId IN (SELECT InquiryId FROM dbo.Inquiries WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike)
+   OR ComplaintId IN (SELECT ComplaintId FROM dbo.Complaints WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike);
+
+DELETE FROM dbo.InquiryStatusChanges
+WHERE InquiryId IN (SELECT InquiryId FROM dbo.Inquiries WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike);
+
+DELETE FROM dbo.ComplaintStatusChanges
+WHERE ComplaintId IN (SELECT ComplaintId FROM dbo.Complaints WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike);
+
+DELETE FROM dbo.Feedback   WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike;
+DELETE FROM dbo.Complaints WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike;
+DELETE FROM dbo.Inquiries  WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike;
+DELETE FROM dbo.Purchases  WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike;
+DELETE FROM dbo.Receipts   WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike;
+
+-- 2. Start the day after the newest remaining (non-seeded) receipt
+DECLARE @MaxExisting date = (SELECT MAX(PurchaseDate) FROM dbo.Receipts);
+DECLARE @StartDate date = CASE WHEN @MaxExisting IS NULL THEN @UntilDate ELSE DATEADD(day, 1, @MaxExisting) END;
+
+IF @UntilDate >= @StartDate
+BEGIN
+    DECLARE @SpanDays int = DATEDIFF(day, @StartDate, @UntilDate) + 1;
+
+    -- Active customers only (never Paolo, Bianca, CUST001-CUST003, New, At risk, or Lost).
+    -- Prefer Personal-cycle Active customers so Category-cycle customers are untouched.
+    DECLARE @Pool TABLE (Seq int IDENTITY(1,1) PRIMARY KEY, CustomerId int NOT NULL);
+    INSERT INTO @Pool (CustomerId)
+    SELECT TOP (100) r.CustomerId
+    FROM dbo.vw_CustomerRisk r
+    JOIN dbo.Customers c ON c.CustomerId = r.CustomerId
+    WHERE r.Segment = N'Active'
+      AND c.IsActive = 1
+      AND c.CustomerCode NOT IN (N'CUST001', N'CUST002', N'CUST003')
+      AND c.CustomerName NOT LIKE N'%Paolo%'
+      AND c.CustomerName NOT LIKE N'%Bianca%'
+    ORDER BY CASE WHEN r.CycleSource = N'Personal' THEN 0 ELSE 1 END, r.CustomerId;
+
+    DECLARE @PoolCount int = (SELECT COUNT(*) FROM @Pool);
+    IF @PoolCount < 10
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50301, 'Not enough Active customers in Tenant B for demo-seed.', 1;
+    END;
+
+    DECLARE @Branches TABLE (Seq int IDENTITY(1,1) PRIMARY KEY, BranchId int NOT NULL);
+    INSERT INTO @Branches (BranchId)
+    SELECT BranchId FROM dbo.Branches WHERE IsActive = 1 ORDER BY BranchId;
+    DECLARE @BranchCount int = (SELECT COUNT(*) FROM @Branches);
+    IF @BranchCount < 1
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50302, 'No active branches found in Tenant B for demo-seed.', 1;
+    END;
+
+    DECLARE @Crew TABLE (Seq int PRIMARY KEY, UserId nvarchar(450) NOT NULL);
+    INSERT INTO @Crew (Seq, UserId) VALUES $crewValuesSql;
+    DECLARE @CrewCount int = (SELECT COUNT(*) FROM @Crew);
+
+    DECLARE @Staff TABLE (Seq int PRIMARY KEY, UserId nvarchar(450) NOT NULL);
+    INSERT INTO @Staff (Seq, UserId) VALUES $staffValuesSql;
+    DECLARE @StaffCount int = (SELECT COUNT(*) FROM @Staff);
+
+    DECLARE @Resolvers TABLE (Seq int PRIMARY KEY, UserId nvarchar(450) NOT NULL);
+    INSERT INTO @Resolvers (Seq, UserId) VALUES $resolverValuesSql;
+    DECLARE @ResolverCount int = (SELECT COUNT(*) FROM @Resolvers);
+
+    -- Two disjoint category groups across Pass 1 (n=1..100) and Pass 2 (n=101..200)
+    -- so no customer buys the same category on two different seeded dates (preserves categoryCycle).
+    DECLARE @Catalog TABLE (
+        PassGroup tinyint NOT NULL,
+        Slot tinyint NOT NULL,
+        ProductCode nvarchar(40) NOT NULL,
+        ItemName nvarchar(200) NOT NULL,
+        CategoryName nvarchar(100) NOT NULL,
+        UnitPrice decimal(12,2) NOT NULL,
+        PRIMARY KEY (PassGroup, Slot)
+    );
+    INSERT INTO @Catalog (PassGroup, Slot, ProductCode, ItemName, CategoryName, UnitPrice) VALUES
+        -- Pass 1: Cameras, Lenses, Lighting
+        (1, 0, N'LL-LEN-008', N'Canon RF 50mm f/1.8 STM',       N'Lenses',           11990.00),
+        (1, 1, N'LL-LEN-003', N'Sigma 30mm f/1.4 DC DN',        N'Lenses',           15990.00),
+        (1, 2, N'LL-LGT-002', N'Godox V860III flash',           N'Lighting',         11990.00),
+        (1, 3, N'LL-LEN-005', N'Fujifilm XF 23mm f/2',          N'Lenses',           25990.00),
+        (1, 4, N'LL-CAM-004', N'Sony A6700 body',               N'Cameras',          84990.00),
+        (1, 5, N'LL-LGT-004', N'Neewer RGB LED panel',          N'Lighting',          4990.00),
+        -- Pass 2: Accessories, Bags and tripods, Sensor cleaning
+        (2, 0, N'LL-ACC-001', N'SanDisk Extreme Pro 128GB SD',  N'Accessories',       2490.00),
+        (2, 1, N'LL-ACC-004', N'NiSi 67mm UV filter',           N'Accessories',       1890.00),
+        (2, 2, N'LL-BAG-002', N'Peak Design Everyday Sling 6L', N'Bags and tripods',  6990.00),
+        (2, 3, N'LL-SVC-001', N'Sensor cleaning (mirrorless)',  N'Sensor cleaning',   1800.00),
+        (2, 4, N'LL-ACC-005', N'Peak Design Slide strap',       N'Accessories',       3990.00),
+        (2, 5, N'LL-BAG-004', N'Ulanzi travel tripod',          N'Bags and tripods',  4490.00);
+
+    DECLARE @Tally TABLE (n int PRIMARY KEY);
+    ;WITH nums AS (
+        SELECT 1 AS n
+        UNION ALL
+        SELECT n + 1 FROM nums WHERE n < 200
+    )
+    INSERT INTO @Tally (n) SELECT n FROM nums OPTION (MAXRECURSION 200);
+
+    -- 3. Seed 200 Receipts
+    INSERT INTO dbo.Receipts (BranchId, CustomerId, ReceiptNo, PurchaseDate, PaymentMethod, CreatedAt, CreatedBy, ClientRowId, SyncedAt)
+    SELECT
+        b.BranchId,
+        p.CustomerId,
+        CONCAT(N'DS-', FORMAT(d.SaleDate, 'yyMMdd'), N'-', RIGHT('000' + CAST(t.n AS varchar(3)), 3)),
+        d.SaleDate,
+        CASE (t.n % 20)
+            WHEN 0 THEN N'Bank Transfer'
+            WHEN 1 THEN N'Bank Transfer'
+            WHEN 2 THEN N'E-Wallet'
+            WHEN 3 THEN N'E-Wallet'
+            WHEN 4 THEN N'E-Wallet'
+            WHEN 5 THEN N'E-Wallet'
+            WHEN 6 THEN N'E-Wallet'
+            WHEN 7 THEN N'Card'
+            WHEN 8 THEN N'Card'
+            WHEN 9 THEN N'Card'
+            WHEN 10 THEN N'Card'
+            WHEN 11 THEN N'Card'
+            WHEN 12 THEN N'Card'
+            ELSE N'Cash'
+        END,
+        DATEADD(MINUTE, (t.n * 11) % 55, DATEADD(HOUR, 10 + (t.n % 9), CAST(d.SaleDate AS datetime2(0)))),
+        cr.UserId,
+        CAST('D3005EED-0001-4000-8000-' + RIGHT('000000000000' + CAST(t.n AS varchar(12)), 12) AS uniqueidentifier),
+        NULL
+    FROM @Tally t
+    CROSS APPLY (SELECT DATEADD(day, ((t.n - 1) * @SpanDays) / 200, @StartDate) AS SaleDate) d
+    JOIN @Branches b ON b.Seq = ((t.n - 1) % @BranchCount) + 1
+    JOIN @Pool p ON p.Seq = ((t.n - 1) % @PoolCount) + 1
+    JOIN @Crew cr ON cr.Seq = ((t.n - 1) % @CrewCount) + 1;
+
+    DECLARE @SeededReceipts TABLE (
+        n int PRIMARY KEY,
+        ReceiptId int NOT NULL,
+        CustomerId int NOT NULL,
+        BranchId int NOT NULL,
+        PurchaseDate date NOT NULL,
+        CreatedAt datetime2 NOT NULL
+    );
+    INSERT INTO @SeededReceipts (n, ReceiptId, CustomerId, BranchId, PurchaseDate, CreatedAt)
+    SELECT
+        t.n, r.ReceiptId, r.CustomerId, r.BranchId, r.PurchaseDate, r.CreatedAt
+    FROM @Tally t
+    JOIN dbo.Receipts r
+      ON r.ClientRowId = CAST('D3005EED-0001-4000-8000-' + RIGHT('000000000000' + CAST(t.n AS varchar(12)), 12) AS uniqueidentifier);
+
+    -- 4. Seed 300 Purchase lines (200 primary lines + 100 secondary lines on even receipts, all linked to the 200 Receipts)
+    INSERT INTO dbo.Purchases (
+        ReceiptId, ProductId, ItemName, CategoryId, Quantity, Amount,
+        IsVoided, VoidReason, VoidedAt, VoidedBy, VoidNote, SerialNo,
+        CreatedAt, ClientRowId, SyncedAt
+    )
+    SELECT
+        sr.ReceiptId,
+        pr.ProductId,
+        cat.ItemName,
+        pc.CategoryId,
+        1,
+        cat.UnitPrice,
+        0, NULL, NULL, NULL, NULL, NULL,
+        sr.CreatedAt,
+        CAST('D3005EED-0002-4000-8000-' + RIGHT('000000000000' + CAST(sr.n AS varchar(12)), 12) AS uniqueidentifier),
+        NULL
+    FROM @SeededReceipts sr
+    JOIN @Catalog cat
+      ON cat.PassGroup = CASE WHEN sr.n <= 100 THEN 1 ELSE 2 END
+     AND cat.Slot = ((sr.n - 1) % 6)
+    JOIN dbo.Products pr ON pr.ProductCode = cat.ProductCode
+    JOIN dbo.ProductCategories pc ON pc.Name = cat.CategoryName;
+
+    -- Secondary line on even receipts (n = 2, 4, ..., 200 -> 100 lines, ClientRowId seq 201..300)
+    -- Picks a different slot in the SAME PassGroup so Pass 1 and Pass 2 categories stay disjoint
+    INSERT INTO dbo.Purchases (
+        ReceiptId, ProductId, ItemName, CategoryId, Quantity, Amount,
+        IsVoided, VoidReason, VoidedAt, VoidedBy, VoidNote, SerialNo,
+        CreatedAt, ClientRowId, SyncedAt
+    )
+    SELECT
+        sr.ReceiptId,
+        pr.ProductId,
+        cat.ItemName,
+        pc.CategoryId,
+        1,
+        cat.UnitPrice,
+        0, NULL, NULL, NULL, NULL, NULL,
+        sr.CreatedAt,
+        CAST('D3005EED-0002-4000-8000-' + RIGHT('000000000000' + CAST(200 + (sr.n / 2) AS varchar(12)), 12) AS uniqueidentifier),
+        NULL
+    FROM @SeededReceipts sr
+    JOIN @Catalog cat
+      ON cat.PassGroup = CASE WHEN sr.n <= 100 THEN 1 ELSE 2 END
+     AND cat.Slot = ((sr.n + 2) % 6)
+    JOIN dbo.Products pr ON pr.ProductCode = cat.ProductCode
+    JOIN dbo.ProductCategories pc ON pc.Name = cat.CategoryName
+    WHERE sr.n % 2 = 0;
+
+    -- 5. Seed 200 Inquiries (spread across dates, branches, channels, and statuses; Converted links to seeded Receipts)
+    DECLARE @InqTopics TABLE (
+        Slot tinyint PRIMARY KEY,
+        ProductCode nvarchar(40) NOT NULL,
+        CategoryName nvarchar(100) NOT NULL,
+        Subject nvarchar(300) NOT NULL
+    );
+    INSERT INTO @InqTopics (Slot, ProductCode, CategoryName, Subject) VALUES
+        (0, N'LL-LEN-008', N'Lenses',           N'Is the Canon RF 50mm f/1.8 STM in stock this week?'),
+        (1, N'LL-LEN-003', N'Lenses',           N'Price check on Sigma 30mm f/1.4 DC DN'),
+        (2, N'LL-CAM-004', N'Cameras',          N'Holiday bundle inquiry for Sony A6700 body'),
+        (3, N'LL-ACC-001', N'Accessories',      N'Fast SD card recommendation for 4K video shoots'),
+        (4, N'LL-SVC-001', N'Sensor cleaning',  N'Same-day sensor cleaning turnaround and fee'),
+        (5, N'LL-LGT-002', N'Lighting',         N'Flash recommendation for indoor portrait events'),
+        (6, N'LL-BAG-002', N'Bags and tripods', N'Compact sling bag fit check for mirrorless kit'),
+        (7, N'LL-LEN-005', N'Lenses',           N'Availability and warranty for Fujifilm XF 23mm f/2');
+
+    INSERT INTO dbo.Inquiries (
+        BranchId, CustomerId, CategoryId, ProductId, Subject, Channel, Status,
+        CreatedAt, CreatedBy, WaitlistStatus, WaitlistUpdatedAt,
+        ClientRowId, SyncedAt, ConvertedReceiptId
+    )
+    SELECT
+        b.BranchId,
+        p.CustomerId,
+        pc.CategoryId,
+        pr.ProductId,
+        tp.Subject,
+        CASE (t.n % 20)
+            WHEN 0 THEN N'Email'
+            WHEN 1 THEN N'Email'
+            WHEN 2 THEN N'Email'
+            WHEN 3 THEN N'Phone'
+            WHEN 4 THEN N'Phone'
+            WHEN 5 THEN N'Phone'
+            WHEN 6 THEN N'Phone'
+            WHEN 7 THEN N'Walk-in'
+            WHEN 8 THEN N'Walk-in'
+            WHEN 9 THEN N'Walk-in'
+            WHEN 10 THEN N'Walk-in'
+            WHEN 11 THEN N'Walk-in'
+            WHEN 12 THEN N'Walk-in'
+            ELSE N'Chat'
+        END,
+        st.StatusVal,
+        ts.InqCreatedAt,
+        cr.UserId,
+        CASE WHEN st.StatusVal = N'Waiting for Stock' THEN N'Waiting' ELSE NULL END,
+        CASE WHEN st.StatusVal = N'Waiting for Stock' THEN ts.InqCreatedAt ELSE NULL END,
+        CAST('D3005EED-0003-4000-8000-' + RIGHT('000000000000' + CAST(t.n AS varchar(12)), 12) AS uniqueidentifier),
+        NULL,
+        CASE WHEN st.StatusVal = N'Converted' THEN sr.ReceiptId ELSE NULL END
+    FROM @Tally t
+    CROSS APPLY (SELECT DATEADD(day, ((t.n - 1) * @SpanDays) / 200, @StartDate) AS InqDate) d
+    CROSS APPLY (SELECT DATEADD(MINUTE, (t.n * 13) % 55, DATEADD(HOUR, 10 + ((t.n + 1) % 8), CAST(d.InqDate AS datetime2(0)))) AS InqCreatedAt) ts
+    CROSS APPLY (
+        SELECT CASE
+            WHEN (t.n % 20) = 0 THEN N'Waiting for Stock'        -- 5% (10 rows)
+            WHEN (t.n % 20) IN (1, 2, 3) THEN N'Open'            -- 15% (30 rows)
+            WHEN (t.n % 20) IN (4, 5, 6, 7, 8, 9, 10) THEN N'Converted' -- 35% (70 rows)
+            ELSE N'Closed'                                       -- 45% (90 rows)
+        END AS StatusVal
+    ) st
+    JOIN @Branches b ON b.Seq = ((t.n - 1) % @BranchCount) + 1
+    JOIN @Pool p ON p.Seq = ((t.n - 1) % @PoolCount) + 1
+    JOIN @Crew cr ON cr.Seq = ((t.n - 1) % @CrewCount) + 1
+    JOIN @InqTopics tp ON tp.Slot = ((t.n - 1) % 8)
+    JOIN dbo.Products pr ON pr.ProductCode = tp.ProductCode
+    JOIN dbo.ProductCategories pc ON pc.Name = tp.CategoryName
+    LEFT JOIN @SeededReceipts sr ON sr.n = t.n;
+
+    -- 6. Seed 200 Complaints (most Resolved; small recent Open/In Progress share always within 3 days so vw_CustomerRisk is unchanged)
+    DECLARE @CmpTypes TABLE (Seq int IDENTITY(1,1) PRIMARY KEY, ComplaintTypeId int NOT NULL, Name nvarchar(100) NOT NULL);
+    INSERT INTO @CmpTypes (ComplaintTypeId, Name)
+    SELECT ComplaintTypeId, Name FROM dbo.ComplaintTypes WHERE IsActive = 1 ORDER BY ComplaintTypeId;
+    DECLARE @CmpTypeCount int = (SELECT COUNT(*) FROM @CmpTypes);
+    IF @CmpTypeCount < 1
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50303, 'No active complaint types found in Tenant B for demo-seed.', 1;
+    END;
+
+    INSERT INTO dbo.Complaints (
+        BranchId, CustomerId, ComplaintTypeId, Priority, Details, Status,
+        ResolutionNotes, CreatedAt, ResolvedAt, CreatedBy, ResolvedBy,
+        ClientRowId, SyncedAt, ReceiptId
+    )
+    SELECT
+        b.BranchId,
+        p.CustomerId,
+        ct.ComplaintTypeId,
+        CASE (t.n % 20)
+            WHEN 0 THEN N'High'
+            WHEN 1 THEN N'High'
+            WHEN 2 THEN N'High'
+            WHEN 3 THEN N'Low'
+            WHEN 4 THEN N'Low'
+            WHEN 5 THEN N'Low'
+            WHEN 6 THEN N'Low'
+            WHEN 7 THEN N'Low'
+            WHEN 8 THEN N'Low'
+            WHEN 9 THEN N'Low'
+            WHEN 10 THEN N'Low'
+            ELSE N'Medium'
+        END,
+        CASE ct.Name
+            WHEN N'Delay'          THEN N'Service turnaround took longer than quoted during peak store hours.'
+            WHEN N'Product defect' THEN N'Accessory item showed an intermittent fault and was checked under warranty.'
+            WHEN N'Staff service'  THEN N'Longer counter queue during busy afternoon shift.'
+            WHEN N'Pricing'        THEN N'Customer requested clarification on bundle discount applied at checkout.'
+            WHEN N'Repair quality' THEN N'Follow-up calibration check requested after initial lens service.'
+            ELSE N'Customer reported an issue for store follow-up.'
+        END,
+        st.StatusVal,
+        CASE WHEN st.StatusVal = N'Resolved' THEN N'Resolved promptly with customer confirmation.' ELSE NULL END,
+        ts.CmpCreatedAt,
+        CASE WHEN st.StatusVal = N'Resolved' THEN
+            CASE WHEN DATEADD(HOUR, 4, ts.CmpCreatedAt) <= DATEADD(HOUR, 19, CAST(@UntilDate AS datetime2(0)))
+                 THEN DATEADD(HOUR, 4, ts.CmpCreatedAt)
+                 ELSE DATEADD(MINUTE, 45, ts.CmpCreatedAt) END
+        ELSE NULL END,
+        sf.UserId,
+        CASE WHEN st.StatusVal = N'Resolved' THEN rv.UserId ELSE NULL END,
+        CAST('D3005EED-0004-4000-8000-' + RIGHT('000000000000' + CAST(t.n AS varchar(12)), 12) AS uniqueidentifier),
+        NULL,
+        CASE WHEN (t.n % 5) IN (0, 2) THEN sr.ReceiptId ELSE NULL END
+    FROM @Tally t
+    CROSS APPLY (SELECT DATEADD(day, ((t.n - 1) * @SpanDays) / 200, @StartDate) AS CmpDate) d
+    CROSS APPLY (SELECT DATEADD(MINUTE, (t.n * 7) % 50, DATEADD(HOUR, 10 + ((t.n + 2) % 7), CAST(d.CmpDate AS datetime2(0)))) AS CmpCreatedAt) ts
+    CROSS APPLY (
+        SELECT CASE
+            WHEN t.n > 184
+             AND DATEDIFF(day, d.CmpDate, @UntilDate) <= 3
+             AND DATEDIFF(day, d.CmpDate, @StoreToday) <= 3
+            THEN CASE WHEN t.n % 2 = 0 THEN N'Open' ELSE N'In Progress' END
+            ELSE N'Resolved'
+        END AS StatusVal
+    ) st
+    JOIN @Branches b ON b.Seq = ((t.n - 1) % @BranchCount) + 1
+    JOIN @Pool p ON p.Seq = ((t.n - 1) % @PoolCount) + 1
+    JOIN @Staff sf ON sf.Seq = ((t.n - 1) % @StaffCount) + 1
+    JOIN @Resolvers rv ON rv.Seq = ((t.n - 1) % @ResolverCount) + 1
+    JOIN @CmpTypes ct ON ct.Seq = (
+        -- Realistic weighted distribution across active complaint types
+        CASE
+            WHEN @CmpTypeCount >= 5 THEN
+                CASE (t.n % 20)
+                    WHEN 0 THEN 5 WHEN 1 THEN 5
+                    WHEN 2 THEN 4 WHEN 3 THEN 4 WHEN 4 THEN 4
+                    WHEN 5 THEN 3 WHEN 6 THEN 3 WHEN 7 THEN 3 WHEN 8 THEN 3
+                    WHEN 9 THEN 2 WHEN 10 THEN 2 WHEN 11 THEN 2 WHEN 12 THEN 2
+                    ELSE 1
+                END
+            ELSE ((t.n - 1) % @CmpTypeCount) + 1
+        END
+    )
+    LEFT JOIN @SeededReceipts sr ON sr.n = t.n;
+
+    -- 7. Seed 200 Feedback rows (55% 5-star, 35% 4-star, 10% 3-star -> never triggers LowRating < 2.5)
+    DECLARE @FbTemplates TABLE (Slot tinyint PRIMARY KEY, Rating tinyint NOT NULL, Comment nvarchar(1000) NOT NULL);
+    INSERT INTO @FbTemplates (Slot, Rating, Comment) VALUES
+        (0, 5, N'Quick counter service and helpful lens advice even during peak hours.'),
+        (1, 5, N'Smooth sensor cleaning turnaround and careful handling of my camera body.'),
+        (2, 5, N'Knowledgeable staff who helped compare lenses side by side.'),
+        (3, 5, N'Fast checkout and clear explanation of warranty coverage.'),
+        (4, 5, N'Great stock of filters, batteries, and bags ready for pickup.'),
+        (5, 4, N'Helpful staff and clean showroom; short wait at the counter.'),
+        (6, 4, N'Good recommendation on accessories for my travel kit.'),
+        (7, 4, N'Friendly follow-up on my inquiry and smooth pickup.'),
+        (8, 4, N'Clear pricing and solid gear selection in store.'),
+        (9, 3, N'Queue was a bit slow during the afternoon rush, but staff stayed polite.');
+
+    INSERT INTO dbo.Feedback (BranchId, CustomerId, Rating, Comment, CreatedAt, CreatedBy, ClientRowId, SyncedAt)
+    SELECT
+        b.BranchId,
+        p.CustomerId,
+        ft.Rating,
+        ft.Comment,
+        DATEADD(MINUTE, (t.n * 17) % 55, DATEADD(HOUR, 11 + (t.n % 8), CAST(d.FbDate AS datetime2(0)))),
+        sf.UserId,
+        CAST('D3005EED-0005-4000-8000-' + RIGHT('000000000000' + CAST(t.n AS varchar(12)), 12) AS uniqueidentifier),
+        NULL
+    FROM @Tally t
+    CROSS APPLY (SELECT DATEADD(day, ((t.n - 1) * @SpanDays) / 200, @StartDate) AS FbDate) d
+    JOIN @Branches b ON b.Seq = ((t.n - 1) % @BranchCount) + 1
+    JOIN @Pool p ON p.Seq = ((t.n - 1) % @PoolCount) + 1
+    JOIN @Staff sf ON sf.Seq = ((t.n - 1) % @StaffCount) + 1
+    JOIN @FbTemplates ft ON ft.Slot = (
+        CASE (t.n % 20)
+            WHEN 0 THEN 9 WHEN 1 THEN 9                         -- 10% rating 3
+            WHEN 2 THEN 5 WHEN 3 THEN 6 WHEN 4 THEN 7 WHEN 5 THEN 8
+            WHEN 6 THEN 5 WHEN 7 THEN 6 WHEN 8 THEN 7           -- 35% rating 4
+            ELSE (t.n % 5)                                      -- 55% rating 5
+        END
+    );
+END;
+
+COMMIT TRANSACTION;
+
 SELECT
-    (SELECT COUNT(DISTINCT ReceiptNo) FROM dbo.Purchases WHERE CreatedBy = 'demo-seed') AS DemoReceipts,
-    (SELECT COUNT(*) FROM dbo.Purchases WHERE CreatedBy = 'demo-seed') AS DemoPurchaseLines,
-    (SELECT COUNT(*) FROM dbo.Inquiries WHERE CreatedBy = 'demo-seed') AS DemoInquiries,
-    (SELECT COUNT(*) FROM dbo.Complaints WHERE CreatedBy = 'demo-seed') AS DemoComplaints,
-    (SELECT COUNT(*) FROM dbo.Feedback WHERE CreatedBy = 'demo-seed') AS DemoFeedback;
-"@)
+    @StartDate AS SeedStartDate,
+    @UntilDate AS SeedUntilDate,
+    (SELECT COUNT(*) FROM dbo.Receipts   WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike) AS DemoReceipts,
+    (SELECT COUNT(*) FROM dbo.Purchases  WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike) AS DemoPurchaseLines,
+    (SELECT COUNT(*) FROM dbo.Inquiries  WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike) AS DemoInquiries,
+    (SELECT COUNT(*) FROM dbo.Complaints WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike) AS DemoComplaints,
+    (SELECT COUNT(*) FROM dbo.Feedback   WHERE ClientRowId IS NOT NULL AND CONVERT(varchar(36), ClientRowId) LIKE @MarkerLike) AS DemoFeedback;
+"@
 
 $tmpSql = Join-Path ([IO.Path]::GetTempPath()) ("demo-seed-" + [Guid]::NewGuid().ToString('N') + '.sql')
 try {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [IO.File]::WriteAllText($tmpSql, ($sql -join "`r`n") + "`r`n", $utf8NoBom)
+    [IO.File]::WriteAllText($tmpSql, $sqlText + "`r`n", $utf8NoBom)
     & 'tools\Invoke-AppSql.ps1' -Database 'TenantB_Aperture' -Table -File $tmpSql
     if ($LASTEXITCODE -ne 0) { throw "Seed-DemoUntil failed (exit $LASTEXITCODE)" }
-    Write-Host "Tenant B demo-seed applied through $untilStr." -ForegroundColor Green
+    Write-Host "Tenant B demo-seed applied through $untilStr (marker ClientRowId LIKE 'D3005EED-%')." -ForegroundColor Green
 }
 finally {
     if (Test-Path $tmpSql) { Remove-Item $tmpSql -Force -ErrorAction SilentlyContinue }
