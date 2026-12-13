@@ -65,13 +65,50 @@ namespace Aperture_CRM.Services
 
         public static Task<T> DeleteAsync<T>(string path) => SendAsync<T>(HttpMethod.Delete, path, null);
 
-        /// <summary>Downloads a file (e.g. the locked PDF report).</summary>
-        public static async Task<byte[]> GetBytesAsync(string path)
+        /// <summary>Downloads a file (e.g. the locked PDF report or an email template image).</summary>
+        public static async Task<byte[]> GetBytesAsync(string path, CancellationToken ct = default(CancellationToken))
         {
-            using (var response = await Http.GetAsync(WithBranch(Trim(path))).ConfigureAwait(false))
+            var path0 = Trim(path);
+            HttpResponseMessage response;
+            try
             {
-                await EnsureSuccessAsync(response).ConfigureAwait(false);
-                return await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                response = await Http.GetAsync(WithBranch(path0), ct).ConfigureAwait(false);
+            }
+            catch (HttpRequestException ex)
+            {
+                Services.Offline.Offline.MarkOffline();
+                throw new ApiException(0, Services.Offline.Offline.IsStarted ? Services.Offline.Offline.OfflineMessage
+                    : "Can't reach the server. Check the connection and try again.", ex);
+            }
+            catch (TaskCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(ct);
+            }
+            catch (TaskCanceledException)
+            {
+                throw new ApiException(0, "The server took too long to answer. Try again.");
+            }
+            Services.Offline.Offline.MarkOnline();
+
+            using (response)
+            {
+                try { await EnsureSuccessAsync(response).ConfigureAwait(false); }
+                catch (ApiException ex) when (ex.IsUnauthorized) { RaiseSessionEnded(path0, ex.Message); throw; }
+                try { return await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false); }
+                catch (HttpRequestException ex)
+                {
+                    Services.Offline.Offline.MarkOffline();
+                    throw new ApiException(0, Services.Offline.Offline.IsStarted ? Services.Offline.Offline.OfflineMessage
+                        : "Can't reach the server. Check the connection and try again.", ex);
+                }
+                catch (TaskCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException(ct);
+                }
+                catch (TaskCanceledException)
+                {
+                    throw new ApiException(0, "The server took too long to answer. Try again.");
+                }
             }
         }
 

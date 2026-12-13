@@ -73,13 +73,20 @@
     <PackageReference Include="ScottPlot.WinForms" Version="5.0.47" />
   </ItemGroup>
 
-  <!-- Revisions R1: SQLite's native library for a 64-bit run. The SDK gives a .NET Framework exe the default runtime win-x86,
+  <!-- Revisions R1 / A1: SQLite's native library for a 64-bit run. The SDK gives a .NET Framework exe the default runtime win-x86,
        so only the 32-bit e_sqlite3.dll reaches the output; the app is AnyCPU and runs 64-bit, and SQLitePCL looks in
-       runtimes\win-x64\native first. (The version matches SQLitePCLRaw.lib.e_sqlite3, which Microsoft.Data.Sqlite 8.0.11 uses.) -->
-  <ItemGroup>
-    <None Include="$(NuGetPackageRoot)sqlitepclraw.lib.e_sqlite3\2.1.6\runtimes\win-x64\native\e_sqlite3.dll"
-          Link="runtimes\win-x64\native\e_sqlite3.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-  </ItemGroup>
+       runtimes\win-x64\native first. Derive the win-x64 path from the restored win-x86 native asset so it always matches the
+       SQLitePCLRaw.lib.e_sqlite3 version pulled by Microsoft.Data.Sqlite (8.0.34 -> 2.1.13) and cannot drift. -->
+  <Target Name="IncludeSqliteWin64Native" AfterTargets="ResolvePackageAssets" BeforeTargets="GetCopyToOutputDirectoryItems">
+    <ItemGroup>
+      <_SqliteWin86Native Include="@(NativeCopyLocalItems);@(RuntimeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'e_sqlite3.dll'" />
+      <_SqliteWin64Native Include="$([System.String]::Copy('%(_SqliteWin86Native.FullPath)').Replace('\win-x86\', '\win-x64\'))"
+                          Condition="'@(_SqliteWin86Native)' != ''" />
+      <ContentWithTargetPath Include="@(_SqliteWin64Native)" Condition="Exists('%(FullPath)')"
+                             TargetPath="runtimes\win-x64\native\e_sqlite3.dll"
+                             CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <!-- Revisions R5: the six charts drawn once, for the dashboard and the BI PDF alike -->

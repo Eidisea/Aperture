@@ -167,6 +167,8 @@ builder.Services.AddControllers(o =>
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
 
+builder.Services.AddProblemDetails();
+
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
 
 var app = builder.Build();
@@ -223,6 +225,9 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// Global RFC 7807 ProblemDetails 500 handler (no stack trace outside Development). Placed before
+// RequestTimingMiddleware so client-cancelled requests still terminate quietly as 499 without rethrowing.
+app.UseExceptionHandler();
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseWhen(c => !c.Request.Path.StartsWithSegments("/auth"), a => a.UseResponseCompression());   // PERF-08 (BREACH: not next to a token)
 app.UseHttpsRedirection();
