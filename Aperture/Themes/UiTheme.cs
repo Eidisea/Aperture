@@ -190,8 +190,9 @@ namespace Aperture_CRM.Themes
             catch (InvalidOperationException) { return false; }
         }
 
+        /// <summary>Controls that draw themselves (Tag "own", e.g. the Messages pill composer) keep their children as they made them.</summary>
         private static bool SkipChildren(Control c) =>
-            c is DataGridView || c is NumericUpDown || c is ComboBox || c is DateTimePicker || c is TextBoxBase || c is ButtonBase;
+            RoleOf(c) == "own" || c is DataGridView || c is NumericUpDown || c is ComboBox || c is DateTimePicker || c is TextBoxBase || c is ButtonBase;
 
         internal static bool FirstTime(Control c, string what)
         {

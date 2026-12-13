@@ -615,6 +615,22 @@ namespace Aperture_CRM.Themes
             b.Cursor = Cursors.Hand;
             DoubleBuffer(b);
             if (!FirstTime(b, "reveal")) return;
+            // the eye sits inside the frame the parent paints round the box: no taller than the box itself, centred on
+            // it, so its background never covers the frame's border (it used to clip the bottom-right corner)
+            void fit()
+            {
+                var box = RevealTarget(b);
+                if (box == null) return;
+                var h = Math.Min(b.Height, box.Height);
+                var top = box.Top + (box.Height - h) / 2;
+                if (b.Top == top && b.Height == h) return;
+                b.SetBounds(b.Left, top, b.Width, h);
+                b.Parent?.Invalidate();
+            }
+            b.HandleCreated += (s, e) => fit();
+            b.ParentChanged += (s, e) => fit();
+            b.VisibleChanged += (s, e) => { if (b.Visible) fit(); };
+            if (b.IsHandleCreated) fit();
             b.MouseEnter += (s, e) => b.Invalidate();
             b.MouseLeave += (s, e) => b.Invalidate();
             b.Paint += (s, e) => PaintEye(b, e.Graphics);

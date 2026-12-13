@@ -140,6 +140,35 @@ static class Program
         var msgs = thread == null ? null : Field<System.Collections.IList>(thread, "_messages");
         Check("its messages load", msgs != null, $"count={msgs?.Count}");
         Snap(shell, "messages");
+        // the pill composer: empty (muted plane, "Message..." hint), then with text (amber plane), never sent
+        var pill = view == null ? null : All<Control>(view).FirstOrDefault(c => c.Name == "pnlComposer");
+        var box = pill == null ? null : All<TextBox>(pill).FirstOrDefault(c => c.Name == "txtMessage");
+        var hint = pill == null ? null : All<Label>(pill).FirstOrDefault(c => c.Name == "lblMessageHint");
+        Check("the pill composer is one 36 px line with its hint", pill != null && box != null && hint != null && hint.Visible
+            && pill.Height == pill.LogicalToDeviceUnits(36), $"pill={pill?.Height} hint={hint?.Visible}");
+        if (box != null)
+        {
+            box.Text = "Draft only, not sent";
+            await Task.Delay(300);
+            Check("typing hides the hint", !hint.Visible);
+            box.Text = "Line one\r\nLine two\r\nLine three\r\nLine four\r\nLine five";
+            await Task.Delay(300);
+            var four = pill.Height;
+            Check("the pill grows to four lines at most", four > pill.LogicalToDeviceUnits(36) && four < pill.LogicalToDeviceUnits(36) * 4, $"height={four}");
+            box.Text = "On my way with the 70-200 for the weekend shoot";
+            await Task.Delay(300);
+            Snap(shell, "messages-typing");
+            // the emoji picker: opens above the pill; picking one adds it at the caret
+            var emojiBtn = All<Control>(pill).FirstOrDefault(c => c.Name == "btnEmoji");
+            try { typeof(Aperture_CRM.Views.Message_Staff.PillComposer).GetMethod("ShowEmoji", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(pill, null); }
+            catch (Exception ex) { Check("the smiley opens the emoji picker", false, (ex.InnerException ?? ex).ToString().Split('\n')[0] + " | " + (ex.InnerException ?? ex).StackTrace?.Split('\n').FirstOrDefault()); }
+            await Task.Delay(400);
+            var picker = Field<ToolStripDropDown>(pill, "_picker");
+            Check("the smiley opens the emoji picker", emojiBtn != null && picker != null && picker.Visible);
+            if (picker != null) SnapMenu(picker, "messages-emoji");
+            box.Text = "";
+            await Task.Delay(200);
+        }
         var staff = await new Aperture_CRM.Views.Message_Staff.MessageStaffClient().StaffAsync();
         Check("staff list for New message", staff != null && staff.Count > 0, $"count={staff?.Count}");
         if (bell is Button b)

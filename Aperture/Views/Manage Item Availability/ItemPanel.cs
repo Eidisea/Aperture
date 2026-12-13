@@ -39,6 +39,7 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             InitializeComponent();
             _productId = productId;
             BuildRestock();
+            pnlBody.ClientSizeChanged += (s, e) => { if (_item != null && !_fitting) Relayout(); };
         }
 
         // ---------------- restock and Notify waiting (built at run time; the designer file stays plain) ----------------
@@ -211,9 +212,32 @@ namespace Aperture_CRM.Views.Manage_Item_Availability
             }
         }
 
+        /// <summary>
+        /// Every section as wide as the body's visible area (less the same gutter on the right as on the left), so nothing
+        /// reaches past it: at 150 % a few pixels did, and the body showed a stray horizontal scroll bar at the bottom.
+        /// </summary>
+        private void FitWidths()
+        {
+            var width = Math.Max(0, pnlBody.ClientSize.Width - pnlSummary.Left * 2);
+            foreach (var c in new Control[] { pnlSummary, pnlCallout, pnlWaitlist, pnlHistory, lblHistoryMore, _pnlRestock })
+            {
+                c.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                if (c.Width != width) c.Width = width;
+            }
+            lblCallout.Width = Math.Max(0, pnlCallout.ClientSize.Width - lblCallout.Left * 2);
+            _lblRestock.Width = width;
+        }
+
+        private bool _fitting;
+
         private void Relayout()
         {
             int px(float v) => UiTheme.Px(this, v);
+            if (!_fitting)
+            {
+                _fitting = true;
+                try { FitWidths(); } finally { _fitting = false; }
+            }
             var y = pnlSummary.Bottom + px(16);
             if (_pnlRestock.Visible) { _pnlRestock.Top = y; y = _pnlRestock.Bottom + px(16); }
             if (pnlCallout.Visible) { pnlCallout.Top = y; y = pnlCallout.Bottom + px(20); }

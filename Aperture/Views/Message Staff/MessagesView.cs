@@ -16,7 +16,8 @@ namespace Aperture_CRM.Views.Message_Staff
 {
     /// <summary>
     /// U9 (redesign spec, Messages): the branch team conversation and direct messages, list on the left, the open
-    /// conversation on the right. Typing @ offers teammates to mention; Enter sends, Shift+Enter starts a new line. New
+    /// conversation on the right, with a Messenger-style pill composer (<see cref="PillComposer"/>: emoji picker, paper-plane
+    /// Send). Typing @ offers teammates to mention; Enter sends, Shift+Enter starts a new line. New
     /// messages arrive every 15 seconds while the screen is open. Offline, the composer says messages need a connection.
     /// Shown only when the API has messaging (<see cref="MessageStaffClient.Available"/>, backend step B1).
     /// </summary>
@@ -29,8 +30,8 @@ namespace Aperture_CRM.Views.Message_Staff
         private readonly Panel _right = new Panel { Name = "pnlConversation", Tag = "card" };
         private readonly Label _threadTitle = new Label { Name = "lblThreadTitle", AutoSize = true, Tag = "card-title" };
         private readonly Label _composerNote = new Label { Name = "lblComposerNote", AutoSize = false, Tag = "hint" };
-        private readonly TextBox _composer = new TextBox { Name = "txtMessage", Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.None };
-        private readonly Button _send = new Button { Name = "btnSend", Text = "Send", Tag = "primary" };
+        private readonly PillComposer _pill = new PillComposer { Name = "pnlComposer" };
+        private TextBox _composer => _pill.Box;
         private readonly Button _new = new Button { Name = "btnNewMessage", Text = "New message", Tag = "secondary" };
         private readonly ListBox _mentions = new ListBox { Name = "lstMentions", Visible = false, IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle };
         private readonly Timer _poll = new Timer { Interval = MessageStaffClient.PollMs };
@@ -48,15 +49,15 @@ namespace Aperture_CRM.Views.Message_Staff
             _left.Controls.Add(_list);
             _right.Controls.Add(_threadTitle);
             _right.Controls.Add(_thread);
-            _right.Controls.Add(_composer);
-            _right.Controls.Add(_send);
+            _right.Controls.Add(_pill);
             _right.Controls.Add(_composerNote);
             _right.Controls.Add(_mentions);
             _list.Picked += c => _ = OpenAsync(c);
-            _send.Click += async (s, e) => await SendAsync();
+            _pill.SendClicked += async () => await SendAsync();
+            _pill.HeightNeeded += LayoutParts;
             _new.Click += (s, e) => ShowNewMenu();
             _composer.KeyDown += Composer_KeyDown;
-            _composer.TextChanged += (s, e) => { ShowMentions(); FitComposer(); };
+            _composer.TextChanged += (s, e) => ShowMentions();
             _mentions.Click += (s, e) => PickMention();
             _poll.Tick += async (s, e) => await PollAsync();
             Resize += (s, e) => LayoutParts();
@@ -70,8 +71,7 @@ namespace Aperture_CRM.Views.Message_Staff
         {
             UiTheme.Apply(_left);
             UiTheme.Apply(_right);
-            _composer.Font = Font(Tokens.Body, this);
-            SetPlaceholder(_composer, "Write a message. Type @ to mention someone.");
+            _pill.ApplyFonts();   // 12.5 px text and its "Message..." hint
             LayoutParts();
             await RefreshListAsync();
             try { _staff = await _client.StaffAsync(); } catch (ApiException) { }
@@ -109,38 +109,11 @@ namespace Aperture_CRM.Views.Message_Staff
             _list.SetBounds(px(4), _new.Bottom + px(8), _left.Width - px(8), _left.Height - _new.Bottom - px(12));
             var pad = px(16);
             _threadTitle.Location = new Point(pad, px(14));
-            // one line (38 px) that grows with the text up to five lines; Send sits on the last line
-            var composerH = ComposerHeight(_send.Left > 0 ? _send.Left - pad - px(8) : _right.Width - pad * 2 - px(98));
-            var line = px(ComposerMin);
-            _send.SetBounds(_right.Width - pad - px(90), _right.Height - pad - line, px(90), line);
-            // the theme draws a multi-line box's frame 4 px outside it, so the box sits 4 px inside the frame we want
-            var ring = px(4);
-            _composer.SetBounds(pad + ring, _right.Height - pad - composerH + ring, _send.Left - pad - px(8) - ring * 2, composerH - ring * 2);
-            _composer.ScrollBars = composerH >= px(ComposerMax) ? ScrollBars.Vertical : ScrollBars.None;
-            _composerNote.SetBounds(pad, _composer.Top - ring - px(20), _composer.Width + ring * 2, px(18));
+            // the pill: one 36 px line that grows to four; the paper plane sits just outside its right end
+            var composerH = _pill.NeededHeight;
+            _pill.SetBounds(pad, _right.Height - pad - composerH, _right.Width - pad * 2, composerH);
+            _composerNote.SetBounds(pad, _pill.Top - px(20), _pill.Width, px(18));
             _thread.SetBounds(px(4), _threadTitle.Bottom + px(10), _right.Width - px(8), _composerNote.Top - _threadTitle.Bottom - px(14));
-        }
-
-        private const int ComposerMin = 38, ComposerMax = 120;
-
-        /// <summary>The composer's height for its text: one line is 38 px, more lines add their height, up to 120 px.</summary>
-        private int ComposerHeight(int width)
-        {
-            int px(float v) => Px(this, v);
-            var text = string.IsNullOrEmpty(_composer.Text) ? "X" : _composer.Text + (_composer.Text.EndsWith("\n") ? "X" : "");
-            var textH = TextRenderer.MeasureText(text, _composer.Font, new Size(Math.Max(px(40), width - px(12)), 0), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
-            var oneLine = TextRenderer.MeasureText("X", _composer.Font, new Size(Math.Max(px(40), width - px(12)), 0), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
-            return Math.Min(px(ComposerMax), px(ComposerMin) + Math.Max(0, textH - oneLine));
-        }
-
-        private int _composerH;
-
-        private void FitComposer()
-        {
-            var h = ComposerHeight(_composer.Width + Px(this, 8));
-            if (h == _composerH) return;
-            _composerH = h;
-            LayoutParts();
         }
 
         // ---------------- open, poll, read ----------------
@@ -186,7 +159,6 @@ namespace Aperture_CRM.Views.Message_Staff
         {
             if (_open == null || _sending) return;
             _sending = true;
-            _send.Enabled = false;
             try
             {
                 var sent = await _client.SendAsync(_open.ConversationId, _composer.Text, _staff);
@@ -197,7 +169,7 @@ namespace Aperture_CRM.Views.Message_Staff
             }
             catch (InputException ex) { _composerNote.Text = ex.Message; }
             catch (ApiException ex) { _composerNote.Text = ex.Message; }
-            finally { _sending = false; if (!IsDisposed) _send.Enabled = true; }
+            finally { _sending = false; }
         }
 
         private void Composer_KeyDown(object sender, KeyEventArgs e)
@@ -250,7 +222,7 @@ namespace Aperture_CRM.Views.Message_Staff
             _mentions.SelectedIndex = 0;
             _mentions.Font = Font(Tokens.Body, this);
             var h = _mentions.ItemHeight * people.Count + Px(this, 4);
-            _mentions.SetBounds(_composer.Left, _composer.Top - h - Px(this, 8), Px(this, 240), h);
+            _mentions.SetBounds(_pill.Left + _composer.Left, _pill.Top - h - Px(this, 6), Px(this, 240), h);
             _mentions.Visible = true;
             _mentions.BringToFront();
         }
