@@ -171,6 +171,7 @@ static class Program
         Check("it says 2 of 2 can be emailed", recipients.Text.StartsWith("2 of 2"), recipients.Text);
         Check("the test-mode banner shows", Find<Label>(panel, "lblTestMode").Visible);
         Check("the preview has To, a Subject and the unsubscribe line", preview.Text.StartsWith("To:") && preview.Text.Contains("Subject:") && preview.Text.ToLowerInvariant().Contains("unsubscribe"));
+        Check("with no voucher yet, the preview shows [voucher code] and [end date]", preview.Text.Contains("[voucher code]") && preview.Text.Contains("[end date]"), preview.Text);
         var cboPreview = Find<ComboBox>(panel, "cboPreview");
         Find<TextBox>(panel, "txtVoucher").Text = "COMEBACK10";
         Find<DateTimePicker>(panel, "dtpValid").Checked = true;

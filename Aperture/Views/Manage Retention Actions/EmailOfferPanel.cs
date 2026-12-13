@@ -85,6 +85,12 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         };
 
         // ---------------- preview ----------------
+        // Until the voucher and its end date are filled in, the preview shows "[voucher code]" and "[end date]" where they go,
+        // instead of "show voucher  at the counter until ." (sending still needs both when the template uses them).
+        private const string VoucherHint = "[voucher code]", EndDateHint = "[end date]";
+        private static readonly DateTime PreviewNoDate = new DateTime(2099, 12, 31);   // stands in for the end date, then swapped for EndDateHint
+        private const string PreviewNoDateText = "31 Dec 2099";                        // how the server writes it (d MMM yyyy)
+
         private async void cboTemplate_SelectionChangeCommitted(object sender, EventArgs e) => await PreviewAsync();
         private async void Offer_Leave(object sender, EventArgs e) => await PreviewAsync();
 
@@ -100,6 +106,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             try
             {
                 var keep = (cboPreview.SelectedItem as EmailPreview)?.CustomerId;
+                if (r.VoucherCode == null) r.VoucherCode = VoucherHint;
+                if (r.ValidUntil == null) r.ValidUntil = PreviewNoDate;
                 _previews = await _email.PreviewAsync(r);
                 if (IsDisposed) return;
                 cboPreview.Items.Clear();
@@ -115,7 +123,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private void ShowPreview()
         {
             if (!(cboPreview.SelectedItem is EmailPreview p)) return;
-            txtPreview.Text = $"To: {p.To}\r\nSubject: {p.Subject}\r\n\r\n" + (p.Body ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
+            txtPreview.Text = ($"To: {p.To}\r\nSubject: {p.Subject}\r\n\r\n" + (p.Body ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"))
+                .Replace(PreviewNoDateText, EndDateHint);
         }
 
         // ---------------- send ----------------
