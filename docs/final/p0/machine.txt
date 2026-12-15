@@ -1,0 +1,41 @@
+﻿=== DOTNET VERSION ===
+11.0.101
+
+=== DOTNET LIST-SDKS ===
+11.0.101 [C:\Program Files\dotnet\sdk]
+
+=== DOTNET TOOL LIST (LOCAL) ===
+Package Id      Version      Commands       Manifest                                                                                   
+---------------------------------------------------------------------------------------------------------------------------------------
+dotnet-ef       10.0.14      dotnet-ef      C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\dotnet-tools.json
+Note: dotnet-tools.json exists at repo root (not .config/dotnet-tools.json): True, .config/dotnet-tools.json: False
+
+=== DOTNET TOOL LIST (GLOBAL) ===
+Package Id      Version      Commands
+-------------------------------------
+
+=== DOTNET EF VERSION ===
+Entity Framework Core .NET Command-line Tools
+10.0.14
+
+=== SQLCMD VERSION ===
+Microsoft (R) SQL Server Command Line Tool
+Version 15.0.1300.359 NT
+Copyright (C) 2019 Microsoft Corporation. All rights reserved.
+
+=== VISUAL STUDIO MSBUILD ===
+Found MSBuild paths:
+  C:\Program Files\Microsoft SQL Server Management Studio 22\Release\MSBuild\Current\Bin\MSBuild.exe
+Running: "C:\Program Files\Microsoft SQL Server Management Studio 22\Release\MSBuild\Current\Bin\MSBuild.exe" -version -nologo
+Exit code: 0
+  18.11.0.47511
+
+=== ALL VSWHERE INSTANCES & MSBUILD ===
+Instance: Visual Studio Community 2026 (18.13.12503.80) at C:\Program Files\Microsoft Visual Studio\18\Community
+Instance: SQL Server Management Studio 22 (22.11.12306.390) at C:\Program Files\Microsoft SQL Server Management Studio 22\Release
+Testing: C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe
+  Exit code: 0
+  18.13.1.56102
+Testing: C:\Program Files\Microsoft SQL Server Management Studio 22\Release\MSBuild\Current\Bin\MSBuild.exe
+  Exit code: 0
+  18.11.0.47511

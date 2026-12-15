@@ -1,0 +1,115 @@
+﻿=== GIT STATUS SUMMARY ===
+Total entries: 259
+  ' M': 62
+  '??': 3
+  'R ': 59
+  'RM': 135
+
+=== UNSTAGED MODIFIED ( M) ===
+ M Aperture/Services/Lookups.cs
+ M Aperture/Services/Offline/Offline.cs
+ M Aperture/Services/Session.cs
+ M Aperture/Themes/ChartTheme.cs
+ M Aperture/Themes/UiTheme.Details.cs
+ M Aperture/Themes/UiTheme.Drawing.cs
+ M Aperture/Themes/UiTheme.Grids.cs
+ M Aperture/Themes/UiTheme.Inputs.cs
+ M Aperture/Themes/UiTheme.cs
+ M Aperture/Views/Shared/Base/SidePanelBase.cs
+ M Aperture/Views/Shared/Base/ViewBase.cs
+ M Aperture/Views/Shared/CommandBarForm.cs
+ M Aperture/Views/Shared/Components/BigNumbers.cs
+ M Aperture/Views/Shared/Components/ChipGroup.cs
+ M Aperture/Views/Shared/Components/FilterChips.cs
+ M Aperture/Views/Shared/Components/NavShell.cs
+ M Aperture/Views/Shared/Components/NewContactBox.cs
+ M Aperture/Views/Shared/Components/Pager.cs
+ M Aperture/Views/Shared/Components/SearchPicker.cs
+ M Aperture/Views/Shared/Components/SidePanelLook.cs
+ M Aperture/Views/Shared/Components/StarRating.cs
+ M Aperture/Views/Shared/Components/SummaryBand.cs
+ M Aperture/Views/Shared/Components/TabStrip.cs
+ M Aperture/Views/Shared/Components/TimelineView.cs
+ M Aperture/Views/Shared/Debug/ComponentGallery.cs
+ M Aperture/Views/Shared/Debug/GalleryPanel.cs
+ M Aperture/Views/Shared/Dialogs/ChangePasswordDialog.cs
+ M Aperture/Views/Shared/FollowUpsView.cs
+ M Aperture/Views/Shared/HomeClient.cs
+ M Aperture/Views/Shared/HomeView.cs
+ M Aperture/Views/Shared/LoginForm.cs
+ M Aperture/Views/Shared/MainShellForm.Messaging.cs
+ M Aperture/Views/Shared/MainShellForm.Platform.cs
+ M Aperture/Views/Shared/MainShellForm.cs
+ M Aperture/Views/Shared/SessionClient.cs
+ M Aperture/Views/Shared/SyncClient.cs
+ M Aperture/Views/Shared/SyncIssuesPanel.cs
+ M tools/behtest/Program.cs
+ M tools/clickbeh/Program.cs
+ M tools/f1beh/Program.cs
+ M tools/f2shot/Program.cs
+ M tools/f3beh/Program.cs
+ M tools/f3shot/Program.cs
+ M tools/f4beh/Program.cs
+ M tools/f4shot/Program.cs
+ M tools/f5beh/Program.cs
+ M tools/f5shot/Program.cs
+ M tools/f6beh/Program.cs
+ M tools/f6shot/Program.cs
+ M tools/f7beh/Program.cs
+ M tools/f7shot/Program.cs
+ M tools/navbeh/Program.cs
+ M tools/p13beh/Program.cs
+ M tools/p14beh/Program.cs
+ M tools/p15shot/Program.cs
+ M tools/p2shot/Program.cs
+ M tools/p8beh/Program.cs
+ M tools/r1beh/Program.cs
+ M tools/r3beh/Program.cs
+ M tools/r4shot/Program.cs
+ M tools/r5beh/Program.cs
+ M tools/u89beh/Program.cs
+
+=== UNTRACKED (??) ===
+?? SESSION_HANDOFF.md
+?? prompts/07-master-audit.md
+?? ui-check/redesign/
+
+=== LAST 10 COMMITS ===
+570d24d Fix cancelled list loads and layout clipping across screens
+5730022 Handoff: section 6 for the 2026-12-13 round, two defense notes, new commit IDs
+4fcd763 Email offer preview: show [voucher code] and [end date] until they are filled in
+4b3f0e6 Reword the error banner; keep the real master key in the email UI check
+8baaf58 Fix SQLite native path, add global crash handlers, harden GetBytesAsync
+2cfff86 Build checks: flag stale build outputs, refuse harness runs on an old client
+637bc99 Pill composer for Messages; fix password eye clipping and item drawer scroll bar
+b6a24c4 Fix canceled-request errors, compact toolbars, Stock restock, Retention consent, Messages composer
+f4310ee Fix vulnerable NuGet packages with patch updates (stay on .NET 10)
+107d9a3 Add prompt 06: rewrite Seed-DemoUntil for the current schema
+
+=== TAGS ===
+b3-done
+b2-done
+b1-done
+mvcdb-done
+mvcdb-r8
+mvcdb-r7
+mvcdb-r6
+mvcdb-r5
+mvcdb-r4
+mvcdb-r3
+mvcdb-r2
+mvcdb-r1b
+mvcdb-r1
+mvcdb-r0
+mvcdb-start
+backend-done
+backend-phase-9
+backend-phase-8
+backend-phase-7
+backend-phase-6
+backend-phase-5
+backend-phase-4
+backend-phase-3
+backend-phase-2
+backend-phase-1
+backend-phase-0
