@@ -6,8 +6,11 @@
 SET SHOWPLAN_TEXT ON;
 GO
 DECLARE @c int = 1, @from datetime2 = DATEADD(day, -30, SYSDATETIME()), @to datetime2 = SYSDATETIME();
--- a customer's totals (customer list and record): count, value, last date, sales
-SELECT COUNT(*), SUM(p.Amount), MAX(p.PurchaseDate), COUNT(DISTINCT p.ReceiptNo) FROM dbo.Purchases p WHERE p.CustomerId = @c AND p.IsVoided = 0;
+-- a customer's totals (customer list and record): count, value, last date, sales (D1: Receipts + Purchases)
+SELECT COUNT(*), SUM(p.Amount), MAX(r.PurchaseDate), COUNT(DISTINCT r.ReceiptNo)
+FROM dbo.Receipts r
+JOIN dbo.Purchases p ON p.ReceiptId = r.ReceiptId
+WHERE r.CustomerId = @c AND p.IsVoided = 0;
 -- the BI counts for a date range
 SELECT COUNT(*) FROM dbo.Inquiries WHERE CreatedAt >= @from AND CreatedAt < @to;
 SELECT COUNT(*) FROM dbo.Complaints WHERE CreatedAt >= @from AND CreatedAt < @to;

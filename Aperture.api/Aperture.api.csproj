@@ -34,6 +34,7 @@
     <None Include="Fonts\*.ttf;Fonts\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- the seed users' passwords stay on the development computer: never published to the host -->
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.example.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,12 @@
+﻿=== D9=B Fresh Database Build Proof (Throwaway LocalDB) ===
+Timestamp: 2026-12-15 20:24:38 +08:00
+1) Migrating fresh MasterCrmDbContext -> ApertureP5FreshMaster ...
+  Tables FKs SysDF MsDesc
+  ------ --- ----- ------
+  12 10 0 11
+2) Migrating fresh TenantCrmDbContext -> ApertureP5FreshTenant ...
+  Tables FKs Checks SysDF Views Procs MsDesc
+  ------ --- ------ ----- ----- ----- ------
+  54 96 34 0 2 4 56
+PASS: Both Master and Tenant databases build cleanly from scratch via dotnet ef database update.
+Cleanup: Both throwaway LocalDB databases dropped.

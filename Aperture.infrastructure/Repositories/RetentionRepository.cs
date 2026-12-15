@@ -1,4 +1,5 @@
 using Aperture.Domain.Entities;
+using Aperture.Domain.Entities.Manager.ReportsAndAnalytics;
 using Aperture.Domain.Interfaces;
 using Aperture.Domain.Models.Common;
 using Aperture.Domain.Models.Retention;
@@ -139,7 +140,8 @@ namespace Aperture.Infrastructure.Repositories
             if (await db.RetentionActions.AnyAsync(a => a.CustomerId == customer.CustomerId && a.Status == RetentionStatus.Pending))
                 return RepoResult<RetentionActionView>.Fail(RepoErrors.Field("customerId", $"{customer.CustomerName} already has a pending action. Record its outcome first.", 409));
 
-            var reasons = await db.CustomerRisk.AsNoTracking().Where(r => r.CustomerId == customer.CustomerId).Select(r => r.Reasons).FirstOrDefaultAsync();
+            var risk = await db.CustomerRisk.AsNoTracking().Where(r => r.CustomerId == customer.CustomerId).Select(r => new { r.Reasons, r.Segment }).FirstOrDefaultAsync();
+            var reasons = risk?.Reasons;
             var row = new RetentionAction
             {
                 CustomerId = customer.CustomerId, ActionTypeId = type.ActionTypeId, InsightSource = insightSource, RiskReasons = reasons,
@@ -148,6 +150,8 @@ namespace Aperture.Infrastructure.Repositories
                 BranchId = actor.BranchId
             };
             db.RetentionActions.Add(row);
+            foreach (var (reasonId, summary) in RiskReasonParser.Parse(reasons, risk?.Segment))
+                db.RetentionActionReasons.Add(new RetentionActionReason { Action = row, ReasonId = reasonId, ObservedSummary = summary });
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException)
             {

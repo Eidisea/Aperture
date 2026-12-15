@@ -1,4 +1,6 @@
 using Aperture.Domain.Entities;
+using Aperture.Domain.Entities.Manager.ReportsAndAnalytics;
+using Aperture.Domain.Entities.Shared.ReportsAndAnalytics;
 using Aperture.Domain.Interfaces;
 using Aperture.Domain.Models.Common;
 using Aperture.Domain.Models.Email;
@@ -200,6 +202,8 @@ namespace Aperture.Infrastructure.Repositories
                         SentByUserId = actor.UserId
                     };
                     db.RetentionActions.Add(action);
+                    foreach (var (reasonId, summary) in RiskReasonParser.Parse(r.Reasons, r.Segment))
+                        db.RetentionActionReasons.Add(new RetentionActionReason { Action = action, ReasonId = reasonId, ObservedSummary = summary });
                     db.EmailSends.Add(send);
                     queued.Add((r, action, send));
                 }
@@ -399,6 +403,47 @@ namespace Aperture.Infrastructure.Repositories
                 .Where(i => ids.Contains(i.ImageId))
                 .Select(i => new EmailImageBinary(i.ImageId, i.FileName, i.ContentType, i.Bytes))
                 .ToListAsync(ct);
+        }
+
+        public async Task<RepoResult<List<EmailTemplateCategoryLink>>> GetTemplateCategoriesAsync(int companyId, int templateId, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            if (!await db.EmailTemplates.AsNoTracking().AnyAsync(t => t.TemplateId == templateId, ct))
+                return RepoResult<List<EmailTemplateCategoryLink>>.Fail(RepoErrors.NotFound("The template"));
+            var list = await db.EmailTemplateCategories.AsNoTracking()
+                .Where(x => x.TemplateId == templateId)
+                .OrderBy(x => x.Category!.Name)
+                .Select(x => new EmailTemplateCategoryLink(x.CategoryId, x.Category!.Name, x.Category.Kind))
+                .ToListAsync(ct);
+            return RepoResult<List<EmailTemplateCategoryLink>>.Ok(list);
+        }
+
+        public async Task<RepoResult<List<EmailTemplateCategoryLink>>> SaveTemplateCategoriesAsync(int companyId, int templateId, List<int> categoryIds, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            if (!await db.EmailTemplates.AsNoTracking().AnyAsync(t => t.TemplateId == templateId, ct))
+                return RepoResult<List<EmailTemplateCategoryLink>>.Fail(RepoErrors.NotFound("The template"));
+
+            var distinct = categoryIds.Distinct().ToList();
+            if (distinct.Count > 0)
+            {
+                var validCount = await db.ProductCategories.AsNoTracking().CountAsync(c => distinct.Contains(c.CategoryId) && c.IsActive, ct);
+                if (validCount != distinct.Count)
+                    return RepoResult<List<EmailTemplateCategoryLink>>.Fail(RepoErrors.Field("categoryIds", "One or more selected categories do not exist or are inactive."));
+            }
+
+            var existing = await db.EmailTemplateCategories.Where(x => x.TemplateId == templateId).ToListAsync(ct);
+            db.EmailTemplateCategories.RemoveRange(existing);
+            foreach (var cid in distinct)
+                db.EmailTemplateCategories.Add(new EmailTemplateCategory { TemplateId = templateId, CategoryId = cid });
+            await db.SaveChangesAsync(ct);
+
+            var updated = await db.EmailTemplateCategories.AsNoTracking()
+                .Where(x => x.TemplateId == templateId)
+                .OrderBy(x => x.Category!.Name)
+                .Select(x => new EmailTemplateCategoryLink(x.CategoryId, x.Category!.Name, x.Category.Kind))
+                .ToListAsync(ct);
+            return RepoResult<List<EmailTemplateCategoryLink>>.Ok(updated);
         }
 
         private static Task<List<EmailBlockDto>> LoadBlocksAsync(TenantCrmDbContext db, int templateId, CancellationToken ct = default) =>

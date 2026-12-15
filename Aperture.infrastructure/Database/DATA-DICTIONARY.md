@@ -1,650 +1,830 @@
 # Aperture CRM — Data Dictionary (`DATA-DICTIONARY.md`)
 
-Generated directly from the live **Phase R7 (`mvcdb-r7`)** schema metadata of `MasterCrm` (**11 tables, 66 columns, 10 FKs, 2 CHECKs**) and `TenantC_Aperture` (**36 tables, 256 columns, 62 FKs, 20 CHECKs, 2 views, 4 stored procedures**). Every default constraint uses an explicit `DF_<Table>_<Column>` name (0 system-generated `DF__*` defaults).
+Generated directly from the live **Final Round P5 (inal-p5)** SQL Server catalog metadata of `MasterCrm` (**11 domain tables, 10 FKs, 2 CHECKs, 11 MS_Description properties**) and `TenantC_Aperture` (**53 domain tables, 96 FKs, 34 CHECKs, 2 views, 4 hardened stored procedures, 56 MS_Description properties**). Every default constraint uses an explicit `DF_<Table>_<Column>` name (**0 system-generated `DF__*` defaults**).
 
 ---
 
-## 1. Master Database (`MasterCrm` — 11 Tables)
+## 1. Master Database (`MasterCrm`) (11 Domain Tables)
 
 ### `dbo.AspNetRoleClaims`
-**Purpose:** Standard ASP.NET Core Identity role claims table.
+**Purpose:** ASP.NET Core Identity role claims.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Id` | `int IDENTITY` | NOT NULL | — | **PK** | ASP.NET Core Identity GUID string primary key. |
-| `RoleId` | `nvarchar(450)` | NOT NULL | — | FK → `AspNetRoles(Id)` [CASCADE] | Role key (`AspNetRoles.Id`). |
-| `ClaimType` | `nvarchar(max)` | NULL | — | — | ASP.NET Core Identity claim type. |
-| `ClaimValue` | `nvarchar(max)` | NULL | — | — | ASP.NET Core Identity claim value. |
+| `Id` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `RoleId` | `nvarchar(450)` | NOT NULL | — | FK → `AspNetRoles(Id) [CASCADE]` | — |
+| `ClaimType` | `nvarchar(max)` | NULL | — | — | — |
+| `ClaimValue` | `nvarchar(max)` | NULL | — | — | — |
 
 ### `dbo.AspNetRoles`
-**Purpose:** Application roles (`SuperAdmin`, `AdminClient`, `Manager`, `Staff`) managed by ASP.NET Core Identity.
+**Purpose:** ASP.NET Core Identity role catalog.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Id` | `nvarchar(450)` | NOT NULL | — | **PK** | ASP.NET Core Identity GUID string primary key. |
-| `Name` | `nvarchar(256)` | NULL | — | — | Display name. |
-| `NormalizedName` | `nvarchar(256)` | NULL | — | UQ (`RoleNameIndex`) `([NormalizedName] IS NOT NULL)` | Uppercase canonical role name. |
-| `ConcurrencyStamp` | `nvarchar(max)` | NULL | — | — | Optimistic concurrency token managed by Identity. |
+| `Id` | `nvarchar(450)` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(256)` | NULL | — | — | — |
+| `NormalizedName` | `nvarchar(256)` | NULL | — | — | — |
+| `ConcurrencyStamp` | `nvarchar(max)` | NULL | — | — | — |
 
 ### `dbo.AspNetUserClaims`
-**Purpose:** Standard ASP.NET Core Identity user claims table.
+**Purpose:** ASP.NET Core Identity user claims.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Id` | `int IDENTITY` | NOT NULL | — | **PK** | ASP.NET Core Identity GUID string primary key. |
-| `UserId` | `nvarchar(450)` | NOT NULL | — | FK → `AspNetUsers(Id)` [CASCADE] | Staff user key (`AspNetUsers.Id` GUID string). |
-| `ClaimType` | `nvarchar(max)` | NULL | — | — | ASP.NET Core Identity claim type. |
-| `ClaimValue` | `nvarchar(max)` | NULL | — | — | ASP.NET Core Identity claim value. |
+| `Id` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | FK → `AspNetUsers(Id) [CASCADE]` | — |
+| `ClaimType` | `nvarchar(max)` | NULL | — | — | — |
+| `ClaimValue` | `nvarchar(max)` | NULL | — | — | — |
 
 ### `dbo.AspNetUserLogins`
-**Purpose:** Standard ASP.NET Core Identity external login provider mappings.
+**Purpose:** ASP.NET Core Identity external login mappings.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `LoginProvider` | `nvarchar(450)` | NOT NULL | — | **PK** | External login provider identifier. |
-| `ProviderKey` | `nvarchar(450)` | NOT NULL | — | **PK** | External login provider user key. |
-| `ProviderDisplayName` | `nvarchar(max)` | NULL | — | — | Human-readable external provider name. |
-| `UserId` | `nvarchar(450)` | NOT NULL | — | FK → `AspNetUsers(Id)` [CASCADE] | Staff user key (`AspNetUsers.Id` GUID string). |
+| `LoginProvider` | `nvarchar(450)` | NOT NULL | — | **PK** | — |
+| `ProviderKey` | `nvarchar(450)` | NOT NULL | — | **PK** | — |
+| `ProviderDisplayName` | `nvarchar(max)` | NULL | — | — | — |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | FK → `AspNetUsers(Id) [CASCADE]` | — |
 
 ### `dbo.AspNetUserRoles`
-**Purpose:** Many-to-many join mapping each `AspNetUsers` account to its role in `AspNetRoles`.
+**Purpose:** Many-to-many junction assigning Identity roles to users.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `AspNetUsers(Id)` [CASCADE] | Staff user key (`AspNetUsers.Id` GUID string). |
-| `RoleId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `AspNetRoles(Id)` [CASCADE] | Role key (`AspNetRoles.Id`). |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `AspNetUsers(Id) [CASCADE]` | — |
+| `RoleId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `AspNetRoles(Id) [CASCADE]` | — |
 
 ### `dbo.AspNetUsers`
-**Purpose:** Platform and store user accounts (ASP.NET Core Identity) with company/branch assignment, active flag, and UTC sign-in audit (UC-01, UC-09, Login).
+**Purpose:** Platform-wide Identity accounts (SuperAdmin, AdminClient, Manager, Staff) with CompanyId and BranchId.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Id` | `nvarchar(450)` | NOT NULL | — | **PK** | ASP.NET Core Identity GUID string primary key. |
-| `UserName` | `nvarchar(256)` | NULL | — | — | Login username (ASCII-normalized). |
-| `NormalizedUserName` | `nvarchar(256)` | NULL | — | UQ (`UserNameIndex`) `([NormalizedUserName] IS NOT NULL)` | Uppercase canonical username for Identity lookups. |
-| `Email` | `nvarchar(256)` | NULL | — | — | Optional user email address. |
-| `NormalizedEmail` | `nvarchar(256)` | NULL | — | — | Uppercase canonical email for Identity lookups. |
-| `EmailConfirmed` | `bit` | NOT NULL | — | — | ASP.NET Core Identity email verification flag. |
-| `PasswordHash` | `nvarchar(max)` | NULL | — | — | PBKDF2 password hash managed by ASP.NET Core Identity. |
-| `SecurityStamp` | `nvarchar(max)` | NULL | — | — | Identity token invalidation stamp rotated on credential changes. |
-| `ConcurrencyStamp` | `nvarchar(max)` | NULL | — | — | Optimistic concurrency token managed by Identity. |
-| `PhoneNumber` | `nvarchar(max)` | NULL | — | — | Optional Identity phone number. |
-| `PhoneNumberConfirmed` | `bit` | NOT NULL | — | — | Identity phone verification flag. |
-| `TwoFactorEnabled` | `bit` | NOT NULL | — | — | Identity two-factor auth toggle. |
-| `LockoutEnd` | `datetimeoffset` | NULL | — | — | UTC timestamp until which failed-login lockout applies. |
-| `LockoutEnabled` | `bit` | NOT NULL | — | — | Whether failed-login lockout is enabled for this account. |
-| `AccessFailedCount` | `int` | NOT NULL | — | — | Consecutive failed login counter. |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_AspNetUsers_BranchId`) | — | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `CompanyId` | `int` | NULL | — | FK → `Companies(CompanyId)` | Surrogate key identifying a tenant company. |
-| `CreatedAt` | `datetime2` | NOT NULL | `(sysutcdatetime())` (`DF_AspNetUsers_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `FullName` | `nvarchar(100)` | NOT NULL | `(N'')` (`DF_AspNetUsers_FullName`) | — | Staff member display name shown in UI and audit joins. |
-| `IsActive` | `bit` | NOT NULL | `(CONVERT([bit],(1)))` (`DF_AspNetUsers_IsActive`) | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
-| `LastSignInAt` | `datetime2` | NULL | — | — | Most recent successful login timestamp (UTC). |
-| `MustChangePassword` | `bit` | NOT NULL | `(CONVERT([bit],(0)))` (`DF_AspNetUsers_MustChangePassword`) | — | If 1, user must change their temporary password after sign-in. |
+| `Id` | `nvarchar(450)` | NOT NULL | — | **PK** | — |
+| `UserName` | `nvarchar(256)` | NULL | — | — | — |
+| `NormalizedUserName` | `nvarchar(256)` | NULL | — | — | — |
+| `Email` | `nvarchar(256)` | NULL | — | — | — |
+| `NormalizedEmail` | `nvarchar(256)` | NULL | — | — | — |
+| `EmailConfirmed` | `bit` | NOT NULL | — | — | — |
+| `PasswordHash` | `nvarchar(max)` | NULL | — | — | — |
+| `SecurityStamp` | `nvarchar(max)` | NULL | — | — | — |
+| `ConcurrencyStamp` | `nvarchar(max)` | NULL | — | — | — |
+| `PhoneNumber` | `nvarchar(max)` | NULL | — | — | — |
+| `PhoneNumberConfirmed` | `bit` | NOT NULL | — | — | — |
+| `TwoFactorEnabled` | `bit` | NOT NULL | — | — | — |
+| `LockoutEnd` | `datetimeoffset` | NULL | — | — | — |
+| `LockoutEnabled` | `bit` | NOT NULL | — | — | — |
+| `AccessFailedCount` | `int` | NOT NULL | — | — | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_AspNetUsers_BranchId) | — | — |
+| `CompanyId` | `int` | NULL | — | FK → `Companies(CompanyId) [NO_ACTION]` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (sysutcdatetime()) (DF_AspNetUsers_CreatedAt) | — | — |
+| `FullName` | `nvarchar(100)` | NOT NULL | (N'') (DF_AspNetUsers_FullName) | — | — |
+| `IsActive` | `bit` | NOT NULL | (CONVERT([bit],(1))) (DF_AspNetUsers_IsActive) | — | — |
+| `LastSignInAt` | `datetime2` | NULL | — | — | — |
+| `MustChangePassword` | `bit` | NOT NULL | (CONVERT([bit],(0))) (DF_AspNetUsers_MustChangePassword) | — | — |
 
 ### `dbo.AspNetUserTokens`
-**Purpose:** Standard ASP.NET Core Identity user authentication tokens.
+**Purpose:** ASP.NET Core Identity authentication tokens.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `AspNetUsers(Id)` [CASCADE] | Staff user key (`AspNetUsers.Id` GUID string). |
-| `LoginProvider` | `nvarchar(450)` | NOT NULL | — | **PK** | External login provider identifier. |
-| `Name` | `nvarchar(450)` | NOT NULL | — | **PK** | Display name. |
-| `Value` | `nvarchar(max)` | NULL | — | — | Stored text value. |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `AspNetUsers(Id) [CASCADE]` | — |
+| `LoginProvider` | `nvarchar(450)` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(450)` | NOT NULL | — | **PK** | — |
+| `Value` | `nvarchar(max)` | NULL | — | — | — |
 
 ### `dbo.Companies`
-**Purpose:** Registered tenant stores, plan assignment, subscription window, and active/suspended status (UC-09, UC-10, LF-R4–LF-R6).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
-|---|---|---|---|---|---|
-| `CompanyId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate key identifying a tenant company. |
-| `CompanyCode` | `nvarchar(50)` | NOT NULL | — | UQ (`IX_Companies_CompanyCode`) | Unique tenant login code (e.g., `COMP001`, `COMP002`, `COMP003`). |
-| `CompanyName` | `nvarchar(200)` | NOT NULL | — | — | Store business name. |
-| `CreatedAt` | `datetime2` | NOT NULL | `(sysutcdatetime())` (`DF_Companies_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `PlanCode` | `nvarchar(10)` | NOT NULL | `(N'BASIC')` (`DF_Companies_PlanCode`) | FK → `Plans(PlanCode)` | Unique subscription tier code (`BASIC`, `STANDARD`, `PREMIUM`). |
-| `Status` | `nvarchar(10)` | NOT NULL | `(N'Active')` (`DF_Companies_Status`) | FK → `CompanyStatuses(StatusCode)` | Current workflow or lifecycle status code. |
-| `SubscriptionEnd` | `datetime2` | NOT NULL | — | — | Subscription expiry date/time (UTC); logins blocked once past end. |
-| `SubscriptionStart` | `datetime2` | NOT NULL | — | — | Subscription start date/time (UTC). |
-
+**Purpose:** Registered CRM tenant stores, subscription plans, dates, and status (UC-09/UC-10).
 **CHECK constraints:** `CK_Companies_SubscriptionDates`: `([SubscriptionEnd]>=[SubscriptionStart])`
 
-### `dbo.CompanyDatabases`
-**Purpose:** Per-tenant SQL Server routing metadata and AES-256-GCM encrypted SQL login credentials (`v1:`) for database isolation (UC-09, LF-R7).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `CompanyDatabaseId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate key for a tenant database routing entry. |
-| `CompanyId` | `int` | NOT NULL | — | FK → `Companies(CompanyId)`; UQ (`UQ_CompanyDatabases_ActiveCompany`) `([IsActive]=(1))` | Surrogate key identifying a tenant company. |
-| `ServerName` | `nvarchar(200)` | NOT NULL | — | — | SQL Server host/instance address. |
-| `DatabaseName` | `nvarchar(200)` | NOT NULL | — | — | Physical SQL Server database name (e.g., `db79624`). |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
-| `CredentialKey` | `nvarchar(60)` | NOT NULL | `(N'')` (`DF_CompanyDatabases_CredentialKey`) | — | Optional fallback credential configuration key (max 60 chars, D16). |
-| `SqlPasswordEnc` | `nvarchar(512)` | NULL | — | — | AES-256-GCM encrypted SQL password (`v1:` prefix, `SecretProtector`). |
-| `SqlUserId` | `nvarchar(128)` | NULL | — | — | Per-tenant SQL Server login name. |
+| `CompanyId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `CompanyCode` | `nvarchar(50)` | NOT NULL | — | — | — |
+| `CompanyName` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (sysutcdatetime()) (DF_Companies_CreatedAt) | — | — |
+| `PlanCode` | `nvarchar(10)` | NOT NULL | (N'BASIC') (DF_Companies_PlanCode) | FK → `Plans(PlanCode) [NO_ACTION]` | — |
+| `Status` | `nvarchar(10)` | NOT NULL | (N'Active') (DF_Companies_Status) | FK → `CompanyStatuses(StatusCode) [NO_ACTION]` | — |
+| `SubscriptionEnd` | `datetime2` | NOT NULL | — | — | — |
+| `SubscriptionStart` | `datetime2` | NOT NULL | — | — | — |
 
+### `dbo.CompanyDatabases`
+**Purpose:** Per-tenant SQL Server routing and AES-256-GCM encrypted SQL logins (LF-R7).
 **CHECK constraints:** `CK_CompanyDatabases_Encrypted`: `([SqlPasswordEnc] IS NULL OR [SqlPasswordEnc] like N'v1:%')`
 
-### `dbo.CompanyStatuses`
-**Purpose:** Code-keyed lookup table (`Active`, `Suspended`) enforcing valid tenant subscription states (D3, LF-R6).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `StatusCode` | `nvarchar(10)` | NOT NULL | — | **PK** | Natural code primary key for status lookup. |
-| `DisplayName` | `nvarchar(40)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `CompanyDatabaseId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `CompanyId` | `int` | NOT NULL | — | FK → `Companies(CompanyId) [NO_ACTION]` | — |
+| `ServerName` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `DatabaseName` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
+| `CredentialKey` | `nvarchar(60)` | NOT NULL | (N'') (DF_CompanyDatabases_CredentialKey) | — | — |
+| `SqlPasswordEnc` | `nvarchar(512)` | NULL | — | — | — |
+| `SqlUserId` | `nvarchar(128)` | NULL | — | — | — |
+
+### `dbo.CompanyStatuses`
+**Purpose:** Lookup of tenant lifecycle statuses (Active, Suspended) (UC-09).
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `StatusCode` | `nvarchar(10)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(40)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.Plans`
-**Purpose:** Subscription plan tiers (`BASIC`, `STANDARD`, `PREMIUM`) and monthly fees powering feature gating and Master BI revenue (UC-09, UC-10, LF-R2, LF-R3, LF-R5).
+**Purpose:** Subscription tier catalog (BASIC, STANDARD, PREMIUM) with monthly fee (UC-09).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `PlanCode` | `nvarchar(10)` | NOT NULL | — | **PK** | Unique subscription tier code (`BASIC`, `STANDARD`, `PREMIUM`). |
-| `PlanName` | `nvarchar(50)` | NOT NULL | — | — | Human-readable tier display name. |
-| `MonthlyFee` | `decimal(10,2)` | NOT NULL | — | — | Monthly subscription fee in PHP used by Master BI revenue. |
+| `PlanCode` | `nvarchar(10)` | NOT NULL | — | **PK** | — |
+| `PlanName` | `nvarchar(50)` | NOT NULL | — | — | — |
+| `MonthlyFee` | `decimal(10,2)` | NOT NULL | — | — | — |
 
 ---
 
-## 2. Tenant Database (`Tenant*_Aperture` — 36 Tables)
+## 2. Tenant Databases (`TenantA_Aperture`, `TenantB_Aperture`, `TenantC_Aperture`) (53 Domain Tables)
 
 ### `dbo.Branches`
-**Purpose:** Store branches (Main Branch + additional locations on Premium plans); scopes branch-level operations (UC-08, LF-R1).
+**Purpose:** Store branch locations (UC-08). BranchId=1 is always Main Branch.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `BranchId` | `int IDENTITY` | NOT NULL | — | **PK** | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `BranchName` | `nvarchar(80)` | NOT NULL | — | UQ (`UQ_Branches_BranchName`) | Unique branch name within the store. |
-| `Address` | `nvarchar(200)` | NULL | — | — | Physical street address of the branch. |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
+| `BranchId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `BranchName` | `nvarchar(80)` | NOT NULL | — | — | — |
+| `Address` | `nvarchar(200)` | NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
 
 ### `dbo.CategoryKinds`
-**Purpose:** Lookup table (`Product`, `Service`) enforcing `ProductCategories.Kind` (D3).
+**Purpose:** Lookup: Product vs Service category kinds.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(8)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(8)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.ComplaintPriorities`
-**Purpose:** Lookup table (`Low`, `Medium`, `High`) enforcing `Complaints.Priority` (D3).
+**Purpose:** Lookup: Low, Medium, High complaint priorities.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(6)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(6)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.Complaints`
-**Purpose:** Customer complaints with type, priority, status, optional receipt FK, and resolution audit (Staff: Low/Medium; Manager: High) (UC-03, L1-R3).
+**Purpose:** Customer complaints with priority, SLA tracking, and optional receipt link (UC-03).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `ComplaintId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a complaint. |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_Complaints_BranchId`) | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId)` | Surrogate primary key for a customer. |
-| `ComplaintTypeId` | `int` | NOT NULL | — | FK → `ComplaintTypes(ComplaintTypeId)` | Surrogate primary key for a store-defined complaint type. |
-| `Priority` | `nvarchar(6)` | NOT NULL | — | FK → `ComplaintPriorities(Code)` | FK to `ComplaintPriorities(PriorityCode)` (`Low`, `Medium`, `High`). |
-| `Details` | `nvarchar(500)` | NOT NULL | — | — | Customer question or inquiry summary. |
-| `Status` | `nvarchar(12)` | NOT NULL | `(N'Open')` (`DF_Complaints_Status`) | FK → `ComplaintStatuses(Code)` | Current workflow or lifecycle status code. |
-| `ResolutionNotes` | `nvarchar(500)` | NULL | — | — | Required notes explaining how the complaint was resolved. |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Complaints_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `ResolvedAt` | `datetime2` | NULL | — | — | Timestamp when the complaint reached `Resolved` (PH time). |
-| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording which staff member created the row. |
-| `ResolvedBy` | `nvarchar(450)` | NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording who resolved the complaint. |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_Complaints_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-| `ReceiptId` | `int` | NULL | — | FK → `Receipts(ReceiptId)` | Optional FK to `Receipts(ReceiptId)` when the complaint relates to a specific receipt (D5). |
+| `ComplaintId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_Complaints_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `ComplaintTypeId` | `int` | NOT NULL | — | FK → `ComplaintTypes(ComplaintTypeId) [NO_ACTION]` | — |
+| `Priority` | `nvarchar(6)` | NOT NULL | — | FK → `ComplaintPriorities(Code) [NO_ACTION]` | — |
+| `Details` | `nvarchar(500)` | NOT NULL | — | — | — |
+| `Status` | `nvarchar(12)` | NOT NULL | (N'Open') (DF_Complaints_Status) | FK → `ComplaintStatuses(Code) [NO_ACTION]` | — |
+| `ResolutionNotes` | `nvarchar(500)` | NULL | — | — | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Complaints_CreatedAt) | — | — |
+| `ResolvedAt` | `datetime2` | NULL | — | — | — |
+| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ResolvedBy` | `nvarchar(450)` | NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
+| `ReceiptId` | `int` | NULL | — | FK → `Receipts(ReceiptId) [NO_ACTION]` | — |
 
 ### `dbo.ComplaintStatusChanges`
-**Purpose:** Append-only audit trail of status transitions on `Complaints` (UC-03, D4).
+**Purpose:** Immutable status transition audit log for Complaints (UC-03).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `ComplaintStatusChangeId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a complaint status history row. |
-| `ComplaintId` | `int` | NOT NULL | — | FK → `Complaints(ComplaintId)` | Surrogate primary key for a complaint. |
-| `FromStatus` | `nvarchar(12)` | NULL | — | FK → `ComplaintStatuses(Code)` | Previous status before the transition (NULL on initial creation). |
-| `ToStatus` | `nvarchar(12)` | NOT NULL | — | FK → `ComplaintStatuses(Code)` | New status after the transition. |
-| `Notes` | `nvarchar(500)` | NULL | — | — | Optional free-text staff notes. |
-| `ChangedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_ComplaintStatusChanges_ChangedAt`) | — | Timestamp of the status change (PH time). |
-| `ChangedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording who made the status change. |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UQ_ComplaintStatusChanges_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
+| `ComplaintStatusChangeId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ComplaintId` | `int` | NOT NULL | — | FK → `Complaints(ComplaintId) [NO_ACTION]` | — |
+| `FromStatus` | `nvarchar(12)` | NULL | — | FK → `ComplaintStatuses(Code) [NO_ACTION]` | — |
+| `ToStatus` | `nvarchar(12)` | NOT NULL | — | FK → `ComplaintStatuses(Code) [NO_ACTION]` | — |
+| `Notes` | `nvarchar(500)` | NULL | — | — | — |
+| `ChangedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_ComplaintStatusChanges_ChangedAt) | — | — |
+| `ChangedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
 
 ### `dbo.ComplaintStatuses`
-**Purpose:** Lookup table (`Open`, `In Progress`, `Resolved`) enforcing `Complaints.Status` and `ComplaintStatusChanges` (D3).
+**Purpose:** Lookup: Open, In Progress, Resolved complaint statuses.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(12)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(12)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.ComplaintTypes`
-**Purpose:** Store-defined complaint categories powering complaint logging and BI Graph 3 (UC-11, L1-R3, L1-R7).
+**Purpose:** Store-defined complaint categories (UC-11).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `ComplaintTypeId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a store-defined complaint type. |
-| `Name` | `nvarchar(60)` | NOT NULL | — | UQ (`IX_ComplaintTypes_Name`) | Unique store-defined complaint type name. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
+| `ComplaintTypeId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
+
+### `dbo.ConversationKinds`
+**Purpose:** Lookup: Branch team vs Direct staff conversation kinds.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `KindId` | `tinyint` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(30)` | NOT NULL | — | — | — |
+
+### `dbo.ConversationMembers`
+**Purpose:** Many-to-many junction assigning staff users to conversations with read markers.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ConversationId` | `int` | NOT NULL | — | **PK**; FK → `Conversations(ConversationId) [CASCADE]` | — |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `Users(UserId) [NO_ACTION]` | — |
+| `LastReadMessageId` | `int` | NULL | — | — | — |
+| `JoinedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_ConversationMembers_JoinedAt) | — | — |
+
+### `dbo.Conversations`
+**Purpose:** Internal staff messaging channels: branch team chats and direct messages.
+**CHECK constraints:** `CK_Conversations_KindBranch`: `([KindId]=(1) AND [BranchId] IS NOT NULL OR [KindId]=(2) AND [BranchId] IS NULL)`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ConversationId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `KindId` | `tinyint` | NOT NULL | — | FK → `ConversationKinds(KindId) [NO_ACTION]` | — |
+| `BranchId` | `int` | NULL | — | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Conversations_CreatedAt) | — | — |
 
 ### `dbo.CustomerFieldValues`
-**Purpose:** EAV values storing each customer's answer to each store-defined custom field (UC-11, L1-R7).
+**Purpose:** Many-to-many EAV junction storing each customer's value per custom field (UC-02/UC-11).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `CustomerId` | `int` | NOT NULL | — | **PK**; FK → `Customers(CustomerId)` | Surrogate primary key for a customer. |
-| `FieldId` | `int` | NOT NULL | — | **PK**; FK → `CustomFields(FieldId)` | Surrogate primary key for a store-defined custom field. |
-| `Value` | `nvarchar(200)` | NOT NULL | — | — | Customer's value for this custom field (stored as text; validated by `CustomFields.FieldType`). |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_CustomerFieldValues_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
+| `CustomerId` | `int` | NOT NULL | — | **PK**; FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `FieldId` | `int` | NOT NULL | — | **PK**; FK → `CustomFields(FieldId) [NO_ACTION]` | — |
+| `Value` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
 
 ### `dbo.Customers`
-**Purpose:** Customer profiles, normalized mobile numbers, promo-email consent audit, and home branch assignment (UC-02, L1-R1, FLD-02).
+**Purpose:** Customer profiles, contact numbers, RA 10173 promo-email consent, and opt-out tokens (UC-02).
+**CHECK constraints:** `CK_Customers_EmailOptInSource`: `([EmailOptInSource] IS NULL OR ([EmailOptInSource]=N'Edit' OR [EmailOptInSource]=N'Counter'))`
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `CustomerId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a customer. |
-| `CustomerCode` | `nvarchar(20)` | NOT NULL | — | UQ (`IX_Customers_CustomerCode`) | Unique store customer code (e.g., `CUST001`). |
-| `CustomerName` | `nvarchar(200)` | NOT NULL | — | — | Customer full name. |
-| `ContactNumber` | `nvarchar(11)` | NOT NULL | — | UQ (`IX_Customers_ContactNumber`) | Unique normalized Philippine mobile number (`09XXXXXXXXX`, 11 digits). |
-| `EmailAddress` | `nvarchar(256)` | NULL | — | — | Optional customer email address (or connected store Gmail address). |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Customers_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_Customers_BranchId`) | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_Customers_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-| `EmailOptIn` | `bit` | NOT NULL | `(CONVERT([bit],(0)))` (`DF_Customers_EmailOptIn`) | — | Whether the customer gave explicit consent to receive promotional/retention emails. |
-| `EmailOptInAt` | `datetime2` | NULL | — | — | Timestamp when promotional email consent was recorded (PH time). |
-| `EmailOptInSource` | `nvarchar(20)` | NULL | — | — | Where consent was captured (`Counter`, `Edit`, etc.). |
-| `EmailOptOutAt` | `datetime2` | NULL | — | — | Timestamp when the customer opted out or unsubscribed (PH time). |
-| `UnsubscribeToken` | `uniqueidentifier` | NULL | — | UQ (`IX_Customers_UnsubscribeToken`) `([UnsubscribeToken] IS NOT NULL)` | Random URL-safe token used for one-click `/unsubscribe` links. |
-| `EmailOptInByUserId` | `nvarchar(450)` | NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording which staff member captured consent. |
+| `CustomerId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `CustomerCode` | `nvarchar(20)` | NOT NULL | — | — | — |
+| `CustomerName` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `ContactNumber` | `nvarchar(11)` | NOT NULL | — | — | — |
+| `EmailAddress` | `nvarchar(256)` | NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Customers_CreatedAt) | — | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_Customers_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
+| `EmailOptIn` | `bit` | NOT NULL | (CONVERT([bit],(0))) (DF_Customers_EmailOptIn) | — | — |
+| `EmailOptInAt` | `datetime2` | NULL | — | — | — |
+| `EmailOptInSource` | `nvarchar(20)` | NULL | — | — | — |
+| `EmailOptOutAt` | `datetime2` | NULL | — | — | — |
+| `UnsubscribeToken` | `uniqueidentifier` | NULL | — | — | — |
+| `EmailOptInByUserId` | `nvarchar(450)` | NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
 
 ### `dbo.CustomFieldOptions`
-**Purpose:** 1NF child table storing allowed option values and display order for `Choice`-type custom fields (UC-11, D6).
+**Purpose:** Normalized 1NF options for Choice-type custom fields (UC-11).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `CustomFieldOptionId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a custom field choice option. |
-| `FieldId` | `int` | NOT NULL | — | FK → `CustomFields(FieldId)`; UQ (FieldId, OptionValue) | Surrogate primary key for a store-defined custom field. |
-| `OptionValue` | `nvarchar(80)` | NOT NULL | — | UQ (FieldId, OptionValue) | Single atomic choice label (1NF, replaces pipe-delimited `Choices`). |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `CustomFieldOptionId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `FieldId` | `int` | NOT NULL | — | FK → `CustomFields(FieldId) [NO_ACTION]` | — |
+| `OptionValue` | `nvarchar(80)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.CustomFields`
-**Purpose:** Store-defined extra customer fields (up to 10 active: Text, Number, Date, Choice) requiring no schema change (UC-11, L1-R7).
+**Purpose:** Admin-configured custom customer profile fields (UC-11).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `FieldId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a store-defined custom field. |
-| `Label` | `nvarchar(60)` | NOT NULL | — | UQ (`IX_CustomFields_Label`) | Unique display label shown in the customer form for this custom field. |
-| `FieldType` | `nvarchar(8)` | NOT NULL | `(N'Text')` (`DF_CustomFields_FieldType`) | FK → `CustomFieldTypes(Code)` | FK to `CustomFieldTypes(TypeCode)` (`Text`, `Number`, `Date`, `Choice`). |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
-| `IsRequired` | `bit` | NOT NULL | `(CONVERT([bit],(0)))` (`DF_CustomFields_IsRequired`) | — | Whether the field must be filled when saving a customer. |
+| `FieldId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `Label` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `FieldType` | `nvarchar(8)` | NOT NULL | (N'Text') (DF_CustomFields_FieldType) | FK → `CustomFieldTypes(Code) [NO_ACTION]` | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
+| `IsRequired` | `bit` | NOT NULL | (CONVERT([bit],(0))) (DF_CustomFields_IsRequired) | — | — |
 
 ### `dbo.CustomFieldTypes`
-**Purpose:** Lookup table (`Text`, `Number`, `Date`, `Choice`) enforcing `CustomFields.FieldType` (D3).
+**Purpose:** Lookup: Text, Number, Date, Choice custom field types.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(8)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(8)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+
+### `dbo.EmailBlockTypes`
+**Purpose:** Lookup: Rich email template block types.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `BlockTypeId` | `tinyint` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(30)` | NOT NULL | — | — | — |
+
+### `dbo.EmailImages`
+**Purpose:** Uploaded PNG/JPEG images referenced by EmailTemplateBlocks.
+**CHECK constraints:** `CK_EmailImages_ContentType`: `([ContentType]=N'image/png' OR [ContentType]=N'image/jpeg')`; `CK_EmailImages_Dimensions`: `([Width]>(0) AND [Height]>(0))`; `CK_EmailImages_SizeBytes`: `([SizeBytes]>(0) AND [SizeBytes]<=(409600))`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ImageId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `FileName` | `nvarchar(120)` | NOT NULL | — | — | — |
+| `ContentType` | `nvarchar(20)` | NOT NULL | — | — | — |
+| `Width` | `int` | NOT NULL | — | — | — |
+| `Height` | `int` | NOT NULL | — | — | — |
+| `SizeBytes` | `int` | NOT NULL | — | — | — |
+| `Bytes` | `varbinary(max)` | NOT NULL | — | — | — |
+| `UploadedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_EmailImages_UploadedAt) | — | — |
+| `UploadedByUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
 
 ### `dbo.EmailSends`
-**Purpose:** Audit log of every retention/promotional email attempt, delivery outcome, and optional link to `RetentionActions` (UC-07 / Email).
+**Purpose:** Immutable audit log of retention email sends linked 1:1 to Email Offer RetentionActions (UC-07).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `SendId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for an email send log entry. |
-| `ActionId` | `int` | NOT NULL | — | FK → `RetentionActions(ActionId)`; UQ (`IX_EmailSends_ActionId`) | Optional FK to `RetentionActions(ActionId)` when sent as part of a retention action. |
-| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId)` | Surrogate primary key for a customer. |
-| `ToAddress` | `nvarchar(256)` | NOT NULL | — | — | Actual delivery email address (rerouted to store inbox when `TestMode = 1`). |
-| `IntendedAddress` | `nvarchar(256)` | NOT NULL | — | — | Original customer email address targeted by the send. |
-| `Subject` | `nvarchar(200)` | NOT NULL | — | — | Email subject line (supports safe merge tokens). |
-| `Body` | `nvarchar(max)` | NOT NULL | — | — | Email body text/template. |
-| `GmailMessageId` | `nvarchar(64)` | NULL | — | — | Gmail API message ID returned when delivery succeeded. |
-| `Status` | `nvarchar(12)` | NOT NULL | — | FK → `EmailSendStatuses(Code)` | Current workflow or lifecycle status code. |
-| `Error` | `nvarchar(300)` | NULL | — | — | Diagnostic message stored when `Status = Failed` (redacted of secrets). |
-| `TestMode` | `bit` | NOT NULL | — | — | 1 if sent in test mode (redirected to the store inbox instead of the customer). |
-| `SentAt` | `datetime2` | NOT NULL | — | — | Timestamp when Gmail accepted the message (PH time). |
-| `SentByUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording which staff member initiated the send. |
-| `Attempts` | `smallint` | NOT NULL | — | — | Number of send/retry attempts made for this message. |
+| `SendId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ActionId` | `int` | NOT NULL | — | FK → `RetentionActions(ActionId) [NO_ACTION]` | — |
+| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `ToAddress` | `nvarchar(256)` | NOT NULL | — | — | — |
+| `IntendedAddress` | `nvarchar(256)` | NOT NULL | — | — | — |
+| `Subject` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `Body` | `nvarchar(max)` | NOT NULL | — | — | — |
+| `GmailMessageId` | `nvarchar(64)` | NULL | — | — | — |
+| `Status` | `nvarchar(12)` | NOT NULL | — | FK → `EmailSendStatuses(Code) [NO_ACTION]` | — |
+| `Error` | `nvarchar(300)` | NULL | — | — | — |
+| `TestMode` | `bit` | NOT NULL | — | — | — |
+| `SentAt` | `datetime2` | NOT NULL | — | — | — |
+| `SentByUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `Attempts` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.EmailSendStatuses`
-**Purpose:** Lookup table (`Pending`, `Sent`, `Failed`) enforcing `EmailSends.Status` (D3).
+**Purpose:** Lookup: Sending, Sent, Failed email send states.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(12)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(12)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+
+### `dbo.EmailTemplateBlocks`
+**Purpose:** Structured rich-email layout blocks (header image, heading, text, image, CTA button, divider).
+**CHECK constraints:** `CK_EmailTemplateBlocks_ButtonFields`: `([BlockTypeId]<>(5) OR [Text] IS NOT NULL AND len(ltrim(rtrim([Text])))>(0) AND [LinkUrl] like N'https://%')`; `CK_EmailTemplateBlocks_ImageFields`: `(NOT ([BlockTypeId]=(4) OR [BlockTypeId]=(1)) OR [ImageId] IS NOT NULL AND [AltText] IS NOT NULL AND len(ltrim(rtrim([AltText])))>(0))`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `BlockId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `TemplateId` | `int` | NOT NULL | — | FK → `EmailTemplates(TemplateId) [CASCADE]` | — |
+| `BlockTypeId` | `tinyint` | NOT NULL | — | FK → `EmailBlockTypes(BlockTypeId) [NO_ACTION]` | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+| `Text` | `nvarchar(2000)` | NULL | — | — | — |
+| `ImageId` | `int` | NULL | — | FK → `EmailImages(ImageId) [NO_ACTION]` | — |
+| `AltText` | `nvarchar(200)` | NULL | — | — | — |
+| `LinkUrl` | `nvarchar(500)` | NULL | — | — | — |
+
+### `dbo.EmailTemplateCategories`
+**Purpose:** Many-to-many junction linking email templates to the product categories they promote (Note 1 & Note 6).
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `TemplateId` | `int` | NOT NULL | — | **PK**; FK → `EmailTemplates(TemplateId) [CASCADE]` | — |
+| `CategoryId` | `int` | NOT NULL | — | **PK**; FK → `ProductCategories(CategoryId) [CASCADE]` | — |
 
 ### `dbo.EmailTemplates`
-**Purpose:** Reusable promotional and retention email templates managed by store admins (UC-07 / Email).
+**Purpose:** Reusable promotional and retention email templates (UC-07/UC-11).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `TemplateId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for an email template. |
-| `Name` | `nvarchar(60)` | NOT NULL | — | UQ (`IX_EmailTemplates_Name`) | Unique template display name. |
-| `Subject` | `nvarchar(150)` | NOT NULL | — | — | Email subject line (supports safe merge tokens). |
-| `Body` | `nvarchar(4000)` | NOT NULL | — | — | Email body text/template. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
+| `TemplateId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `Subject` | `nvarchar(150)` | NOT NULL | — | — | — |
+| `Body` | `nvarchar(4000)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
+| `PreviewText` | `nvarchar(150)` | NULL | — | — | — |
 
 ### `dbo.Feedback`
-**Purpose:** Customer satisfaction ratings (1–5) and comments powering BI Graph 4 and low-rating risk detection (UC-03, L1-R4).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
-|---|---|---|---|---|---|
-| `FeedbackId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a feedback entry. |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_Feedback_BranchId`) | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId)` | Surrogate primary key for a customer. |
-| `Rating` | `tinyint` | NOT NULL | — | — | Customer satisfaction score from 1 to 5 (`CK_Feedback_Rating`). |
-| `Comment` | `nvarchar(500)` | NULL | — | — | Optional customer feedback comment. |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Feedback_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording which staff member created the row. |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_Feedback_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-
+**Purpose:** Customer 1-5 star ratings and comments (UC-03).
 **CHECK constraints:** `CK_Feedback_Rating`: `([Rating]>=(1) AND [Rating]<=(5))`
 
-### `dbo.GmailConnections`
-**Purpose:** Single-row (`ConnectionId = 1`) store Gmail OAuth connection metadata with encrypted refresh token (`v1:`).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `ConnectionId` | `int` | NOT NULL | — | **PK** | Single-row primary key (`CHECK (ConnectionId = 1)`). |
-| `RefreshTokenEnc` | `nvarchar(1024)` | NOT NULL | — | — | AES-256-GCM encrypted Gmail OAuth refresh token (`v1:`). |
-| `ConnectedAt` | `datetime2` | NOT NULL | — | — | Timestamp when Gmail OAuth was connected (PH time). |
-| `Status` | `nvarchar(12)` | NOT NULL | — | FK → `GmailConnectionStatuses(Code)` | Current workflow or lifecycle status code. |
-| `LastError` | `nvarchar(300)` | NULL | — | — | Most recent Gmail OAuth or send failure message. |
-| `LastErrorAt` | `datetime2` | NULL | — | — | Timestamp of the most recent Gmail connection error (PH time). |
-| `ConnectedByUserId` | `nvarchar(450)` | NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording which AdminClient connected Gmail. |
+| `FeedbackId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_Feedback_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `Rating` | `tinyint` | NOT NULL | — | — | — |
+| `Comment` | `nvarchar(500)` | NULL | — | — | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Feedback_CreatedAt) | — | — |
+| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
 
+### `dbo.GmailConnections`
+**Purpose:** Single-row encrypted Gmail OAuth refresh token state (AES-256-GCM v1:).
 **CHECK constraints:** `CK_GmailConnections_Encrypted`: `([RefreshTokenEnc] like N'v1:%')`; `CK_GmailConnections_SingleRow`: `([ConnectionId]=(1))`
 
-### `dbo.GmailConnectionStatuses`
-**Purpose:** Lookup table (`Connected`, `Expired`) enforcing `GmailConnections.Status` (D3).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(12)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `ConnectionId` | `int` | NOT NULL | — | **PK** | — |
+| `RefreshTokenEnc` | `nvarchar(1024)` | NOT NULL | — | — | — |
+| `ConnectedAt` | `datetime2` | NOT NULL | — | — | — |
+| `Status` | `nvarchar(12)` | NOT NULL | — | FK → `GmailConnectionStatuses(Code) [NO_ACTION]` | — |
+| `LastError` | `nvarchar(300)` | NULL | — | — | — |
+| `LastErrorAt` | `datetime2` | NULL | — | — | — |
+| `ConnectedByUserId` | `nvarchar(450)` | NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+
+### `dbo.GmailConnectionStatuses`
+**Purpose:** Lookup: Connected vs Expired Gmail OAuth states.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `Code` | `nvarchar(12)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.Inquiries`
-**Purpose:** Customer inquiries by category/product/channel, conversion tracking (`ConvertedReceiptId`), and out-of-stock waitlist workflow (UC-03, UC-12, L1-R2, L1-R8).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
-|---|---|---|---|---|---|
-| `InquiryId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for an inquiry. |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_Inquiries_BranchId`) | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId)` | Surrogate primary key for a customer. |
-| `CategoryId` | `int` | NULL | — | FK → `ProductCategories(CategoryId)` | Surrogate primary key for a product/service category. |
-| `ProductId` | `int` | NULL | — | FK → `Products(ProductId)` | Surrogate primary key for a catalog product or service. |
-| `Subject` | `nvarchar(150)` | NOT NULL | — | — | Email subject line (supports safe merge tokens). |
-| `Channel` | `nvarchar(10)` | NOT NULL | — | FK → `InquiryChannels(Code)` | FK to `InquiryChannels(ChannelCode)` (`Walk-in`, `Phone`, `Facebook`, `Email`). |
-| `Status` | `nvarchar(17)` | NOT NULL | `(N'Open')` (`DF_Inquiries_Status`) | FK → `InquiryStatuses(Code)` | Current workflow or lifecycle status code. |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Inquiries_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording which staff member created the row. |
-| `WaitlistStatus` | `nvarchar(14)` | NULL | — | FK → `WaitlistStatuses(Code)` | Optional FK to `WaitlistStatuses(StatusCode)` (`Waiting`, `Contacted`, `Sold`, `Cancelled`). |
-| `WaitlistUpdatedAt` | `datetime2` | NULL | — | — | Timestamp of the last waitlist status update (PH time). |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_Inquiries_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-| `ConvertedReceiptId` | `int` | NULL | — | FK → `Receipts(ReceiptId)` | Optional FK to `Receipts(ReceiptId)` linking a converted inquiry to its sale (D5). |
-
+**Purpose:** Customer product/service inquiries and out-of-stock waitlist entries (UC-03/UC-12).
 **CHECK constraints:** `CK_Inquiries_Waiting`: `([Status]<>'Waiting for Stock' OR [ProductId] IS NOT NULL)`
 
-### `dbo.InquiryChannels`
-**Purpose:** Lookup table (`Walk-in`, `Phone`, `Facebook`, `Email`) enforcing `Inquiries.Channel` (D3).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(10)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `InquiryId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_Inquiries_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `CategoryId` | `int` | NULL | — | FK → `ProductCategories(CategoryId) [NO_ACTION]` | — |
+| `ProductId` | `int` | NULL | — | FK → `Products(ProductId) [NO_ACTION]` | — |
+| `Subject` | `nvarchar(150)` | NOT NULL | — | — | — |
+| `Channel` | `nvarchar(10)` | NOT NULL | — | FK → `InquiryChannels(Code) [NO_ACTION]` | — |
+| `Status` | `nvarchar(17)` | NOT NULL | (N'Open') (DF_Inquiries_Status) | FK → `InquiryStatuses(Code) [NO_ACTION]` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Inquiries_CreatedAt) | — | — |
+| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `WaitlistStatus` | `nvarchar(14)` | NULL | — | FK → `WaitlistStatuses(Code) [NO_ACTION]` | — |
+| `WaitlistUpdatedAt` | `datetime2` | NULL | — | — | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
+| `ConvertedReceiptId` | `int` | NULL | — | FK → `Receipts(ReceiptId) [NO_ACTION]` | — |
+
+### `dbo.InquiryChannels`
+**Purpose:** Lookup: Walk-in, Phone, Chat, Email inquiry channels.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `Code` | `nvarchar(10)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.InquiryStatusChanges`
-**Purpose:** Append-only audit trail of status and waitlist transitions on `Inquiries` (UC-03, D4).
+**Purpose:** Immutable status/waitlist transition audit log for Inquiries (UC-03).
+**CHECK constraints:** `CK_InquiryStatusChanges_FromStatus`: `([FromStatus] IS NULL OR ([FromStatus]=N'Not interested' OR [FromStatus]=N'Sold' OR [FromStatus]=N'Contacted' OR [FromStatus]=N'Waiting' OR [FromStatus]=N'Closed' OR [FromStatus]=N'Converted' OR [F`; `CK_InquiryStatusChanges_ToStatus`: `([ToStatus]=N'Not interested' OR [ToStatus]=N'Sold' OR [ToStatus]=N'Contacted' OR [ToStatus]=N'Waiting' OR [ToStatus]=N'Closed' OR [ToStatus]=N'Converted' OR [ToStatus]=N'Waiting for Stock' OR [ToSta`
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `InquiryStatusChangeId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for an inquiry status history row. |
-| `InquiryId` | `int` | NOT NULL | — | FK → `Inquiries(InquiryId)` | Surrogate primary key for an inquiry. |
-| `FromStatus` | `nvarchar(17)` | NULL | — | — | Previous status before the transition (NULL on initial creation). |
-| `ToStatus` | `nvarchar(17)` | NOT NULL | — | — | New status after the transition. |
-| `Notes` | `nvarchar(500)` | NULL | — | — | Optional free-text staff notes. |
-| `ChangedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_InquiryStatusChanges_ChangedAt`) | — | Timestamp of the status change (PH time). |
-| `ChangedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording who made the status change. |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UQ_InquiryStatusChanges_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-
-**CHECK constraints:** `CK_InquiryStatusChanges_FromStatus`: `([FromStatus] IS NULL OR ([FromStatus]=N'Not interested' OR [FromStatus]=N'Sold' OR [FromStatus]=N'Contacted' OR [FromStatus]=N'Waiting' OR [FromStatus]=N'Closed' OR [FromStatus]=N'Converted' OR [FromStatus]=N'Waiting for Stock' OR [FromStatus]=N'Open'))`; `CK_InquiryStatusChanges_ToStatus`: `([ToStatus]=N'Not interested' OR [ToStatus]=N'Sold' OR [ToStatus]=N'Contacted' OR [ToStatus]=N'Waiting' OR [ToStatus]=N'Closed' OR [ToStatus]=N'Converted' OR [ToStatus]=N'Waiting for Stock' OR [ToStatus]=N'Open')`
+| `InquiryStatusChangeId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `InquiryId` | `int` | NOT NULL | — | FK → `Inquiries(InquiryId) [NO_ACTION]` | — |
+| `FromStatus` | `nvarchar(17)` | NULL | — | — | — |
+| `ToStatus` | `nvarchar(17)` | NOT NULL | — | — | — |
+| `Notes` | `nvarchar(500)` | NULL | — | — | — |
+| `ChangedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_InquiryStatusChanges_ChangedAt) | — | — |
+| `ChangedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
 
 ### `dbo.InquiryStatuses`
-**Purpose:** Lookup table (`Open`, `Waiting for stock`, `Converted`, `Closed`) enforcing `Inquiries.Status` (D3).
+**Purpose:** Lookup: Open, Waiting for Stock, Converted, Closed inquiry statuses.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(17)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(17)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.InsightSources`
-**Purpose:** Lookup table of the 13 BI graph and KPI insight sources enforcing `RetentionActions.InsightSource` (D3, L2-R4).
+**Purpose:** Lookup: The 7 BI KPIs and 6 BI graphs that justify retention actions.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(40)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(40)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.Inventories`
-**Purpose:** Per-branch stock quantities on hand for stocked products; updated atomically by `usp_RecordPurchase`, `usp_VoidPurchase`, `usp_SetStockCount`, and `usp_AddToStock` (UC-12, L1-R8).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
-|---|---|---|---|---|---|
-| `InventoryId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a product-at-branch stock row. |
-| `ProductId` | `int` | NOT NULL | — | FK → `Products(ProductId)` [CASCADE]; UQ (ProductId, BranchId) | Surrogate primary key for a catalog product or service. |
-| `QuantityOnHand` | `int` | NOT NULL | — | — | Current whole-unit stock count at this branch (`int >= 0`, D8). |
-| `LastUpdatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Inventories_LastUpdatedAt`) | — | Timestamp of last stock change at this branch (PH time). |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_Inventories_BranchId`) | FK → `Branches(BranchId)`; UQ (ProductId, BranchId) | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-
+**Purpose:** Per-branch stocked quantity on hand (UC-12).
 **CHECK constraints:** `CK_Inventories_Qty`: `([QuantityOnHand]>=(0))`
 
-### `dbo.PaymentMethods`
-**Purpose:** Lookup table (`Cash`, `Card`, `GCash`, `Bank Transfer`) enforcing `Receipts.PaymentMethod` (D3).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(15)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `InventoryId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ProductId` | `int` | NOT NULL | — | FK → `Products(ProductId) [CASCADE]` | — |
+| `QuantityOnHand` | `int` | NOT NULL | — | — | — |
+| `LastUpdatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Inventories_LastUpdatedAt) | — | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_Inventories_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+
+### `dbo.MessageMentions`
+**Purpose:** Many-to-many junction tracking @mentioned staff users per message.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `MessageId` | `int` | NOT NULL | — | **PK**; FK → `StaffMessages(MessageId) [CASCADE]` | — |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK**; FK → `Users(UserId) [NO_ACTION]` | — |
+
+### `dbo.NotificationKinds`
+**Purpose:** Lookup: In-app staff notification kinds.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `KindId` | `tinyint` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(40)` | NOT NULL | — | — | — |
+
+### `dbo.Notifications`
+**Purpose:** In-app alerts for mentions, assigned actions, overdue complaints, and stock events.
+**CHECK constraints:** `CK_Notifications_TitleNotBlank`: `(len(ltrim(rtrim([Title])))>(0))`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `NotificationId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `KindId` | `tinyint` | NOT NULL | — | FK → `NotificationKinds(KindId) [NO_ACTION]` | — |
+| `Title` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `MessageId` | `int` | NULL | — | FK → `StaffMessages(MessageId) [NO_ACTION]` | — |
+| `CustomerId` | `int` | NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `ComplaintId` | `int` | NULL | — | FK → `Complaints(ComplaintId) [NO_ACTION]` | — |
+| `InquiryId` | `int` | NULL | — | FK → `Inquiries(InquiryId) [NO_ACTION]` | — |
+| `ItemId` | `int` | NULL | — | FK → `Products(ProductId) [NO_ACTION]` | — |
+| `ActionId` | `int` | NULL | — | FK → `RetentionActions(ActionId) [NO_ACTION]` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Notifications_CreatedAt) | — | — |
+| `ReadAt` | `datetime2` | NULL | — | — | — |
+| `NoticeDay` | `date` | NULL | — | — | — |
+
+### `dbo.PaymentMethods`
+**Purpose:** Lookup: Cash, Card, E-Wallet, Bank Transfer payment methods.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `Code` | `nvarchar(15)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
 ### `dbo.ProductCategories`
-**Purpose:** Store-defined product and service categories (`Product` vs `Service`) used in catalog, inquiries, sales, and BI Graph 2 (UC-11, L1-R7).
+**Purpose:** Store-defined product and service categories (UC-11).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `CategoryId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a product/service category. |
-| `Name` | `nvarchar(60)` | NOT NULL | — | UQ (`IX_ProductCategories_Name`) | Unique product/service category name. |
-| `Kind` | `nvarchar(8)` | NOT NULL | `(N'Product')` (`DF_ProductCategories_Kind`) | FK → `CategoryKinds(Code)` | FK to `CategoryKinds(KindCode)` (`Product` tracks stock; `Service` does not). |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
+| `CategoryId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `Kind` | `nvarchar(8)` | NOT NULL | (N'Product') (DF_ProductCategories_Kind) | FK → `CategoryKinds(Code) [NO_ACTION]` | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
 
 ### `dbo.Products`
-**Purpose:** Catalog items and services tracked for counter sales, inquiries, and item availability (UC-04, UC-12, L1-R8).
+**Purpose:** Camera gear, lenses, accessories, and counter services catalog (UC-12).
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `ProductId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a catalog product or service. |
-| `ProductCode` | `nvarchar(50)` | NOT NULL | — | UQ (`IX_Products_ProductCode`) | Unique SKU / item code. |
-| `ProductName` | `nvarchar(200)` | NOT NULL | — | — | Catalog item or service name. |
-| `UnitPrice` | `decimal(18,2)` | NOT NULL | — | — | Optional catalog reference price in PHP (actual sale price is recorded on `Purchases.Amount`). |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Products_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `CategoryId` | `int` | NULL | — | FK → `ProductCategories(CategoryId)` | Surrogate primary key for a product/service category. |
+| `ProductId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ProductCode` | `nvarchar(50)` | NOT NULL | — | — | — |
+| `ProductName` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `UnitPrice` | `decimal(18,2)` | NOT NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Products_CreatedAt) | — | — |
+| `CategoryId` | `int` | NULL | — | FK → `ProductCategories(CategoryId) [NO_ACTION]` | — |
+
+### `dbo.ProductSuppliers`
+**Purpose:** Many-to-many junction linking catalog products to suppliers with preferred flag and last cost (Note 1).
+**CHECK constraints:** `CK_ProductSuppliers_LastCost`: `([LastCost] IS NULL OR [LastCost]>=(0))`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ProductId` | `int` | NOT NULL | — | **PK**; FK → `Products(ProductId) [CASCADE]` | — |
+| `SupplierId` | `int` | NOT NULL | — | **PK**; FK → `Suppliers(SupplierId) [NO_ACTION]` | — |
+| `IsPreferred` | `bit` | NOT NULL | (CONVERT([bit],(0))) (DF_ProductSuppliers_IsPreferred) | — | 1 if this supplier is the preferred reorder source for the product. |
+| `SupplierProductCode` | `nvarchar(40)` | NULL | — | — | — |
+| `LastCost` | `decimal(12,2)` | NULL | — | — | Most recent wholesale purchase cost in PHP (decimal 12,2). |
 
 ### `dbo.Purchases`
-**Purpose:** Append-only sale line items linked to `Receipts(ReceiptId)` with item snapshot, quantity, amount, optional serial number, and per-line void audit (UC-04, L1-R5, 200+ proof, D1).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
-|---|---|---|---|---|---|
-| `PurchaseId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a sale line item. |
-| `ProductId` | `int` | NULL | — | FK → `Products(ProductId)` | Surrogate primary key for a catalog product or service. |
-| `ItemName` | `nvarchar(200)` | NOT NULL | — | — | Point-in-time snapshot of the item/service name as sold on the receipt. |
-| `CategoryId` | `int` | NOT NULL | — | FK → `ProductCategories(CategoryId)` | Surrogate primary key for a product/service category. |
-| `Quantity` | `smallint` | NOT NULL | — | — | Units purchased on this line (`> 0`). |
-| `Amount` | `decimal(12,2)` | NOT NULL | — | — | Line total amount in PHP (`> 0`). |
-| `IsVoided` | `bit` | NOT NULL | — | — | 1 if this line was voided (excluded from LTV and active sales); 0 if active. |
-| `VoidReason` | `nvarchar(200)` | NULL | — | — | Controlled void reason selected at void time. |
-| `VoidedAt` | `datetime2` | NULL | — | — | Timestamp when the line was voided (PH time). |
-| `VoidedBy` | `nvarchar(450)` | NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording who voided the line. |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Purchases_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_Purchases_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-| `SerialNo` | `nvarchar(40)` | NULL | — | — | Optional camera/lens serial number (up to 40 chars) for warranty/lookup. |
-| `VoidNote` | `nvarchar(200)` | NULL | — | — | Optional extra explanation recorded when voiding a line. |
-| `ReceiptId` | `int` | NOT NULL | — | FK → `Receipts(ReceiptId)` | Surrogate primary key for a counter sale receipt header. |
-
+**Purpose:** Associative receipt line items linking Receipts to Products/Categories with per-line voiding (UC-04).
 **CHECK constraints:** `CK_Purchases_Amount`: `([Amount]>(0))`; `CK_Purchases_Quantity`: `([Quantity]>(0))`
 
-### `dbo.Receipts`
-**Purpose:** Sale header (one row per counter receipt: receipt number, customer, branch, purchase date, payment method, staff) split from `Purchases` in 2NF/3NF (UC-04, L1-R5, D1).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `ReceiptId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a counter sale receipt header. |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_Receipts_BranchId`) | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId)` | Surrogate primary key for a customer. |
-| `ReceiptNo` | `nvarchar(30)` | NOT NULL | — | UQ (`UQ_Receipts_ReceiptNo`) | Unique counter receipt number (e.g., `OR-2026-0001`). |
-| `PurchaseDate` | `date` | NOT NULL | — | — | Business date of the sale (PH date). |
-| `PaymentMethod` | `nvarchar(15)` | NOT NULL | `(N'Cash')` (`DF_Receipts_PaymentMethod`) | FK → `PaymentMethods(Code)` | FK to `PaymentMethods(PaymentMethodCode)` (`Cash`, `Card`, `GCash`, `Bank Transfer`). |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Receipts_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
-| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording which staff member created the row. |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UQ_Receipts_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
+| `PurchaseId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ProductId` | `int` | NULL | — | FK → `Products(ProductId) [NO_ACTION]` | — |
+| `ItemName` | `nvarchar(200)` | NOT NULL | — | — | — |
+| `CategoryId` | `int` | NOT NULL | — | FK → `ProductCategories(CategoryId) [NO_ACTION]` | — |
+| `Quantity` | `smallint` | NOT NULL | — | — | — |
+| `Amount` | `decimal(12,2)` | NOT NULL | — | — | — |
+| `IsVoided` | `bit` | NOT NULL | — | — | — |
+| `VoidReason` | `nvarchar(200)` | NULL | — | — | — |
+| `VoidedAt` | `datetime2` | NULL | — | — | — |
+| `VoidedBy` | `nvarchar(450)` | NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Purchases_CreatedAt) | — | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
+| `SerialNo` | `nvarchar(40)` | NULL | — | — | — |
+| `VoidNote` | `nvarchar(200)` | NULL | — | — | — |
+| `ReceiptId` | `int` | NOT NULL | — | FK → `Receipts(ReceiptId) [NO_ACTION]` | — |
+
+### `dbo.Receipts`
+**Purpose:** Counter sale transaction headers normalized in 2NF/3NF from Purchases (UC-04).
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ReceiptId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_Receipts_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `ReceiptNo` | `nvarchar(30)` | NOT NULL | — | — | — |
+| `PurchaseDate` | `date` | NOT NULL | — | — | — |
+| `PaymentMethod` | `nvarchar(15)` | NOT NULL | (N'Cash') (DF_Receipts_PaymentMethod) | FK → `PaymentMethods(Code) [NO_ACTION]` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Receipts_CreatedAt) | — | — |
+| `CreatedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
+
+### `dbo.RestockRequests`
+**Purpose:** Pending, received, or cancelled supplier restock requests per item and branch (UC-12).
+**CHECK constraints:** `CK_RestockRequests_Quantity`: `([Quantity] IS NULL OR [Quantity]>(0))`; `CK_RestockRequests_Status`: `([Status]=N'Cancelled' OR [Status]=N'Received' OR [Status]=N'On order')`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `RestockRequestId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ProductId` | `int` | NOT NULL | — | FK → `Products(ProductId) [NO_ACTION]` | — |
+| `BranchId` | `int` | NOT NULL | — | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `Quantity` | `int` | NULL | — | — | — |
+| `ExpectedOn` | `date` | NULL | — | — | — |
+| `Status` | `nvarchar(20)` | NOT NULL | — | FK → `RestockStatuses(Code) [NO_ACTION]` | — |
+| `RequestedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_RestockRequests_RequestedAt) | — | — |
+| `RequestedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ClosedAt` | `datetime2` | NULL | — | — | — |
+
+### `dbo.RestockStatuses`
+**Purpose:** Lookup: On order, Received, Cancelled restock request statuses.
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `Code` | `nvarchar(20)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+
+### `dbo.RetentionActionReasons`
+**Purpose:** Many-to-many junction linking each retention action to the structured risk reasons that triggered it (Note 1).
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ActionId` | `int` | NOT NULL | — | **PK**; FK → `RetentionActions(ActionId) [CASCADE]` | — |
+| `ReasonId` | `tinyint` | NOT NULL | — | **PK**; FK → `RiskReasons(ReasonId) [NO_ACTION]` | — |
+| `ObservedSummary` | `nvarchar(200)` | NULL | — | — | Point-in-time human-readable reading captured when the action was logged. |
 
 ### `dbo.RetentionActions`
-**Purpose:** BI-justified retention actions with risk-reason snapshot, insight source, justification (>= 15 chars), assignee, and outcome tracking (UC-07, L2-R4, L2-R5).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
-|---|---|---|---|---|---|
-| `ActionId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a retention action. |
-| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId)`; UQ (`UX_RetentionActions_OnePending`) `([Status]=N'Pending')` | Surrogate primary key for a customer. |
-| `ActionTypeId` | `int` | NOT NULL | — | FK → `RetentionActionTypes(ActionTypeId)` | Surrogate primary key for a store-defined retention action type. |
-| `InsightSource` | `nvarchar(40)` | NOT NULL | — | FK → `InsightSources(Code)` | FK to `InsightSources(SourceCode)` citing which BI graph or KPI justified the action (L2-R4). |
-| `RiskReasons` | `nvarchar(500)` | NULL | — | — | Point-in-time snapshot of why the customer was flagged at-risk when the action was logged. |
-| `Justification` | `nvarchar(500)` | NOT NULL | — | — | Manager justification explaining the action (minimum 15 non-whitespace chars). |
-| `AssignedToUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` for the staff member assigned to execute the action. |
-| `DueDate` | `date` | NOT NULL | — | — | Optional target completion date (PH date). |
-| `Status` | `nvarchar(20)` | NOT NULL | `(N'Pending')` (`DF_RetentionActions_Status`) | FK → `RetentionStatuses(Code)` | Current workflow or lifecycle status code. |
-| `OutcomeNotes` | `nvarchar(500)` | NULL | — | — | Optional follow-up notes recorded when closing the action. |
-| `CreatedByUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording who logged the retention action. |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_RetentionActions_CreatedAt`) | — | Timestamp when the retention action was logged (PH time). |
-| `OutcomeAt` | `datetime2` | NULL | — | — | Timestamp when the final outcome (`Retained`/`No response`/`Lost`) was recorded. |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_RetentionActions_BranchId`) | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_RetentionActions_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-| `OutcomeByUserId` | `nvarchar(450)` | NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording who recorded the outcome. |
-
+**Purpose:** Manager-logged retention actions justified by a BI insight source (UC-07).
 **CHECK constraints:** `CK_RetentionActions_Justification`: `(len([Justification])>=(15))`; `CK_RetentionActions_LostNotes`: `([Status]<>N'Lost' OR len(isnull([OutcomeNotes],N''))>(0))`
 
-### `dbo.RetentionActionTypes`
-**Purpose:** Store-defined retention action types (e.g., Maintenance voucher, Priority service) (UC-07, UC-11, L1-R7).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `ActionTypeId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a store-defined retention action type. |
-| `Name` | `nvarchar(60)` | NOT NULL | — | UQ (`IX_RetentionActionTypes_Name`) | Unique store-defined retention action type name. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
-| `IsActive` | `bit` | NOT NULL | — | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
-| `Code` | `nvarchar(20)` | NULL | — | UQ (`IX_RetentionActionTypes_Code`) `([Code] IS NOT NULL)` | Natural code primary key (or optional short code on `RetentionActionTypes`). |
+| `ActionId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `CustomerId` | `int` | NOT NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `ActionTypeId` | `int` | NOT NULL | — | FK → `RetentionActionTypes(ActionTypeId) [NO_ACTION]` | — |
+| `InsightSource` | `nvarchar(40)` | NOT NULL | — | FK → `InsightSources(Code) [NO_ACTION]` | — |
+| `RiskReasons` | `nvarchar(500)` | NULL | — | — | — |
+| `Justification` | `nvarchar(500)` | NOT NULL | — | — | — |
+| `AssignedToUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `DueDate` | `date` | NOT NULL | — | — | — |
+| `Status` | `nvarchar(20)` | NOT NULL | (N'Pending') (DF_RetentionActions_Status) | FK → `RetentionStatuses(Code) [NO_ACTION]` | — |
+| `OutcomeNotes` | `nvarchar(500)` | NULL | — | — | — |
+| `CreatedByUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_RetentionActions_CreatedAt) | — | — |
+| `OutcomeAt` | `datetime2` | NULL | — | — | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_RetentionActions_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
+| `OutcomeByUserId` | `nvarchar(450)` | NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+
+### `dbo.RetentionActionTypes`
+**Purpose:** Store-defined retention actions (e.g., Maintenance voucher, Email offer) (UC-07/UC-11).
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ActionTypeId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `Name` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | — | — | — |
+| `Code` | `nvarchar(20)` | NULL | — | — | — |
 
 ### `dbo.RetentionStatuses`
-**Purpose:** Lookup table (`Pending`, `Retained`, `No response`, `Lost`) enforcing `RetentionActions.Status` (D3).
+**Purpose:** Lookup: Pending, Retained, No response, Lost retention action outcomes.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(20)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(20)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
+
+### `dbo.RiskReasons`
+**Purpose:** Canonical lookup of risk reasons normalized out of RetentionActions.RiskReasons (Note 1).
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `ReasonId` | `tinyint` | NOT NULL | — | **PK** | — |
+| `Code` | `nvarchar(40)` | NOT NULL | — | — | — |
+| `Label` | `nvarchar(120)` | NOT NULL | — | — | — |
+| `Category` | `nvarchar(30)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | (CONVERT([smallint],(0))) (DF_RiskReasons_SortOrder) | — | — |
+| `IsActive` | `bit` | NOT NULL | (CONVERT([bit],(1))) (DF_RiskReasons_IsActive) | — | — |
+
+### `dbo.StaffMessages`
+**Purpose:** Internal staff chat messages with optional CRM record links.
+**CHECK constraints:** `CK_StaffMessages_AtMostOneLink`: `((((case when [CustomerId] IS NOT NULL then (1) else (0) end+case when [ComplaintId] IS NOT NULL then (1) else (0) end)+case when [InquiryId] IS NOT NULL then (1) else (0) end)+case when [ItemId] IS NOT NULL`; `CK_StaffMessages_BodyNotBlank`: `(len(ltrim(rtrim([Body])))>(0))`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `MessageId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ConversationId` | `int` | NOT NULL | — | FK → `Conversations(ConversationId) [CASCADE]` | — |
+| `SenderUserId` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `Body` | `nvarchar(2000)` | NOT NULL | — | — | — |
+| `CustomerId` | `int` | NULL | — | FK → `Customers(CustomerId) [NO_ACTION]` | — |
+| `ComplaintId` | `int` | NULL | — | FK → `Complaints(ComplaintId) [NO_ACTION]` | — |
+| `InquiryId` | `int` | NULL | — | FK → `Inquiries(InquiryId) [NO_ACTION]` | — |
+| `ItemId` | `int` | NULL | — | FK → `Products(ProductId) [NO_ACTION]` | — |
+| `SentAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_StaffMessages_SentAt) | — | — |
 
 ### `dbo.StockCountLogs`
-**Purpose:** Audit log of every physical stock count adjustment (`PreviousQty`, `CountedQty`, `Difference`) per product and branch (UC-12, L1-R8).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
-|---|---|---|---|---|---|
-| `StockCountLogId` | `int IDENTITY` | NOT NULL | — | **PK** | Surrogate primary key for a stock count audit log row. |
-| `ProductId` | `int` | NOT NULL | — | FK → `Products(ProductId)` | Surrogate primary key for a catalog product or service. |
-| `BranchId` | `int` | NOT NULL | — | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `CountedQty` | `int` | NOT NULL | — | — | New physical quantity counted at the counter. |
-| `PreviousQty` | `int` | NOT NULL | — | — | Quantity on hand recorded immediately before the count. |
-| `IsStartingCount` | `bit` | NOT NULL | — | — | 1 if this row recorded the initial opening stock count when creating an item. |
-| `CountedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_StockCountLogs_CountedAt`) | — | Timestamp when the stock count was saved (PH time). |
-| `CountedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId)` | FK to `Users(UserId)` recording who performed the stock count. |
-| `ClientRowId` | `uniqueidentifier` | NULL | — | UQ (`UX_StockCountLogs_ClientRowId`) `([ClientRowId] IS NOT NULL)` | Client-generated GUID for offline queue idempotency and duplicate detection. |
-| `SyncedAt` | `datetime2` | NULL | — | — | Server timestamp when an offline-queued row was accepted via `/tenant/sync`. |
-
+**Purpose:** Audit trail of physical stock count adjustments per product and branch (UC-12).
 **CHECK constraints:** `CK_StockCountLogs_Counted`: `([CountedQty]>=(0))`
 
-### `dbo.TenantSettings`
-**Purpose:** Single-row (`SettingsId = 1`) store configuration for relative-recency risk thresholds, complaint SLA, low-stock threshold, and email cooldown/cap (UC-11, L2-R5).
-
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `SettingsId` | `int` | NOT NULL | — | **PK** | Single-row primary key (`CHECK (SettingsId = 1)`). |
-| `InquiryFollowUpDays` | `int` | NOT NULL | `((3))` (`DF_TenantSettings_InquiryFollowUpDays`) | — | Days after which an open inquiry appears in Follow-ups (default 3). |
-| `LowStockThreshold` | `int` | NOT NULL | `((2))` (`DF_TenantSettings_LowStockThreshold`) | — | Stock quantity at or below which `vw_ItemAvailability` reports `Low stock` (default 2). |
-| `ComplaintTimeLimitDays` | `int` | NOT NULL | `((7))` (`DF_TenantSettings_ComplaintTimeLimitDays`) | — | Open-complaint SLA in days before triggering at-risk flagging (default 7). |
-| `DefaultCycleDays` | `int` | NOT NULL | `((365))` (`DF_TenantSettings_DefaultCycleDays`) | — | Fallback expected purchase cycle in days when neither personal nor category cycle applies (default 365). |
-| `EngagementWindowDays` | `int` | NOT NULL | `((60))` (`DF_TenantSettings_EngagementWindowDays`) | — | Recent-interaction grace window in days that suppresses overdue flagging (default 60). |
-| `LostMultiplier` | `decimal(4,2)` | NOT NULL | `((3.0))` (`DF_TenantSettings_LostMultiplier`) | — | Multiple of expected cycle after which a customer is classified as Lost (default 3.00). |
-| `LowRatingThreshold` | `decimal(3,1)` | NOT NULL | `((2.5))` (`DF_TenantSettings_LowRatingThreshold`) | — | Average rating at or below which a customer is flagged at-risk (default 2.50). |
-| `MinCycleDays` | `int` | NOT NULL | `((30))` (`DF_TenantSettings_MinCycleDays`) | — | Floor for expected purchase cycle in days (default 30). |
-| `MinPurchasesForPersonalCycle` | `int` | NOT NULL | `((3))` (`DF_TenantSettings_MinPurchasesForPersonalCycle`) | — | Minimum purchases needed before using a customer's personal average gap (default 3). |
-| `NewCustomerDays` | `int` | NOT NULL | `((30))` (`DF_TenantSettings_NewCustomerDays`) | — | Days since first purchase during which a customer is classified as `New` (default 30). |
-| `RatingWindow` | `int` | NOT NULL | `((3))` (`DF_TenantSettings_RatingWindow`) | — | Number of most recent feedback entries averaged for low-rating detection (default 3). |
-| `RecencyMultiplier` | `decimal(4,2)` | NOT NULL | `((1.5))` (`DF_TenantSettings_RecencyMultiplier`) | — | Multiple of expected cycle after which a quiet customer is overdue/at-risk (default 1.50). |
-| `PromoCooldownDays` | `int` | NOT NULL | `((30))` (`DF_TenantSettings_PromoCooldownDays`) | — | Minimum days between promotional emails to the same customer (default 30). |
-| `PromoDailyCap` | `int` | NOT NULL | `((100))` (`DF_TenantSettings_PromoDailyCap`) | — | Maximum promotional emails the store can send per day (default 100). |
+| `StockCountLogId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `ProductId` | `int` | NOT NULL | — | FK → `Products(ProductId) [NO_ACTION]` | — |
+| `BranchId` | `int` | NOT NULL | — | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `CountedQty` | `int` | NOT NULL | — | — | — |
+| `PreviousQty` | `int` | NOT NULL | — | — | — |
+| `IsStartingCount` | `bit` | NOT NULL | — | — | — |
+| `CountedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_StockCountLogs_CountedAt) | — | — |
+| `CountedBy` | `nvarchar(450)` | NOT NULL | — | FK → `Users(UserId) [NO_ACTION]` | — |
+| `ClientRowId` | `uniqueidentifier` | NULL | — | — | — |
+| `SyncedAt` | `datetime2` | NULL | — | — | — |
 
-**CHECK constraints:** `CK_TenantSettings_ComplaintLimit`: `([ComplaintTimeLimitDays]>=(1) AND [ComplaintTimeLimitDays]<=(90))`; `CK_TenantSettings_FollowUp`: `([InquiryFollowUpDays]>=(1) AND [InquiryFollowUpDays]<=(60))`; `CK_TenantSettings_LowStock`: `([LowStockThreshold]>=(0) AND [LowStockThreshold]<=(1000))`; `CK_TenantSettings_Promo`: `([PromoCooldownDays]>=(7) AND [PromoCooldownDays]<=(365) AND ([PromoDailyCap]>=(1) AND [PromoDailyCap]<=(400)))`; `CK_TenantSettings_RiskCounts`: `([MinPurchasesForPersonalCycle]>=(2) AND [MinPurchasesForPersonalCycle]<=(50) AND ([RatingWindow]>=(1) AND [RatingWindow]<=(50)) AND ([LowRatingThreshold]>=(1.0) AND [LowRatingThreshold]<=(5.0)))`; `CK_TenantSettings_RiskDays`: `([DefaultCycleDays]>=(1) AND [DefaultCycleDays]<=(3650) AND ([MinCycleDays]>=(1) AND [MinCycleDays]<=(3650)) AND ([EngagementWindowDays]>=(1) AND [EngagementWindowDays]<=(3650)) AND ([NewCustomerDays]>=(1) AND [NewCustomerDays]<=(3650)))`; `CK_TenantSettings_RiskMultipliers`: `([RecencyMultiplier]>=(1.0) AND [RecencyMultiplier]<=(10) AND ([LostMultiplier]>=(1.0) AND [LostMultiplier]<=(10)) AND [LostMultiplier]>[RecencyMultiplier])`; `CK_TenantSettings_SingleRow`: `([SettingsId]=(1))`
+### `dbo.Suppliers`
+**Purpose:** Camera gear and accessory suppliers/distributors (Note 1, Decision D1=B).
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `SupplierId` | `int IDENTITY` | NOT NULL | — | **PK** | — |
+| `SupplierCode` | `nvarchar(20)` | NOT NULL | — | — | — |
+| `SupplierName` | `nvarchar(150)` | NOT NULL | — | — | — |
+| `ContactPerson` | `nvarchar(100)` | NULL | — | — | — |
+| `ContactNumber` | `nvarchar(20)` | NULL | — | — | — |
+| `EmailAddress` | `nvarchar(256)` | NULL | — | — | — |
+| `IsActive` | `bit` | NOT NULL | (CONVERT([bit],(1))) (DF_Suppliers_IsActive) | — | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Suppliers_CreatedAt) | — | — |
+
+### `dbo.TenantSettings`
+**Purpose:** Single-row store operational, relative-recency risk, and email throttling thresholds (UC-11).
+**CHECK constraints:** `CK_TenantSettings_ComplaintLimit`: `([ComplaintTimeLimitDays]>=(1) AND [ComplaintTimeLimitDays]<=(90))`; `CK_TenantSettings_FollowUp`: `([InquiryFollowUpDays]>=(1) AND [InquiryFollowUpDays]<=(60))`; `CK_TenantSettings_LowStock`: `([LowStockThreshold]>=(0) AND [LowStockThreshold]<=(1000))`; `CK_TenantSettings_Promo`: `([PromoCooldownDays]>=(7) AND [PromoCooldownDays]<=(365) AND ([PromoDailyCap]>=(1) AND [PromoDailyCap]<=(400)))`; `CK_TenantSettings_RiskCounts`: `([MinPurchasesForPersonalCycle]>=(2) AND [MinPurchasesForPersonalCycle]<=(50) AND ([RatingWindow]>=(1) AND [RatingWindow]<=(50)) AND ([LowRatingThreshold]>=(1.0) AND [LowRatingThreshold]<=(5.0)))`; `CK_TenantSettings_RiskDays`: `([DefaultCycleDays]>=(1) AND [DefaultCycleDays]<=(3650) AND ([MinCycleDays]>=(1) AND [MinCycleDays]<=(3650)) AND ([EngagementWindowDays]>=(1) AND [EngagementWindowDays]<=(3650)) AND ([NewCustomerDays]>=(1) AND [`; `CK_TenantSettings_RiskMultipliers`: `([RecencyMultiplier]>=(1.0) AND [RecencyMultiplier]<=(10) AND ([LostMultiplier]>=(1.0) AND [LostMultiplier]<=(10)) AND [LostMultiplier]>[RecencyMultiplier])`; `CK_TenantSettings_SingleRow`: `([SettingsId]=(1))`
+
+| Column | Type | Null | Default | Keys / Constraints | Description |
+|---|---|---|---|---|---|
+| `SettingsId` | `int` | NOT NULL | — | **PK** | — |
+| `InquiryFollowUpDays` | `int` | NOT NULL | ((3)) (DF_TenantSettings_InquiryFollowUpDays) | — | — |
+| `LowStockThreshold` | `int` | NOT NULL | ((2)) (DF_TenantSettings_LowStockThreshold) | — | — |
+| `ComplaintTimeLimitDays` | `int` | NOT NULL | ((7)) (DF_TenantSettings_ComplaintTimeLimitDays) | — | — |
+| `DefaultCycleDays` | `int` | NOT NULL | ((365)) (DF_TenantSettings_DefaultCycleDays) | — | — |
+| `EngagementWindowDays` | `int` | NOT NULL | ((60)) (DF_TenantSettings_EngagementWindowDays) | — | — |
+| `LostMultiplier` | `decimal(4,2)` | NOT NULL | ((3.0)) (DF_TenantSettings_LostMultiplier) | — | — |
+| `LowRatingThreshold` | `decimal(3,1)` | NOT NULL | ((2.5)) (DF_TenantSettings_LowRatingThreshold) | — | — |
+| `MinCycleDays` | `int` | NOT NULL | ((30)) (DF_TenantSettings_MinCycleDays) | — | — |
+| `MinPurchasesForPersonalCycle` | `int` | NOT NULL | ((3)) (DF_TenantSettings_MinPurchasesForPersonalCycle) | — | — |
+| `NewCustomerDays` | `int` | NOT NULL | ((30)) (DF_TenantSettings_NewCustomerDays) | — | — |
+| `RatingWindow` | `int` | NOT NULL | ((3)) (DF_TenantSettings_RatingWindow) | — | — |
+| `RecencyMultiplier` | `decimal(4,2)` | NOT NULL | ((1.5)) (DF_TenantSettings_RecencyMultiplier) | — | — |
+| `PromoCooldownDays` | `int` | NOT NULL | ((30)) (DF_TenantSettings_PromoCooldownDays) | — | — |
+| `PromoDailyCap` | `int` | NOT NULL | ((100)) (DF_TenantSettings_PromoDailyCap) | — | — |
 
 ### `dbo.Users`
-**Purpose:** Tenant-local synchronized copy of store staff (`AspNetUsers.Id` PK) enabling intra-database FKs for all audit columns without cross-DB joins (UC-01, D2, LF-R7).
+**Purpose:** Synchronized tenant staff directory (FK target for all staff audit columns; isolated from MasterCrm).
+**CHECK constraints:** `CK_Users_Role`: `([Role]=N'Staff' OR [Role]=N'Manager' OR [Role]=N'AdminClient')`
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK** | Staff user key (`AspNetUsers.Id` GUID string). |
-| `Username` | `nvarchar(256)` | NOT NULL | — | UQ (`UQ_Users_Username`) | Unique login username mirrored from Master `AspNetUsers`. |
-| `FullName` | `nvarchar(100)` | NOT NULL | — | — | Staff member display name shown in UI and audit joins. |
-| `Role` | `nvarchar(30)` | NOT NULL | — | — | Store role (`AdminClient`, `Manager`, `Staff`, or `System` for former/seed rows). |
-| `BranchId` | `int` | NOT NULL | `((1))` (`DF_Users_BranchId`) | FK → `Branches(BranchId)` | Assigned or transaction branch foreign key (`Branches.BranchId`). |
-| `IsActive` | `bit` | NOT NULL | `(CONVERT([bit],(1)))` (`DF_Users_IsActive`) | — | Active/soft-delete toggle (1 = active, 0 = deactivated). |
-| `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime()))` (`DF_Users_CreatedAt`) | — | Creation timestamp (UTC in Master; Philippine Time UTC+08:00 in Tenant). |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | **PK** | — |
+| `Username` | `nvarchar(256)` | NOT NULL | — | — | — |
+| `FullName` | `nvarchar(100)` | NOT NULL | — | — | — |
+| `Role` | `nvarchar(30)` | NOT NULL | — | — | — |
+| `BranchId` | `int` | NOT NULL | ((1)) (DF_Users_BranchId) | FK → `Branches(BranchId) [NO_ACTION]` | — |
+| `IsActive` | `bit` | NOT NULL | (CONVERT([bit],(1))) (DF_Users_IsActive) | — | — |
+| `CreatedAt` | `datetime2` | NOT NULL | (dateadd(hour,(8),sysutcdatetime())) (DF_Users_CreatedAt) | — | — |
 
 ### `dbo.WaitlistStatuses`
-**Purpose:** Lookup table (`Waiting`, `Contacted`, `Sold`, `Cancelled`) enforcing `Inquiries.WaitlistStatus` (D3).
+**Purpose:** Lookup: Waiting, Contacted, Sold, Not interested waitlist states.
 
-| Column | Type | Null | Default | Key / Constraints | Meaning |
+| Column | Type | Null | Default | Keys / Constraints | Description |
 |---|---|---|---|---|---|
-| `Code` | `nvarchar(14)` | NOT NULL | — | **PK** | Natural code primary key (or optional short code on `RetentionActionTypes`). |
-| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | Human-readable label for the code. |
-| `SortOrder` | `smallint` | NOT NULL | — | — | Display ordering sequence. |
+| `Code` | `nvarchar(14)` | NOT NULL | — | **PK** | — |
+| `DisplayName` | `nvarchar(60)` | NOT NULL | — | — | — |
+| `SortOrder` | `smallint` | NOT NULL | — | — | — |
 
----
-
-## 3. Tenant Database Views & Stored Procedures
-
-| Object | Type | Purpose & Tables Read/Written |
-|---|---|---|
-| `dbo.vw_CustomerRisk` | View | Computes relative-recency `ExpectedCycleDays`, `DaysSinceLastPurchase`, `PurchaseCount`, `LifetimeValue`, `Segment` (`New`/`Active`/`At risk`/`Lost`), and `RiskReasons` from `Customers`, `Receipts`, `Purchases`, `Inquiries`, `Complaints`, `Feedback`, and `TenantSettings` (L2-R1, L2-R5). |
-| `dbo.vw_ItemAvailability` | View | Computes live per-branch `QuantityOnHand`, `StockStatus` (`Service`/`Out of stock`/`Low stock`/`In stock`), and `WaitingCount` from `Products`, `Branches`, `ProductCategories`, `Inventories`, `Inquiries`, and `TenantSettings` (UC-12, L1-R8, D17). |
-| `dbo.usp_RecordPurchase` | Stored Procedure | Atomically decrements `Inventories.QuantityOnHand` (blocking overselling with `THROW 50010`), inserts `Receipts` (if new) and `Purchases`, and auto-converts matching waitlist `Inquiries` (`WaitlistStatus = 'Sold'`, `Status = 'Converted'`, `ConvertedReceiptId`) (UC-04, UC-12). |
-| `dbo.usp_VoidPurchase` | Stored Procedure | Atomically marks a `Purchases` line `IsVoided = 1` with `VoidReason`, `VoidNote`, `VoidedBy`, `VoidedAt` (rejecting double-void with `THROW 50012`) and restores `Inventories.QuantityOnHand` once for stocked items (UC-04, UC-12). |
-| `dbo.usp_SetStockCount` | Stored Procedure | Upserts `Inventories(ProductId, BranchId)` with the new physical `QuantityOnHand` (`int`), writes a `StockCountLogs` audit row, and returns open waitlist rows (`Waiting`/`Contacted`) for that item and branch (UC-12). |
-| `dbo.usp_AddToStock` | Stored Procedure | Atomically increments `Inventories.QuantityOnHand` (`int`) for a `(ProductId, BranchId)` pair (UC-12). |

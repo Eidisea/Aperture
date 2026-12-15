@@ -27,4 +27,5 @@ namespace Aperture.Domain.Entities
     public class CustomFieldTypeLookup : TenantLookupBase { }
     public class CategoryKindLookup : TenantLookupBase { }
     public class GmailConnectionStatusLookup : TenantLookupBase { }
+    public class RestockStatusLookup : TenantLookupBase { }
 }

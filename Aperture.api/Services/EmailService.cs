@@ -177,6 +177,22 @@ namespace Aperture.Api.Services
             return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
         }
 
+        public async Task<IResult> GetTemplateCategoriesAsync(int templateId, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            var res = await _repo.GetTemplateCategoriesAsync(u.RequireCompanyId(), templateId, ct);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
+        public async Task<IResult> SaveTemplateCategoriesAsync(int templateId, TemplateCategoriesSave body, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            var ids = body.CategoryIds ?? new List<int>();
+            if (ids.Any(id => id <= 0)) return Field("Category IDs must be positive integers.", "categoryIds");
+            var res = await _repo.SaveTemplateCategoriesAsync(u.RequireCompanyId(), templateId, ids, ct);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
+        }
+
         public async Task<IResult> SaveTemplateBlocksAsync(int templateId, EmailBlockSet body, ClaimsPrincipal u, CancellationToken ct)
         {
             if (Gate(u) is IResult no) return no;

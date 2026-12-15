@@ -1,7 +1,7 @@
 CREATE   VIEW dbo.vw_ItemAvailability
 AS
 /*
-  D17 / R7 (LAB-REQUIREMENTS.md Â§3.1): live stock status and waitlist count per active product and branch.
+  D17 / R7 (LAB-REQUIREMENTS.md §3.1): live stock status and waitlist count per active product and branch.
 */
 WITH cfg AS (
     SELECT TOP (1) LowStockThreshold FROM dbo.TenantSettings WHERE SettingsId = 1

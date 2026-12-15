@@ -130,7 +130,7 @@ SELECT f.CustomerId,
             WHEN f.Overdue = 1 OR f.OpenComplaintPastLimit = 1 OR f.LowRating = 1 THEN N'At risk'
             WHEN f.FirstSaleAt >= DATEADD(day, -f.NewCustomerDays, f.T) THEN N'New'
             ELSE N'Active' END AS Segment,
-       NULLIF(CONCAT_WS(N' Â· ',
+       NULLIF(CONCAT_WS(N' · ',
            CASE WHEN f.IsLost = 1 OR f.Overdue = 1 THEN
                CONCAT(N'No purchase in ', f.DaysSinceLast, N' days (usually every ', CAST(ROUND(f.ExpectedCycleDays, 0) AS int), N')') END,
            CASE WHEN f.OpenComplaintPastLimit = 1 THEN

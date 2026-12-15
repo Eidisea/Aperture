@@ -12,6 +12,8 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.HasOne<RestockStatusLookup>().WithMany().HasForeignKey(x => x.Status).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.Status).HasDatabaseName("IX_RestockRequests_Status");
             e.Property(x => x.ExpectedOn).HasColumnType("date");
             e.Property(x => x.RequestedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())");
             e.Property(x => x.RequestedBy).HasMaxLength(450).IsRequired();

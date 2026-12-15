@@ -44,9 +44,10 @@ if (-not $Only -or $Only -eq 'MasterCrm') {
 $tenants = if ($Only -and $Only -ne 'MasterCrm') { @($Only) } elseif (-not $Only) { @('TenantA_Aperture', 'TenantB_Aperture', 'TenantC_Aperture') } else { @() }
 foreach ($name in $tenants) {
     Write-Host "== $name (TenantCrmDbContext)" -ForegroundColor Cyan
-    $extra = if ($built) { @('--no-build') } else { @() }
-    dotnet ef database update --context TenantCrmDbContext @common @extra `
-        --connection (Get-ConnStr $name)
+    $efArgs = @('ef', 'database', 'update', '--context', 'TenantCrmDbContext') + $common
+    if ($built) { $efArgs += '--no-build' }
+    $efArgs += @('--connection', (Get-ConnStr $name))
+    & dotnet @efArgs
     if ($LASTEXITCODE -ne 0) { throw "$name update failed" }
     $built = $true
 }

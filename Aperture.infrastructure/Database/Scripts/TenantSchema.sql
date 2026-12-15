@@ -39,7 +39,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261118211701_InitialTenantCrm', N'10.0.14');
+    VALUES (N'20261118211701_InitialTenantCrm', N'10.0.16');
 END;
 
 COMMIT;
@@ -70,7 +70,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261118222428_AddCustomersToTenantCrm', N'10.0.14');
+    VALUES (N'20261118222428_AddCustomersToTenantCrm', N'10.0.16');
 END;
 
 COMMIT;
@@ -102,7 +102,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261118224452_AddSuppliersToTenantCrm', N'10.0.14');
+    VALUES (N'20261118224452_AddSuppliersToTenantCrm', N'10.0.16');
 END;
 
 COMMIT;
@@ -139,7 +139,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261118225535_AddInventoriesToTenantCrm', N'10.0.14');
+    VALUES (N'20261118225535_AddInventoriesToTenantCrm', N'10.0.16');
 END;
 
 COMMIT;
@@ -243,7 +243,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261119001100_AddBranches', N'10.0.14');
+    VALUES (N'20261119001100_AddBranches', N'10.0.16');
 END;
 
 COMMIT;
@@ -608,7 +608,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261119002705_AddCrmInteractionsAndPurchases', N'10.0.14');
+    VALUES (N'20261119002705_AddCrmInteractionsAndPurchases', N'10.0.16');
 END;
 
 COMMIT;
@@ -859,7 +859,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261121163116_SalesByReceiptWaitlistSettings', N'10.0.14');
+    VALUES (N'20261121163116_SalesByReceiptWaitlistSettings', N'10.0.16');
 END;
 
 COMMIT;
@@ -900,7 +900,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261122012639_InteractionStatusHistory', N'10.0.14');
+    VALUES (N'20261122012639_InteractionStatusHistory', N'10.0.16');
 END;
 
 COMMIT;
@@ -1007,7 +1007,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261122020909_ProceduresUseAppTime', N'10.0.14');
+    VALUES (N'20261122020909_ProceduresUseAppTime', N'10.0.16');
 END;
 
 COMMIT;
@@ -1038,7 +1038,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261122021235_ProceduresUseAppTimeCorrection', N'10.0.14');
+    VALUES (N'20261122021235_ProceduresUseAppTimeCorrection', N'10.0.16');
 END;
 
 COMMIT;
@@ -1089,7 +1089,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261122084927_StockCountLog', N'10.0.14');
+    VALUES (N'20261122084927_StockCountLog', N'10.0.16');
 END;
 
 COMMIT;
@@ -1110,7 +1110,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261122091954_CustomFieldRequired', N'10.0.14');
+    VALUES (N'20261122091954_CustomFieldRequired', N'10.0.16');
 END;
 
 COMMIT;
@@ -1383,7 +1383,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261123064525_RiskSettings', N'10.0.14');
+    VALUES (N'20261123064525_RiskSettings', N'10.0.16');
 END;
 
 COMMIT;
@@ -1656,7 +1656,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261123152940_Retention', N'10.0.14');
+    VALUES (N'20261123152940_Retention', N'10.0.16');
 END;
 
 COMMIT;
@@ -1957,7 +1957,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261201135500_IsSyncedColumns', N'10.0.14');
+    VALUES (N'20261201135500_IsSyncedColumns', N'10.0.16');
 END;
 
 COMMIT;
@@ -1978,7 +1978,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206052349_DropSuppliers', N'10.0.14');
+    VALUES (N'20261206052349_DropSuppliers', N'10.0.16');
 END;
 
 COMMIT;
@@ -2047,7 +2047,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206215225_PerfIndexes', N'10.0.14');
+    VALUES (N'20261206215225_PerfIndexes', N'10.0.16');
 END;
 
 COMMIT;
@@ -2215,7 +2215,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206220330_StoreDateInRiskView', N'10.0.14');
+    VALUES (N'20261206220330_StoreDateInRiskView', N'10.0.16');
 END;
 
 COMMIT;
@@ -2284,7 +2284,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206231713_EmailConsent', N'10.0.14');
+    VALUES (N'20261206231713_EmailConsent', N'10.0.16');
 END;
 
 COMMIT;
@@ -2530,7 +2530,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206232119_RetentionEmail', N'10.0.14');
+    VALUES (N'20261206232119_RetentionEmail', N'10.0.16');
 END;
 
 COMMIT;
@@ -2573,7 +2573,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261211050020_SaleFields', N'10.0.14');
+    VALUES (N'20261211050020_SaleFields', N'10.0.16');
 END;
 
 COMMIT;
@@ -2594,7 +2594,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261211061247_ConvertedReceipt', N'10.0.14');
+    VALUES (N'20261211061247_ConvertedReceipt', N'10.0.16');
 END;
 
 COMMIT;
@@ -2701,7 +2701,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261212020059_CustomerFieldsContract', N'10.0.14');
+    VALUES (N'20261212020059_CustomerFieldsContract', N'10.0.16');
 END;
 
 COMMIT;
@@ -4485,7 +4485,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261212103750_TenantR6Expand', N'10.0.14');
+    VALUES (N'20261212103750_TenantR6Expand', N'10.0.16');
 END;
 
 COMMIT;
@@ -5386,7 +5386,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261212125810_TenantR7Contract', N'10.0.14');
+    VALUES (N'20261212125810_TenantR7Contract', N'10.0.16');
 END;
 
 COMMIT;
@@ -5784,7 +5784,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261212160307_TenantB1Messaging', N'10.0.14');
+    VALUES (N'20261212160307_TenantB1Messaging', N'10.0.16');
 END;
 
 COMMIT;
@@ -5937,7 +5937,702 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261212170822_TenantB2EmailBlocks', N'10.0.14');
+    VALUES (N'20261212170822_TenantB2EmailBlocks', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213035926_TenantRestockRequests'
+)
+BEGIN
+    CREATE TABLE [RestockRequests] (
+        [RestockRequestId] int NOT NULL IDENTITY,
+        [ProductId] int NOT NULL,
+        [BranchId] int NOT NULL,
+        [Quantity] int NULL,
+        [ExpectedOn] date NULL,
+        [Status] nvarchar(20) NOT NULL,
+        [RequestedAt] datetime2 NOT NULL DEFAULT (DATEADD(HOUR, 8, SYSUTCDATETIME())),
+        [RequestedBy] nvarchar(450) NOT NULL,
+        [ClosedAt] datetime2 NULL,
+        CONSTRAINT [PK_RestockRequests] PRIMARY KEY ([RestockRequestId]),
+        CONSTRAINT [CK_RestockRequests_Quantity] CHECK ([Quantity] IS NULL OR [Quantity] > 0),
+        CONSTRAINT [CK_RestockRequests_Status] CHECK ([Status] IN (N'On order', N'Received', N'Cancelled')),
+        CONSTRAINT [FK_RestockRequests_Branches_BranchId] FOREIGN KEY ([BranchId]) REFERENCES [Branches] ([BranchId]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RestockRequests_Products_ProductId] FOREIGN KEY ([ProductId]) REFERENCES [Products] ([ProductId]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RestockRequests_Users_RequestedBy] FOREIGN KEY ([RequestedBy]) REFERENCES [Users] ([UserId]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213035926_TenantRestockRequests'
+)
+BEGIN
+    CREATE INDEX [IX_RestockRequests_BranchId] ON [RestockRequests] ([BranchId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213035926_TenantRestockRequests'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_RestockRequests_ProductId_BranchId] ON [RestockRequests] ([ProductId], [BranchId]) WHERE [Status] = N''On order''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213035926_TenantRestockRequests'
+)
+BEGIN
+    CREATE INDEX [IX_RestockRequests_RequestedBy] ON [RestockRequests] ([RequestedBy]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213035926_TenantRestockRequests'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261213035926_TenantRestockRequests', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE TABLE [EmailTemplateCategories] (
+        [TemplateId] int NOT NULL,
+        [CategoryId] int NOT NULL,
+        CONSTRAINT [PK_EmailTemplateCategories] PRIMARY KEY ([TemplateId], [CategoryId]),
+        CONSTRAINT [FK_EmailTemplateCategories_EmailTemplates_TemplateId] FOREIGN KEY ([TemplateId]) REFERENCES [EmailTemplates] ([TemplateId]) ON DELETE CASCADE,
+        CONSTRAINT [FK_EmailTemplateCategories_ProductCategories_CategoryId] FOREIGN KEY ([CategoryId]) REFERENCES [ProductCategories] ([CategoryId]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE TABLE [RestockStatuses] (
+        [Code] nvarchar(20) NOT NULL,
+        [DisplayName] nvarchar(60) NOT NULL,
+        [SortOrder] smallint NOT NULL,
+        CONSTRAINT [PK_RestockStatuses] PRIMARY KEY ([Code])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE TABLE [RiskReasons] (
+        [ReasonId] tinyint NOT NULL,
+        [Code] nvarchar(40) NOT NULL,
+        [Label] nvarchar(120) NOT NULL,
+        [Category] nvarchar(30) NOT NULL,
+        [SortOrder] smallint NOT NULL DEFAULT CAST(0 AS smallint),
+        [IsActive] bit NOT NULL DEFAULT CAST(1 AS bit),
+        CONSTRAINT [PK_RiskReasons] PRIMARY KEY ([ReasonId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE TABLE [Suppliers] (
+        [SupplierId] int NOT NULL IDENTITY,
+        [SupplierCode] nvarchar(20) NOT NULL,
+        [SupplierName] nvarchar(150) NOT NULL,
+        [ContactPerson] nvarchar(100) NULL,
+        [ContactNumber] nvarchar(20) NULL,
+        [EmailAddress] nvarchar(256) NULL,
+        [IsActive] bit NOT NULL DEFAULT CAST(1 AS bit),
+        [CreatedAt] datetime2 NOT NULL DEFAULT (DATEADD(HOUR, 8, SYSUTCDATETIME())),
+        CONSTRAINT [PK_Suppliers] PRIMARY KEY ([SupplierId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE TABLE [RetentionActionReasons] (
+        [ActionId] int NOT NULL,
+        [ReasonId] tinyint NOT NULL,
+        [ObservedSummary] nvarchar(200) NULL,
+        CONSTRAINT [PK_RetentionActionReasons] PRIMARY KEY ([ActionId], [ReasonId]),
+        CONSTRAINT [FK_RetentionActionReasons_RetentionActions_ActionId] FOREIGN KEY ([ActionId]) REFERENCES [RetentionActions] ([ActionId]) ON DELETE CASCADE,
+        CONSTRAINT [FK_RetentionActionReasons_RiskReasons_ReasonId] FOREIGN KEY ([ReasonId]) REFERENCES [RiskReasons] ([ReasonId]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE TABLE [ProductSuppliers] (
+        [ProductId] int NOT NULL,
+        [SupplierId] int NOT NULL,
+        [IsPreferred] bit NOT NULL DEFAULT CAST(0 AS bit),
+        [SupplierProductCode] nvarchar(40) NULL,
+        [LastCost] decimal(12,2) NULL,
+        CONSTRAINT [PK_ProductSuppliers] PRIMARY KEY ([ProductId], [SupplierId]),
+        CONSTRAINT [CK_ProductSuppliers_LastCost] CHECK ([LastCost] IS NULL OR [LastCost] >= 0),
+        CONSTRAINT [FK_ProductSuppliers_Products_ProductId] FOREIGN KEY ([ProductId]) REFERENCES [Products] ([ProductId]) ON DELETE CASCADE,
+        CONSTRAINT [FK_ProductSuppliers_Suppliers_SupplierId] FOREIGN KEY ([SupplierId]) REFERENCES [Suppliers] ([SupplierId]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Code', N'DisplayName', N'SortOrder') AND [object_id] = OBJECT_ID(N'[RestockStatuses]'))
+        SET IDENTITY_INSERT [RestockStatuses] ON;
+    EXEC(N'INSERT INTO [RestockStatuses] ([Code], [DisplayName], [SortOrder])
+    VALUES (N''Cancelled'', N''Cancelled'', CAST(3 AS smallint)),
+    (N''On order'', N''On order'', CAST(1 AS smallint)),
+    (N''Received'', N''Received'', CAST(2 AS smallint))');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Code', N'DisplayName', N'SortOrder') AND [object_id] = OBJECT_ID(N'[RestockStatuses]'))
+        SET IDENTITY_INSERT [RestockStatuses] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'ReasonId', N'Category', N'Code', N'IsActive', N'Label', N'SortOrder') AND [object_id] = OBJECT_ID(N'[RiskReasons]'))
+        SET IDENTITY_INSERT [RiskReasons] ON;
+    EXEC(N'INSERT INTO [RiskReasons] ([ReasonId], [Category], [Code], [IsActive], [Label], [SortOrder])
+    VALUES (CAST(1 AS tinyint), N''Recency'', N''OVERDUE_CYCLE'', CAST(1 AS bit), N''Overdue on purchase cycle'', CAST(1 AS smallint)),
+    (CAST(2 AS tinyint), N''Recency'', N''LOST_CYCLE'', CAST(1 AS bit), N''Past lost recency threshold'', CAST(2 AS smallint)),
+    (CAST(3 AS tinyint), N''Service'', N''OPEN_COMPLAINT_PAST_LIMIT'', CAST(1 AS bit), N''Open complaint past time limit'', CAST(3 AS smallint)),
+    (CAST(4 AS tinyint), N''Sentiment'', N''LOW_RECENT_RATING'', CAST(1 AS bit), N''Low recent feedback rating'', CAST(4 AS smallint)),
+    (CAST(5 AS tinyint), N''Custom'', N''RULE_CUSTOM'', CAST(1 AS bit), N''Custom store retention rule'', CAST(5 AS smallint))');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'ReasonId', N'Category', N'Code', N'IsActive', N'Label', N'SortOrder') AND [object_id] = OBJECT_ID(N'[RiskReasons]'))
+        SET IDENTITY_INSERT [RiskReasons] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD CONSTRAINT [CK_Users_Role] CHECK ([Role] IN (N''AdminClient'', N''Manager'', N''Staff''))');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE INDEX [IX_RestockRequests_Status] ON [RestockRequests] ([Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Customers] ADD CONSTRAINT [CK_Customers_EmailOptInSource] CHECK ([EmailOptInSource] IS NULL OR [EmailOptInSource] IN (N''Counter'', N''Edit''))');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE INDEX [IX_EmailTemplateCategories_CategoryId] ON [EmailTemplateCategories] ([CategoryId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE INDEX [IX_ProductSuppliers_SupplierId] ON [ProductSuppliers] ([SupplierId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE INDEX [IX_RetentionActionReasons_ReasonId] ON [RetentionActionReasons] ([ReasonId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UQ_RiskReasons_Code] ON [RiskReasons] ([Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE INDEX [IX_Suppliers_SupplierName] ON [Suppliers] ([SupplierName]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UQ_Suppliers_SupplierCode] ON [Suppliers] ([SupplierCode]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    ALTER TABLE [RestockRequests] ADD CONSTRAINT [FK_RestockRequests_RestockStatuses_Status] FOREIGN KEY ([Status]) REFERENCES [RestockStatuses] ([Code]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    DECLARE @tbl nvarchar(128), @col nvarchar(128), @old nvarchar(128), @new nvarchar(256), @fullOld nvarchar(300);
+    DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
+        SELECT OBJECT_NAME(dc.parent_object_id), c.name, dc.name
+        FROM sys.default_constraints dc
+        JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+        WHERE dc.is_system_named = 1 AND dc.is_ms_shipped = 0;
+    OPEN cur;
+    FETCH NEXT FROM cur INTO @tbl, @col, @old;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        SET @new = N'DF_' + @tbl + N'_' + @col;
+        SET @fullOld = N'dbo.' + QUOTENAME(@old);
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = @new)
+            EXEC sp_rename @fullOld, @new, N'OBJECT';
+        FETCH NEXT FROM cur INTO @tbl, @col, @old;
+    END;
+    CLOSE cur; DEALLOCATE cur;
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    ;WITH parsed AS (
+        SELECT
+            a.ActionId,
+            CAST(CASE
+                WHEN LTRIM(RTRIM(s.value)) LIKE N'No purchase in %' THEN 1
+                WHEN LTRIM(RTRIM(s.value)) LIKE N'Complaint open %' THEN 3
+                WHEN LTRIM(RTRIM(s.value)) LIKE N'Last %rating%' THEN 4
+                ELSE 5
+            END AS tinyint) AS ReasonId,
+            LEFT(LTRIM(RTRIM(s.value)), 200) AS ObservedSummary
+        FROM dbo.RetentionActions a
+        CROSS APPLY STRING_SPLIT(a.RiskReasons, N'·') s
+        WHERE a.RiskReasons IS NOT NULL AND LEN(LTRIM(RTRIM(s.value))) > 0
+    ),
+    dedup AS (
+        SELECT ActionId, ReasonId, MAX(ObservedSummary) AS ObservedSummary
+        FROM parsed
+        GROUP BY ActionId, ReasonId
+    )
+    INSERT INTO dbo.RetentionActionReasons (ActionId, ReasonId, ObservedSummary)
+    SELECT d.ActionId, d.ReasonId, d.ObservedSummary
+    FROM dedup d
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.RetentionActionReasons x
+        WHERE x.ActionId = d.ActionId AND x.ReasonId = d.ReasonId
+    );
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    INSERT INTO dbo.EmailTemplateCategories (TemplateId, CategoryId)
+    SELECT t.TemplateId, c.CategoryId
+    FROM dbo.EmailTemplates t
+    CROSS JOIN dbo.ProductCategories c
+    WHERE c.IsActive = 1
+      AND (
+          (t.Name LIKE N'%Checkup%' AND c.Name IN (N'Cameras', N'Lenses', N'Sensor cleaning', N'Camera repair'))
+          OR (t.Name NOT LIKE N'%Checkup%' AND c.Kind = N'Product' AND c.Name IN (N'Cameras', N'Lenses', N'Accessories'))
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM dbo.EmailTemplateCategories etc
+          WHERE etc.TemplateId = t.TemplateId AND etc.CategoryId = c.CategoryId
+      );
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Suppliers WHERE SupplierCode = N'SUP-CANON')
+        INSERT INTO dbo.Suppliers (SupplierCode, SupplierName, ContactPerson, ContactNumber, EmailAddress, IsActive)
+        VALUES (N'SUP-CANON', N'Canon Imaging Distribution PH', N'Marco Reyes', N'09171001001', N'orders@canon-dist.example.com', 1);
+    IF NOT EXISTS (SELECT 1 FROM dbo.Suppliers WHERE SupplierCode = N'SUP-SONY')
+        INSERT INTO dbo.Suppliers (SupplierCode, SupplierName, ContactPerson, ContactNumber, EmailAddress, IsActive)
+        VALUES (N'SUP-SONY', N'Sony Alpha Supply Cebu', N'Clarisse Lim', N'09171001002', N'orders@sony-supply.example.com', 1);
+    IF NOT EXISTS (SELECT 1 FROM dbo.Suppliers WHERE SupplierCode = N'SUP-OPTICS')
+        INSERT INTO dbo.Suppliers (SupplierCode, SupplierName, ContactPerson, ContactNumber, EmailAddress, IsActive)
+        VALUES (N'SUP-OPTICS', N'Pacific Optics & Multi-Brand Wholesale', N'Paolo Santos', N'09171001003', N'trade@pacificoptics.example.com', 1);
+    IF NOT EXISTS (SELECT 1 FROM dbo.Suppliers WHERE SupplierCode = N'SUP-GEAR')
+        INSERT INTO dbo.Suppliers (SupplierCode, SupplierName, ContactPerson, ContactNumber, EmailAddress, IsActive)
+        VALUES (N'SUP-GEAR', N'ProGear Studio & Accessories Corp.', N'Hannah Uy', N'09171001004', N'sales@progear.example.com', 1);
+
+    DECLARE @SupCanon int = (SELECT SupplierId FROM dbo.Suppliers WHERE SupplierCode = N'SUP-CANON');
+    DECLARE @SupSony int = (SELECT SupplierId FROM dbo.Suppliers WHERE SupplierCode = N'SUP-SONY');
+    DECLARE @SupOptics int = (SELECT SupplierId FROM dbo.Suppliers WHERE SupplierCode = N'SUP-OPTICS');
+    DECLARE @SupGear int = (SELECT SupplierId FROM dbo.Suppliers WHERE SupplierCode = N'SUP-GEAR');
+
+    -- Primary (preferred) supplier per stocked product
+    INSERT INTO dbo.ProductSuppliers (ProductId, SupplierId, IsPreferred, SupplierProductCode, LastCost)
+    SELECT
+        p.ProductId,
+        CASE
+            WHEN p.ProductName LIKE N'Canon%' THEN @SupCanon
+            WHEN p.ProductName LIKE N'Sony%' THEN @SupSony
+            WHEN c.Name IN (N'Cameras', N'Lenses') THEN @SupOptics
+            ELSE @SupGear
+        END AS SupplierId,
+        1 AS IsPreferred,
+        LEFT(N'SP-' + p.ProductCode, 40) AS SupplierProductCode,
+        CASE WHEN p.UnitPrice IS NOT NULL THEN ROUND(p.UnitPrice * 0.72, 2) ELSE NULL END AS LastCost
+    FROM dbo.Products p
+    JOIN dbo.ProductCategories c ON c.CategoryId = p.CategoryId
+    WHERE c.Kind = N'Product'
+      AND NOT EXISTS (SELECT 1 FROM dbo.ProductSuppliers ps WHERE ps.ProductId = p.ProductId);
+
+    -- Secondary wholesale supplier for Canon/Sony cameras & lenses so Products <-> Suppliers is genuinely M:N
+    INSERT INTO dbo.ProductSuppliers (ProductId, SupplierId, IsPreferred, SupplierProductCode, LastCost)
+    SELECT
+        p.ProductId,
+        @SupOptics AS SupplierId,
+        0 AS IsPreferred,
+        LEFT(N'PO-' + p.ProductCode, 40) AS SupplierProductCode,
+        CASE WHEN p.UnitPrice IS NOT NULL THEN ROUND(p.UnitPrice * 0.75, 2) ELSE NULL END AS LastCost
+    FROM dbo.Products p
+    JOIN dbo.ProductCategories c ON c.CategoryId = p.CategoryId
+    WHERE c.Kind = N'Product'
+      AND c.Name IN (N'Cameras', N'Lenses')
+      AND (p.ProductName LIKE N'Canon%' OR p.ProductName LIKE N'Sony%')
+      AND NOT EXISTS (
+          SELECT 1 FROM dbo.ProductSuppliers ps
+          WHERE ps.ProductId = p.ProductId AND ps.SupplierId = @SupOptics
+      );
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    CREATE OR ALTER PROCEDURE dbo.usp_AddToStock
+        @ProductId int, @BranchId int, @Quantity int
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+        SET XACT_ABORT ON;
+        DECLARE @TranStarted bit = 0;
+        BEGIN TRY
+            IF @@TRANCOUNT = 0
+            BEGIN
+                BEGIN TRANSACTION;
+                SET @TranStarted = 1;
+            END;
+            DECLARE @At datetime2 = DATEADD(HOUR, 8, SYSUTCDATETIME());
+            UPDATE dbo.Inventories WITH (UPDLOCK, HOLDLOCK)
+            SET QuantityOnHand += @Quantity, LastUpdatedAt = @At
+            WHERE ProductId = @ProductId AND BranchId = @BranchId;
+            IF @@ROWCOUNT = 0
+                INSERT INTO dbo.Inventories (ProductId, BranchId, QuantityOnHand, LastUpdatedAt)
+                VALUES (@ProductId, @BranchId, @Quantity, @At);
+            IF @TranStarted = 1
+                COMMIT TRANSACTION;
+        END TRY
+        BEGIN CATCH
+            IF @TranStarted = 1 AND @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
+            THROW;
+        END CATCH;
+    END;
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    CREATE OR ALTER PROCEDURE dbo.usp_SetStockCount
+        @ProductId int, @BranchId int, @QtyOnHand int
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+        SET XACT_ABORT ON;
+        IF @QtyOnHand < 0
+            THROW 50012, N'A stock count cannot be negative.', 1;
+        DECLARE @At datetime2 = DATEADD(HOUR, 8, SYSUTCDATETIME());
+        BEGIN TRY
+            BEGIN TRANSACTION;
+            UPDATE dbo.Inventories WITH (UPDLOCK, HOLDLOCK)
+            SET QuantityOnHand = @QtyOnHand, LastUpdatedAt = @At
+            WHERE ProductId = @ProductId AND BranchId = @BranchId;
+            IF @@ROWCOUNT = 0
+                INSERT INTO dbo.Inventories (ProductId, BranchId, QuantityOnHand, LastUpdatedAt)
+                VALUES (@ProductId, @BranchId, @QtyOnHand, @At);
+            COMMIT TRANSACTION;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
+            THROW;
+        END CATCH;
+
+        SELECT q.InquiryId, q.CustomerId, c.CustomerName, c.ContactNumber, c.EmailAddress, q.Subject, q.CreatedAt, q.WaitlistStatus
+        FROM dbo.Inquiries q
+        JOIN dbo.Customers c ON c.CustomerId = q.CustomerId
+        WHERE @QtyOnHand > 0 AND q.ProductId = @ProductId AND q.BranchId = @BranchId
+          AND q.WaitlistStatus IN (N'Waiting', N'Contacted')
+        ORDER BY q.CreatedAt;
+    END;
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    CREATE OR ALTER PROCEDURE dbo.usp_RecordPurchase
+        @BranchId int, @CustomerId int, @ReceiptNo nvarchar(30), @ProductId int,
+        @Quantity smallint, @Amount decimal(12,2), @PaymentMethod nvarchar(15), @PurchaseDate date,
+        @CreatedBy nvarchar(450), @Now datetime2 = NULL
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+        SET XACT_ABORT ON;
+        DECLARE @At datetime2 = ISNULL(@Now, DATEADD(HOUR, 8, SYSUTCDATETIME()));
+        DECLARE @PurchaseId int, @WaitlistClosed int;
+        BEGIN TRY
+            BEGIN TRANSACTION;
+            DECLARE @ItemName nvarchar(100), @CategoryId int;
+            SELECT @ItemName = LEFT(ProductName, 100), @CategoryId = CategoryId FROM dbo.Products WHERE ProductId = @ProductId;
+            IF @CategoryId IS NULL
+                THROW 50013, N'This item has no category.', 1;
+
+            UPDATE dbo.Inventories
+            SET QuantityOnHand -= @Quantity, LastUpdatedAt = @At
+            WHERE ProductId = @ProductId AND BranchId = @BranchId AND QuantityOnHand >= @Quantity;
+            IF @@ROWCOUNT = 0
+                THROW 50010, N'Not enough stock for this item at this branch.', 1;
+
+            DECLARE @ReceiptId int;
+            SELECT @ReceiptId = ReceiptId FROM dbo.Receipts WHERE ReceiptNo = @ReceiptNo;
+            IF @ReceiptId IS NULL
+            BEGIN
+                INSERT INTO dbo.Receipts (BranchId, CustomerId, ReceiptNo, PurchaseDate, PaymentMethod, CreatedAt, CreatedBy)
+                VALUES (@BranchId, @CustomerId, @ReceiptNo, @PurchaseDate, @PaymentMethod, @At, @CreatedBy);
+                SET @ReceiptId = SCOPE_IDENTITY();
+            END;
+
+            INSERT INTO dbo.Purchases (ReceiptId, ProductId, ItemName, CategoryId, Quantity, Amount, IsVoided, CreatedAt)
+            VALUES (@ReceiptId, @ProductId, @ItemName, @CategoryId, @Quantity, @Amount, 0, @At);
+            SET @PurchaseId = SCOPE_IDENTITY();
+
+            UPDATE dbo.Inquiries
+            SET WaitlistStatus = N'Sold', WaitlistUpdatedAt = @At, Status = N'Converted',
+                ConvertedReceiptId = @ReceiptId
+            WHERE CustomerId = @CustomerId AND ProductId = @ProductId AND WaitlistStatus IN (N'Waiting', N'Contacted');
+            SET @WaitlistClosed = @@ROWCOUNT;
+
+            COMMIT TRANSACTION;
+            SELECT @PurchaseId AS PurchaseId, @WaitlistClosed AS WaitlistClosed;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
+            THROW;
+        END CATCH;
+    END;
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    CREATE OR ALTER PROCEDURE dbo.usp_VoidPurchase
+        @PurchaseId int, @VoidReason nvarchar(200), @VoidedBy nvarchar(450), @Now datetime2 = NULL
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+        SET XACT_ABORT ON;
+        DECLARE @At datetime2 = ISNULL(@Now, DATEADD(HOUR, 8, SYSUTCDATETIME()));
+        BEGIN TRY
+            BEGIN TRANSACTION;
+            DECLARE @ProductId int, @BranchId int, @Quantity smallint, @ReceiptId int;
+            UPDATE dbo.Purchases
+            SET IsVoided = 1, VoidReason = @VoidReason, VoidedAt = @At, VoidedBy = @VoidedBy,
+                @ProductId = ProductId, @Quantity = Quantity, @ReceiptId = ReceiptId
+            WHERE PurchaseId = @PurchaseId AND IsVoided = 0;
+            IF @@ROWCOUNT = 0
+                THROW 50011, N'This purchase does not exist or is already voided.', 1;
+
+            SELECT @BranchId = BranchId FROM dbo.Receipts WHERE ReceiptId = @ReceiptId;
+            IF @ProductId IS NOT NULL AND NOT EXISTS (
+                SELECT 1 FROM dbo.Products p JOIN dbo.ProductCategories c ON c.CategoryId = p.CategoryId
+                WHERE p.ProductId = @ProductId AND c.Kind = N'Service')
+                EXEC dbo.usp_AddToStock @ProductId, @BranchId, @Quantity;
+
+            COMMIT TRANSACTION;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
+            THROW;
+        END CATCH;
+    END;
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+
+    DECLARE @desc TABLE (Tbl nvarchar(128) NOT NULL, Col nvarchar(128) NULL, Txt nvarchar(400) NOT NULL);
+    INSERT INTO @desc (Tbl, Col, Txt) VALUES
+    (N'Branches', NULL, N'Store branch locations (UC-08). BranchId=1 is always Main Branch.'),
+    (N'Users', NULL, N'Synchronized tenant staff directory (FK target for all staff audit columns; isolated from MasterCrm).'),
+    (N'Customers', NULL, N'Customer profiles, contact numbers, RA 10173 promo-email consent, and opt-out tokens (UC-02).'),
+    (N'CustomFields', NULL, N'Admin-configured custom customer profile fields (UC-11).'),
+    (N'CustomFieldOptions', NULL, N'Normalized 1NF options for Choice-type custom fields (UC-11).'),
+    (N'CustomerFieldValues', NULL, N'Many-to-many EAV junction storing each customer''s value per custom field (UC-02/UC-11).'),
+    (N'ProductCategories', NULL, N'Store-defined product and service categories (UC-11).'),
+    (N'Products', NULL, N'Camera gear, lenses, accessories, and counter services catalog (UC-12).'),
+    (N'Suppliers', NULL, N'Camera gear and accessory suppliers/distributors (Note 1, Decision D1=B).'),
+    (N'ProductSuppliers', NULL, N'Many-to-many junction linking catalog products to suppliers with preferred flag and last cost (Note 1).'),
+    (N'ProductSuppliers', N'IsPreferred', N'1 if this supplier is the preferred reorder source for the product.'),
+    (N'ProductSuppliers', N'LastCost', N'Most recent wholesale purchase cost in PHP (decimal 12,2).'),
+    (N'Inventories', NULL, N'Per-branch stocked quantity on hand (UC-12).'),
+    (N'StockCountLogs', NULL, N'Audit trail of physical stock count adjustments per product and branch (UC-12).'),
+    (N'RestockRequests', NULL, N'Pending, received, or cancelled supplier restock requests per item and branch (UC-12).'),
+    (N'Receipts', NULL, N'Counter sale transaction headers normalized in 2NF/3NF from Purchases (UC-04).'),
+    (N'Purchases', NULL, N'Associative receipt line items linking Receipts to Products/Categories with per-line voiding (UC-04).'),
+    (N'Inquiries', NULL, N'Customer product/service inquiries and out-of-stock waitlist entries (UC-03/UC-12).'),
+    (N'InquiryStatusChanges', NULL, N'Immutable status/waitlist transition audit log for Inquiries (UC-03).'),
+    (N'ComplaintTypes', NULL, N'Store-defined complaint categories (UC-11).'),
+    (N'Complaints', NULL, N'Customer complaints with priority, SLA tracking, and optional receipt link (UC-03).'),
+    (N'ComplaintStatusChanges', NULL, N'Immutable status transition audit log for Complaints (UC-03).'),
+    (N'Feedback', NULL, N'Customer 1-5 star ratings and comments (UC-03).'),
+    (N'RetentionActionTypes', NULL, N'Store-defined retention actions (e.g., Maintenance voucher, Email offer) (UC-07/UC-11).'),
+    (N'RetentionActions', NULL, N'Manager-logged retention actions justified by a BI insight source (UC-07).'),
+    (N'RiskReasons', NULL, N'Canonical lookup of risk reasons normalized out of RetentionActions.RiskReasons (Note 1).'),
+    (N'RetentionActionReasons', NULL, N'Many-to-many junction linking each retention action to the structured risk reasons that triggered it (Note 1).'),
+    (N'RetentionActionReasons', N'ObservedSummary', N'Point-in-time human-readable reading captured when the action was logged.'),
+    (N'EmailTemplates', NULL, N'Reusable promotional and retention email templates (UC-07/UC-11).'),
+    (N'EmailTemplateCategories', NULL, N'Many-to-many junction linking email templates to the product categories they promote (Note 1 & Note 6).'),
+    (N'EmailTemplateBlocks', NULL, N'Structured rich-email layout blocks (header image, heading, text, image, CTA button, divider).'),
+    (N'EmailImages', NULL, N'Uploaded PNG/JPEG images referenced by EmailTemplateBlocks.'),
+    (N'EmailSends', NULL, N'Immutable audit log of retention email sends linked 1:1 to Email Offer RetentionActions (UC-07).'),
+    (N'GmailConnections', NULL, N'Single-row encrypted Gmail OAuth refresh token state (AES-256-GCM v1:).'),
+    (N'TenantSettings', NULL, N'Single-row store operational, relative-recency risk, and email throttling thresholds (UC-11).'),
+    (N'Conversations', NULL, N'Internal staff messaging channels: branch team chats and direct messages.'),
+    (N'ConversationMembers', NULL, N'Many-to-many junction assigning staff users to conversations with read markers.'),
+    (N'StaffMessages', NULL, N'Internal staff chat messages with optional CRM record links.'),
+    (N'MessageMentions', NULL, N'Many-to-many junction tracking @mentioned staff users per message.'),
+    (N'Notifications', NULL, N'In-app alerts for mentions, assigned actions, overdue complaints, and stock events.'),
+    (N'CategoryKinds', NULL, N'Lookup: Product vs Service category kinds.'),
+    (N'ComplaintPriorities', NULL, N'Lookup: Low, Medium, High complaint priorities.'),
+    (N'ComplaintStatuses', NULL, N'Lookup: Open, In Progress, Resolved complaint statuses.'),
+    (N'ConversationKinds', NULL, N'Lookup: Branch team vs Direct staff conversation kinds.'),
+    (N'CustomFieldTypes', NULL, N'Lookup: Text, Number, Date, Choice custom field types.'),
+    (N'EmailBlockTypes', NULL, N'Lookup: Rich email template block types.'),
+    (N'EmailSendStatuses', NULL, N'Lookup: Sending, Sent, Failed email send states.'),
+    (N'GmailConnectionStatuses', NULL, N'Lookup: Connected vs Expired Gmail OAuth states.'),
+    (N'InquiryChannels', NULL, N'Lookup: Walk-in, Phone, Chat, Email inquiry channels.'),
+    (N'InquiryStatuses', NULL, N'Lookup: Open, Waiting for Stock, Converted, Closed inquiry statuses.'),
+    (N'InsightSources', NULL, N'Lookup: The 7 BI KPIs and 6 BI graphs that justify retention actions.'),
+    (N'NotificationKinds', NULL, N'Lookup: In-app staff notification kinds.'),
+    (N'PaymentMethods', NULL, N'Lookup: Cash, Card, E-Wallet, Bank Transfer payment methods.'),
+    (N'RestockStatuses', NULL, N'Lookup: On order, Received, Cancelled restock request statuses.'),
+    (N'RetentionStatuses', NULL, N'Lookup: Pending, Retained, No response, Lost retention action outcomes.'),
+    (N'WaitlistStatuses', NULL, N'Lookup: Waiting, Contacted, Sold, Not interested waitlist states.');
+
+    DECLARE @t nvarchar(128), @c nvarchar(128), @v nvarchar(400);
+    DECLARE dcur CURSOR LOCAL FAST_FORWARD FOR SELECT Tbl, Col, Txt FROM @desc;
+    OPEN dcur;
+    FETCH NEXT FROM dcur INTO @t, @c, @v;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        IF @c IS NULL
+        BEGIN
+            IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND major_id = OBJECT_ID(N'dbo.' + @t) AND minor_id = 0 AND name = N'MS_Description')
+                EXEC sys.sp_updateextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=@t;
+            ELSE
+                EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=@t;
+        END
+        ELSE
+        BEGIN
+            IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND major_id = OBJECT_ID(N'dbo.' + @t) AND minor_id = COLUMNPROPERTY(OBJECT_ID(N'dbo.' + @t), @c, 'ColumnId') AND name = N'MS_Description')
+                EXEC sys.sp_updateextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=@t, @level2type=N'COLUMN', @level2name=@c;
+            ELSE
+                EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=@t, @level2type=N'COLUMN', @level2name=@c;
+        END;
+        FETCH NEXT FROM dcur INTO @t, @c, @v;
+    END;
+    CLOSE dcur; DEALLOCATE dcur;
+
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215121727_FinalP5JunctionsAndFixes'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261215121727_FinalP5JunctionsAndFixes', N'10.0.16');
 END;
 
 COMMIT;

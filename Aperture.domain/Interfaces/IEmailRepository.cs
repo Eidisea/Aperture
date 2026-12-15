@@ -44,5 +44,9 @@ namespace Aperture.Domain.Interfaces
             int companyId, string fileName, string contentType, int width, int height, byte[] bytes, string uploadedByUserId, CancellationToken ct = default);
         Task<EmailImageBinary?> GetImageAsync(int companyId, int imageId, CancellationToken ct = default);
         Task<List<EmailImageBinary>> GetImagesAsync(int companyId, IEnumerable<int> imageIds, CancellationToken ct = default);
+
+        // P5 (Note 1): email template promoted categories junction
+        Task<RepoResult<List<EmailTemplateCategoryLink>>> GetTemplateCategoriesAsync(int companyId, int templateId, CancellationToken ct = default);
+        Task<RepoResult<List<EmailTemplateCategoryLink>>> SaveTemplateCategoriesAsync(int companyId, int templateId, List<int> categoryIds, CancellationToken ct = default);
     }
 }

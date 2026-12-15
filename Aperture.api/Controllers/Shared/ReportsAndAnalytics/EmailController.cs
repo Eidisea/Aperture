@@ -63,6 +63,16 @@ namespace Aperture.Api.Controllers.Tenant
         public Task<IResult> SaveTemplateBlocks(int id, [FromBody] EmailBlockSet body, CancellationToken ct) =>
             _email.SaveTemplateBlocksAsync(id, body, User, ct);
 
+        [HttpGet("templates/{id:int}/categories")]
+        [Authorize(Policy = Policies.ManagerOrAdmin)]
+        public Task<IResult> GetTemplateCategories(int id, CancellationToken ct) =>
+            _email.GetTemplateCategoriesAsync(id, User, ct);
+
+        [HttpPut("templates/{id:int}/categories")]
+        [Authorize(Policy = Policies.AdminClient)]
+        public Task<IResult> SaveTemplateCategories(int id, [FromBody] TemplateCategoriesSave body, CancellationToken ct) =>
+            _email.SaveTemplateCategoriesAsync(id, body, User, ct);
+
         [HttpPost("images")]
         [Authorize(Policy = Policies.AdminClient)]
         [RequestSizeLimit(1024 * 1024)]

@@ -10,7 +10,7 @@ This folder documents and organizes the SQL Server databases owned by `Aperture.
 |---|---|
 | `README.md` | Build, seed, verification, naming, time rule, multi-tenancy, and lab-doc name mapping |
 | `ERD.md` | Mermaid `erDiagram` diagrams for Master and Tenant databases (tables, keys, cardinalities, views) |
-| `DATA-DICTIONARY.md` | Every table in Master (11) and Tenant (36) with purpose, columns, types, nullability, defaults, keys, and constraints |
+| `DATA-DICTIONARY.md` | Every table in Master (11 domain + `__EFMigrationsHistory`) and Tenant (53 domain + `__EFMigrationsHistory`) with purpose (`MS_Description`), columns, types, nullability, defaults, keys, and constraints |
 | `NORMALIZATION.md` | 1NF, 2NF, and 3NF verification per table plus every deliberate denormalization and oral defense line |
 | `Scripts\MasterSchema.sql` | Idempotent full DDL script for `MasterCrm`, generated from EF Core migrations |
 | `Scripts\TenantSchema.sql` | Idempotent full DDL script for a tenant database, generated from EF Core migrations |
@@ -26,8 +26,8 @@ This folder documents and organizes the SQL Server databases owned by `Aperture.
 ### Build (EF Core Migrations)
 Both databases are defined via Fluent API configurations in `Aperture.infrastructure\Data\Configurations\Master\` and `Aperture.infrastructure\Data\Configurations\Tenant\` and evolved strictly through EF Core migrations:
 
-- **Master (`MasterCrmDbContext`):** `Aperture.infrastructure\Migrations\` (latest: `MasterR7Contract`)
-- **Tenant (`TenantCrmDbContext`):** `Aperture.infrastructure\Migrations\TenantCrmDb\` (latest: `TenantR7Contract`)
+- **Master (`MasterCrmDbContext`):** `Aperture.infrastructure\Migrations\` (latest: `MasterP5Descriptions`)
+- **Tenant (`TenantCrmDbContext`):** `Aperture.infrastructure\Migrations\TenantCrmDb\` (latest: `FinalP5JunctionsAndFixes`)
 
 To apply migrations to a database:
 ```powershell
@@ -51,7 +51,7 @@ Demo stores are seeded with dates relative to the current Philippine date (`UTC+
 - **Tenant B — Lens & Light (Standard, 1 branch):** `powershell -ExecutionPolicy Bypass -File tools\Seed-TenantB.ps1` (reset first with `Aperture.infrastructure\Database\Maintenance\Reset_TenantB_Seed.sql`)
 - **Tenant C — Aperture Digital Cameras (Premium, 3 branches):** `powershell -ExecutionPolicy Bypass -File tools\Seed-TenantC.ps1` (reset first with `Aperture.infrastructure\Database\Maintenance\Reset_TenantC_Seed.sql`)
 
-Lookup tables (`PaymentMethods`, `InquiryChannels`, `InquiryStatuses`, `WaitlistStatuses`, `ComplaintPriorities`, `ComplaintStatuses`, `RetentionStatuses`, `InsightSources`, `EmailSendStatuses`, `CustomFieldTypes`, `CategoryKinds`, `GmailConnectionStatuses`, and Master's `CompanyStatuses`) are seeded by EF migrations and are **not** truncated by reset scripts.
+Lookup tables (`PaymentMethods`, `InquiryChannels`, `InquiryStatuses`, `WaitlistStatuses`, `ComplaintPriorities`, `ComplaintStatuses`, `RetentionStatuses`, `InsightSources`, `EmailSendStatuses`, `CustomFieldTypes`, `CategoryKinds`, `GmailConnectionStatuses`, `RestockStatuses`, `RiskReasons`, `ConversationKinds`, `NotificationKinds`, `EmailBlockTypes`, and Master's `CompanyStatuses`) are seeded by EF migrations and are **not** truncated by reset scripts.
 
 ### Check
 - **SQL runner:** `tools\Invoke-AppSql.ps1 -Database <MasterCrm|TenantA_Aperture|TenantB_Aperture|TenantC_Aperture> -Query "..."` (reads connection strings from `appsettings.json` or `dotnet user-secrets`; never prints passwords).
@@ -85,7 +85,17 @@ Lookup tables (`PaymentMethods`, `InquiryChannels`, `InquiryStatuses`, `Waitlist
 
 ---
 
-## 5. Names in the Lab Documents (D12 Crosswalk)
+## 5. Backup, Recovery, and Operations (`P3-09`)
+
+- **Hosting & Recovery Model:** All four databases run on MonsterASP SQL Server (compatibility level `170`, collation `SQL_Latin1_General_CP1_CI_AS`, `PAGE_VERIFY = CHECKSUM`, `RECOVERY = SIMPLE`, `RCSI = OFF`).
+- **Backup Cadence & Targets:**
+  - **Pre-migration / Pre-contract backups:** Before any destructive or contract migration, export affected tables to `03 Source Code\ApertureCRM-Archive\` and download a `.bak` backup from the MonsterASP control panel (per-database Backup/Restore panel).
+  - **Operational RPO / RTO (shared hosting tier):** Daily scheduled `.bak` export retained for 7 days (RPO ≤ 24 hours, RTO ≤ 1 hour via MonsterASP restore + `Update-AllDatabases.ps1`). For a production store requiring point-in-time recovery (RPO ≤ 5 minutes) and non-blocking dashboard reads, migrate to a dedicated SQL Server / Azure SQL tier with `FULL` recovery model, automated log backups, and `READ_COMMITTED_SNAPSHOT ON`.
+- **Fresh-DB Provisioning Proof:** Verified cleanly on throwaway SQL Server LocalDB (`MSSQLLocalDB`) via `dotnet ef database update` (`docs\final\p5\fresh-db-proof.txt` — Master: 12 tables, 10 FKs, 0 system defaults, 11 `MS_Description`s; Tenant: 54 tables, 96 FKs, 34 CHECKs, 0 system defaults, 2 views, 4 hardened stored procedures, 56 `MS_Description`s).
+
+---
+
+## 6. Names in the Lab Documents (D12 Crosswalk)
 
 Where `01 Documentation\LAB-REQUIREMENTS.md` uses conceptual names from the initial design, the table below maps each one to the built database object (corresponding paste-ready doc updates live in `docs\revision-mvc-db\LAB-DOC-CHANGES.md`):
 

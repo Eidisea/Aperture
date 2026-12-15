@@ -1,6 +1,6 @@
 # Aperture CRM — Normalization & Design Justification (`NORMALIZATION.md`)
 
-This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**, and **Third Normal Form (3NF)** across every table in `MasterCrm` and the tenant databases after Phase R7 (`mvcdb-r7`), and records every intentional denormalization or design trade-off with its defense rationale.
+This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**, and **Third Normal Form (3NF)** across every table in `MasterCrm` (11 domain tables) and the tenant databases (53 domain tables) after **Final Round P5 (`final-p5`)**, including all Backend 05 (B1–B3) tables and Note 1 junction tables, and records every intentional denormalization or rejected junction candidate with its defense rationale.
 
 ---
 
@@ -35,7 +35,7 @@ This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**
 | `Customers` | `CustomerId` | Pass | Pass | Pass | Atomic contact profile; `Address` dropped (D15), `ContactNumber` normalized (`09XXXXXXXXX`, unique), `EmailOptInByUserId` FK to `Users` (D2); lifetime value never stored. |
 | `CustomFields` | `FieldId` | Pass | Pass | Pass | Store-defined field definitions (UC-11); `FieldType` FK to `CustomFieldTypes` (D3); pipe-delimited `Choices` removed (D6). |
 | `CustomFieldOptions` | `CustomFieldOptionId` | Pass | Pass | Pass | 1NF child table for `Choice` field options (`UQ (FieldId, OptionValue)`) replacing `CustomFields.Choices` (D6). |
-| `CustomerFieldValues` | `ValueId` | Pass | Pass | Pass | `UQ (CustomerId, FieldId)`; intentional EAV extension for UC-11 (see §3). |
+| `CustomerFieldValues` | `(CustomerId, FieldId)` | Pass | Pass | Pass | Composite PK junction (`CustomerId, FieldId`); intentional EAV extension for UC-11 (see §3). |
 | `ProductCategories` | `CategoryId` | Pass | Pass | Pass | Store-defined categories (UC-11); `Kind` FK to `CategoryKinds` (`Product` / `Service`, D3). |
 | `Products` | `ProductId` | Pass | Pass | Pass | Catalog items/services (`CategoryId` FK); `UnitPrice` kept as optional catalog reference price (D8). |
 | `Inventories` | `InventoryId` | Pass | Pass | Pass | `UQ (ProductId, BranchId)`; `QuantityOnHand` narrowed to `int` (`CK >= 0`) and unused `ReorderLevel` dropped (D8). |
@@ -49,15 +49,39 @@ This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**
 | `ComplaintStatusChanges` | `ComplaintStatusChangeId` | Pass | Pass | Pass | Dedicated audit child of `Complaints` (`ComplaintId` NOT NULL FK, `FromStatus`/`ToStatus` FKs to `ComplaintStatuses`, `ChangedBy` FK, D4). |
 | `Feedback` | `FeedbackId` | Pass | Pass | Pass | 1–5 customer rating (`CK_Feedback_Rating`) and comment; `CreatedBy` FK to `Users`. |
 | `RetentionActionTypes` | `ActionTypeId` | Pass | Pass | Pass | Store-defined retention action types (UC-11). |
-| `RetentionActions` | `ActionId` | Pass | Pass | Pass | BI-justified retention actions (`Status` & `InsightSource` FKs, `AssignedToUserId`/`CreatedByUserId`/`OutcomeByUserId` FKs, `RiskReasons` point-in-time snapshot — see §3). |
-| `EmailTemplates` | `TemplateId` | Pass | Pass | Pass | Reusable promotional/retention email templates. |
-| `EmailSends` | `SendId` | Pass | Pass | Pass | Audit log of sent emails (`Status` FK to `EmailSendStatuses`, `SentByUserId` FK to `Users`; `ToEmail`/`Subject`/`BodyPreview` are immutable sent-message snapshots). |
+| `RetentionActions` | `ActionId` | Pass | Pass | Pass | BI-justified retention actions (`Status` & `InsightSource` FKs, `AssignedToUserId`/`CreatedByUserId`/`OutcomeByUserId` FKs; `RiskReasons` normalized into `RetentionActionReasons` junction in P5, with text column kept in dual-write for backward compatibility). |
+| `EmailTemplates` | `TemplateId` | Pass | Pass | Pass | Reusable promotional/retention email templates; linked to promoted categories via `EmailTemplateCategories` junction (P5). |
+| `EmailSends` | `SendId` | Pass | Pass | Pass | Audit log of sent emails (`Status` FK to `EmailSendStatuses`, `SentByUserId` FK to `Users`; `ToAddress`/`IntendedAddress`/`Subject`/`Body` are immutable sent-message snapshots). |
 | `GmailConnections` | `ConnectionId` | Pass | Pass | Pass | Single-row (`CK_GmailConnections_SingleRow`) OAuth state (`Status` FK, `ConnectedByUserId` FK). |
 | `TenantSettings` | `SettingsId` | Pass | Pass | Pass | Single-row (`CK_TenantSettings_SingleRow`) relative-recency & email-throttling thresholds with 7 range `CHECK` constraints. |
 
-### Tenant Database — Code-Keyed Lookup Tables (12 Tables — D3)
+### Tenant Database — Messaging, Rich Email, Restock, Suppliers & Note 1 Junction Tables (17 Tables — B1–B3 & P5)
 
-`CategoryKinds`, `ComplaintPriorities`, `ComplaintStatuses`, `CustomFieldTypes`, `EmailSendStatuses`, `GmailConnectionStatuses`, `InquiryChannels`, `InquiryStatuses`, `InsightSources`, `PaymentMethods`, `RetentionStatuses`, `WaitlistStatuses` — each has a natural code primary key (`*Code`), `DisplayName`, and `SortOrder`. Every non-key column depends solely on the code PK: **1NF, 2NF, and 3NF satisfied**.
+| Table | PK | 1NF | 2NF | 3NF | Notes |
+|---|---|---|---|---|---|
+| `Conversations` | `ConversationId` | Pass | Pass | Pass | Staff team/direct chat channels (`KindId` FK, `BranchId` FK, `CK_Conversations_KindBranch`). |
+| `ConversationMembers` | `(ConversationId, UserId)` | Pass | Pass | Pass | Composite PK M:N junction assigning staff to conversations with read markers. |
+| `StaffMessages` | `MessageId` | Pass | Pass | Pass | Staff chat messages with at-most-one optional CRM record link (`CK_StaffMessages_AtMostOneLink`). |
+| `MessageMentions` | `(MessageId, UserId)` | Pass | Pass | Pass | Composite PK M:N junction tracking `@mentioned` users per message. |
+| `Notifications` | `NotificationId` | Pass | Pass | Pass | In-app alerts (`KindId` FK, 3 filtered unique daily-dedupe indexes). |
+| `EmailImages` | `ImageId` | Pass | Pass | Pass | Uploaded PNG/JPEG assets (`CK_EmailImages_ContentType`, `Dimensions`, `SizeBytes`). |
+| `EmailTemplateBlocks` | `BlockId` | Pass | Pass | Pass | Ordered rich-email blocks (`TemplateId` FK, `BlockTypeId` FK, `ImageId` FK). |
+| `RestockRequests` | `RestockRequestId` | Pass | Pass | Pass | Supplier restock tracking per product & branch (`Status` FK → `RestockStatuses`, `DF_RestockRequests_RequestedAt`). |
+| `Suppliers` | `SupplierId` | Pass | Pass | Pass | Camera gear and accessory distributors (`UQ_Suppliers_SupplierCode`, bounded lengths; Decision D1=B). |
+| `ProductSuppliers` | `(ProductId, SupplierId)` | Pass | Pass | Pass | Composite PK M:N junction linking products to suppliers (`IsPreferred`, `SupplierProductCode`, `LastCost >= 0`; Note 1). |
+| `RetentionActionReasons` | `(ActionId, ReasonId)` | Pass | Pass | Pass | Composite PK M:N junction normalizing `RetentionActions.RiskReasons` into atomic rows (backfilled 213/213 Tenant B, 90/90 Tenant C; Note 1). |
+| `EmailTemplateCategories` | `(TemplateId, CategoryId)` | Pass | Pass | Pass | Composite PK M:N junction linking email templates to the product categories they promote (Note 1 & Note 6). |
+| `RiskReasons` | `ReasonId` | Pass | Pass | Pass | Canonical lookup of risk-reason codes (`OVERDUE_CYCLE`, `LOST_CYCLE`, `OPEN_COMPLAINT_PAST_LIMIT`, `LOW_RECENT_RATING`, `RULE_CUSTOM`). |
+| `ConversationKinds`, `NotificationKinds`, `EmailBlockTypes` | `*Id` | Pass | Pass | Pass | Smallint/tinyint lookup tables seeded by B1/B2 migrations. |
+| `RestockStatuses` | `Code` | Pass | Pass | Pass | Code-keyed lookup (`On order`, `Received`, `Cancelled`) enforcing `RestockRequests.Status` (P5). |
+
+### Tenant Database — Code-Keyed Lookup Tables (12 Original + `RestockStatuses` = 13 Tables)
+
+`CategoryKinds`, `ComplaintPriorities`, `ComplaintStatuses`, `CustomFieldTypes`, `EmailSendStatuses`, `GmailConnectionStatuses`, `InquiryChannels`, `InquiryStatuses`, `InsightSources`, `PaymentMethods`, `RestockStatuses`, `RetentionStatuses`, `WaitlistStatuses` — each has a natural code primary key (`Code`), `DisplayName`, and `SortOrder`. Every non-key column depends solely on the code PK: **1NF, 2NF, and 3NF satisfied**.
+
+### Junction Candidate Decisions (P5)
+- **Added:** `RetentionActionReasons` (`ActionId`, `ReasonId`), `EmailTemplateCategories` (`TemplateId`, `CategoryId`), `ProductSuppliers` (`ProductId`, `SupplierId` per Decision D1=B). All existing junctions retained: `AspNetUserRoles`, `ConversationMembers`, `MessageMentions`, `CustomerFieldValues`, and associative `Purchases`.
+- **Rejected:** `UserBranches` (Decision D2=A: each store staff member/manager is assigned to exactly one branch via `Users.BranchId` FK, keeping JWT claims, branch-scoping 403 guards, and `Check-Branches` simple and unambiguous).
 
 ---
 
@@ -67,11 +91,11 @@ This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**
 |---|---|---|
 | **`Purchases.ItemName`** | Point-in-time snapshot | Products can be renamed later or sold as ad-hoc services (`ProductId IS NULL`). Storing the item name at the moment of sale preserves historical receipt integrity, just like an invoice line description. |
 | **`Purchases.CategoryId`** alongside `Products.CategoryId` | Point-in-time snapshot + non-catalog support | Service/custom lines may have `ProductId = NULL`, and catalog items can be recategorized later. Keeping `CategoryId` on `Purchases` ensures historical BI category graphs never retroactively change. |
-| **`RetentionActions.RiskReasons`** | Point-in-time audit snapshot | A customer's risk status changes as soon as they buy again or their complaint resolves. Copying the human-readable risk reasons when the action is created preserves *why* the manager acted on that day (L2-R4). |
-| **`EmailSends.ToAddress`, `IntendedAddress`, `Subject`, `BodyPreview`** | Immutable communication log | Customers can update their email address and admins can edit templates later. Storing the exact recipient and content sent preserves an accurate consent and communication audit trail. |
+| **`RetentionActions.RiskReasons` (dual-write)** | Backward-compatible snapshot | Normalized into `RetentionActionReasons` (`PK(ActionId, ReasonId)`) in P5 (Note 1). The text column stays populated in dual-write (Decision D6=A) so existing WinForms clients and `Compare-Get` remain 100% compatible without a breaking contract drop. |
+| **`EmailSends.ToAddress`, `IntendedAddress`, `Subject`, `Body`** | Immutable communication log | Customers can update their email address and admins can edit templates later. Storing the exact recipient and content sent preserves an accurate consent and communication audit trail. |
 | **`CustomerFieldValues` (EAV)** | Controlled EAV extension | Explicitly required by UC-11 so store admins can define up to 10 custom customer fields at runtime with zero `ALTER TABLE`. Fixed choice lists were normalized to `CustomFieldOptions` (1NF), while dynamic values stay in `CustomerFieldValues` with `UQ (CustomerId, FieldId)`. |
 | **Lifetime value & risk segment (NOT stored)** | Derived attributes → SQL Views | Lifetime value (`SUM(Amount) WHERE IsVoided = 0`) and risk segments are computed dynamically in `vw_CustomerRisk` and repository aggregates, never stored on `Customers`, so voids and new purchases can never leave stale totals. |
 | **`vw_ItemAvailability` (NOT stored)** | Derived status → SQL View | Stock status (`In stock` / `Low stock` / `Out of stock` / `Service`) and `WaitingCount` are computed live from `Inventories`, `Inquiries`, and `TenantSettings.LowStockThreshold`, so changing the threshold immediately updates availability everywhere. |
 | **Tenant `Users` mirroring `MasterCrm.AspNetUsers`** | Bounded cross-DB projection | Required by multi-tenant database isolation (LF-R7): tenant SQL logins cannot query `MasterCrm` (`Msg 916`). Maintaining a synchronized `Users` table in each tenant DB restores full intra-database FK integrity (D2) without breaking isolation. |
 | **`Products.UnitPrice` (kept, D8)** | Catalog reference price | Kept as an optional suggested counter price while `Purchases.Amount` records the actual negotiated line total on each receipt. |
-| **No ERP tables** | Domain boundary (CRM track) | `Suppliers` was removed in an earlier migration, and there are no PO, invoice, ledger, or tax tables — `Receipts`/`Purchases` exist strictly for counter CRM history and BI analytics. |
+| **Scoped Suppliers (CRM boundary)** | Lightweight sourcing link (D1=B) | `Suppliers` + `ProductSuppliers` were added in P5 so SSMS shows product-supplier M:N relationships and restock sourcing, while keeping full ERP purchase orders, ledgers, and tax tables outside CRM scope. |

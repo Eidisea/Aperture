@@ -25,6 +25,10 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             entity.Property(x => x.EmailOptInByUserId).HasMaxLength(450);
             entity.HasOne(x => x.EmailOptInByUser).WithMany().HasForeignKey(x => x.EmailOptInByUserId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(x => x.UnsubscribeToken).IsUnique().HasFilter("[UnsubscribeToken] IS NOT NULL");
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Customers_EmailOptInSource", "[EmailOptInSource] IS NULL OR [EmailOptInSource] IN (N'Counter', N'Edit')");
+            });
         }
     }
 }

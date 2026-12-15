@@ -1,4 +1,7 @@
 ﻿using Aperture.Domain.Entities;
+using Aperture.Domain.Entities.Manager.ReportsAndAnalytics;
+using Aperture.Domain.Entities.Shared.CustomerManagement;
+using Aperture.Domain.Entities.Shared.ReportsAndAnalytics;
 using Aperture.Infrastructure.Data.Configurations.Tenant;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -71,6 +74,12 @@ namespace Aperture.Infrastructure.Data
         public DbSet<EmailBlockType> EmailBlockTypes => Set<EmailBlockType>();
         public DbSet<EmailImage> EmailImages => Set<EmailImage>();
         public DbSet<EmailTemplateBlock> EmailTemplateBlocks => Set<EmailTemplateBlock>();
+        public DbSet<RestockStatusLookup> RestockStatuses => Set<RestockStatusLookup>();
+        public DbSet<RiskReason> RiskReasons => Set<RiskReason>();
+        public DbSet<RetentionActionReason> RetentionActionReasons => Set<RetentionActionReason>();
+        public DbSet<EmailTemplateCategory> EmailTemplateCategories => Set<EmailTemplateCategory>();
+        public DbSet<Supplier> Suppliers => Set<Supplier>();
+        public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -115,6 +124,11 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new EmailBlockTypeConfiguration());
             builder.ApplyConfiguration(new EmailImageConfiguration());
             builder.ApplyConfiguration(new EmailTemplateBlockConfiguration());
+            builder.ApplyConfiguration(new RiskReasonConfiguration());
+            builder.ApplyConfiguration(new RetentionActionReasonConfiguration());
+            builder.ApplyConfiguration(new EmailTemplateCategoryConfiguration());
+            builder.ApplyConfiguration(new SupplierConfiguration());
+            builder.ApplyConfiguration(new ProductSupplierConfiguration());
 
             // Revisions R1 / R7 (D9): SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
             foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())

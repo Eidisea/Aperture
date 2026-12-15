@@ -37,6 +37,10 @@ namespace Aperture.Domain.Models.Email
 
     public sealed record EmailImageBinary(int ImageId, string FileName, string ContentType, byte[] Bytes);
 
+    public sealed record EmailTemplateCategoryLink(int CategoryId, string CategoryName, string CategoryKind);
+
+    public sealed record TemplateCategoriesSave(List<int>? CategoryIds);
+
     public sealed record RetrySendContext(int SendId, int ActionId, int CustomerId, string IntendedAddress, string Subject,
         string? UnsubscribeTokenStr, Guid? UnsubscribeToken, string? CallerEmail);
 

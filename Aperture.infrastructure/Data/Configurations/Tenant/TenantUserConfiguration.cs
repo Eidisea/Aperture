@@ -8,7 +8,10 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
     {
         public void Configure(EntityTypeBuilder<TenantUser> e)
         {
-            e.ToTable("Users");
+            e.ToTable("Users", t =>
+            {
+                t.HasCheckConstraint("CK_Users_Role", "[Role] IN (N'AdminClient', N'Manager', N'Staff')");
+            });
             e.HasKey(x => x.UserId);
             e.Property(x => x.UserId).HasMaxLength(450).IsRequired();
             e.Property(x => x.Username).HasMaxLength(256).IsRequired();

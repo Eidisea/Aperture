@@ -1,6 +1,6 @@
 # Aperture CRM — Entity-Relationship Diagrams (`ERD.md`)
 
-All diagrams below reflect the contracted **Phase R7 (`mvcdb-r7`)** schema verified directly against live `MasterCrm` (11 tables) and `TenantC_Aperture` (36 tables, 2 views, 4 stored procedures).
+All diagrams below reflect the **Final Round P5 (`final-p5`)** schema verified directly against live `MasterCrm` (11 domain tables, 10 FKs) and `TenantA/B/C_Aperture` (53 domain tables, 96 FKs, 2 views, 4 hardened stored procedures). Rendered high-res PNG diagrams live in `docs\final\ssms\`.
 
 ---
 
@@ -105,6 +105,25 @@ erDiagram
     Products ||--o{ Purchases : "ProductId"
     Products ||--o{ Inquiries : "ProductId"
     Products ||--o{ StockCountLogs : "ProductId"
+    Products ||--o{ RestockRequests : "ProductId"
+    Branches ||--o{ RestockRequests : "BranchId"
+    RestockStatuses ||--o{ RestockRequests : "Status"
+    Products ||--o{ ProductSuppliers : "ProductId (M:N)"
+    Suppliers ||--o{ ProductSuppliers : "SupplierId (M:N)"
+    RetentionActions ||--o{ RetentionActionReasons : "ActionId (M:N)"
+    RiskReasons ||--o{ RetentionActionReasons : "ReasonId (M:N)"
+    EmailTemplates ||--o{ EmailTemplateCategories : "TemplateId (M:N)"
+    ProductCategories ||--o{ EmailTemplateCategories : "CategoryId (M:N)"
+    EmailTemplates ||--o{ EmailTemplateBlocks : "TemplateId"
+    EmailBlockTypes ||--o{ EmailTemplateBlocks : "BlockTypeId"
+    EmailImages ||--o{ EmailTemplateBlocks : "ImageId"
+    Conversations ||--o{ ConversationMembers : "ConversationId (M:N)"
+    Users ||--o{ ConversationMembers : "UserId (M:N)"
+    Conversations ||--o{ StaffMessages : "ConversationId"
+    StaffMessages ||--o{ MessageMentions : "MessageId (M:N)"
+    Users ||--o{ MessageMentions : "UserId (M:N)"
+    Users ||--o{ Notifications : "UserId"
+    NotificationKinds ||--o{ Notifications : "KindId"
 
     Customers ||--o{ CustomerFieldValues : "CustomerId"
     CustomFields ||--o{ CustomerFieldValues : "FieldId"

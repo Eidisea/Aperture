@@ -91,6 +91,13 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
                 (GmailStatus.Connected, "Connected"),
                 (GmailStatus.Expired, "Expired")
             });
+
+            Configure<RestockStatusLookup>(builder, "RestockStatuses", 20, new[]
+            {
+                (RestockStatus.OnOrder, "On order"),
+                (RestockStatus.Received, "Received"),
+                (RestockStatus.Cancelled, "Cancelled")
+            });
         }
 
         private static void Configure<T>(ModelBuilder builder, string table, int codeMaxLength, (string Code, string Display)[] rows)
