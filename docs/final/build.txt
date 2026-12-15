@@ -1,0 +1,225 @@
+================================================================================
+APERTURE CRM — FINAL ROUND P1: BUILDS AND STATIC CHECKS (BASELINE)
+================================================================================
+
+1. CONTEXT
+----------
+Date:          2026-12-15 (UTC+08:00)
+Base commit:   6234d1c (Final P0: baseline and inventory; tag final-p0)
+Working tree:  Compiled the working tree as-is, which includes HEAD 6234d1c plus
+               259 uncommitted entries from the 2026-12-15 actor/package/use-case
+               folder move and harness updates (59 R, 135 RM, 62 M, 3 ??).
+               None of those uncommitted files were modified or staged.
+.NET SDK:      11.0.101
+Build target:  All outputs sent to scratch (%LOCALAPPDATA%\Temp\aperture-work\revision).
+               Verified zero writes to any project's bin\ directory (timestamps
+               unchanged at 2026-12-14T20:14-20:15 before and after all builds).
+Raw logs:      docs\final\p1\build-all.txt, sln-release.txt, packages.txt,
+               harnesses-build.csv, spcheck-build.txt, publish-api.txt.
+               Secret scan over docs\final\p1\: CLEAN (0 matches).
+
+
+2. BUILD-ALL.PS1 -RELEASE SUMMARY
+---------------------------------
+Command: powershell -ExecutionPolicy Bypass -File tools\checks\Build-All.ps1 -Release
+Exit code: 0
+Final verdict: BUILD OK
+
+Project         Config    Errors  Warnings  NewWarnings  Exit  Duration
+--------------  --------  ------  --------  -----------  ----  --------
+domain          Debug          0         0            0     0      11 s
+infra           Debug          0         0            0     0      38 s
+api             Debug          0         0            0     0      62 s
+client          Debug          0         1            0     0      11 s
+client-release  Release        0         1            0     0      11 s
+
+Allowed baseline warning emitted (client Debug & client-release):
+  CS0618 ChartTheme.cs:116 'FormsPlotBase.Interaction' is obsolete:
+  'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.'
+
+
+3. SOLUTION RELEASE BUILD (Aperture CRM.slnx)
+---------------------------------------------
+Command: dotnet build "Aperture CRM.slnx" -c Release --no-incremental -nologo
+         --artifacts-path "%LOCALAPPDATA%\Temp\aperture-work\revision\final-p1\sln-artifacts"
+Exit code: 0
+Projects built: Aperture.domain, Aperture.infrastructure, Aperture.api, Aperture (all Release)
+Errors:   0
+Warnings: 1 (same baseline warning: CS0618 ChartTheme.cs:116)
+bin\ check: Aperture\bin, Aperture.api\bin, Aperture.domain\bin,
+            Aperture.infrastructure\bin timestamps unchanged (zero writes to repo bin\).
+
+
+4. HARNESS AND CHECK PROJECT BUILDS
+-----------------------------------
+Built all 25 net472 harness projects against $Scratch\build\client (via -p:AppBin)
+plus tools\checks\SecretProtectorCheck (net10.0, via -p:OutDir).
+Note: tools\p9beh\ has no .csproj (contains only p9_rehearsal.py, a Python script).
+
+Project                       Folder                            Result  Errors  Warnings
+----------------------------  --------------------------------  ------  ------  --------
+BehTest.csproj *              tools\behtest                     PASS         0         0
+ClickBeh.csproj               tools\clickbeh                    PASS         0         0
+F1Beh.csproj                  tools\f1beh                       PASS         0         0
+F2Shot.csproj                 tools\f2shot                      PASS         0         0
+F3Beh.csproj                  tools\f3beh                       PASS         0         0
+F3Shot.csproj                 tools\f3shot                      PASS         0         0
+F4Beh.csproj                  tools\f4beh                       PASS         0         0
+F4Shot.csproj                 tools\f4shot                      PASS         0         0
+F5Beh.csproj                  tools\f5beh                       PASS         0         0
+F5Shot.csproj                 tools\f5shot                      PASS         0         0
+F6Beh.csproj                  tools\f6beh                       PASS         0         0
+F6Shot.csproj                 tools\f6shot                      PASS         0         0
+F7Beh.csproj                  tools\f7beh                       PASS         0         0
+F7Shot.csproj                 tools\f7shot                      PASS         0         0
+NavBeh.csproj                 tools\navbeh                      PASS         0         0
+P13Beh.csproj                 tools\p13beh                      PASS         0         0
+P14Beh.csproj                 tools\p14beh                      PASS         0         0
+P15Shot.csproj                tools\p15shot                     PASS         0         0
+P2Shot.csproj                 tools\p2shot                      PASS         0         0
+P8Beh.csproj                  tools\p8beh                       PASS         0         0
+R1Beh.csproj                  tools\r1beh                       PASS         0         0
+R3Beh.csproj                  tools\r3beh                       PASS         0         0
+R4Shot.csproj                 tools\r4shot                      PASS         0         0
+R5Beh.csproj                  tools\r5beh                       PASS         0         0
+U89Beh.csproj                 tools\u89beh                      PASS         0         0
+SecretProtectorCheck.csproj   tools\checks\SecretProtectorCheck PASS         0         0
+
+Total: 26 of 26 passed, 0 errors, 0 warnings.
+* Note on BehTest.csproj: Does NOT honor $(AppBin); it hardcodes HintPath
+  ..\clientbuild\Aperture CRM.exe (git-ignored tools\clientbuild\, dated
+  2026-12-15 18:33). Invoke-Regression.ps1 works around this by copying
+  $ClientBuild into tools\clientbuild\ before building BehTest (see Finding P1-01).
+
+
+5. PACKAGES AUDIT (VULNERABLE & OUTDATED)
+-----------------------------------------
+Sources: https://api.nuget.org/v3/index.json ; C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+5a. Vulnerable packages (--vulnerable --include-transitive):
+  - Aperture.domain:         0 vulnerable packages
+  - Aperture.infrastructure: 0 vulnerable packages
+  - Aperture.api:            0 vulnerable packages
+  - Aperture:                0 vulnerable packages
+  - SecretProtectorCheck:    0 vulnerable packages
+  Result: CLEAN (0 Blockers).
+
+5b. Outdated packages (--outdated) and support status (as of 2026-12-15):
+  Aperture.domain (net10.0): none (zero packages).
+  SecretProtectorCheck (net10.0): none (no direct packages).
+
+  Aperture.infrastructure (net10.0 — .NET 10 LTS, supported until Nov 2028):
+    Microsoft.AspNetCore.Identity.EntityFrameworkCore  10.0.16 -> 11.0.1  (info: in-support LTS)
+    Microsoft.EntityFrameworkCore.Design               10.0.14 -> 11.0.1  (info: in-support LTS)
+    Microsoft.EntityFrameworkCore.SqlServer            10.0.14 -> 11.0.1  (info: in-support LTS)
+    Microsoft.EntityFrameworkCore.Tools                10.0.14 -> 11.0.1  (info: in-support LTS)
+    System.Security.Cryptography.Pkcs                  10.0.14 -> 11.0.1  (info: in-support LTS)
+
+  Aperture.api (net10.0 — .NET 10 LTS, supported until Nov 2028):
+    Microsoft.AspNetCore.Authentication.JwtBearer      10.0.14 -> 11.0.1  (info: in-support LTS)
+    Microsoft.AspNetCore.OpenApi                       10.0.13 -> 11.0.1  (info: in-support LTS)
+    Microsoft.Bcl.Cryptography                         10.0.16 -> 11.0.1  (info: in-support LTS)
+    Microsoft.EntityFrameworkCore.Design               10.0.14 -> 11.0.1  (info: in-support LTS)
+    PDFsharp-MigraDoc                                  6.2.4   -> 6.5.1   (info: minor update)
+    ScottPlot                                          5.0.47  -> 5.1.59  (info: minor update)
+
+  Aperture (net472 — .NET Framework 4.7.2, OS component lifecycle):
+    Microsoft.Data.Sqlite                              8.0.34  -> 11.0.1  (OUT OF SUPPORT — see P1-02)
+    Microsoft.Web.WebView2                             1.0.4370.26 -> 1.0.4402.50 (info)
+    ScottPlot.WinForms                                 5.0.47  -> 5.1.59  (info: minor update)
+
+  Support status source for Microsoft.Data.Sqlite 8.0.34:
+  Per Microsoft's .NET and .NET Core Support Policy (https://dotnet.microsoft.com/platform/support/policy/dotnet-core),
+  .NET 8 (LTS, released Nov 14, 2023) reached End of Support on November 10, 2026
+  (36 months). Microsoft.Data.Sqlite 8.x tracks the .NET 8 / EF Core 8 lifecycle
+  and no longer receives servicing/security updates as of 2026-12-15.
+
+
+6. WARNINGS TABLE (MERGED ACROSS STEPS 1–3)
+-------------------------------------------
+Code    File:Line           Message                                               Project / Config                          Count  Status
+------  ------------------  ----------------------------------------------------  ----------------------------------------  -----  --------
+CS0618  ChartTheme.cs:116   'FormsPlotBase.Interaction' is obsolete:              Aperture (Debug, Release, slnx Release)       3  Baseline
+                            'Deprecated. Use UserInputProcessor instead...'                                                        (line shifted 110 -> 116)
+
+Total unique product warnings: 1 (baseline only; 0 new warnings).
+Total harness/check warnings:  0.
+
+
+7. API PUBLISH CHECK (Release -> scratch)
+-----------------------------------------
+Command: dotnet publish Aperture.api\Aperture.api.csproj -c Release -nologo -m:1 -nr:false
+         --artifacts-path "%LOCALAPPDATA%\Temp\aperture-work\revision\final-p1\publish-artifacts"
+         -o "%LOCALAPPDATA%\Temp\aperture-work\revision\final-p1\publish\api"
+(Note: first publish attempt while running concurrently with 25 harness builds hit
+transient MSBuild MSB4166 child-node exit; retry with -m:1 -nr:false exited 0.)
+
+Output size:  174.19 MB across 104 files (includes runtimes\ native libs for
+              SkiaSharp/HarfBuzz/SQLClient, Fonts\, and satellite culture dirs).
+Git tracking: git ls-files Aperture.api/appsettings*.json -> ONLY appsettings.example.json.
+              appsettings.json and appsettings.Development.json are git-ignored.
+
+appsettings*.json in publish output:
+  - appsettings.Development.json : ABSENT (excluded via CopyToPublishDirectory="Never")
+  - appsettings.json             : PRESENT (all secret keys verified blank/empty; see below)
+  - appsettings.example.json     : PRESENT (template file, no secrets; see P1-04)
+
+Secret presence check on published appsettings.json (NO VALUES PRINTED):
+  - ConnectionStrings.MasterCrm          : empty/missing
+  - ConnectionStrings.MasterCrmLocal     : empty/missing
+  - ConnectionStrings.TenantCrm          : empty/missing
+  - ConnectionStrings.TenantA_Aperture   : empty/missing
+  - ConnectionStrings.TenantB_Aperture   : empty/missing
+  - ConnectionStrings.TenantC_Aperture   : empty/missing
+  - TenantCredentials.TenantA.UserId     : empty/missing
+  - TenantCredentials.TenantA.Password   : empty/missing
+  - TenantCredentials.TenantB.UserId     : empty/missing
+  - TenantCredentials.TenantB.Password   : empty/missing
+  - TenantCredentials.TenantC.UserId     : empty/missing
+  - TenantCredentials.TenantC.Password   : empty/missing
+  - Jwt.Key                              : empty/missing
+  - Reports.OwnerPassword                : empty/missing
+  - Google.* / SeedUsers / MasterKey     : absent
+  - Non-secret keys present: Logging.LogLevel.*, Jwt.Issuer, Jwt.Audience,
+    Jwt.ExpiresHours, AllowedHosts.
+Result: ZERO secrets present in published appsettings.json.
+
+*.pdb files in publish output:
+  - Aperture.api.pdb            (100.2 KB)
+  - Aperture.domain.pdb         (109.4 KB)
+  - Aperture.infrastructure.pdb (230.4 KB)
+  (Normal default for .NET Release publish; provides line numbers in stack traces.
+   Suppress with -p:DebugType=none if symbols are not wanted in production.)
+
+Unexpected files (*.user, .vs, *.sql, Database\, *.pubxml, *.md): NONE.
+
+
+8. FINDINGS LIST (P1)
+---------------------
+ID     Severity  Lane     Summary & Evidence
+-----  --------  -------  -----------------------------------------------------------------------
+P1-01  Minor     Client   BehTest.csproj ignores $(AppBin) and hardcodes HintPath
+                          ..\clientbuild\Aperture CRM.exe (tools\behtest\BehTest.csproj:10-13).
+                          Unlike the other 24 harnesses, building BehTest directly with
+                          -p:AppBin=<scratch> compiles against tools\clientbuild\ instead of
+                          Build-All's output. (Invoke-Regression.ps1 works around this by copying
+                          $ClientBuild into tools\clientbuild\ first.)
+                          Reproduce: inspect tools\behtest\BehTest.csproj vs tools\r3beh\R3Beh.csproj.
+
+P1-02  Major     Client   Out-of-support NuGet package: Aperture\Aperture.csproj references
+                          Microsoft.Data.Sqlite 8.0.34. Per Microsoft's .NET Support Policy,
+                          .NET 8 (LTS) reached End of Support on Nov 10, 2026 (prior to
+                          2026-12-15), ending official servicing for the 8.x package line
+                          (latest is 11.0.1; 10.x is the current LTS line). No known CVEs
+                          currently reported by dotnet list package --vulnerable.
+                          Reproduce: dotnet list Aperture\Aperture.csproj package --outdated.
+
+P1-03  Minor     Client   Allowed baseline warning CS0618 in Aperture\Themes\ChartTheme.cs
+                          (obsolete ScottPlot FormsPlotBase.Interaction) shifted from line 110
+                          to line 116. Still matched by Build-All.ps1's file-level allowlist.
+                          Reproduce: tools\checks\Build-All.ps1 -Release.
+
+P1-04  Minor     Backend  Release publish of Aperture.api includes appsettings.example.json
+                          (unnecessary template in production output, though contains no secrets)
+                          and ships three *.pdb symbol files by default.
+                          Reproduce: dotnet publish Aperture.api\Aperture.api.csproj -c Release -o <dir>.
