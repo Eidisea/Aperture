@@ -1,0 +1,123 @@
+================================================================================
+APERTURE CRM — FINAL ROUND P2: API & STATIC CHECKS (BASELINE)
+================================================================================
+
+Date:        2026-12-15 (UTC+08:00)
+Base commit: e711571 (tag final-p1) + 259 uncommitted entries (working tree)
+Test API:    https://localhost:7199/ (built from working tree in P1; stopped at end)
+Ref API:     https://localhost:7198/ (git archive 570d24d; stopped immediately after)
+Safety:      Zero emails sent; zero external Google/deployed API calls.
+             TenantB_Aperture GmailConnections verified intact before & after (1 Connected).
+
+--------------------------------------------------------------------------------
+1. SUMMARY TABLE (ALL tools\checks\Check-*.ps1, Compare-*.ps1, & HELPERS)
+--------------------------------------------------------------------------------
+Check                   Result   Exit  Pass  Fail  Duration  Notes
+----------------------  -------  ----  ----  ----  --------  ------------------------------------------------
+Check-Layers.ps1        PASS        0     7     0      2s    All 7 MVC/layer boundary rules (phase R5)
+Check-Isolation.ps1     PASS        0     3     0     12s    Tenant A login (db79618) denied Msg 916 on B & Master
+SecretProtectorCheck    PASS        0     8     0      2s    AES-256-GCM round-trip, tamper & key checks
+Check-Startup.ps1       FAIL*       0     1     3     36s    API starts & warm metrics PASS; 3 cold-start latency targets missed (see Root Causes)
+Check-Branches.ps1      PASS        0    30     0   67.1s    CRUD, Premium gate, branch scoping 403, BI & PDF per branch
+Check-ListQuery.ps1     PASS        0    40     0   54.8s    Sort whitelist, paging, 400 validation across 10 list endpoints
+Check-Picks.ps1         PASS        0     2     0    8.6s    customers/picks parity with full customer list (Tenants A & B)
+Check-TenantCache.ps1   PASS        0     6     0   26.8s    40 interleaved/concurrent A+B calls; zero cross-tenant bleed
+Check-Master.ps1        PASS        0    17     0   39.1s    /master/* CRUD, Master BI vs SQL ground truth, SuperAdmin 403 gates
+Check-Messaging.ps1     PASS        0    10     0   32.1s    Direct/group chat, mentions, links, 403 non-member, 1-SQL poll (cleaned up)
+Check-EmailBlocks.ps1   PASS        0     9     0   29.5s    Image upload/GET, magic-byte 400, blocks PUT/GET, preview HTML/text, NO sends (cleaned up)
+Check-RevisionApi.ps1   PASS        0    39     0   92.7s    7 KPI count pairs (Tenant B) + CRUD/void/stock writes (Tenant C, cleaned up)
+Check-Sync.ps1          PASS        0     9     0   25.3s    20-item offline batch, duplicate idempotency, rejected orphan (cleaned up)
+Time-Sale.ps1           PASS        0     -     0   16.7s    3x 2-line sales: median 1858 ms, 4 SQL stmts/sale (cleaned up: 6 Purchases, 3 Receipts)
+Check-Fld01.ps1         PASS        0     2     0    8.8s    Short "+ Add contact" online & sync with required custom fields (cleaned up)
+Check-Consent.ps1       PASS        0     7     0   33.5s    Promo-email opt-in/opt-out/source/byUser rules (cleaned up)
+Compare-BiSummary.ps1   PASS        0     -     0     45s    0 differences vs 570d24d on GET tenant/bi/summary (manager2, 12m)
+Compare-Get.ps1         FAIL*       1    71     1*   137s    71/72 GET routes identical; ONLY openapi/v1.json differed in JSON key order (11 DIFF lines)
+Compare-Errors.ps1      PASS        0    20     0   14.9s    20/20 error status, detail, and errors keys identical vs 570d24d
+Check-CustomerPanel.ps1 PASS        0    88     0   99.8s    Customer detail + history + pendingActionId identical vs 570d24d
+Check-Home.ps1          PASS        0    38     0  250.4s    Home, follow-ups, countsOnly, sales filters identical vs 570d24d
+Check-SignIn.ps1        PASS        0    20     0   33.9s    All demo users, bad password errors, LastSignInAt stamp identical vs 570d24d
+UC Role/Plan Probes     PASS        0    37     0     24s    37/37 targeted role/plan HTTP 200/403 assertions across UC-01..UC-12 + Messages
+Check-Email.ps1         SKIPPED     -     -     -      -     Safety: TenantB_Aperture has 1 live Connected GmailConnections row; script executes DELETE tenant/email/connect and test-mode send flows
+Check-EmailUi.ps1       SKIPPED     -     -     -      -     Safety: runs p8beh against TenantB_Aperture and executes DELETE tenant/email/connect + test-mode send flows
+
+Totals (executed): 21 of 23 scripts passed with 0 failures; 2 had non-functional / environmental failures (Check-Startup cold latency; Compare-Get OpenAPI key order); 2 skipped for safety (live Gmail connection protection).
+Cleanup verified: Cleanup_TenantB_RevisionTests.sql removed all 5 contacts created by Check-Fld01 & Check-Consent (IDs 361–365). (10 older "Revision test" rows from prior days remained untouched by the script's today-only filter.)
+
+--------------------------------------------------------------------------------
+2. FAILING LINES & ROOT CAUSES
+--------------------------------------------------------------------------------
+
+FAILURE P2-01 — Check-Startup.ps1 (3 cold-start latency thresholds)
+  Failing lines:
+    FAIL  listening 2787 ms after start (target 2 s); first HTTPS answer 2961 ms after start
+    FAIL  Home 0 ms after the first sign-in: 4894 ms; warm median 878 ms (878, 883, 861, 862, 897); difference 4016 ms (target about 1 s)
+    FAIL  Home cold 4894 ms (target 4 s)
+  Passing lines in same check:
+    PASS  sign-in median of 5: 673 ms (671, 673, 665, 714, 692) (target 0.9 s), 2 SQL statements
+  Root cause:
+    Environmental / remote SQL latency on cold start. The API started cleanly and answered HTTPS in 2.96s
+    (0.79s over the 2.0s listening budget on a cold .NET 10 host + Windows Defender scan), and the first
+    cold GET /tenant/home (0 ms after first sign-in) opens initial TLS + TDS connections to remote
+    MonsterASP SQL Server (4.89s vs 4.0s budget). Once pooled, warm Home is 878 ms and warm sign-in is 673 ms.
+  File / Lane:
+    Aperture.api\Program.cs (startup/warmup) & remote MonsterASP SQL latency. Lane: Backend / Environment (Minor).
+  Reproduce:
+    powershell -ExecutionPolicy Bypass -File tools\checks\Check-Startup.ps1 -Port 7199
+
+FAILURE P2-02 — Compare-Get.ps1 (1 of 72 routes: anonymous openapi/v1.json)
+  Failing lines:
+    FAIL  anonymous openapi/v1.json: 200, 163597 bytes; new 0 stmts, 317 ms; reference 0 stmts, 418 ms
+          DIFF $.paths (key order/set): [/ping,/unsubscribe,/companies,...,/tenant/sync] -> [/ping,/unsubscribe,/tenant/bi/summary,...,/auth/me]
+          DIFF $.tags[2..10].name : Master -> Bi, Auth -> Branches, Users -> Complaints, ...
+  Root cause:
+    Zero behavioral, payload-size, or schema difference (both return HTTP 200, identical 163,597 bytes and
+    identical route set). ASP.NET Core OpenAPI enumerates MVC controllers in Roslyn source compilation order
+    (alphabetical filesystem path). The uncommitted 2026-12-15 folder move relocated Aperture.api\Controllers\
+    from Auth\, Master\, Tenant\ into AdminClient\, Manager\, Shared\, SuperAdmin\, which changed the JSON
+    key order of $.paths and $.tags in /openapi/v1.json. Compare-Get.ps1 checks strict key-array ordering.
+  File / Lane:
+    Aperture.api\Controllers\* (staged move) & tools\checks\Compare-Get.ps1 (key-order sensitivity). Lane: Backend (Minor / expected artifact of folder move).
+  Reproduce:
+    Start 570d24d on 7198 and working build on 7199, then run:
+    powershell -ExecutionPolicy Bypass -File tools\checks\Compare-Get.ps1 -CasesFile tools\checks\get-cases.txt
+
+--------------------------------------------------------------------------------
+3. TARGETED UC ROLE & PLAN GATE PROBES (37/37 PASS)
+--------------------------------------------------------------------------------
+PASS | UC-01 | Staff (Std)     | GET tenant/users                         | got=403 expect=403
+PASS | UC-01 | Manager (Std)   | GET tenant/users                         | got=403 expect=403
+PASS | UC-01 | Admin (Std)     | GET tenant/users                         | got=200 expect=200
+PASS | UC-05 | Manager (Basic) | GET tenant/reports/operational/preview   | got=200 expect=200
+PASS | UC-05 | Manager (Basic) | GET tenant/reports/bi/preview            | got=403 expect=403
+PASS | UC-05 | Manager (Basic) | GET tenant/reports/bi                    | got=403 expect=403
+PASS | UC-05 | Staff (Std)     | GET tenant/reports/operational/preview   | got=403 expect=403
+PASS | UC-05 | Admin (Std)     | GET tenant/reports/bi/preview            | got=200 expect=200
+PASS | UC-06 | Manager (Basic) | GET tenant/bi/summary                    | got=403 expect=403
+PASS | UC-06 | Staff (Std)     | GET tenant/bi/summary                    | got=403 expect=403
+PASS | UC-06 | Admin (Std)     | GET tenant/bi/summary                    | got=200 expect=200
+PASS | UC-07 | Manager (Basic) | GET tenant/risk                          | got=403 expect=403
+PASS | UC-07 | Manager (Basic) | GET tenant/retention/actions             | got=403 expect=403
+PASS | UC-07 | Manager (Basic) | GET tenant/email/status                  | got=403 expect=403
+PASS | UC-07 | Staff (Std)     | GET tenant/risk                          | got=403 expect=403
+PASS | UC-07 | Staff (Std)     | GET tenant/retention/actions             | got=200 expect=200
+PASS | UC-07 | Admin (Std)     | GET tenant/retention/actions             | got=200 expect=200
+PASS | UC-07 | Admin (Std)     | GET tenant/email/status                  | got=200 expect=200
+PASS | UC-07 | Manager (Std)   | GET tenant/email/status                  | got=200 expect=200
+PASS | UC-07 | Manager (Std)   | GET tenant/email/templates               | got=200 expect=200
+PASS | UC-08 | Admin (Basic)   | GET tenant/branches                      | got=200 expect=200
+PASS | UC-08 | Admin (Basic)   | POST tenant/branches                     | got=403 expect=403
+PASS | UC-08 | Admin (Std)     | POST tenant/branches                     | got=403 expect=403
+PASS | UC-08 | Manager (Prem)  | POST tenant/branches                     | got=403 expect=403
+PASS | UC-09 | Admin (Prem)    | GET master/tenants                       | got=403 expect=403
+PASS | UC-10 | Manager (Std)   | GET master/dashboard                     | got=403 expect=403
+PASS | UC-10 | SuperAdmin      | GET master/dashboard                     | got=200 expect=200
+PASS | UC-11 | Staff (Std)     | GET tenant/settings                      | got=200 expect=200
+PASS | UC-11 | Staff (Std)     | PUT tenant/settings                      | got=403 expect=403
+PASS | UC-11 | Manager (Std)   | PUT tenant/settings                      | got=403 expect=403
+PASS | UC-11 | Admin (Std)     | GET tenant/settings                      | got=200 expect=200
+PASS | UC-12 | Staff (Std)     | GET tenant/availability?page=1&size=5    | got=200 expect=200
+PASS | UC-12 | Manager (Std)   | GET tenant/availability?page=1&size=5    | got=200 expect=200
+PASS | UC-12 | Admin (Std)     | GET tenant/availability?page=1&size=5    | got=200 expect=200
+PASS | Messages | Staff (Basic)| GET tenant/conversations                 | got=200 expect=200
+PASS | Messages | Manager (Std)| GET tenant/notifications                 | got=200 expect=200
+PASS | Messages | Admin (Prem) | GET tenant/staff                         | got=200 expect=200

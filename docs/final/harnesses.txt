@@ -1,0 +1,93 @@
+================================================================================
+APERTURE CRM — FINAL ROUND P2: CLIENT HARNESSES (BASELINE)
+================================================================================
+
+Date:        2026-12-15 (UTC+08:00)
+Client build: %LOCALAPPDATA%\Temp\aperture-work\revision\build\client (from P1 Build-All.ps1)
+Test API:    https://localhost:7199/ (stopped after run)
+
+--------------------------------------------------------------------------------
+1. SUMMARY TABLE
+--------------------------------------------------------------------------------
+Harness           Args                  Result   Exit  Pass  Fail  Duration  Coverage / Notes
+----------------  --------------------  -------  ----  ----  ----  --------  ------------------------------------------------
+Invoke-Regression ana.lenslight         PASS        0    19     0     43.0s  BehTest: Customers/Sales/Interactions search, chips, paging, picker
+f1beh             (none)                PASS        0    74     0     62.9s  Server sorting, ProblemDetails field errors (Tenant C Premium)
+f3beh             (none)                PASS        0    48     0     61.6s  Users & Branches UI, branch switcher, Premium/Standard/Basic gates (reverts writes)
+f4beh             (none)                PASS        0    67     0     67.3s  SuperAdmin Platform Overview, Tenants & Subscriptions, onboarding 409 (reverts writes)
+f6beh             (none)                PASS        0   143     0    159.4s  Read-only BI tile & list count parity across screens/roles
+f7beh             (none)                PASS        0    14     0     33.1s  Read-only final polish & count parity checks
+p13beh            manager2              FAIL*       1    11     2    157.3s  Standard BI dashboard: 11/13 PASS; 2 FAIL due to U4 Interactions-in-FollowUps redesign (see P2-03)
+p13beh            manager               PASS        0     3     0      8.0s  Basic plan gate: Dashboard blocked cleanly with upgrade message
+p14beh            manager2              PASS        0     9     0     23.6s  Standard Retention & At-risk screens
+p14beh            manager               PASS        0     2     0      9.0s  Basic plan gate: Retention blocked cleanly with upgrade message
+r3beh             manager2              FAIL*       1    41     3    259.0s  BI cards, hovers, drill-down panel, Log action: 41/44 PASS; 3 FAIL from U4 & card redesign (see P2-03, P2-04)
+r5beh             (none)                PASS        0    33     0     37.0s  Graph 6 scatter dots, bands, hover tooltips
+u89beh            100,<scratch>\u89     PASS        0    19     0     55.2s  Read-only Messages (B1) & Email blocks/builder (B2) UI checks
+navbeh            <scratch>\nav         FAIL*       1    13     1     48.4s  Home single-request, SQLite offline cache refresh, stale reload: 13/14 PASS; 1 FAIL from hidden Shortcuts redesign (see P2-05)
+clickbeh          100,<scratch>\click   PASS        0     6     0     14.8s  Real WM_LBUTTONDOWN/UP clicks on all 6 ScottPlot graphs
+r1beh             fld01                 PASS        0     3     0     39.0s  Offline & online "+ Add contact" with required custom fields (2 test contacts cleaned up by Cleanup_TenantB_RevisionTests.sql)
+
+Executed totals: 13 of 16 runs passed with 0 failures (505 PASS, 6 FAIL across 3 harnesses).
+ALL 6 harness failures are stale harness assertions after intentional client UI redesigns (zero API bugs and zero runtime crashes).
+
+Skipped harnesses (documented):
+- p8beh: Requires Check-EmailUi.ps1's fake-Gmail API and deletes TenantB_Aperture.GmailConnections; skipped to protect the live Connected GmailConnections row and uphold the "never send email" rule.
+- f5beh: Creates a real sale (serial F5-CHECK-...) and voids it (leaving a permanent voided receipt in Tenant B's history). Sale + serial + void + stock restoration was proven cleanly on Tenant C (with full SQL cleanup) by Check-RevisionApi.ps1 (39/39 PASS).
+- r1beh (default non-fld01 mode): Creates non-auto-cleaned "R1 Offline Test ..." sales/inquiries on Tenant B. Full 20-item offline sync + duplicate idempotency + rejection was proven with full SQL cleanup by Check-Sync.ps1 (9/9 PASS), and client SQLite offline queueing was proven by r1beh fld01 (3/3 PASS) + navbeh SQLite cache checks.
+- Screenshot-only tools (f2shot, f3shot, f4shot, f5shot, f6shot, f7shot, p15shot, p2shot, r4shot) and tools\p9beh\p9_rehearsal.py: visual capture / rehearsal tools, not behavioral assertion suites.
+
+--------------------------------------------------------------------------------
+2. FAILING LINES & ROOT CAUSES
+--------------------------------------------------------------------------------
+
+FAILURE P2-03 — p13beh (2 FAIL) & r3beh (2 of 3 FAIL): Graph 2 & Graph 3 "Open full list" -> Interactions
+  Failing lines:
+    p13beh-manager2:
+      FAIL Graph 3 'Delay' opens Interactions:  rows = bar 115 · chips:   ->
+      FAIL Graph 2 'Lenses' opens its inquiries:  rows = bar 115  ->
+    r3beh-manager2:
+      FAIL Graph 3 'Delay' opens Interactions filtered:  rows = graph 115  ->
+      FAIL Graph 2 'Lenses' opens Interactions filtered:  rows = graph 115  ->
+  Root cause:
+    In the U4 client navigation redesign (Aperture\Views\Shared\MainShellForm.cs:417-418, 483-485),
+    when Follow-ups is available, Feature.Interactions opens inside FollowUpsView as its second tab
+    (FollowUpsView.ShowInteractions()), rather than as a direct child of pnlContent. Both
+    tools\p13beh\Program.cs:144,153 and tools\r3beh\Program.cs:260,267 call
+    content.Controls.OfType<LogCustomerInteractionView>().FirstOrDefault() (non-recursive direct
+    child lookup), which returns null even though LogCustomerInteractionView opened inside FollowUpsView.
+  File / Lane:
+    tools\p13beh\Program.cs:144,153 and tools\r3beh\Program.cs:260,267 (vs Aperture\Views\Shared\MainShellForm.cs:484).
+    Lane: Client (Minor — stale harness assertion after U4 redesign; add to FRONTEND.md).
+  Reproduce:
+    powershell -ExecutionPolicy Bypass -File tools\checks\Invoke-Harness.ps1 -Name p13beh -HarnessArgs manager2
+
+FAILURE P2-04 — r3beh (1 of 3 FAIL): Dashboard card description newline check
+  Failing line:
+    FAIL every card has its question, what it shows, how to read it, and a non-empty Insight line  ->
+  Root cause:
+    In the dashboard card redesign (Aperture\Views\Shared\ReportsAndAnalytics\ViewBiDashboard\ViewBiDashboardView.cs:462-463),
+    Descriptions[i].Text was simplified to a single-line summary (Summaries[i], no '\n'), while the
+    two-paragraph "note.Description + \n\n + note.HowToRead" text was moved to the info-icon tooltip
+    (InfoFor(i).TipText). tools\r3beh\Program.cs:139 still asserts dash.CardText(i).Description.Contains("\n").
+  File / Lane:
+    tools\r3beh\Program.cs:139 (vs ViewBiDashboardView.cs:462-463).
+    Lane: Client (Minor — stale harness assertion after card redesign; add to FRONTEND.md).
+  Reproduce:
+    powershell -ExecutionPolicy Bypass -File tools\checks\Invoke-Harness.ps1 -Name r3beh -HarnessArgs manager2
+
+FAILURE P2-05 — navbeh (1 FAIL): Hidden sidebar Shortcuts count check
+  Failing line:
+    FAIL  the Shortcuts show Home's counts  -- Overdue shortcut count ""
+    (Also noted in log: "clicked navInteractions: the crumb did not change (Work / Sales)")
+  Root cause:
+    In the sidebar redesign (Aperture\Views\Shared\MainShellForm.cs:409-413), lblShortcuts and flpShortcuts
+    (containing btnOverdue, btnReadyToCall, btnFollowUpInquiries) were intentionally hidden (Visible = false)
+    and cleared via NavShell.SetShortcut(btnOverdue, "bad", null). Likewise navInteractions is hidden when
+    InteractionsInFollowUps is true (MainShellForm.cs:389). tools\navbeh\Program.cs:196-198 still asserts
+    that btnOverdue carries a non-empty numeric shortcut badge.
+  File / Lane:
+    tools\navbeh\Program.cs:196-198,203 (vs Aperture\Views\Shared\MainShellForm.cs:389,409-413).
+    Lane: Client (Minor — stale harness assertion after sidebar redesign; add to FRONTEND.md).
+  Reproduce:
+    powershell -ExecutionPolicy Bypass -File tools\checks\Invoke-Harness.ps1 -Name navbeh -HarnessArgs <outDir>
