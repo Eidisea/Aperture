@@ -91,3 +91,31 @@ FAILURE P2-05 — navbeh (1 FAIL): Hidden sidebar Shortcuts count check
     Lane: Client (Minor — stale harness assertion after sidebar redesign; add to FRONTEND.md).
   Reproduce:
     powershell -ExecutionPolicy Bypass -File tools\checks\Invoke-Harness.ps1 -Name navbeh -HarnessArgs <outDir>
+
+FAILURE P2-06 — Unhandled WinForms ObjectDisposedException ("Object name: 'TextBox'") during r1beh-fld01 (USER SCREENSHOT)
+  Symptom:
+    Modal WinForms ThreadExceptionDialog on window "Aperture CRM · Lens & Light" during r1beh-fld01
+    (captured by user at 2026-12-15 19:46:30):
+      "Unhandled exception has occurred in your application.
+       Cannot access a disposed object. Object name: 'TextBox'."
+    Because WinForms harnesses do not install Program.Main's global exception handler and the modal
+    dialog did not abort stdout, r1beh-fld01 still printed "3/3 passed" and exited 0.
+  Root cause (verified in client code):
+    1. Aperture\Views\Shared\CustomerManagement\RecordCustomerTransaction\RecordSalePanel.cs:87-91
+       ShowNextReceiptAsync() awaits _client.NextReceiptHintAsync(dtpDate.Value.Date) and then
+       unconditionally accesses txtReceipt (a TextBox) and calls UiTheme.Apply(txtReceipt) without
+       checking if (IsDisposed || txtReceipt.IsDisposed) return; (likewise line 83 calls .Focus()
+       after await Task.WhenAll(...) without an IsDisposed guard). When RecordSalePanel is closed
+       (e.g. while offline or on a slow API response, as r1beh-fld01 does right after saving an
+       offline contact), the in-flight request completes after ClosePanel() disposes the panel and
+       throws ObjectDisposedException on 'TextBox'.
+    2. Aperture\Views\Shared\Components\NewContactBox.cs:44
+       BeginInvoke(new Action(() => (txtNewName.TextLength == 0 ? txtNewName : txtNewMobile).Focus()))
+       also lacks an IsDisposed / txtNewName.IsDisposed guard.
+  Severity / Lane:
+    Major (Client crash / unhandled exception dialog on fast panel close or offline timeout).
+    Lane: Client (Aperture\) — report to Claude in FRONTEND.md (do not edit Aperture\ from backend lane).
+  Reproduce:
+    Open RecordSalePanel (especially while offline or on a slow connection) and close the panel before
+    GET /tenant/sales/next-receipt finishes; or run tools\r1beh in fld01 mode.
+
