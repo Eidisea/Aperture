@@ -107,6 +107,10 @@ namespace Aperture.Api.Services
             if (Gate(u) is IResult no) return no;
             if (body.PromoCooldownDays is < 7 or > 365) return Field("Wait between offers: 7 to 365 days.", "promoCooldownDays");
             if (body.PromoDailyCap is < 1 or > 400) return Field("Offers a day: 1 to 400 (Gmail allows about 500).", "promoDailyCap");
+            if (body.PromoConversionWindowDays is < 1 or > 180)
+                return Field("Count a purchase as the offer's result for 1 to 180 days after the email.", "promoConversionWindowDays");
+            if (body.PromoHoldoutPercent is > 50)
+                return Field("Holdout control group percentage must be 0 to 50.", "promoHoldoutPercent");
             var res = await _repo.UpdatePromoSettingsAsync(u.RequireCompanyId(), body);
             return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
         }
@@ -164,7 +168,7 @@ namespace Aperture.Api.Services
                     var unsubUrl = UnsubscribeUrl(baseUrl, companyId, r.UnsubscribeToken);
                     html = EmailComposer.RenderHtml(data.BlockSet, values, storeName, unsubUrl, imgId => $"tenant/email/images/{imgId}");
                 }
-                return new OfferPreview(r.CustomerId, r.CustomerName, to, subject, text, html);
+                return new OfferPreview(r.CustomerId, r.CustomerName, to, subject, text, html, PreviewEvidenceFor(r, data));
             }).ToList());
         }
 
@@ -390,6 +394,21 @@ namespace Aperture.Api.Services
             return Results.Ok(await _repo.ListSendsAsync(u.RequireCompanyId(), actionId, customerId, StaleSending));
         }
 
+        /// <summary>Final round P7: why one promotional email was sent (eligibility, offer, the action's evidence) and its conversion.</summary>
+        public async Task<IResult> GetSendEvidenceAsync(int id, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            var e = await _repo.GetSendEvidenceAsync(u.RequireCompanyId(), u.Actor(), id, ct);
+            return e == null ? NotFound("The email") : Results.Ok(e);
+        }
+
+        /// <summary>Final round P7 (D3=A): promotion conversion vs holdout control lift summary.</summary>
+        public async Task<IResult> GetHoldoutSummaryAsync(DateTime? from, DateTime? to, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            return Results.Ok(await _repo.GetHoldoutSummaryAsync(u.RequireCompanyId(), from, to, ct));
+        }
+
         public async Task<string> UnsubscribeHtmlAsync(string? t)
         {
             var store = "the store";
@@ -517,6 +536,18 @@ namespace Aperture.Api.Services
         }
 
         private static string StripTestPrefix(string subject) => Regex.Replace(subject, @"^\[TEST for [^\]]*\] ", "");
+
+        /// <summary>Final round P7: the same reasons the send will freeze in EmailSendEvidence, shown in the preview.</summary>
+        private static PreviewEvidence PreviewEvidenceFor(EmailEligibility r, EmailPreviewData data)
+        {
+            var rule = r.MatchedRuleId is int id ? data.Rules?.FirstOrDefault(x => x.RuleId == id) : null;
+            var match = r.LastCategory == null ? null
+                : data.TemplateCategories?.FirstOrDefault(c => string.Equals(c, r.LastCategory, StringComparison.OrdinalIgnoreCase));
+            var reason = rule?.DefaultTemplateId == data.Template.TemplateId ? "RuleDefault" : match != null ? "CategoryMatch" : "StaffChoice";
+            var who = ToRecipient(r, data.CooldownDays);
+            return new PreviewEvidence(r.Segment, r.Reasons, rule?.RuleId, rule?.Name, rule?.BusinessReason, reason, r.LastCategory, match,
+                who.CanEmail, who.Reason);
+        }
 
         private static Recipient ToRecipient(EmailEligibility e, int cooldownDays)
         {

@@ -16,6 +16,8 @@ namespace Aperture.Domain.Interfaces
             DateTime? outcomeFrom, DateTime? outcomeTo, string? q, int? page, int? size, SortRequest sort, CancellationToken ct = default);
 
         Task<RetentionActionView?> GetActionAsync(int companyId, Actor actor, int id);
+        /// <summary>Final round P7: the evidence frozen with the action; null when not found or not visible to the actor.</summary>
+        Task<ActionEvidenceView?> GetActionEvidenceAsync(int companyId, Actor actor, int id, CancellationToken ct = default);
 
         Task<RepoResult<RetentionActionView>> CreateActionAsync(
             int companyId, Actor actor, int customerId, int actionTypeId, string insightSource,

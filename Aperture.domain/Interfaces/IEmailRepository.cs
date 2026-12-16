@@ -1,5 +1,6 @@
 using Aperture.Domain.Models.Common;
 using Aperture.Domain.Models.Email;
+using Aperture.Domain.Models.Retention;
 
 namespace Aperture.Domain.Interfaces
 {
@@ -33,6 +34,8 @@ namespace Aperture.Domain.Interfaces
         Task MarkConnectionExpiredAsync(int companyId, string code);
 
         Task<List<SendView>> ListSendsAsync(int companyId, int? actionId, int? customerId, TimeSpan staleSending);
+        /// <summary>Final round P7: why one promotional email was sent, and whether it converted; null when not found.</summary>
+        Task<SendEvidenceView?> GetSendEvidenceAsync(int companyId, Actor actor, int sendId, CancellationToken ct = default);
 
         Task<(string StoreName, int UpdatedRows)> UnsubscribeByTokenAsync(int companyId, Guid token);
 
@@ -48,5 +51,8 @@ namespace Aperture.Domain.Interfaces
         // P5 (Note 1): email template promoted categories junction
         Task<RepoResult<List<EmailTemplateCategoryLink>>> GetTemplateCategoriesAsync(int companyId, int templateId, CancellationToken ct = default);
         Task<RepoResult<List<EmailTemplateCategoryLink>>> SaveTemplateCategoriesAsync(int companyId, int templateId, List<int> categoryIds, CancellationToken ct = default);
+
+        // P7 (D3=A): optional promotion holdout control group & lift summary
+        Task<PromotionHoldoutSummary> GetHoldoutSummaryAsync(int companyId, DateTime? from, DateTime? to, CancellationToken ct = default);
     }
 }

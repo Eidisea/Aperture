@@ -68,6 +68,14 @@ namespace Aperture.Api.Services
             return a == null ? NotFound("The retention action") : Results.Ok(a);
         }
 
+        /// <summary>Final round P7: why this customer, as frozen when the action was created.</summary>
+        public async Task<IResult> GetActionEvidenceAsync(int id, ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (Gate(u) is IResult no) return no;
+            var e = await _repo.GetActionEvidenceAsync(u.RequireCompanyId(), u.Actor(), id, ct);
+            return e == null ? NotFound("The retention action") : Results.Ok(e);
+        }
+
         public async Task<IResult> CreateActionAsync(ActionSave body, ClaimsPrincipal u)
         {
             if (Gate(u) is IResult no) return no;

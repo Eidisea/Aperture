@@ -43,7 +43,8 @@ namespace Aperture.Api.Reports
                     "2. Analytical figures (Figures 1–6)",
                     $"3. At-risk & lost customers ({atRisk.Count})",
                     $"4. Retention actions in the period ({actions.Count})",
-                    "Appendix A. KPI definitions"
+                    "Appendix A. KPI definitions",
+                    "Appendix B. Data sources and definitions"
                 });
 
             // ---------- 1. Executive summary & KPI scorecard ----------
@@ -154,6 +155,15 @@ namespace Aperture.Api.Reports
                 };
                 Row(tApp, k.Name, unitLabel, k.Definition);
             }
+
+            // ---------- Appendix B. Data sources and definitions (final round P7) ----------
+            var evidence = bi.Kpis.Where(k => k.Evidence != null).Select(k => k.Evidence!)
+                .Concat(bi.Graphs.Notes.Where(n => n.Evidence != null).Select(n => n.Evidence!))
+                .ToDictionary(e => e.Definition.Key);
+            DataSourcesAppendix(section, "Appendix B. Data sources and definitions",
+                "Where every KPI and figure comes from, why the store measures it, and what this report counted and left out. "
+                + "The live dashboard serves the same definitions.",
+                BiMetricCatalog.All, key => evidence.TryGetValue(key, out var e) ? e : null);
 
             return Lock(doc, ownerPassword);
         }

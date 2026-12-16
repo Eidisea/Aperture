@@ -104,6 +104,11 @@ namespace Aperture.Domain.Entities
         public DateTime SentAt { get; set; }
         public string SentByUserId { get; set; } = string.Empty;
         public short Attempts { get; set; } = 1;
+        /// <summary>Final round P7: the customer's first receipt within the conversion window after this email (null = not converted yet).</summary>
+        public int? ConvertedReceiptId { get; set; }
+        public DateTime? ConvertedAt { get; set; }
+        /// <summary>The window in days that applied when the conversion was stamped (TenantSettings.PromoConversionWindowDays then).</summary>
+        public short? ConversionWindowDays { get; set; }
 
         public RetentionAction? Action { get; set; }
         public TenantUser? SentByUser { get; set; }

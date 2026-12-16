@@ -4,6 +4,7 @@ using Aperture.Domain.Entities.Shared.ReportsAndAnalytics;
 using Aperture.Domain.Interfaces;
 using Aperture.Domain.Models.Common;
 using Aperture.Domain.Models.Email;
+using Aperture.Domain.Models.Retention;
 using Aperture.Domain.Rules;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Identity;
@@ -77,8 +78,44 @@ namespace Aperture.Infrastructure.Repositories
             if (s == null) return RepoResult<PromoSettingsResponse>.Fail(RepoErrors.NotFound("The store settings"));
             s.PromoCooldownDays = body.PromoCooldownDays ?? s.PromoCooldownDays;
             s.PromoDailyCap = body.PromoDailyCap ?? s.PromoDailyCap;
+            s.PromoConversionWindowDays = body.PromoConversionWindowDays ?? s.PromoConversionWindowDays;
+            s.PromoHoldoutPercent = body.PromoHoldoutPercent ?? s.PromoHoldoutPercent;
             await db.SaveChangesAsync();
-            return RepoResult<PromoSettingsResponse>.Ok(new PromoSettingsResponse(s.PromoCooldownDays, s.PromoDailyCap));
+            return RepoResult<PromoSettingsResponse>.Ok(new PromoSettingsResponse(s.PromoCooldownDays, s.PromoDailyCap, s.PromoConversionWindowDays, s.PromoHoldoutPercent));
+        }
+
+        public async Task<PromotionHoldoutSummary> GetHoldoutSummaryAsync(int companyId, DateTime? from, DateTime? to, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            var s = await db.TenantSettings.AsNoTracking().FirstAsync(ct);
+            var end = (to ?? StoreClock.Today).Date;
+            var start = (from ?? end.AddMonths(-12).AddDays(1)).Date;
+            var endExcl = end.AddDays(1);
+
+            var sentQ = db.EmailSends.AsNoTracking()
+                .Where(x => !x.TestMode && x.Status == EmailSendStatus.Sent && x.SentAt >= start && x.SentAt < endExcl);
+            var sentCount = await sentQ.CountAsync(ct);
+            var sentConverted = await sentQ.CountAsync(x => x.ConvertedReceiptId != null, ct);
+
+            var holdQ = db.PromotionHoldouts.AsNoTracking()
+                .Where(h => h.HeldOutAt >= start && h.HeldOutAt < endExcl);
+            var holdCount = await holdQ.CountAsync(ct);
+            var holdConverted = await holdQ.CountAsync(h => h.ConvertedReceiptId != null, ct);
+
+            var items = await holdQ.OrderByDescending(h => h.HeldOutAt).Take(100)
+                .Select(h => new PromotionHoldoutRow(
+                    h.HoldoutId, h.CustomerId, h.Customer!.CustomerName, h.TemplateId, h.Template!.Name,
+                    h.RuleId, h.HeldOutAt, h.Segment, h.LifetimeValue, h.ConversionWindowDays,
+                    h.ConvertedReceiptId, h.ConvertedAt))
+                .ToListAsync(ct);
+
+            static decimal? Pct(int n, int d) => d == 0 ? null : Math.Round(100m * n / d, 1);
+            var sentRate = Pct(sentConverted, sentCount);
+            var holdRate = Pct(holdConverted, holdCount);
+            decimal? lift = sentRate != null && holdRate != null ? Math.Round(sentRate.Value - holdRate.Value, 1) : null;
+
+            return new PromotionHoldoutSummary(s.PromoHoldoutPercent, s.PromoConversionWindowDays,
+                sentCount, sentConverted, sentRate, holdCount, holdConverted, holdRate, lift, items);
         }
 
         public async Task<Paged<EmailTemplateDto>> ListTemplatesAsync(int companyId, bool includeInactive, int? page, int? size)
@@ -135,7 +172,13 @@ namespace Aperture.Infrastructure.Repositories
             var blockSet = blocks.Count > 0 ? new EmailBlockSet(templateRow.PreviewText, blocks) : null;
             var callerEmail = (await _um.FindByIdAsync(callerUserId))?.Email;
             var rows = await EligibilityAsync(db, ids);
-            return RepoResult<EmailPreviewData>.Ok(new EmailPreviewData(template, callerEmail, rows, blockSet));
+            var ruleIds = rows.Where(r => r.MatchedRuleId != null).Select(r => r.MatchedRuleId!.Value).Distinct().ToList();
+            var rules = await db.RetentionRules.AsNoTracking().Where(r => ruleIds.Contains(r.RuleId))
+                .Select(r => new PreviewRule(r.RuleId, r.Name, r.BusinessReason, r.DefaultTemplateId)).ToListAsync();
+            var categories = await db.EmailTemplateCategories.AsNoTracking().Where(tc => tc.TemplateId == templateRow.TemplateId)
+                .Select(tc => tc.Category!.Name).ToListAsync();
+            var cooldown = (await RepoHelpers.GetSettingsAsync(db)).PromoCooldownDays;
+            return RepoResult<EmailPreviewData>.Ok(new EmailPreviewData(template, callerEmail, rows, blockSet, rules, categories, cooldown));
         }
 
         public async Task<string?> GetUserEmailAsync(string userId) =>
@@ -180,6 +223,13 @@ namespace Aperture.Infrastructure.Repositories
                         new Dictionary<string, object?> { ["field"] = "customerIds", ["refused"] = refused }));
                 var today = StoreClock.Today;
                 var sentToday = await db.EmailSends.CountAsync(s => s.SentAt >= today && s.Status != EmailSendStatus.Failed, ct);
+                // final round P7: the facts behind each action and the reason for this offer, frozen with the send
+                var evidence = await PromotionEvidence.LoadAsync(db, input.CustomerIds, ct);
+                var templateCategories = await db.EmailTemplateCategories.AsNoTracking().Where(tc => tc.TemplateId == input.TemplateId)
+                    .Select(tc => tc.Category!.Name).ToListAsync(ct);
+                var ruleTemplates = await db.RetentionRules.AsNoTracking().Where(k => k.DefaultTemplateId != null)
+                    .Select(k => new { k.RuleId, k.DefaultTemplateId }).ToDictionaryAsync(k => k.RuleId, k => k.DefaultTemplateId, ct);
+                var position = 0;
                 if (sentToday + rows.Count > settings.PromoDailyCap)
                     return RepoResult<List<QueuedEmailItem>>.Fail(RepoErrors.Conflict(
                         $"Today's limit is {settings.PromoDailyCap}: {sentToday} sent, {rows.Count} selected.",
@@ -206,6 +256,25 @@ namespace Aperture.Infrastructure.Repositories
                     foreach (var (reasonId, summary) in RiskReasonParser.Parse(r.Reasons, r.Segment))
                         db.RetentionActionReasons.Add(new RetentionActionReason { Action = action, ReasonId = reasonId, ObservedSummary = summary });
                     db.EmailSends.Add(send);
+                    db.RetentionActionEvidence.AddRange(PromotionEvidence.For(evidence, r.CustomerId, action, settings));
+                    evidence.Facts.TryGetValue(r.CustomerId, out var facts);
+                    var categoryMatch = r.LastCategory != null ? templateCategories.FirstOrDefault(c => string.Equals(c, r.LastCategory, StringComparison.OrdinalIgnoreCase)) : null;
+                    var ruleDefault = r.MatchedRuleId is int mr && ruleTemplates.TryGetValue(mr, out var dt) && dt == input.TemplateId;
+                    db.EmailSendEvidence.Add(new Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence
+                    {
+                        Send = send, CheckedAt = StoreClock.Now,
+                        ConsentOptIn = r.OptIn, ConsentAt = r.OptInAt, ConsentSource = r.OptInSource, Unsubscribed = r.OptOutAt != null,
+                        AddressValid = true, CooldownDays = settings.PromoCooldownDays, LastPromoAt = r.LastSent,
+                        CooldownPassed = r.LastSent == null || (today - r.LastSent.Value.Date).Days >= settings.PromoCooldownDays,
+                        SentTodayBefore = sentToday + position, DailyCap = settings.PromoDailyCap, Segment = r.Segment ?? "",
+                        TemplateId = input.TemplateId, RuleId = r.MatchedRuleId,
+                        TemplateReason = ruleDefault ? Aperture.Domain.Entities.Shared.ReportsAndAnalytics.OfferReasons.RuleDefault
+                            : categoryMatch != null ? Aperture.Domain.Entities.Shared.ReportsAndAnalytics.OfferReasons.CategoryMatch
+                            : Aperture.Domain.Entities.Shared.ReportsAndAnalytics.OfferReasons.StaffChoice,
+                        LastCategory = r.LastCategory, CategoryMatch = categoryMatch,
+                        ValueBand = facts?.ValueBand, LifetimeValue = facts?.LifetimeValue
+                    });
+                    position++;
                     queued.Add((r, action, send));
                 }
                 try { await db.SaveChangesAsync(ct); }
@@ -278,6 +347,37 @@ namespace Aperture.Infrastructure.Repositories
             var now = StoreClock.Now;
             await db.GmailConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, GmailStatus.Expired)
                 .SetProperty(c => c.LastError, "Google: " + code).SetProperty(c => c.LastErrorAt, now));
+        }
+
+        public async Task<SendEvidenceView?> GetSendEvidenceAsync(int companyId, Actor actor, int sendId, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            var s = await db.EmailSends.AsNoTracking().Where(x => x.SendId == sendId)
+                .Select(x => new
+                {
+                    x.SendId, x.ActionId, x.CustomerId, x.SentAt, x.TestMode, x.Status, x.ConvertedReceiptId, x.ConvertedAt, x.ConversionWindowDays,
+                    CustomerName = db.Customers.Where(c => c.CustomerId == x.CustomerId).Select(c => c.CustomerName).FirstOrDefault(),
+                    ReceiptNo = db.Receipts.Where(r => r.ReceiptId == x.ConvertedReceiptId).Select(r => r.ReceiptNo).FirstOrDefault()
+                }).FirstOrDefaultAsync(ct);
+            if (s == null) return null;
+            var action = await RetentionRepository.ActionEvidenceAsync(db, actor, s.ActionId, ct);
+            if (action == null) return null;   // not visible to this user
+            var e = await db.EmailSendEvidence.AsNoTracking().Where(x => x.SendId == sendId)
+                .Select(x => new
+                {
+                    x.CheckedAt, x.ConsentOptIn, x.ConsentAt, x.ConsentSource, x.Unsubscribed, x.AddressValid, x.CooldownDays, x.LastPromoAt,
+                    x.CooldownPassed, x.SentTodayBefore, x.DailyCap, x.Segment, x.TemplateId, x.RuleId, x.TemplateReason, x.LastCategory,
+                    x.CategoryMatch, x.ValueBand, x.LifetimeValue,
+                    TemplateName = db.EmailTemplates.Where(t => t.TemplateId == x.TemplateId).Select(t => t.Name).FirstOrDefault(),
+                    RuleName = db.RetentionRules.Where(r => r.RuleId == x.RuleId).Select(r => r.Name).FirstOrDefault()
+                }).FirstOrDefaultAsync(ct);
+            return new SendEvidenceView(s.SendId, s.ActionId, s.CustomerId, s.CustomerName ?? "", s.SentAt, s.TestMode, s.Status,
+                e == null ? null : new SendEligibilityView(e.CheckedAt, e.ConsentOptIn, e.ConsentAt, e.ConsentSource, e.Unsubscribed, e.AddressValid,
+                    e.CooldownDays, e.LastPromoAt, e.CooldownPassed, e.SentTodayBefore, e.DailyCap, e.Segment),
+                e == null ? null : new SendOfferView(e.TemplateId, e.TemplateName, e.TemplateReason, e.RuleId, e.RuleName, e.LastCategory,
+                    e.CategoryMatch, e.ValueBand, e.LifetimeValue),
+                new SendConversionView(s.ConvertedReceiptId != null, s.ReceiptNo, s.ConvertedAt, s.ConversionWindowDays),
+                action);
         }
 
         public async Task<List<SendView>> ListSendsAsync(int companyId, int? actionId, int? customerId, TimeSpan staleSending)
@@ -471,7 +571,8 @@ namespace Aperture.Infrastructure.Repositories
                 db.EmailSends.Where(s => s.CustomerId == c.CustomerId && s.Status != EmailSendStatus.Failed).Max(s => (DateTime?)s.SentAt),
                 db.Purchases.Where(x => x.Receipt!.CustomerId == c.CustomerId && !x.IsVoided).OrderByDescending(x => x.Receipt!.PurchaseDate)
                     .Select(x => x.Category!.Name).FirstOrDefault(),
-                db.CustomerRisk.Where(r => r.CustomerId == c.CustomerId).Select(r => r.MatchedRuleId).FirstOrDefault()))
+                db.CustomerRisk.Where(r => r.CustomerId == c.CustomerId).Select(r => r.MatchedRuleId).FirstOrDefault(),
+                c.EmailOptInAt, c.EmailOptInSource))
             .ToListAsync();
     }
 }

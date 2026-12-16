@@ -1,0 +1,37 @@
+== Check-Evidence  2026-12-16 14:04:34 +08:00  database ApertureEvidenceCheck_e2ebbe88 on (localdb)\MSSQLLocalDB (throwaway)
+0) build the harness
+1) create the database up to P6 and load the synthetic data
+   519 customers in vw_CustomerRisk; 9 emails
+2) apply P7
+  PASS  vw_CustomerRisk unchanged by P7 (519 rows, every column)
+   converted by the backfill: E1@20->E1-B, E4@15->E4-B
+  PASS  backfill: only E1 and the later of E4's two emails (last touch); test mode, failed, voided and out-of-window left out
+  PASS  backfilled rows carry the 30-day window and a ConvertedAt
+  PASS  TenantSettings.PromoConversionWindowDays defaults to 30
+  PASS  no system-named default constraints left (all DF_<Table>_<Column>)
+  PASS  both frozen-evidence triggers exist
+  PASS  both evidence tables have an MS_Description
+3) write actions through the evidence writer
+   harness: 54 actions, 143 evidence rows
+   by rule: none: 5 actions, 10 rows; 1: 14 actions, 28 rows; 2: 14 actions, 42 rows; 3: 14 actions, 42 rows; 4: 7 actions, 21 rows
+  PASS  every rule-matched action records one row per condition of its rule
+  PASS  every recorded condition: the value seen passes the rule's threshold (0 failing)
+  PASS  every action records its lifetime value and band once
+  PASS  actions no rule matched: no rule rows, but the days since the last purchase are recorded
+  PASS  every source row the evidence points to exists, and every row has a summary
+   e.g. RuleCondition CycleRatio: Gone past the lost point: no purchase in 629 days, 10.48× the usual 60 days (rule: days since last purchase ÷ usual cycle > 3, from LostMultiplier).
+   e.g. Context LifetimeValue: Lifetime value ₱6,540.00 (Under ₱30k) over 3 receipts.
+4) conversions from new sales (stamped twice)
+   converted now: E1@20->E1-B, E4@15->E4-B, E7@5->E7-T
+  PASS  E7 (email 5 days before the sale) converted once; E8 (40 days) not; stamping twice changed nothing
+5) evidence is frozen; cascade on delete
+  PASS  editing a recorded fact is refused by TR_RetentionActionEvidence_Frozen
+   clearing RuleId (what a rule delete would do through SET NULL) is still allowed
+  PASS  deleting an action deletes its evidence (cascade)
+6) revert P7 (Down), then apply it again
+  PASS  Down removes the evidence tables
+  PASS  Down removes the conversion columns and the setting
+  PASS  vw_CustomerRisk unchanged after Down
+  PASS  re-applying P7 backfills the same conversions (E7 now counts, its sale exists)
+   cleanup: dropped ApertureEvidenceCheck_e2ebbe88
+RESULT: PASS

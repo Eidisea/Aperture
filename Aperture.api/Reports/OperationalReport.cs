@@ -53,7 +53,8 @@ namespace Aperture.Api.Reports
                     $"2. Interactions by type, status & channel ({totalInteractions})",
                     $"3. Open complaints ({openComplaints.Count})",
                     $"4. Sales & payment totals ({sales.Count} receipts)",
-                    "Appendix A. Report definitions"
+                    "Appendix A. Report definitions",
+                    "Appendix B. Data sources and definitions"
                 });
 
             // ---------- 1. Executive summary ----------
@@ -138,6 +139,12 @@ namespace Aperture.Api.Reports
             Row(tApp, "Open complaints", "Complaints currently in Open or In Progress status as of report generation time, regardless of date range.");
             Row(tApp, "Inquiries by channel", "Customer inquiries logged within the period grouped by counter channel (Walk-in, Phone, Chat, Email).");
             Row(tApp, "Period timezone", "All dates and timestamps use Philippine Time (UTC+08:00).");
+
+            // ---------- Appendix B. Data sources and definitions (final round P7) ----------
+            DataSourcesAppendix(section, "Appendix B. Data sources and definitions",
+                "The measures behind this report's sections, from the same catalog as the BI dashboard and BI report.",
+                new[] { "graph-1", BiMetricCatalog.InquiryConversion, BiMetricCatalog.ComplaintResolution, "graph-5" }
+                    .Select(k => BiMetricCatalog.Find(k)!));
 
             return Lock(doc, ownerPassword);
         }

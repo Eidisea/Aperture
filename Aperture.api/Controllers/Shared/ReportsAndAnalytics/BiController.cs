@@ -22,5 +22,11 @@ namespace Aperture.Api.Controllers.Tenant
         public Task<IResult> GraphRecords(int n, [FromQuery] string? key, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
             [FromQuery] int? branchId, [FromQuery] int? page, [FromQuery] int? size, CancellationToken ct) =>
             _bi.GetGraphRecordsAsync(n, key, from, to, branchId, page, size, User, ct);
+
+        /// <summary>Final round P7 (note 4): the rows behind one KPI tile; key from the metric catalog (for example repeat-customer-rate).</summary>
+        [HttpGet("kpis/{key}/records")]
+        public Task<IResult> KpiRecords(string key, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
+            [FromQuery] int? branchId, [FromQuery] int? page, [FromQuery] int? size, CancellationToken ct) =>
+            _bi.GetKpiRecordsAsync(key, from, to, branchId, page, size, User, ct);
     }
 }

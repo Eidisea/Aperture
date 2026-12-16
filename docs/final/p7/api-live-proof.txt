@@ -1,0 +1,19 @@
+﻿PASS  GET tenant/bi/summary -> HTTP 200
+PASS  All 7 KPIs include structured evidence (7/7)
+PASS  All 6 GraphNotes include structured evidence (6/6)
+PASS  GET tenant/bi/kpis/active-customers/records -> HTTP 200, total=168
+PASS  GET tenant/bi/kpis/repeat-customer-rate/records -> HTTP 200, total=214
+PASS  GET tenant/bi/kpis/inquiry-conversion/records -> HTTP 200, total=338
+PASS  GET tenant/bi/kpis/complaint-resolution/records -> HTTP 200, total=319
+PASS  GET tenant/bi/kpis/average-rating/records -> HTTP 200, total=383
+PASS  GET tenant/bi/kpis/at-risk-customers/records -> HTTP 200, total=36
+PASS  GET tenant/bi/kpis/retention-success/records -> HTTP 200, total=177
+PASS  GET tenant/reports/operational -> HTTP 200, 150849 bytes, header=%PDF-
+PASS  GET tenant/reports/bi -> HTTP 200, 362839 bytes, header=%PDF-
+PASS  GET tenant/retention/rules -> HTTP 200, seeded rules=4
+PASS  POST tenant/email/preview -> HTTP 200, templateReason=CategoryMatch, rule=Gone past the lost point
+PASS  GET tenant/email/holdouts -> HTTP 200, holdoutPct=0, window=30
+PASS  GET tenant/retention/actions/264/evidence (manager2) -> HTTP 200
+PASS  Compare-BiSummary vs 570d24d: 0 non-evidence differences (13 additive evidence/key diffs)
+SUMMARY: fails=0
+Stopped test API on 7199.

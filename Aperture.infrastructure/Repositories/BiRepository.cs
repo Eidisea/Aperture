@@ -4,6 +4,7 @@ using Aperture.Domain.Interfaces;
 using Aperture.Domain.Models.Bi;
 using Aperture.Domain.Models.Common;
 using Aperture.Domain.Models.Sales;
+using Aperture.Domain.Rules;
 using Aperture.Infrastructure.Data;
 using Aperture.Infrastructure.Tenancy;
 using Aperture.Infrastructure.Time;
@@ -69,6 +70,7 @@ namespace Aperture.Infrastructure.Repositories
             var peopleTask = topType == null ? Task.FromResult(0) : PeopleAsync(riskDb, start, until, topType.Id, branchId, ct);
             await Task.WhenAll(askedTask, openTask, peopleTask);
             var asked = await askedTask;
+            var exclusions = await ExclusionsAsync(kpiDb, start, end, until, branchId, ct);
 
             var segments = risk.Rows.GroupBy(r => r.Segment).ToDictionary(x => x.Key, x => x.Count());
             int seg(string s) => segments.TryGetValue(s, out var n) ? n : 0;
@@ -77,7 +79,34 @@ namespace Aperture.Infrastructure.Repositories
 
             return RepoResult<BiLoadedData>.Ok(new BiLoadedData(
                 await kpiTask, g.ReturningVsNew, g.InquiryTopics, g.ComplaintTypes, g.RetentionOutcomes, g5, g6, flagged,
-                seg(RiskSegments.New) + seg(RiskSegments.Active), seg(RiskSegments.AtRisk), settings, facts));
+                seg(RiskSegments.New) + seg(RiskSegments.Active), seg(RiskSegments.AtRisk), settings, facts, exclusions));
+        }
+
+        /// <summary>Final round P7: the rows the dashboard leaves out on purpose, in one round trip (shown in each measure's evidence).</summary>
+        private static async Task<BiExclusions> ExclusionsAsync(TenantCrmDbContext db, DateTime start, DateTime end, DateTime until, int? branchId, CancellationToken ct)
+        {
+            var startDate = start.Date;
+            var endDate = end.Date;
+            var x = await db.TenantSettings.AsNoTracking().Where(s => s.SettingsId == 1).Select(s => new
+            {
+                Voided = db.Purchases.Count(p => p.IsVoided && p.Receipt!.PurchaseDate >= startDate && p.Receipt.PurchaseDate <= endDate
+                    && (branchId == null || p.Receipt.BranchId == branchId.Value)),
+                Inactive = db.Customers.Count(c => !c.IsActive && (branchId == null || c.BranchId == branchId.Value)),
+                NoPurchase = db.Customers.Count(c => c.IsActive && (branchId == null || c.BranchId == branchId.Value)
+                    && !db.Receipts.Any(r => r.CustomerId == c.CustomerId && r.Lines.Any(p => !p.IsVoided))),
+                Pending = db.RetentionActions.Count(a => a.Status == RetentionStatus.Pending && (branchId == null || a.BranchId == branchId.Value)),
+                OpenInq = db.Inquiries.Count(i => i.CreatedAt >= start && i.CreatedAt < until && i.Status != InquiryStatus.Converted
+                    && i.Status != InquiryStatus.Closed && (branchId == null || i.BranchId == branchId.Value)),
+                Unresolved = db.Complaints.Count(c => c.CreatedAt >= start && c.CreatedAt < until && c.ResolvedAt == null
+                    && (branchId == null || c.BranchId == branchId.Value)),
+                PromoSent = db.EmailSends.Count(e => !e.TestMode && e.Status == EmailSendStatus.Sent && e.SentAt >= start && e.SentAt < until
+                    && (branchId == null || e.Action!.BranchId == branchId.Value)),
+                PromoConverted = db.EmailSends.Count(e => !e.TestMode && e.Status == EmailSendStatus.Sent && e.SentAt >= start && e.SentAt < until
+                    && e.ConvertedReceiptId != null && (branchId == null || e.Action!.BranchId == branchId.Value)),
+                s.PromoConversionWindowDays
+            }).FirstOrDefaultAsync(ct);
+            return x == null ? new BiExclusions(0, 0, 0, 0, 0, 0)
+                : new BiExclusions(x.Voided, x.Inactive, x.NoPurchase, x.Pending, x.OpenInq, x.Unresolved, x.PromoSent, x.PromoConverted, x.PromoConversionWindowDays);
         }
 
         public async Task<RepoResult<BiRecordsPage?>> GetGraphRecordsAsync(
@@ -220,6 +249,116 @@ namespace Aperture.Infrastructure.Repositories
                     var source = $"Customers whose segment is At risk or Lost today and whose lifetime value is {range}. Lifetime value = their recorded (not voided) "
                                  + "sales; the segment comes from the at-risk rules in Store settings. Source: vw_CustomerRisk (Purchases, Complaints, Feedback, RetentionActions).";
                     return Page(6, key, band.Label, "customer", source, total, items);
+                }
+                default:
+                    return null;
+            }
+        }
+
+        public async Task<RepoResult<BiRecordsPage?>> GetKpiRecordsAsync(
+            int companyId, Actor actor, string key, DateTime start, DateTime end, int? branchId, int? page, int? size,
+            CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            var (scopeBranch, scopeErr) = await ResolveBranchScopeAsync(db, actor, branchId, ct);
+            if (scopeErr != null) return RepoResult<BiRecordsPage?>.Fail(scopeErr);
+            return RepoResult<BiRecordsPage?>.Ok(await ReadKpiRecordsAsync(db, key, start, end, page, size, scopeBranch, ct));
+        }
+
+        /// <summary>
+        /// Final round P7 (note 4): the rows each KPI counts, with the same filters as KpisAsync, so the tile's numerator and
+        /// denominator can be checked row by row. Graph is 0 on these pages; Key is the catalog key.
+        /// </summary>
+        private static async Task<BiRecordsPage?> ReadKpiRecordsAsync(TenantCrmDbContext db, string key, DateTime start, DateTime end,
+            int? page, int? size, int? branchId, CancellationToken ct)
+        {
+            var until = end.AddDays(1);
+            var p = Math.Max(1, page ?? 1);
+            var s = Math.Clamp(size ?? 25, 1, 100);
+            var period = $"between {Day(start)} and {Day(end)}";
+            var def = BiMetricCatalog.Find(key);
+            if (def == null || def.Kind != BiMetricCatalog.KpiKind) return null;
+            switch (key)
+            {
+                case BiMetricCatalog.ActiveCustomers:
+                case BiMetricCatalog.AtRiskCustomers:
+                {
+                    var atRisk = key == BiMetricCatalog.AtRiskCustomers;
+                    var q = from r in db.CustomerRisk.AsNoTracking()
+                            join c in db.Customers.AsNoTracking() on r.CustomerId equals c.CustomerId
+                            where (branchId == null || c.BranchId == branchId.Value)
+                               && (atRisk ? r.Segment == RiskSegments.AtRisk : (r.Segment == RiskSegments.New || r.Segment == RiskSegments.Active))
+                            select new { r, c.CustomerName };
+                    var total = await q.CountAsync(ct);
+                    var items = await q.OrderByDescending(x => x.r.LifetimeValue).ThenBy(x => x.CustomerName).Skip((p - 1) * s).Take(s)
+                        .Select(x => new BiRecord(x.r.CustomerId, x.r.MatchedRuleId == null ? null : db.RetentionRules.Where(k => k.RuleId == x.r.MatchedRuleId).Select(k => k.Name).FirstOrDefault(),
+                            x.r.LastSaleAt, x.r.CustomerId, x.CustomerName,
+                            atRisk ? (x.r.Reasons ?? "") : $"Last purchase {x.r.DaysSinceLast} days ago (usually every {Math.Round(x.r.ExpectedCycleDays, 0)})",
+                            x.r.LifetimeValue, x.r.Segment))
+                        .ToListAsync(ct);
+                    var source = atRisk
+                        ? "Customers whose segment is At risk today. Ref = the retention rule that decided it; Detail = the reasons the rules gave. Source: vw_CustomerRisk with the store's active RetentionRules."
+                        : "Customers whose segment is New or Active today: they bought recently enough for their own buying rhythm. Source: vw_CustomerRisk.";
+                    return Page(0, key, def.Name, "customer", source, total, items);
+                }
+                case BiMetricCatalog.RepeatCustomerRate:
+                {
+                    var startDate = start.Date;
+                    var endDate = end.Date;
+                    var buyers = SaleRows(db, null, endDate, status: SaleStatus.Recorded).GroupBy(r => r.CustomerId)
+                        .Where(g => g.Any(r => r.PurchaseDate >= startDate && r.PurchaseDate <= endDate && (branchId == null || r.BranchId == branchId.Value)))
+                        .Select(g => new { CustomerId = g.Key, Receipts = g.Count(), Last = g.Max(r => r.PurchaseDate), Value = g.Sum(r => r.RecordedTotal) });
+                    var total = await buyers.CountAsync(ct);
+                    var rows = await (from b in buyers
+                                      join c in db.Customers.AsNoTracking() on b.CustomerId equals c.CustomerId
+                                      orderby b.Receipts descending, c.CustomerName
+                                      select new { b.CustomerId, c.CustomerName, b.Receipts, b.Last, b.Value })
+                        .Skip((p - 1) * s).Take(s).ToListAsync(ct);
+                    var source = $"Customers who bought {period}. Status Repeat = 2 or more receipts up to {Day(end)} (counted in the rate); One-time = only one. "
+                                 + "Voided receipts are left out. Source: Receipts and Purchases.";
+                    return Page(0, key, def.Name, "customer", source, total, rows.Select(r => new BiRecord(r.CustomerId, $"{r.Receipts} receipts", r.Last,
+                        r.CustomerId, r.CustomerName, r.Receipts >= 2 ? "Bought more than once" : "First and only receipt so far", r.Value, r.Receipts >= 2 ? "Repeat" : "One-time")));
+                }
+                case BiMetricCatalog.InquiryConversion:
+                {
+                    var q = db.Inquiries.AsNoTracking().Where(i => (branchId == null || i.BranchId == branchId.Value) && i.CreatedAt >= start && i.CreatedAt < until);
+                    var total = await q.CountAsync(ct);
+                    var items = await q.OrderByDescending(i => i.Status == InquiryStatus.Converted).ThenByDescending(i => i.CreatedAt).Skip((p - 1) * s).Take(s)
+                        .Select(i => new BiRecord(i.InquiryId, i.ConvertedReceiptId == null ? null : i.ConvertedReceipt!.ReceiptNo, i.CreatedAt, i.CustomerId,
+                            i.Customer!.CustomerName, i.Subject, null, i.Status)).ToListAsync(ct);
+                    var source = $"Inquiries logged {period}, any status. Converted ones are the rate's numerator; Ref = the receipt they became. Source: Inquiries table.";
+                    return Page(0, key, def.Name, "inquiry", source, total, items);
+                }
+                case BiMetricCatalog.ComplaintResolution:
+                {
+                    var q = db.Complaints.AsNoTracking().Where(c => (branchId == null || c.BranchId == branchId.Value) && c.CreatedAt >= start && c.CreatedAt < until);
+                    var total = await q.CountAsync(ct);
+                    var items = await q.OrderByDescending(c => c.CreatedAt).Skip((p - 1) * s).Take(s)
+                        .Select(c => new BiRecord(c.ComplaintId, c.ComplaintType!.Name, c.CreatedAt, c.CustomerId, c.Customer!.CustomerName, c.Details,
+                            c.ResolvedAt == null ? null : (decimal?)EF.Functions.DateDiffDay(c.CreatedAt, c.ResolvedAt.Value), c.Status)).ToListAsync(ct);
+                    var source = $"Complaints logged {period}, any status. Resolved ones are the rate's numerator; Value = days to resolve. Source: Complaints table.";
+                    return Page(0, key, def.Name, "complaint", source, total, items);
+                }
+                case BiMetricCatalog.AverageRating:
+                {
+                    var q = db.Feedback.AsNoTracking().Where(f => (branchId == null || f.BranchId == branchId.Value) && f.CreatedAt >= start && f.CreatedAt < until);
+                    var total = await q.CountAsync(ct);
+                    var items = await q.OrderByDescending(f => f.CreatedAt).Skip((p - 1) * s).Take(s)
+                        .Select(f => new BiRecord(f.FeedbackId, null, f.CreatedAt, f.CustomerId, f.Customer!.CustomerName, f.Comment ?? "", (decimal)f.Rating, null))
+                        .ToListAsync(ct);
+                    var source = $"Feedback ratings given {period}; Value = the rating (1 to 5). The KPI is their average. Source: Feedback table.";
+                    return Page(0, key, def.Name, "feedback", source, total, items);
+                }
+                case BiMetricCatalog.RetentionSuccess:
+                {
+                    var q = db.RetentionActions.AsNoTracking().Where(a => (branchId == null || a.BranchId == branchId.Value) && a.OutcomeAt >= start && a.OutcomeAt < until
+                        && a.Status != RetentionStatus.Pending);
+                    var total = await q.CountAsync(ct);
+                    var items = await q.OrderByDescending(a => a.OutcomeAt).Skip((p - 1) * s).Take(s)
+                        .Select(a => new BiRecord(a.ActionId, a.ActionType!.Name, a.OutcomeAt, a.CustomerId, a.Customer!.CustomerName, a.Justification, null, a.Status))
+                        .ToListAsync(ct);
+                    var source = $"Retention actions whose outcome was recorded {period}. Retained ones are the rate's numerator; pending actions are left out. Source: RetentionActions table.";
+                    return Page(0, key, def.Name, "action", source, total, items);
                 }
                 default:
                     return null;

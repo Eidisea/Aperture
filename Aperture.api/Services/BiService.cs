@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Aperture.Api.Auth;
+using Aperture.Infrastructure.Time;
 using static Aperture.Api.Services.TenantApi;
 
 namespace Aperture.Api.Services
@@ -18,14 +19,10 @@ namespace Aperture.Api.Services
             "Which retention actions work?", "Are complaints handled fast enough?", "How much customer value is at risk?"
         };
 
-        public const decimal NoCeiling = 1_000_000_000_000m;
+        public const decimal NoCeiling = ValueBands.NoCeiling;
         public const int MinPreviousBase = 30;
 
-        public static readonly (string Key, string Label, decimal Min, decimal Max)[] Bands =
-        {
-            ("b1", "₱150k and up", 150000m, NoCeiling), ("b2", "₱75k to 150k", 75000m, 150000m),
-            ("b3", "₱30k to 75k", 30000m, 75000m), ("b4", "Under ₱30k", 0m, 30000m)
-        };
+        public static readonly (string Key, string Label, decimal Min, decimal Max)[] Bands = ValueBands.All;
 
         public static readonly CultureInfo En = CultureInfo.InvariantCulture;
         public static string MonthKey(DateTime d) => d.ToString("yyyy-MM", En);
@@ -109,10 +106,84 @@ namespace Aperture.Api.Services
             var graphs = new BiGraphs(loaded.ReturningVsNew, loaded.InquiryTopics, loaded.ComplaintTypes, loaded.RetentionOutcomes,
                 loaded.ResolutionSpeed, loaded.Settings.ComplaintTimeLimitDays, loaded.ValueAtRisk, loaded.ValuePoints,
                 GraphTitles, Array.Empty<GraphNote>());
+            var readAt = StoreClock.Now;
+            var ex = loaded.Exclusions ?? new BiExclusions(0, 0, 0, 0, 0, 0);
             var notes = BiInsights.Notes(graphs, loaded.Settings, loaded.Facts)
-                .Select(n => n with { ChartType = ChartTypes[n.Number - 1] }).ToList();
-            var kpis = Kpis(loaded.KpiCounts, loaded.ActiveNow, loaded.AtRiskNow);
+                .Select(n => n with { ChartType = ChartTypes[n.Number - 1], Evidence = GraphEvidence(n.Number, graphs, ex, start, end, readAt) }).ToList();
+            var kpis = Kpis(loaded.KpiCounts, loaded.ActiveNow, loaded.AtRiskNow)
+                .Select(k => k with { Evidence = KpiEvidence(k, ex, start, end, readAt) }).ToList();
             return new BiSummary(store, start, end, prevStart, prevEnd, kpis, graphs with { Notes = notes });
+        }
+
+        public async Task<IResult> GetKpiRecordsAsync(string key, DateTime? from, DateTime? to, int? branchId, int? page, int? size,
+            ClaimsPrincipal u, CancellationToken ct)
+        {
+            if (!u.IsStandardOrUp()) return Forbidden("The dashboard comes with the Standard and Premium plans.");
+            var (start, end, error) = Period(from, to);
+            if (error != null) return error;
+            var def = BiMetricCatalog.Find(key ?? "");
+            if (def == null || def.Kind != BiMetricCatalog.KpiKind)
+                return NotFound($"KPI '{key}'");
+            var res = await _repo.GetKpiRecordsAsync(u.RequireCompanyId(), u.Actor(), def.Key, start, end, branchId, page, size, ct);
+            if (res.IsError) return ToErrorResult(res.Error!);
+            return res.Value == null ? NotFound($"KPI '{key}'") : Results.Ok(res.Value);
+        }
+
+        // ----- final round P7 (notes 4 and 7): evidence = catalog entry + this run's facts -----
+
+        private static MetricEvidence Evidence(MetricDefinition def, int? counted, IEnumerable<ExclusionCount> excluded,
+            DateTime start, DateTime end, DateTime readAt, string route)
+        {
+            var low = def.MinSample > 0 && counted is int n && n < def.MinSample;
+            var note = def.MinSample == 0 ? null
+                : low ? $"Only {counted} counted; at least {def.MinSample} are needed before this number means much. Read it as a hint, not a trend."
+                : $"{counted} counted (at least {def.MinSample} needed).";
+            return new MetricEvidence(def, start, end, readAt, counted, excluded.Where(e => e.Count > 0).ToList(), low, note, route);
+        }
+
+        private static MetricEvidence? KpiEvidence(Kpi k, BiExclusions ex, DateTime start, DateTime end, DateTime readAt)
+        {
+            var def = BiMetricCatalog.FindKpi(k.Name);
+            if (def == null) return null;
+            var counted = k.AsOfToday ? k.Numerator : k.Denominator;
+            IEnumerable<ExclusionCount> excluded = def.Key switch
+            {
+                BiMetricCatalog.ActiveCustomers or BiMetricCatalog.AtRiskCustomers => new[]
+                {
+                    new ExclusionCount("Inactive customers", ex.InactiveCustomers),
+                    new ExclusionCount("Customers with no recorded purchase yet", ex.CustomersWithoutPurchase)
+                },
+                BiMetricCatalog.RepeatCustomerRate => new[] { new ExclusionCount("Voided sale lines in the period", ex.VoidedLines) },
+                BiMetricCatalog.RetentionSuccess => new[] { new ExclusionCount("Pending retention actions (no outcome yet)", ex.PendingActions) },
+                _ => Array.Empty<ExclusionCount>()
+            };
+            return Evidence(def, counted, excluded, start, end, readAt, $"tenant/bi/kpis/{def.Key}/records");
+        }
+
+        private static MetricEvidence GraphEvidence(int n, BiGraphs g, BiExclusions ex, DateTime start, DateTime end, DateTime readAt)
+        {
+            var def = BiMetricCatalog.Graph(n);
+            var (counted, excluded) = n switch
+            {
+                1 => (g.ReturningVsNew.Sum(m => m.New + m.Returning), new[] { new ExclusionCount("Voided sale lines in the period", ex.VoidedLines) }),
+                2 => (g.InquiryTopics.Sum(t => t.Count), Array.Empty<ExclusionCount>()),
+                3 => (g.ComplaintTypes.Sum(t => t.Count), Array.Empty<ExclusionCount>()),
+                4 => (g.RetentionOutcomes.Sum(o => o.Total), new[] { new ExclusionCount("Pending retention actions (no outcome yet)", ex.PendingActions) }),
+                5 => (g.ResolutionSpeed.Sum(m => m.Count), new[] { new ExclusionCount("Complaints logged in the period and not resolved yet", ex.UnresolvedComplaints) }),
+                _ => (g.ValueAtRisk.Sum(b => b.Customers), new[]
+                {
+                    new ExclusionCount("Inactive customers", ex.InactiveCustomers),
+                    new ExclusionCount("Customers with no recorded purchase yet", ex.CustomersWithoutPurchase)
+                })
+            };
+            var evidence = Evidence(def, counted, excluded, start, end, readAt, $"tenant/bi/graphs/{n}/records");
+            if (n == 4 && ex.PromoSent > 0)
+                evidence = evidence with
+                {
+                    SampleNote = $"{evidence.SampleNote} Email offers sent in the period: {ex.PromoSent}; {ex.PromoConverted} were followed by a purchase "
+                                 + $"within {ex.ConversionWindowDays} days ({Math.Round(100m * ex.PromoConverted / ex.PromoSent, 1)}%, last-touch). Test-mode emails are left out."
+                };
+            return evidence;
         }
 
         private static List<Kpi> Kpis(BiKpiCounts k, int activeNow, int atRiskNow)

@@ -3,7 +3,9 @@ namespace Aperture.Domain.Models.Bi
     /// <summary>One KPI tile: the value in the period and in the previous period of the same length, with the counts behind both.</summary>
     public sealed record Kpi(string Name, string Unit, decimal? Value, decimal? Previous, int? Numerator, int? Denominator,
         int? PreviousNumerator, int? PreviousDenominator, bool AsOfToday, string Definition,
-        int? PreviousBase = null, bool ChangeShown = true);
+        int? PreviousBase = null, bool ChangeShown = true,
+        // final round P7 (additive): the catalog entry and this run's facts
+        MetricEvidence? Evidence = null);
 
     public sealed record LabelCount(string Label, int Count, int? Id = null);
     public sealed record MonthAverage(string Month, decimal? Average, int Count);
@@ -23,7 +25,7 @@ namespace Aperture.Domain.Models.Bi
 
     /// <summary>What a graph shows, how to read it, and the rule-based insight with 1 to 3 suggestions (Revisions R3).</summary>
     public sealed record GraphNote(int Number, string Title, string Description, string HowToRead, string Insight, IReadOnlyList<string> Suggestions,
-        string ChartType = "");
+        string ChartType = "", MetricEvidence? Evidence = null);
 
     /// <summary>Graph 6's dots (Revisions R5): one customer At risk or Lost today.</summary>
     public sealed record RiskPoint(int CustomerId, string Name, int DaysSinceLast, decimal LifetimeValue, string Segment, decimal CycleDays);
@@ -88,5 +90,6 @@ namespace Aperture.Domain.Models.Bi
         int ActiveNow,
         int AtRiskNow,
         Aperture.Domain.Entities.TenantSetting Settings,
-        BiFacts Facts);
+        BiFacts Facts,
+        BiExclusions? Exclusions = null);
 }

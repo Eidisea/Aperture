@@ -44,6 +44,11 @@ namespace Aperture.Api.Controllers.Tenant
         public Task<IResult> GetAction(int id) =>
             _retention.GetActionAsync(id, User);
 
+        /// <summary>Final round P7 (notes 6 and 7): the evidence frozen with the action. Staff see only their own actions.</summary>
+        [HttpGet("actions/{id:int}/evidence")]
+        public Task<IResult> GetActionEvidence(int id, CancellationToken ct) =>
+            _retention.GetActionEvidenceAsync(id, User, ct);
+
         [HttpPost("actions")]
         public Task<IResult> CreateAction([FromBody] ActionSave body) =>
             _retention.CreateActionAsync(body, User);

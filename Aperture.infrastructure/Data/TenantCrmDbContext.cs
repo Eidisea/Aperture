@@ -81,6 +81,9 @@ namespace Aperture.Infrastructure.Data
         public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule> RetentionRules => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule>();
         public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition> RetentionRuleConditions => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition>();
         public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit> RetentionRuleAudits => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit>();
+        public DbSet<RetentionActionEvidence> RetentionActionEvidence => Set<RetentionActionEvidence>();
+        public DbSet<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence> EmailSendEvidence => Set<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence>();
+        public DbSet<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.PromotionHoldout> PromotionHoldouts => Set<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.PromotionHoldout>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
         public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
 
@@ -135,6 +138,9 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new RetentionRuleConfiguration());
             builder.ApplyConfiguration(new RetentionRuleConditionConfiguration());
             builder.ApplyConfiguration(new RetentionRuleAuditConfiguration());
+            builder.ApplyConfiguration(new RetentionActionEvidenceConfiguration());
+            builder.ApplyConfiguration(new EmailSendEvidenceConfiguration());
+            builder.ApplyConfiguration(new PromotionHoldoutConfiguration());
 
             // Revisions R1 / R7 (D9): SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
             foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())

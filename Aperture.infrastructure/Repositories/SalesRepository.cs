@@ -277,6 +277,9 @@ namespace Aperture.Infrastructure.Repositories
             }
             await tx.CommitAsync();
             held?.Dispose();
+            // final round P7: a purchase inside the window after a promotional email marks that email converted (last touch)
+            try { await PromotionEvidence.StampConversionAsync(db, body.CustomerId, receiptNo, date); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { /* the sale is already saved; a missed stamp only leaves that email unconverted */ }
 
             if (waitlistClosed > 0)
             {

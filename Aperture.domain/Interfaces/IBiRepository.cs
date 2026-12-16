@@ -16,5 +16,10 @@ namespace Aperture.Domain.Interfaces
             (string Key, string Label, decimal Min, decimal Max)[] bands, decimal noCeiling,
             Func<IReadOnlyList<LabelCount>, (List<int> Ids, bool IncludeNone, List<string> Names)?> resolveOtherSlice,
             CancellationToken ct = default);
+
+        /// <summary>Final round P7: the rows behind one KPI (key from BiMetricCatalog); null when the key is unknown.</summary>
+        Task<RepoResult<BiRecordsPage?>> GetKpiRecordsAsync(
+            int companyId, Actor actor, string key, DateTime start, DateTime end, int? branchId, int? page, int? size,
+            CancellationToken ct = default);
     }
 }

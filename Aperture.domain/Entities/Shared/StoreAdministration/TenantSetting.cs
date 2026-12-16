@@ -54,5 +54,10 @@
 
         /// <summary>At most this many offers a day (1 to 400; Gmail allows about 500 a day for a personal account).</summary>
         public int PromoDailyCap { get; set; } = 100;
+        /// <summary>Final round P7: a purchase within this many days after a promotional email counts as its conversion (1 to 180).</summary>
+        public int PromoConversionWindowDays { get; set; } = 30;
+
+        /// <summary>Final round P7 (D3=A): optional percentage (0 to 50, default 0 = off) of eligible recipients held out as control to measure incremental lift.</summary>
+        public byte PromoHoldoutPercent { get; set; } = 0;
     }
 }

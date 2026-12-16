@@ -13,6 +13,9 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.HasIndex(x => x.ActionId).IsUnique();
             e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.CustomerId, x.SentAt });
+            e.HasOne<Receipt>().WithMany().HasForeignKey(x => x.ConvertedReceiptId)
+                .HasConstraintName("FK_EmailSends_Receipts_ConvertedReceiptId").OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.ConvertedReceiptId).HasDatabaseName("IX_EmailSends_ConvertedReceiptId");
             e.HasIndex(x => new { x.Status, x.SentAt });
             e.Property(x => x.ToAddress).HasMaxLength(256).IsRequired();
             e.Property(x => x.IntendedAddress).HasMaxLength(256).IsRequired();

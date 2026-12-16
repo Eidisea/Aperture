@@ -103,9 +103,21 @@ namespace Aperture.Api.Controllers.Tenant
         public Task<IResult> RetrySend(int id, CancellationToken ct) =>
             _email.RetrySendAsync(id, HttpContext, User, ct);
 
+        /// <summary>Final round P7 (notes 6 and 7): why this email was sent, frozen at send time, and whether it converted.</summary>
+        [HttpGet("sends/{id:int}/evidence")]
+        [Authorize(Policy = Policies.ManagerOrAdmin)]
+        public Task<IResult> SendEvidence(int id, CancellationToken ct) =>
+            _email.GetSendEvidenceAsync(id, User, ct);
+
         [HttpGet("sends")]
         [Authorize(Policy = Policies.ManagerOrAdmin)]
         public Task<IResult> ListSends([FromQuery] int? actionId, [FromQuery] int? customerId) =>
             _email.ListSendsAsync(actionId, customerId, User);
+
+        /// <summary>Final round P7 (D3=A): optional holdout control group and incremental promotion lift summary.</summary>
+        [HttpGet("holdouts")]
+        [Authorize(Policy = Policies.ManagerOrAdmin)]
+        public Task<IResult> Holdouts([FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct) =>
+            _email.GetHoldoutSummaryAsync(from, to, User, ct);
     }
 }

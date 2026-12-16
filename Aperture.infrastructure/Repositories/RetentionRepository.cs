@@ -120,6 +120,30 @@ namespace Aperture.Infrastructure.Repositories
             return a;
         }
 
+        public async Task<ActionEvidenceView?> GetActionEvidenceAsync(int companyId, Actor actor, int id, CancellationToken ct = default)
+        {
+            await using var db = await _factory.CreateAsync(companyId);
+            return await ActionEvidenceAsync(db, actor, id, ct);
+        }
+
+        /// <summary>Final round P7: the action's frozen evidence. Staff see only actions assigned to them (privacy, RA 10173).</summary>
+        internal static async Task<ActionEvidenceView?> ActionEvidenceAsync(TenantCrmDbContext db, Actor actor, int id, CancellationToken ct)
+        {
+            var a = await db.RetentionActions.AsNoTracking().Where(x => x.ActionId == id)
+                .Select(x => new { x.ActionId, x.CustomerId, x.Customer!.CustomerName, x.CreatedAt, x.InsightSource, x.TriggeredRuleId, x.RiskReasons, x.AssignedToUserId })
+                .FirstOrDefaultAsync(ct);
+            if (a == null || (actor.Role == AppRoles.Staff && a.AssignedToUserId != actor.UserId)) return null;
+            var rule = a.TriggeredRuleId == null ? null : await db.RetentionRules.AsNoTracking().Where(r => r.RuleId == a.TriggeredRuleId)
+                .Select(r => new { r.Name, r.BusinessReason }).FirstOrDefaultAsync(ct);
+            var codes = await db.RetentionActionReasons.AsNoTracking().Where(r => r.ActionId == id).OrderBy(r => r.ReasonId)
+                .Select(r => r.Reason!.Code).ToListAsync(ct);
+            var items = await db.RetentionActionEvidence.AsNoTracking().Where(e => e.ActionId == id).OrderBy(e => e.EvidenceId)
+                .Select(e => new ActionEvidenceItem(e.EvidenceType, e.Metric, e.Operator, e.ObservedValue, e.Threshold, e.ThresholdSetting, e.RuleId,
+                    e.SourceTable, e.SourceId, e.Summary, e.RecordedAt)).ToListAsync(ct);
+            return new ActionEvidenceView(a.ActionId, a.CustomerId, a.CustomerName, a.CreatedAt, a.InsightSource, a.TriggeredRuleId, rule?.Name,
+                rule?.BusinessReason, a.RiskReasons, codes, items);
+        }
+
         public async Task<RepoResult<RetentionActionView>> CreateActionAsync(
             int companyId, Actor actor, int customerId, int actionTypeId, string insightSource,
             string justification, string? assignedToUserId, DateTime dueDate)
@@ -152,6 +176,9 @@ namespace Aperture.Infrastructure.Repositories
             db.RetentionActions.Add(row);
             foreach (var (reasonId, summary) in RiskReasonParser.Parse(reasons, risk?.Segment))
                 db.RetentionActionReasons.Add(new RetentionActionReason { Action = row, ReasonId = reasonId, ObservedSummary = summary });
+            // final round P7: freeze the rule conditions and values behind this action
+            var evidence = await PromotionEvidence.LoadAsync(db, new[] { customer.CustomerId });
+            db.RetentionActionEvidence.AddRange(PromotionEvidence.For(evidence, customer.CustomerId, row, await GetSettingsAsync(db)));
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException)
             {

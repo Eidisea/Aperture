@@ -1058,6 +1058,15 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(6000)
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<short?>("ConversionWindowDays")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime?>("ConvertedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ConvertedReceiptId")
+                        .HasColumnType("int");
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
@@ -1104,6 +1113,9 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.HasIndex("ActionId")
                         .IsUnique();
+
+                    b.HasIndex("ConvertedReceiptId")
+                        .HasDatabaseName("IX_EmailSends_ConvertedReceiptId");
 
                     b.HasIndex("SentByUserId");
 
@@ -1811,6 +1823,82 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToTable((string)null);
 
                     b.ToView("vw_ItemAvailability", (string)null);
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Manager.ReportsAndAnalytics.RetentionActionEvidence", b =>
+                {
+                    b.Property<long>("EvidenceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("EvidenceId"));
+
+                    b.Property<int>("ActionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EvidenceType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Metric")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal?>("ObservedValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Operator")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_RetentionActionEvidence_RecordedAt");
+
+                    b.Property<int?>("RuleId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SourceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceTable")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal?>("Threshold")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("ThresholdSetting")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("EvidenceId")
+                        .HasName("PK_RetentionActionEvidence");
+
+                    b.HasIndex("ActionId")
+                        .HasDatabaseName("IX_RetentionActionEvidence_ActionId");
+
+                    b.HasIndex("RuleId")
+                        .HasDatabaseName("IX_RetentionActionEvidence_RuleId");
+
+                    b.ToTable("RetentionActionEvidence", null, t =>
+                        {
+                            t.HasTrigger("TR_RetentionActionEvidence_Frozen");
+
+                            t.HasCheckConstraint("CK_RetentionActionEvidence_EvidenceType", "[EvidenceType] IN (N'RuleCondition', N'Context')");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Manager.ReportsAndAnalytics.RetentionActionReason", b =>
@@ -2796,6 +2884,100 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToTable("Suppliers", (string)null);
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence", b =>
+                {
+                    b.Property<int>("SendId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AddressValid")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CategoryMatch")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("CheckedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_EmailSendEvidence_CheckedAt");
+
+                    b.Property<DateTime?>("ConsentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("ConsentOptIn")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ConsentSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("CooldownDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CooldownPassed")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("DailyCap")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastCategory")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime?>("LastPromoAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("LifetimeValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("RuleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Segment")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SentTodayBefore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TemplateReason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("Unsubscribed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ValueBand")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("SendId")
+                        .HasName("PK_EmailSendEvidence");
+
+                    b.HasIndex("RuleId")
+                        .HasDatabaseName("IX_EmailSendEvidence_RuleId");
+
+                    b.HasIndex("TemplateId")
+                        .HasDatabaseName("IX_EmailSendEvidence_TemplateId");
+
+                    b.ToTable("EmailSendEvidence", null, t =>
+                        {
+                            t.HasTrigger("TR_EmailSendEvidence_Frozen");
+
+                            t.HasCheckConstraint("CK_EmailSendEvidence_DailyCap", "[SentTodayBefore] >= 0 AND [DailyCap] >= 0");
+
+                            t.HasCheckConstraint("CK_EmailSendEvidence_TemplateReason", "[TemplateReason] IN (N'RuleDefault', N'CategoryMatch', N'StaffChoice')");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailTemplateCategory", b =>
                 {
                     b.Property<int>("TemplateId")
@@ -2811,6 +2993,77 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasDatabaseName("IX_EmailTemplateCategories_CategoryId");
 
                     b.ToTable("EmailTemplateCategories", (string)null);
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.ReportsAndAnalytics.PromotionHoldout", b =>
+                {
+                    b.Property<int>("HoldoutId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("HoldoutId"));
+
+                    b.Property<short>("ConversionWindowDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)30, "DF_PromotionHoldouts_ConversionWindowDays");
+
+                    b.Property<DateTime?>("ConvertedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ConvertedReceiptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("HeldOutAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_PromotionHoldouts_HeldOutAt");
+
+                    b.Property<string>("HeldOutByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal?>("LifetimeValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("RuleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Segment")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("int");
+
+                    b.HasKey("HoldoutId")
+                        .HasName("PK_PromotionHoldouts");
+
+                    b.HasIndex("ConvertedReceiptId")
+                        .HasDatabaseName("IX_PromotionHoldouts_ConvertedReceiptId");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("IX_PromotionHoldouts_CustomerId");
+
+                    b.HasIndex("HeldOutByUserId")
+                        .HasDatabaseName("IX_PromotionHoldouts_HeldOutByUserId");
+
+                    b.HasIndex("RuleId")
+                        .HasDatabaseName("IX_PromotionHoldouts_RuleId");
+
+                    b.HasIndex("TemplateId")
+                        .HasDatabaseName("IX_PromotionHoldouts_TemplateId");
+
+                    b.ToTable("PromotionHoldouts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PromotionHoldouts_Window", "[ConversionWindowDays] BETWEEN 1 AND 180");
+                        });
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.StaffMessage", b =>
@@ -2989,6 +3242,11 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasColumnType("int")
                         .HasDefaultValue(30);
 
+                    b.Property<int>("PromoConversionWindowDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
                     b.Property<int>("PromoCooldownDays")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -2998,6 +3256,11 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(100);
+
+                    b.Property<byte>("PromoHoldoutPercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)0, "DF_TenantSettings_PromoHoldoutPercent");
 
                     b.Property<int>("RatingWindow")
                         .ValueGeneratedOnAdd()
@@ -3022,6 +3285,10 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                             t.HasCheckConstraint("CK_TenantSettings_Promo", "[PromoCooldownDays] BETWEEN 7 AND 365 AND [PromoDailyCap] BETWEEN 1 AND 400");
 
+                            t.HasCheckConstraint("CK_TenantSettings_PromoConversionWindowDays", "[PromoConversionWindowDays] BETWEEN 1 AND 180");
+
+                            t.HasCheckConstraint("CK_TenantSettings_PromoHoldout", "[PromoHoldoutPercent] BETWEEN 0 AND 50");
+
                             t.HasCheckConstraint("CK_TenantSettings_RiskCounts", "[MinPurchasesForPersonalCycle] BETWEEN 2 AND 50 AND [RatingWindow] BETWEEN 1 AND 50 AND [LowRatingThreshold] BETWEEN 1.0 AND 5.0");
 
                             t.HasCheckConstraint("CK_TenantSettings_RiskDays", "[DefaultCycleDays] BETWEEN 1 AND 3650 AND [MinCycleDays] BETWEEN 1 AND 3650 AND [EngagementWindowDays] BETWEEN 1 AND 3650 AND [NewCustomerDays] BETWEEN 1 AND 3650");
@@ -3045,8 +3312,10 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                             MinCycleDays = 30,
                             MinPurchasesForPersonalCycle = 3,
                             NewCustomerDays = 30,
+                            PromoConversionWindowDays = 30,
                             PromoCooldownDays = 30,
                             PromoDailyCap = 100,
+                            PromoHoldoutPercent = (byte)0,
                             RatingWindow = 3,
                             RecencyMultiplier = 1.5m
                         });
@@ -3406,6 +3675,12 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Aperture.Domain.Entities.Receipt", null)
+                        .WithMany()
+                        .HasForeignKey("ConvertedReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_EmailSends_Receipts_ConvertedReceiptId");
+
                     b.HasOne("Aperture.Domain.Entities.Customer", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
@@ -3593,6 +3868,24 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .IsRequired();
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Manager.ReportsAndAnalytics.RetentionActionEvidence", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.RetentionAction", "Action")
+                        .WithMany()
+                        .HasForeignKey("ActionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_RetentionActionEvidence_RetentionActions_ActionId");
+
+                    b.HasOne("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_RetentionActionEvidence_RetentionRules_RuleId");
+
+                    b.Navigation("Action");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Manager.ReportsAndAnalytics.RetentionActionReason", b =>
@@ -3897,6 +4190,31 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Navigation("Supplier");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_EmailSendEvidence_RetentionRules_RuleId");
+
+                    b.HasOne("Aperture.Domain.Entities.EmailSend", "Send")
+                        .WithOne()
+                        .HasForeignKey("Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence", "SendId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmailSendEvidence_EmailSends_SendId");
+
+                    b.HasOne("Aperture.Domain.Entities.EmailTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmailSendEvidence_EmailTemplates_TemplateId");
+
+                    b.Navigation("Send");
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailTemplateCategory", b =>
                 {
                     b.HasOne("Aperture.Domain.Entities.ProductCategory", "Category")
@@ -3914,6 +4232,52 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasConstraintName("FK_EmailTemplateCategories_EmailTemplates_TemplateId");
 
                     b.Navigation("Category");
+
+                    b.Navigation("Template");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.ReportsAndAnalytics.PromotionHoldout", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.Receipt", "ConvertedReceipt")
+                        .WithMany()
+                        .HasForeignKey("ConvertedReceiptId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_PromotionHoldouts_Receipts_ConvertedReceiptId");
+
+                    b.HasOne("Aperture.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PromotionHoldouts_Customers_CustomerId");
+
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "HeldOutByUser")
+                        .WithMany()
+                        .HasForeignKey("HeldOutByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PromotionHoldouts_Users_HeldOutByUserId");
+
+                    b.HasOne("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", "Rule")
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_PromotionHoldouts_RetentionRules_RuleId");
+
+                    b.HasOne("Aperture.Domain.Entities.EmailTemplate", "Template")
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PromotionHoldouts_EmailTemplates_TemplateId");
+
+                    b.Navigation("ConvertedReceipt");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("HeldOutByUser");
+
+                    b.Navigation("Rule");
 
                     b.Navigation("Template");
                 });

@@ -265,6 +265,37 @@ namespace Aperture.Api.Reports
             return row;
         }
 
+        /// <summary>
+        /// Final round P7 (notes 4 and 7): "Data sources and definitions", built from BiMetricCatalog, the same entries the
+        /// dashboard serves, so the screen and the PDF cannot disagree. Pass the run's evidence to add counted and left-out rows.
+        /// </summary>
+        public static void DataSourcesAppendix(Section section, string heading, string intro, IEnumerable<MetricDefinition> defs,
+            Func<string, MetricEvidence?>? evidence = null)
+        {
+            section.AddPageBreak();
+            Heading(section, heading);
+            MutedLine(section, intro);
+            foreach (var d in defs)
+            {
+                SubHeading(section, $"{d.Name} ({d.Kind})");
+                var t = NewTable(section, ("Item", 3.4), ("Detail", 14.0));
+                Row(t, "Question", d.Question);
+                Row(t, "Why this measure", d.WhyChosen);
+                Row(t, "Decision it supports", $"{d.Decision} {d.Reading}");
+                Row(t, "Formula", d.Formula);
+                Row(t, "Source tables", string.Join("; ", d.Sources));
+                Row(t, "Filters", string.Join(" ", d.Filters));
+                Row(t, "Grain", d.MinSample > 0 ? $"{d.Grain}. Minimum sample: {d.MinSample}." : $"{d.Grain}.");
+                Row(t, "Method source", d.Method);
+                if (evidence?.Invoke(d.Key) is MetricEvidence e)
+                {
+                    var left = e.Excluded.Count == 0 ? "none" : string.Join("; ", e.Excluded.Select(x => $"{x.Reason}: {x.Count:N0}"));
+                    Row(t, "In this report", $"Counted: {(e.Counted?.ToString("N0") ?? "—")}. Left out: {left}. "
+                        + (e.SampleNote ?? "") + $" Data read {e.ReadAt:MMMM d, yyyy h:mm tt}.");
+                }
+            }
+        }
+
         public static string Shorten(string text, int max) =>
             string.IsNullOrEmpty(text) || text.Length <= max ? text : text.Substring(0, max - 1) + "…";
 
