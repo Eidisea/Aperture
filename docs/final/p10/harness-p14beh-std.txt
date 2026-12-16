@@ -1,0 +1,16 @@
+signed in as manager2 · Lens & Light · plan STANDARD
+PASS Reports opens
+  report chips: Operational report, BI report · period chips: This month, Last month, This year, Custom
+PASS Standard store: the BI chip is there
+  BI, This year: '7 KPIs · 6 graphs · 36 at risk · 10 lost · 171 actions' · 'Jan 1 to Dec 16, 2026 · at-risk and lost customers as of today' · help 'The 7 KPIs and 6 graphs, at-risk customers and the retention actions in the period.'
+PASS BI preview line: 7 KPIs · 6 graphs · … at risk · … actions
+PASS Export PDF is enabled for BI
+PASS Export PDF saves the BI report: Lens & Light BI report 2026-01-01 to 2026-12-16.pdf (349,144 bytes)
+PASS the saved message with Open: 'Saved to Documents\Aperture Reports as Lens & Light BI report 2026-01-01 to 2026-12-16.pdf. Editing is locked. Open'
+PASS the file is a PDF
+  Operational, This year: '991 interactions · 789 sales (1 voided) · ₱18,331,810.00'
+PASS Operational preview still shows interactions and sales
+  from the dashboard: report 'BI report', period 'Custom' 2025-12-17 to 2026-12-16 · '7 KPIs · 6 graphs · 36 at risk · 10 lost · 186 actions'
+PASS Export BI report opens Reports with BI picked and the dashboard's period
+9/9 passed
+exit 0 in 29s

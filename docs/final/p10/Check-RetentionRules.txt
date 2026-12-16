@@ -1,0 +1,25 @@
+== Check-RetentionRules  2026-12-16 14:46:28 +08:00  database ApertureRulesCheck_8d0fadb5 on (localdb)\MSSQLLocalDB (throwaway)
+1) create the database up to the migration before P6 (dotnet ef builds the solution once)
+   before P6, default settings: 511 customers (Active 231, At risk 103, Lost 176, New 1)
+   before P6, changed settings: 511 customers (Active 144, At risk 134, Lost 232, New 1)
+2) apply P6 (RetentionRules + rule-driven vw_CustomerRisk) and compare every column
+  PASS  default settings: 511 rows identical to the pre-P6 view
+  PASS  changed settings (rules read TenantSettings): 511 rows identical
+  PASS  4 default rules seeded: 10 Gone past the lost point -> Lost; 20 Overdue and quiet -> At risk; 30 Complaint open too long -> At risk; 40 Low recent rating -> At risk
+   winning rule per customer: none Active 231; none New 1; 1 Lost 176; 2 At risk 57; 3 At risk 38; 4 At risk 8
+3) custom rule behaviour
+   conditionsLeft=0, customSegmentWrong=0, expected=336, lostWithLostRuleOff=0, reasonHasName=336, reasonWhenOff=0, winnerCustom=196, winnerHigherPriority=140
+  PASS  a custom rule (two OR groups of AND conditions) matches exactly the customers it describes, and its name joins their reasons
+  PASS  the lowest Priority decides the segment when several rules match
+  PASS  customers decided by the custom rule get its TargetSegment
+  PASS  switching the Lost rule off leaves no Lost customers
+  PASS  a switched-off rule adds no reasons
+  PASS  deleting a rule deletes its conditions (cascade)
+  PASS  after the custom rule is removed the view is back to the default result
+4) speed: three warm runs
+   vw_CustomerRisk with rules (At risk + Lost count): 28 26 24 ms
+5) revert P6 (Down) and compare
+  PASS  Down restores the pre-P6 view: rows identical
+  PASS  Down removes the rule tables
+   cleanup: dropped ApertureRulesCheck_8d0fadb5
+RESULT: PASS

@@ -1,0 +1,16 @@
+API on https://localhost:7198 (pid 10768), answering 3390 ms after start, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\api-7198.log
+API on https://localhost:7199 (pid 10312), answering 2736 ms after start, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\api-7199.log
+$.graphs.notes[0].evidence : (missing) -> {...}
+$.graphs.notes[1].evidence : (missing) -> {...}
+$.graphs.notes[2].evidence : (missing) -> {...}
+$.graphs.notes[3].evidence : (missing) -> {...}
+$.graphs.notes[4].evidence : (missing) -> {...}
+$.graphs.notes[5].evidence : (missing) -> {...}
+$.kpis[0].evidence : (missing) -> {...}
+$.kpis[1].evidence : (missing) -> {...}
+$.kpis[2].evidence : (missing) -> {...}
+$.kpis[3].evidence : (missing) -> {...}
+$.kpis[4].evidence : (missing) -> {...}
+$.kpis[5].evidence : (missing) -> {...}
+$.kpis[6].evidence : (missing) -> {...}
+V-numbers: 13 differences between 570d24d and the working build (report c:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\docs\final\p10\bi-vs-570d24d\diff.txt)

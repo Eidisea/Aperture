@@ -1,0 +1,165 @@
+db79602 170 SQL_Latin1_General_CP1_CI_AS SIMPLE ONLINE 0 OFF CHECKSUM db79602 dbo 0 1 1 1 1
+dbo __EFMigrationsHistory 13 1
+dbo AspNetRoleClaims 0 1
+dbo AspNetRoles 4 1
+dbo AspNetUserClaims 0 1
+dbo AspNetUserLogins 0 1
+dbo AspNetUserRoles 15 1
+dbo AspNetUsers 15 1
+dbo AspNetUserTokens 0 1
+dbo Companies 3 1
+dbo CompanyDatabases 3 1
+dbo CompanyStatuses 2 1
+dbo Plans 3 1
+dbo __EFMigrationsHistory 1 MigrationId nvarchar 300 0 0 0 0 0
+dbo __EFMigrationsHistory 2 ProductVersion nvarchar 64 0 0 0 0 0
+dbo AspNetRoleClaims 1 Id int 4 10 0 0 1 0
+dbo AspNetRoleClaims 2 RoleId nvarchar 900 0 0 0 0 0
+dbo AspNetRoleClaims 3 ClaimType nvarchar -1 0 0 1 0 0
+dbo AspNetRoleClaims 4 ClaimValue nvarchar -1 0 0 1 0 0
+dbo AspNetRoles 1 Id nvarchar 900 0 0 0 0 0
+dbo AspNetRoles 2 Name nvarchar 512 0 0 1 0 0
+dbo AspNetRoles 3 NormalizedName nvarchar 512 0 0 1 0 0
+dbo AspNetRoles 4 ConcurrencyStamp nvarchar -1 0 0 1 0 0
+dbo AspNetUserClaims 1 Id int 4 10 0 0 1 0
+dbo AspNetUserClaims 2 UserId nvarchar 900 0 0 0 0 0
+dbo AspNetUserClaims 3 ClaimType nvarchar -1 0 0 1 0 0
+dbo AspNetUserClaims 4 ClaimValue nvarchar -1 0 0 1 0 0
+dbo AspNetUserLogins 1 LoginProvider nvarchar 900 0 0 0 0 0
+dbo AspNetUserLogins 2 ProviderKey nvarchar 900 0 0 0 0 0
+dbo AspNetUserLogins 3 ProviderDisplayName nvarchar -1 0 0 1 0 0
+dbo AspNetUserLogins 4 UserId nvarchar 900 0 0 0 0 0
+dbo AspNetUserRoles 1 UserId nvarchar 900 0 0 0 0 0
+dbo AspNetUserRoles 2 RoleId nvarchar 900 0 0 0 0 0
+dbo AspNetUsers 1 Id nvarchar 900 0 0 0 0 0
+dbo AspNetUsers 2 UserName nvarchar 512 0 0 1 0 0
+dbo AspNetUsers 3 NormalizedUserName nvarchar 512 0 0 1 0 0
+dbo AspNetUsers 4 Email nvarchar 512 0 0 1 0 0
+dbo AspNetUsers 5 NormalizedEmail nvarchar 512 0 0 1 0 0
+dbo AspNetUsers 6 EmailConfirmed bit 1 1 0 0 0 0
+dbo AspNetUsers 7 PasswordHash nvarchar -1 0 0 1 0 0
+dbo AspNetUsers 8 SecurityStamp nvarchar -1 0 0 1 0 0
+dbo AspNetUsers 9 ConcurrencyStamp nvarchar -1 0 0 1 0 0
+dbo AspNetUsers 10 PhoneNumber nvarchar -1 0 0 1 0 0
+dbo AspNetUsers 11 PhoneNumberConfirmed bit 1 1 0 0 0 0
+dbo AspNetUsers 12 TwoFactorEnabled bit 1 1 0 0 0 0
+dbo AspNetUsers 13 LockoutEnd datetimeoffset 10 34 7 1 0 0
+dbo AspNetUsers 14 LockoutEnabled bit 1 1 0 0 0 0
+dbo AspNetUsers 15 AccessFailedCount int 4 10 0 0 0 0
+dbo AspNetUsers 16 BranchId int 4 10 0 0 0 0
+dbo AspNetUsers 17 CompanyId int 4 10 0 1 0 0
+dbo AspNetUsers 18 CreatedAt datetime2 8 27 7 0 0 0
+dbo AspNetUsers 19 FullName nvarchar 200 0 0 0 0 0
+dbo AspNetUsers 20 IsActive bit 1 1 0 0 0 0
+dbo AspNetUsers 21 LastSignInAt datetime2 8 27 7 1 0 0
+dbo AspNetUsers 22 MustChangePassword bit 1 1 0 0 0 0
+dbo AspNetUserTokens 1 UserId nvarchar 900 0 0 0 0 0
+dbo AspNetUserTokens 2 LoginProvider nvarchar 900 0 0 0 0 0
+dbo AspNetUserTokens 3 Name nvarchar 900 0 0 0 0 0
+dbo AspNetUserTokens 4 Value nvarchar -1 0 0 1 0 0
+dbo Companies 1 CompanyId int 4 10 0 0 1 0
+dbo Companies 2 CompanyCode nvarchar 100 0 0 0 0 0
+dbo Companies 3 CompanyName nvarchar 400 0 0 0 0 0
+dbo Companies 5 CreatedAt datetime2 8 27 7 0 0 0
+dbo Companies 6 PlanCode nvarchar 20 0 0 0 0 0
+dbo Companies 7 Status nvarchar 20 0 0 0 0 0
+dbo Companies 8 SubscriptionEnd datetime2 8 27 7 0 0 0
+dbo Companies 9 SubscriptionStart datetime2 8 27 7 0 0 0
+dbo CompanyDatabases 1 CompanyDatabaseId int 4 10 0 0 1 0
+dbo CompanyDatabases 2 CompanyId int 4 10 0 0 0 0
+dbo CompanyDatabases 3 ServerName nvarchar 400 0 0 0 0 0
+dbo CompanyDatabases 4 DatabaseName nvarchar 400 0 0 0 0 0
+dbo CompanyDatabases 5 IsActive bit 1 1 0 0 0 0
+dbo CompanyDatabases 6 CredentialKey nvarchar 120 0 0 0 0 0
+dbo CompanyDatabases 7 SqlPasswordEnc nvarchar 1024 0 0 1 0 0
+dbo CompanyDatabases 8 SqlUserId nvarchar 256 0 0 1 0 0
+dbo CompanyStatuses 1 StatusCode nvarchar 20 0 0 0 0 0
+dbo CompanyStatuses 2 DisplayName nvarchar 80 0 0 0 0 0
+dbo CompanyStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo Plans 1 PlanCode nvarchar 20 0 0 0 0 0
+dbo Plans 2 PlanName nvarchar 100 0 0 0 0 0
+dbo Plans 3 MonthlyFee decimal 9 10 2 0 0 0
+dbo __EFMigrationsHistory PK___EFMigrationsHistory PRIMARY_KEY_CONSTRAINT 0 MigrationId
+dbo AspNetRoleClaims PK_AspNetRoleClaims PRIMARY_KEY_CONSTRAINT 0 Id
+dbo AspNetRoles PK_AspNetRoles PRIMARY_KEY_CONSTRAINT 0 Id
+dbo AspNetUserClaims PK_AspNetUserClaims PRIMARY_KEY_CONSTRAINT 0 Id
+dbo AspNetUserLogins PK_AspNetUserLogins PRIMARY_KEY_CONSTRAINT 0 LoginProvider, ProviderKey
+dbo AspNetUserRoles PK_AspNetUserRoles PRIMARY_KEY_CONSTRAINT 0 UserId, RoleId
+dbo AspNetUsers PK_AspNetUsers PRIMARY_KEY_CONSTRAINT 0 Id
+dbo AspNetUserTokens PK_AspNetUserTokens PRIMARY_KEY_CONSTRAINT 0 UserId, LoginProvider, Name
+dbo Companies PK_Companies PRIMARY_KEY_CONSTRAINT 0 CompanyId
+dbo CompanyDatabases PK_CompanyDatabases PRIMARY_KEY_CONSTRAINT 0 CompanyDatabaseId
+dbo CompanyStatuses PK_CompanyStatuses PRIMARY_KEY_CONSTRAINT 0 StatusCode
+dbo Plans PK_Plans PRIMARY_KEY_CONSTRAINT 0 PlanCode
+dbo AspNetRoleClaims FK_AspNetRoleClaims_AspNetRoles_RoleId RoleId AspNetRoles Id CASCADE NO_ACTION 0 0 0 1
+dbo AspNetUserClaims FK_AspNetUserClaims_AspNetUsers_UserId UserId AspNetUsers Id CASCADE NO_ACTION 0 0 0 1
+dbo AspNetUserLogins FK_AspNetUserLogins_AspNetUsers_UserId UserId AspNetUsers Id CASCADE NO_ACTION 0 0 0 1
+dbo AspNetUserRoles FK_AspNetUserRoles_AspNetRoles_RoleId RoleId AspNetRoles Id CASCADE NO_ACTION 0 0 0 1
+dbo AspNetUserRoles FK_AspNetUserRoles_AspNetUsers_UserId UserId AspNetUsers Id CASCADE NO_ACTION 0 0 0 1
+dbo AspNetUsers FK_AspNetUsers_Companies_CompanyId CompanyId Companies CompanyId NO_ACTION NO_ACTION 0 0 0 1
+dbo AspNetUserTokens FK_AspNetUserTokens_AspNetUsers_UserId UserId AspNetUsers Id CASCADE NO_ACTION 0 0 0 1
+dbo Companies FK_Companies_CompanyStatuses_Status Status CompanyStatuses StatusCode NO_ACTION NO_ACTION 0 0 0 1
+dbo Companies FK_Companies_Plans_PlanCode PlanCode Plans PlanCode NO_ACTION NO_ACTION 0 0 0 1
+dbo CompanyDatabases FK_CompanyDatabases_Companies_CompanyId CompanyId Companies CompanyId NO_ACTION NO_ACTION 0 0 0 1
+dbo Companies CK_Companies_SubscriptionDates 0 0 0 ([SubscriptionEnd]>=[SubscriptionStart])
+dbo CompanyDatabases CK_CompanyDatabases_Encrypted 0 0 0 ([SqlPasswordEnc] IS NULL OR [SqlPasswordEnc] like N'v1:%')
+dbo AspNetUsers BranchId DF_AspNetUsers_BranchId 0 ((1))
+dbo AspNetUsers CreatedAt DF_AspNetUsers_CreatedAt 0 (sysutcdatetime())
+dbo AspNetUsers FullName DF_AspNetUsers_FullName 0 (N'')
+dbo AspNetUsers IsActive DF_AspNetUsers_IsActive 0 (CONVERT([bit],(1)))
+dbo AspNetUsers MustChangePassword DF_AspNetUsers_MustChangePassword 0 (CONVERT([bit],(0)))
+dbo Companies CreatedAt DF_Companies_CreatedAt 0 (sysutcdatetime())
+dbo Companies PlanCode DF_Companies_PlanCode 0 (N'BASIC')
+dbo Companies Status DF_Companies_Status 0 (N'Active')
+dbo CompanyDatabases CredentialKey DF_CompanyDatabases_CredentialKey 0 (N'')
+dbo __EFMigrationsHistory PK___EFMigrationsHistory CLUSTERED 1 1 0 0 NULL MigrationId NULL
+dbo AspNetRoleClaims PK_AspNetRoleClaims CLUSTERED 1 1 0 0 NULL Id NULL
+dbo AspNetRoleClaims IX_AspNetRoleClaims_RoleId NONCLUSTERED 0 0 0 0 NULL RoleId NULL
+dbo AspNetRoles PK_AspNetRoles CLUSTERED 1 1 0 0 NULL Id NULL
+dbo AspNetRoles RoleNameIndex NONCLUSTERED 0 1 0 0 ([NormalizedName] IS NOT NULL) NormalizedName NULL
+dbo AspNetUserClaims PK_AspNetUserClaims CLUSTERED 1 1 0 0 NULL Id NULL
+dbo AspNetUserClaims IX_AspNetUserClaims_UserId NONCLUSTERED 0 0 0 0 NULL UserId NULL
+dbo AspNetUserLogins PK_AspNetUserLogins CLUSTERED 1 1 0 0 NULL LoginProvider, ProviderKey NULL
+dbo AspNetUserLogins IX_AspNetUserLogins_UserId NONCLUSTERED 0 0 0 0 NULL UserId NULL
+dbo AspNetUserRoles PK_AspNetUserRoles CLUSTERED 1 1 0 0 NULL UserId, RoleId NULL
+dbo AspNetUserRoles IX_AspNetUserRoles_RoleId NONCLUSTERED 0 0 0 0 NULL RoleId NULL
+dbo AspNetUsers PK_AspNetUsers CLUSTERED 1 1 0 0 NULL Id NULL
+dbo AspNetUsers UserNameIndex NONCLUSTERED 0 1 0 0 ([NormalizedUserName] IS NOT NULL) NormalizedUserName NULL
+dbo AspNetUsers EmailIndex NONCLUSTERED 0 0 0 0 NULL NormalizedEmail NULL
+dbo AspNetUsers IX_AspNetUsers_CompanyId NONCLUSTERED 0 0 0 0 NULL CompanyId NULL
+dbo AspNetUserTokens PK_AspNetUserTokens CLUSTERED 1 1 0 0 NULL UserId, LoginProvider, Name NULL
+dbo Companies PK_Companies CLUSTERED 1 1 0 0 NULL CompanyId NULL
+dbo Companies IX_Companies_CompanyCode NONCLUSTERED 0 1 0 0 NULL CompanyCode NULL
+dbo Companies IX_Companies_PlanCode NONCLUSTERED 0 0 0 0 NULL PlanCode NULL
+dbo Companies IX_Companies_Status NONCLUSTERED 0 0 0 0 NULL Status NULL
+dbo CompanyDatabases PK_CompanyDatabases CLUSTERED 1 1 0 0 NULL CompanyDatabaseId NULL
+dbo CompanyDatabases UQ_CompanyDatabases_ActiveCompany NONCLUSTERED 0 1 0 0 ([IsActive]=(1)) CompanyId NULL
+dbo CompanyStatuses PK_CompanyStatuses CLUSTERED 1 1 0 0 NULL StatusCode NULL
+dbo Plans PK_Plans CLUSTERED 1 1 0 0 NULL PlanCode NULL
+OBJECT_OR_COLUMN AspNetRoleClaims NULL MS_Description ASP.NET Core Identity role claims.
+OBJECT_OR_COLUMN AspNetRoles NULL MS_Description ASP.NET Core Identity role catalog.
+OBJECT_OR_COLUMN AspNetUserClaims NULL MS_Description ASP.NET Core Identity user claims.
+OBJECT_OR_COLUMN AspNetUserLogins NULL MS_Description ASP.NET Core Identity external login mappings.
+OBJECT_OR_COLUMN AspNetUserRoles NULL MS_Description Many-to-many junction assigning Identity roles to users.
+OBJECT_OR_COLUMN AspNetUsers NULL MS_Description Platform-wide Identity accounts (SuperAdmin, AdminClient, Manager, Staff) with CompanyId and BranchId.
+OBJECT_OR_COLUMN AspNetUserTokens NULL MS_Description ASP.NET Core Identity authentication tokens.
+OBJECT_OR_COLUMN Companies NULL MS_Description Registered CRM tenant stores, subscription plans, dates, and status (UC-09/UC-10).
+OBJECT_OR_COLUMN CompanyDatabases NULL MS_Description Per-tenant SQL Server routing and AES-256-GCM encrypted SQL logins (LF-R7).
+OBJECT_OR_COLUMN CompanyStatuses NULL MS_Description Lookup of tenant lifecycle statuses (Active, Suspended) (UC-09).
+OBJECT_OR_COLUMN Plans NULL MS_Description Subscription tier catalog (BASIC, STANDARD, PREMIUM) with monthly fee (UC-09).
+db_accessadmin DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.333
+db_backupoperator DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.350
+db_datareader DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.363
+db_datawriter DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.363
+db_ddladmin DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.350
+db_denydatareader DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.380
+db_denydatawriter DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.380
+db_owner DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.333
+db_securityadmin DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.350
+dbo SQL_USER dbo INSTANCE 2003-04-08 09:10:42.287
+guest SQL_USER guest NONE 2003-04-08 09:10:42.317
+INFORMATION_SCHEMA SQL_USER NULL NONE 2009-04-13 12:59:11.717
+sys SQL_USER NULL NONE 2009-04-13 12:59:11.717
+db_owner dbo SQL_USER
+MISSING_INDEX_DMV_DENIED 300 VIEW SERVER PERFORMANCE STATE permission was denied on object 'server', database 'master'.
+INDEX_USAGE_DMV_DENIED 300 VIEW SERVER PERFORMANCE STATE permission was denied on object 'server', database 'master'.

@@ -1,0 +1,15 @@
+﻿bi/summary (tenant/bi/summary?from=2025-12-17&to=2026-12-16, manager2): 570d24d on 7198 -> working build on 7199
+13 differences
+$.graphs.notes[0].evidence : (missing) -> {...}
+$.graphs.notes[1].evidence : (missing) -> {...}
+$.graphs.notes[2].evidence : (missing) -> {...}
+$.graphs.notes[3].evidence : (missing) -> {...}
+$.graphs.notes[4].evidence : (missing) -> {...}
+$.graphs.notes[5].evidence : (missing) -> {...}
+$.kpis[0].evidence : (missing) -> {...}
+$.kpis[1].evidence : (missing) -> {...}
+$.kpis[2].evidence : (missing) -> {...}
+$.kpis[3].evidence : (missing) -> {...}
+$.kpis[4].evidence : (missing) -> {...}
+$.kpis[5].evidence : (missing) -> {...}
+$.kpis[6].evidence : (missing) -> {...}

@@ -1,0 +1,12 @@
+PASS  GET /tenant/staff returns active store staff excluding self (count=9)
+PASS  GET /tenant/conversations includes Branch team conversation for Main Branch (id=1)
+PASS  Non-member gets 403 on Branch 1 messages GET/POST (403/403)
+PASS  Blank and >2000-char messages rejected with 400 errors.body (400/400)
+PASS  POST branch message with @mention + Customer link saved (msgId=9, labelLen=9)
+PASS  Mentioned staff received unread Mention notification (id=33)
+PASS  POST /conversations/{id}/read returns 204 and sets unread=0 (unread=0)
+PASS  POST /conversations/direct is idempotent for the pair (convId=9)
+PASS  Direct message created unread Direct message notification (msgId=10, noteId=34)
+PASS  Mark read (204) + empty ?after=34 poll returned 0 items (API log SQL statements=1)
+Cleanup complete (B1 check messages left: 0)
+ALL PASSED

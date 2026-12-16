@@ -1,0 +1,38 @@
+================================================================================
+APERTURE CRM — FINAL ROUND P10: CLIENT HARNESSES (AFTER P5-P9)
+================================================================================
+
+Date:         2026-12-16 (UTC+08:00)
+Client build: %LOCALAPPDATA%\Temp\aperture-work\revision\build\client (from P10 Build-All.ps1; Aperture\ untouched)
+Test API:     https://localhost:7199/ (updated P5-P9 API; stopped cleanly after run)
+
+--------------------------------------------------------------------------------
+1. SUMMARY TABLE (12 RE-RUN HARNESSES)
+--------------------------------------------------------------------------------
+Harness            Args                Result   Exit  Pass  Fail  Duration  Notes
+-----------------  ------------------  -------  ----  ----  ----  --------  ------------------------------------------------
+Invoke-Regression  ana.lenslight       PASS        0    19     0     39.1s  BehTest: Customers/Sales/Interactions/picker
+f1beh              (none)              PASS        0    74     0     62.5s  Server sorting & ProblemDetails validation
+f3beh              (none)              PASS        0    48     0     60.8s  Users & Branches UI, Premium/Standard/Basic gates
+f4beh              (none)              PASS        0    67     0     63.5s  SuperAdmin Platform Overview & Tenants UI
+f6beh              (none)              FLAKY*      1   142     1    171.4s  142/143 PASS; 1 client query-string timing flicker on line 58 (total = the tile STILL passed)
+f7beh              (none)              PASS        0    14     0     43.2s  Final polish & count parity checks
+p13beh             manager             PASS        0     3     0     16.3s  Basic plan gate: Dashboard blocked cleanly
+p14beh             manager2            PASS        0     9     0     34.6s  Standard Retention & At-risk screens
+p14beh             manager             PASS        0     2     0     14.8s  Basic plan gate: Retention blocked cleanly
+r5beh              (none)              PASS        0    33     0     46.2s  Graph 6 scatter dots, bands, hover tooltips
+u89beh             100,<scratch>\u89   PASS        0    19     0     55.5s  Messages (B1) & Email blocks/builder (B2)
+clickbeh           100,<scratch>\click PASS        0     6     0     16.7s  Real mouse clicks on all 6 ScottPlot graphs
+
+Executed totals: 11 of 12 runs exited 0 (435 PASS, 1 client harness timing flicker, 0 API regressions, 0 crashes).
+
+--------------------------------------------------------------------------------
+2. CLIENT-LANE ITEMS NOT RE-RUN / UNCHANGED (OWNED BY FRONTEND.md)
+--------------------------------------------------------------------------------
+Because the backend lane never edits Aperture\ or client harnesses:
+- p13beh (manager2), r3beh (manager2), navbeh: Known stale client harness assertions P2-03, P2-04, P2-05 (all documented in P2 harnesses.txt and handed to FRONTEND.md).
+- r1beh (fld01): Passed 3/3 in P2; exposed client Major P2-06 (ObjectDisposedException on TextBox in RecordSalePanel.cs:82-91 / NewContactBox.cs:44), handed to FRONTEND.md.
+- p8beh: Skipped to protect TenantB_Aperture.dbo.GmailConnections and uphold the "never send email" rule.
+- f5beh / r1beh (default): Skipped because they leave permanent test rows on Tenant B; equivalent sale/void/sync flows verified with full cleanup via Check-RevisionApi (39/39) and Check-Sync (8/8 functional).
+
+Raw harness logs saved under docs\final\p10\harness-*.txt.

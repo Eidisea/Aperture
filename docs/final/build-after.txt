@@ -1,0 +1,44 @@
+=== P10 BUILD-AFTER VERIFICATION (2026-12-16 14:41:59) ===
+
+--- 1. Build-All.ps1 (Debug) ---
+domain          0 errors, 0 warnings (0 new), exit 0, 5 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-domain.txt
+infra           0 errors, 0 warnings (0 new), exit 0, 15 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-infra.txt
+api             0 errors, 0 warnings (0 new), exit 0, 18 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-api.txt
+client          0 errors, 1 warnings (0 new), exit 0, 6 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-client.txt
+    baseline warning CS0618 ChartTheme.cs:116 'FormsPlotBase.Interaction' is obsolete: 'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.'
+BUILD OK
+ExitCode: 0
+
+--- 2. Build-All.ps1 -Release ---
+domain          0 errors, 0 warnings (0 new), exit 0, 2 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-domain.txt
+infra           0 errors, 0 warnings (0 new), exit 0, 9 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-infra.txt
+api             0 errors, 0 warnings (0 new), exit 0, 12 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-api.txt
+client          0 errors, 1 warnings (0 new), exit 0, 3 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-client.txt
+    baseline warning CS0618 ChartTheme.cs:116 'FormsPlotBase.Interaction' is obsolete: 'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.'
+client-release  0 errors, 1 warnings (0 new), exit 0, 3 s, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\build-client-release.txt
+    baseline warning CS0618 ChartTheme.cs:116 'FormsPlotBase.Interaction' is obsolete: 'Deprecated. Use UserInputProcessor instead. See ScottPlot.NET demo and FAQ for usage details.'
+BUILD OK
+ExitCode: 0
+
+--- 3. Aperture.api Release Publish (-m:1 -nr:false -> scratch) ---
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Aperture.domain -> C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture.domain\bin\Release\net10.0\Aperture.domain.dll
+  Aperture.infrastructure -> C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture.infrastructure\bin\Release\net10.0\Aperture.infrastructure.dll
+  Aperture.api -> C:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\Aperture.api\bin\Release\net10.0\Aperture.api.dll
+  Aperture.api -> C:\Users\User\AppData\Local\Temp\aperture-work\revision\publish-api-p10\
+PublishExitCode: 0 | appsettings.json=True | appsettings.Development.json=False | appsettings.example.json=False | Google.Apis.Gmail.v1.dll=True
+
+--- 4. NuGet Vulnerability Scan (--vulnerable --include-transitive) ---
+Project: Aperture.domain\Aperture.domain.csproj
+  The given project `Aperture.domain` has no vulnerable packages given the current sources.
+Project: Aperture.infrastructure\Aperture.infrastructure.csproj
+  The given project `Aperture.infrastructure` has no vulnerable packages given the current sources.
+Project: Aperture.api\Aperture.api.csproj
+  The given project `Aperture.api` has no vulnerable packages given the current sources.
+Project: Aperture\Aperture.csproj
+  The given project `Aperture` has no vulnerable packages given the current sources.
+Project: tools\checks\SecretProtectorCheck\SecretProtectorCheck.csproj
+  The given project `SecretProtectorCheck` has no vulnerable packages given the current sources.
+Project: tools\checks\GmailSdkCheck\GmailSdkCheck.csproj
+  The given project `GmailSdkCheck` has no vulnerable packages given the current sources.

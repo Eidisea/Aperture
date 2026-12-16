@@ -1,0 +1,13 @@
+Check-P5P6P7-Live        exit=0  9/9 PASS
+Invoke-Regression    exit=0  PASS=19  FAIL=0   39.1s
+f1beh                exit=0  PASS=74  FAIL=0   62.5s
+f3beh                exit=0  PASS=48  FAIL=0   60.8s
+f4beh                exit=0  PASS=67  FAIL=0   63.5s
+f6beh                exit=1  PASS=142 FAIL=1   171.4s
+f7beh                exit=0  PASS=14  FAIL=0   43.2s
+p13beh manager       exit=0  PASS=3   FAIL=0   16.3s
+p14beh manager2      exit=0  PASS=9   FAIL=0   34.6s
+p14beh manager       exit=0  PASS=2   FAIL=0   14.8s
+r5beh                exit=0  PASS=33  FAIL=0   46.2s
+u89beh               exit=0  PASS=19  FAIL=0   55.5s
+clickbeh             exit=0  PASS=6   FAIL=0   16.7s

@@ -120,7 +120,7 @@ Every tenant starts with four active system rules whose thresholds bind dynamica
 | **30** | **Complaint open too long** | `OpenComplaintDays > ComplaintTimeLimitDays` (default 7 days) | `At risk` | An unresolved complaint past the store's promised turnaround is the sharpest immediate cause of defection; intervening before the buyer gives up recovers trust. | `OpenComplaintDays`, oldest open `ComplaintId`, `ComplaintTimeLimitDays`, `LifetimeValue`. | `Follow-up call` by manager + `Priority service` on the repair/claim. | Tax, Brown & Chandrashekaran (1998), *JM* 62(2); **ISO 10002:2018**. |
 | **40** | **Low recent rating** | `RecentAvgRating < LowRatingThreshold` (default `< 3.0` over last `RatingWindow` ratings) | `At risk` | Poor recent feedback signals a bad store/repair experience before the customer disappears silently. Reaching out while the visit is fresh can repair the relationship. | `RecentAvgRating`, latest `FeedbackId`, `LowRatingThreshold`, `LifetimeValue`. | Manager `Follow-up call` + `Personal offer` or service recovery voucher. | Fornell et al. (1996), *JM* 60(4) (CSAT leading indicator of churn). |
 
-*Extensibility example for defense:* An Admin Client can add a custom Priority `15` rule — *"High-Value Early Warning"*: `LifetimeValue >= 75000` AND `CycleRatio > 1.2` → `At risk` — via `POST /tenant/retention-rules` with zero code deployment, and every edit is recorded in `RetentionRuleAudits`.
+*Extensibility example for defense:* An Admin Client can add a custom Priority `15` rule — *"High-Value Early Warning"*: `LifetimeValue >= 75000` AND `CycleRatio > 1.2` → `At risk` — via `POST /tenant/retention/rules` with zero code deployment, and every edit is recorded in `RetentionRuleAudits`.
 
 ---
 

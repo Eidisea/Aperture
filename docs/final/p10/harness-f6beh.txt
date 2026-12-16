@@ -1,0 +1,169 @@
+PASS Change: as of today
+PASS Change: a shown change has its arrow
+PASS Change: base under 30 reads n = 23, no arrow
+PASS Change: no data this period wins
+PASS month axis: the first tick and a new year carry the year
+PASS partial month: a period ending Dec 12 cuts Dec short
+PASS partial month: a period ending on the month's last day doesn't
+PASS partial month: only the period's last month
+
+signed in as aperture.admin · Aperture Digital Cameras · plan PREMIUM · role AdminClient
+PASS the dashboard loads 7 tiles
+period 2025-12-17 to 2026-12-16
+PASS no lists for this role: tiles have no hand and no 'Click to see'
+PASS no lists for this role: a tile click opens nothing
+PASS no lists for this role: no 'View records' links and OpenGraph opens nothing
+PASS tile Average rating: earlier base 28 < 30 shows n = …
+PASS tile Retention success: earlier base 7 < 30 shows n = …
+
+signed in as manager.itpark · Aperture Digital Cameras · plan PREMIUM · role Manager
+PASS the dashboard loads 7 tiles
+period 2025-12-17 to 2026-12-16
+PASS tile Active customers: hand cursor and 'Click to see' tooltip
+  Active customers: value 23 num 23 den  prevBase  shown False → 'as of today'
+PASS tile Repeat customer rate: hand cursor and 'Click to see' tooltip
+PASS tile Repeat customer rate: earlier base 19 < 30 shows n = …, grey, no arrow
+  Repeat customer rate: value 95.1 num 39 den 41 prevBase 19 shown False → 'n = 19'
+PASS tile Inquiry conversion: hand cursor and 'Click to see' tooltip
+  Inquiry conversion: value 40 num 18 den 45 prevBase 31 shown True → '▲ 11 pts'
+PASS tile Complaint resolution: hand cursor and 'Click to see' tooltip
+PASS tile Complaint resolution: earlier base 12 < 30 shows n = …, grey, no arrow
+  Complaint resolution: value 81.8 num 9 den 11 prevBase 12 shown False → 'n = 12'
+PASS tile Average rating: hand cursor and 'Click to see' tooltip
+PASS tile Average rating: earlier base 9 < 30 shows n = …, grey, no arrow
+  Average rating: value 3.9 num 174 den 45 prevBase 9 shown False → 'n = 9'
+PASS tile At-risk customers: hand cursor and 'Click to see' tooltip
+  At-risk customers: value 6 num 6 den  prevBase  shown False → 'as of today'
+PASS tile Retention success: hand cursor and 'Click to see' tooltip
+PASS tile Retention success: earlier base 0 < 30 shows n = …, grey, no arrow
+  Retention success: value 43.8 num 7 den 16 prevBase 0 shown False → 'n = 0'
+PASS Active customers: segment=New,Active
+PASS Active customers: total = the tile
+PASS Active customers: chip Segment: New or Active
+PASS Repeat: repeatFrom/repeatTo = the period, no segment
+PASS Repeat: total = repeat buyers
+PASS Repeat: one chip, the period
+PASS Inquiry conversion (tile click): type=Inquiry status=Converted from/to
+PASS Inquiry conversion: total = converted
+PASS Inquiry conversion: chips Type, Status, Period
+PASS Inquiry conversion: the Status dropdown says Converted
+PASS Complaint resolution: type=Complaint, from/to, no status, sorted by status asc
+PASS Complaint resolution: total = the period's complaints
+PASS Complaint resolution: open ones come first
+PASS Complaint resolution: the Status dropdown is back to All
+PASS Average rating: type=Feedback, from/to, rating asc
+PASS Average rating: total = the period's feedback
+PASS Average rating: lowest rating first
+PASS opening a tile again drops an earlier search
+FAIL At-risk: segment=At risk  -> tenant/risk?page=1&size=25&segment=Both
+PASS At-risk: total = the tile
+PASS At-risk: the chip row shows its chip whole
+PASS At-risk: the At risk tab and its chip
+PASS Retention success: outcomeFrom/outcomeTo, everyone
+PASS Retention success: total = actions given an outcome
+PASS Retention success: the chip row shows its chip whole
+PASS Retention success: chip Outcome given: …
+PASS a tile can take the focus
+PASS Enter on a focused tile opens its list
+PASS hovering a tile's caption outlines the tile
+PASS Graph 1: 'View records' in the card's footer, with a hand
+PASS Graph 1: View records → tenant/sales?page=1&size=25&from=2025-12-17&to=2026-12-16
+PASS Graph 2: 'View records' in the card's footer, with a hand
+PASS Graph 2: View records → tenant/interactions?page=1&size=25&type=Inquiry&from=2025-12-17&to=2026-12-16
+PASS Graph 3: 'View records' in the card's footer, with a hand
+PASS Graph 3: View records → tenant/interactions?page=1&size=25&type=Complaint&from=2025-12-17&to=2026-12-16
+PASS Graph 3: the list's total = the graph's complaints (11)
+PASS Graph 4: 'View records' in the card's footer, with a hand
+PASS Graph 4: View records → tenant/retention/actions?page=1&size=25&assigned=everyone&outcomeFrom=2025-12-17&outcomeTo=2026-12-16
+PASS Graph 5: 'View records' in the card's footer, with a hand
+PASS Graph 5: View records → tenant/interactions?page=1&size=25&type=Complaint&from=2025-12-17&to=2026-12-16
+PASS Graph 6: 'View records' in the card's footer, with a hand
+PASS Graph 6: View records → tenant/risk?page=1&size=25&segment=Both
+PASS Graph 1 · December 2025 · all receipts: mark 15 = records 15
+PASS Graph 1 · December 2025 · returning customers: mark 12 = records 12
+PASS Graph 2 · Lenses: mark 17 = records 17
+PASS Graph 2 · Other (Lighting, Bags and tripods, Camera repair, Sensor cleaning): mark 15 = records 15
+PASS Graph 3 · Delay: mark 5 = records 5
+PASS Graph 3 · Staff service: mark 3 = records 3
+PASS Graph 4 · Personal offer · No response: mark 3 = records 3
+PASS Graph 4 · Priority service · Retained: mark 2 = records 2
+PASS Graph 5 · May 2026: mark 3 = records 3
+PASS Graph 5 · February 2026: mark 2 = records 2
+PASS Graph 6 · ₱150k and up: mark 4 = records 4
+PASS Graph 6 · ₱30k to 75k: mark 4 = records 4
+
+signed in as manager2 · Lens & Light · plan STANDARD · role Manager
+PASS the dashboard loads 7 tiles
+period 2025-12-17 to 2026-12-16
+PASS tile Active customers: hand cursor and 'Click to see' tooltip
+  Active customers: value 168 num 168 den  prevBase  shown False → 'as of today'
+PASS tile Repeat customer rate: hand cursor and 'Click to see' tooltip
+  Repeat customer rate: value 93.0 num 199 den 214 prevBase 132 shown True → '▲ 7.4 pts'
+PASS tile Inquiry conversion: hand cursor and 'Click to see' tooltip
+  Inquiry conversion: value 32.0 num 108 den 338 prevBase 114 shown True → '▲ 0.4 pts'
+PASS tile Complaint resolution: hand cursor and 'Click to see' tooltip
+  Complaint resolution: value 95.6 num 305 den 319 prevBase 92 shown True → '▼ 4.4 pts'
+PASS tile Average rating: hand cursor and 'Click to see' tooltip
+  Average rating: value 4.2 num 1597 den 383 prevBase 61 shown True → '▼ 0.1'
+PASS tile At-risk customers: hand cursor and 'Click to see' tooltip
+  At-risk customers: value 36 num 36 den  prevBase  shown False → 'as of today'
+PASS tile Retention success: hand cursor and 'Click to see' tooltip
+PASS tile Retention success: earlier base 27 < 30 shows n = …, grey, no arrow
+  Retention success: value 40.7 num 72 den 177 prevBase 27 shown False → 'n = 27'
+PASS Active customers: segment=New,Active
+PASS Active customers: total = the tile
+PASS Active customers: chip Segment: New or Active
+PASS Repeat: repeatFrom/repeatTo = the period, no segment
+PASS Repeat: total = repeat buyers
+PASS Repeat: one chip, the period
+PASS Inquiry conversion (tile click): type=Inquiry status=Converted from/to
+PASS Inquiry conversion: total = converted
+PASS Inquiry conversion: chips Type, Status, Period
+PASS Inquiry conversion: the Status dropdown says Converted
+PASS Complaint resolution: type=Complaint, from/to, no status, sorted by status asc
+PASS Complaint resolution: total = the period's complaints
+PASS Complaint resolution: open ones come first
+PASS Complaint resolution: the Status dropdown is back to All
+PASS Average rating: type=Feedback, from/to, rating asc
+PASS Average rating: total = the period's feedback
+PASS Average rating: lowest rating first
+PASS opening a tile again drops an earlier search
+PASS At-risk: segment=At risk
+PASS At-risk: total = the tile
+PASS At-risk: the chip row shows its chip whole
+PASS At-risk: the At risk tab and its chip
+PASS Retention success: outcomeFrom/outcomeTo, everyone
+PASS Retention success: total = actions given an outcome
+PASS Retention success: the chip row shows its chip whole
+PASS Retention success: chip Outcome given: …
+PASS a tile can take the focus
+PASS Enter on a focused tile opens its list
+PASS hovering a tile's caption outlines the tile
+PASS Graph 1: 'View records' in the card's footer, with a hand
+PASS Graph 1: View records → tenant/sales?page=1&size=25&from=2025-12-17&to=2026-12-16
+PASS Graph 2: 'View records' in the card's footer, with a hand
+PASS Graph 2: View records → tenant/interactions?page=1&size=25&type=Inquiry&from=2025-12-17&to=2026-12-16
+PASS Graph 3: 'View records' in the card's footer, with a hand
+PASS Graph 3: View records → tenant/interactions?page=1&size=25&type=Complaint&from=2025-12-17&to=2026-12-16
+PASS Graph 3: the list's total = the graph's complaints (319)
+PASS Graph 4: 'View records' in the card's footer, with a hand
+PASS Graph 4: View records → tenant/retention/actions?page=1&size=25&assigned=everyone&outcomeFrom=2025-12-17&outcomeTo=2026-12-16
+PASS Graph 5: 'View records' in the card's footer, with a hand
+PASS Graph 5: View records → tenant/interactions?page=1&size=25&type=Complaint&from=2025-12-17&to=2026-12-16
+PASS Graph 6: 'View records' in the card's footer, with a hand
+PASS Graph 6: View records → tenant/risk?page=1&size=25&segment=Both
+PASS Graph 1 · November 2026 · all receipts: mark 166 = records 166
+PASS Graph 1 · November 2026 · returning customers: mark 159 = records 159
+PASS Graph 2 · Other (Lighting, Sensor cleaning, Bags and tripods, Camera repair, No category): mark 126 = records 126
+PASS Graph 2 · Lenses: mark 115 = records 115
+PASS Graph 3 · Delay: mark 115 = records 115
+PASS Graph 3 · Product defect: mark 59 = records 59
+PASS Graph 4 · Follow-up call · No response: mark 22 = records 22
+PASS Graph 4 · Sensor cleaning reminder · No response: mark 19 = records 19
+PASS Graph 5 · November 2026: mark 119 = records 119
+PASS Graph 5 · December 2026: mark 80 = records 80
+PASS Graph 6 · ₱30k to 75k: mark 18 = records 18
+PASS Graph 6 · ₱75k to 150k: mark 15 = records 15
+
+142/143 passed
+exit 0 in 165s

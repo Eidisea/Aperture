@@ -1,0 +1,46 @@
+--- staff
+Home, first call after the API started (cold): 615 ms
+PASS  counts (mine): {"c":6,"d":0,"i":8,"o":6,"r":0,"s":"mine","t":14}
+PASS  no numbers for Staff
+PASS  Needs you today = follow-ups?scope=mine&size=8 (14 total, 6 complaint rows, 0 ready, 8 inquiries, 0 retention)
+PASS  today's sales = sales?from=today&to=today&status=Recorded&size=8 (0 sales, 0.00)
+PASS  follow-ups: 12 pages and 2 counts-only answers the same as the reference
+PASS  sales list: 5 queries the same as the reference
+--- manager
+PASS  counts (everyone): {"c":6,"d":0,"i":12,"o":6,"r":0,"s":"everyone","t":18}
+PASS  numbers: {"n0":0,"n1":0,"open":6,"overdue":6,"ready":0,"s0":"54480.00","s1":"0.00","waiting":2}
+PASS  Needs you today = follow-ups?scope=everyone&size=8 (18 total, 6 complaint rows, 0 ready, 8 inquiries, 0 retention)
+PASS  today's sales = sales?from=today&to=today&status=Recorded&size=8 (0 sales, 0.00)
+PASS  follow-ups: 12 pages and 2 counts-only answers the same as the reference
+PASS  sales list: 5 queries the same as the reference
+--- admin
+PASS  counts (everyone): {"c":6,"d":0,"i":12,"o":6,"r":0,"s":"everyone","t":18}
+PASS  numbers: {"n0":0,"n1":0,"open":6,"overdue":6,"ready":0,"s0":"54480.00","s1":"0.00","waiting":2}
+PASS  no Needs or today's sales for the Admin Client
+PASS  follow-ups: 12 pages and 2 counts-only answers the same as the reference
+PASS  sales list: 5 queries the same as the reference
+--- ana.lenslight
+PASS  counts (mine): {"c":5,"d":1,"i":15,"o":1,"r":4,"s":"mine","t":25}
+PASS  no numbers for Staff
+PASS  Needs you today = follow-ups?scope=mine&size=8 (25 total, 5 complaint rows, 4 ready, 8 inquiries, 1 retention)
+PASS  today's sales = sales?from=today&to=today&status=Recorded&size=8 (0 sales, 0.00)
+PASS  follow-ups: 12 pages and 2 counts-only answers the same as the reference
+PASS  sales list: 5 queries the same as the reference
+--- manager2
+PASS  counts (everyone): {"c":14,"d":2,"i":53,"o":5,"r":10,"s":"everyone","t":79}
+PASS  numbers: {"n0":39,"n1":18,"open":14,"overdue":5,"ready":10,"s0":"5554210.00","s1":"1020710.00","waiting":13}
+PASS  Needs you today = follow-ups?scope=everyone&size=8 (79 total, 8 complaint rows, 8 ready, 8 inquiries, 2 retention)
+PASS  today's sales = sales?from=today&to=today&status=Recorded&size=8 (0 sales, 0.00)
+PASS  follow-ups: 12 pages and 2 counts-only answers the same as the reference
+PASS  sales list: 5 queries the same as the reference
+--- lenslight.admin
+PASS  counts (everyone): {"c":14,"d":0,"i":53,"o":5,"r":10,"s":"everyone","t":77}
+PASS  numbers: {"n0":39,"n1":18,"open":14,"overdue":5,"ready":10,"s0":"5554210.00","s1":"1020710.00","waiting":13}
+PASS  no Needs or today's sales for the Admin Client
+PASS  follow-ups: 12 pages and 2 counts-only answers the same as the reference
+PASS  sales list: 5 queries the same as the reference
+PASS  Home warm, manager2: median 760 ms (target 2 s)
+PASS  Home cold (first call after start): 615 ms (target 4 s)
+PASS  follow-ups counts only, manager2: median 249 ms (target 0.7 s)
+PASS  follow-ups size 8, manager2: median 736 ms (target 1.5 s)
+ALL PASSED

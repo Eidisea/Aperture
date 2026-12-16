@@ -1,0 +1,21 @@
+PASS  B1 probe turns messaging on
+PASS  Messages is in the rail
+PASS  bell is shown
+PASS  notifications load  -- total=2 unread=2
+PASS  Messages opens
+PASS  conversations listed  -- count=2
+PASS  a conversation is open  -- Lorenzo Aquino
+PASS  its messages load  -- count=1
+PASS  the pill composer is one 36 px line with its hint  -- pill=36 hint=True
+PASS  typing hides the hint
+PASS  the pill grows to four lines at most  -- height=84
+PASS  the smiley opens the emoji picker
+PASS  staff list for New message  -- count=9
+PASS  bell menu opens with lines  -- items=8: Notifications | SM Seaside Manager sent you a message   Dec 13 | Main Branch Staff mentioned you in Main Branch   Dec 12 | Mark all as read |  | 5 inquiries to follow up
+PASS  B2 probe shows Build with blocks
+PASS  templates load  -- count=2
+PASS  blocks load for We miss you  -- blocks=0 previewText=
+PASS  builder opens with a draft preview  -- state='Draft with sample details. Pick a customer in Preview as for the real email.' message=''
+PASS  real preview for a customer  -- html=none (plain text) to=set
+ALL PASSED
+exit 0 in 53s

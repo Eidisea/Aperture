@@ -1,0 +1,10 @@
+clickbeh at 100: manager2 · Lens & Light · plan STANDARD · 2026-12-16 15:41
+window 1120x680 at DPI 96
+PASS  Graph 1 · November 2026 · all receipts  -- GraphDetailPanel for graph 1 'November 2026 · all receipts'; SKControl 538x450 (plot 538x450) at (466,42)
+PASS  Graph 2 · Other (Lighting, Sensor cleaning, Bags and tripods, Camera repair, No category)  -- GraphDetailPanel for graph 2 'Other (Lighting, Sensor cleaning, Bags and tripods, Camera repair, No category)'; SKControl 265x150 (plot 265x150) at (13,64)
+PASS  Graph 3 · Delay  -- GraphDetailPanel for graph 3 'Delay'; SKControl 265x150 (plot 265x150) at (128,17)
+PASS  Graph 4 · Follow-up call · No response  -- GraphDetailPanel for graph 4 'Follow-up call · No response'; SKControl 251x250 (plot 251x250) at (149,229)
+PASS  Graph 5 · November 2026  -- GraphDetailPanel for graph 5 'November 2026'; SKControl 251x250 (plot 251x250) at (213,209)
+PASS  Graph 6 dot · Yna Lagman  -- CustomerPanel 'Yna Lagman'; SKControl 265x236 (plot 265x236) at (216,26)
+ALL PASSED
+exit 0 in 14s

@@ -1,0 +1,10 @@
+PASS  GET /tenant/retention/rules returns 4 rules (AdminClient)
+PASS  GET /tenant/retention/rules/audits returns 200 (AdminClient)
+PASS  Staff blocked from GET /tenant/retention/rules with 403
+PASS  Manager blocked from POST /tenant/retention/rules with 403
+PASS  GET /tenant/email/templates/1/categories returns 3 categories
+PASS  GET /tenant/email/holdouts returns 200 (holdoutPercent=0)
+PASS  All 7 GET /tenant/bi/kpis/{key}/records drill-throughs return 200 (7/7)
+PASS  GET /tenant/retention/actions/264/evidence returns 200
+PASS  Both PDF reports return 200 %PDF-
+Summary: 9/9 PASS

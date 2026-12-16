@@ -1,0 +1,95 @@
+PASS  anonymous ping: 200, 11 bytes; new 0 stmts, 7 ms; reference 0 stmts, 5 ms
+PASS  anonymous openapi/v1.json: 200, 179826 bytes; new 0 stmts, 245 ms; reference 0 stmts, 257 ms (ignored: $.servers[0].url)
+PASS  anonymous unsubscribe?t=not-a-real-token: 200, 368 bytes; new 0 stmts, 13 ms; reference 0 stmts, 14 ms
+PASS  manager2 auth/me: 200, 163 bytes; new 0 stmts, 50 ms; reference 0 stmts, 59 ms
+PASS  lenslight.admin auth/me: 200, 170 bytes; new 0 stmts, 3 ms; reference 0 stmts, 3 ms
+PASS  manager.main auth/me: 200, 181 bytes; new 0 stmts, 0 ms; reference 0 stmts, 0 ms
+PASS  superadmin auth/me: 200, 160 bytes; new 0 stmts, 1 ms; reference 0 stmts, 1 ms
+PASS  superadmin master/dashboard: 200, 1164 bytes; new 2 stmts, 750 ms; reference 2 stmts, 836 ms
+PASS  superadmin master/plans: 200, 194 bytes; new 1 stmts, 350 ms; reference 1 stmts, 434 ms
+PASS  superadmin master/tenants?page=1&size=10&sortBy=companyName: 200, 1119 bytes; new 1 stmts, 439 ms; reference 1 stmts, 416 ms
+PASS  superadmin master/tenants/2: 200, 626 bytes; new 1 stmts, 434 ms; reference 1 stmts, 418 ms
+PASS  manager2 tenant/home: 200, 8852 bytes; new 8 stmts, 1430 ms; reference 8 stmts, 2077 ms
+PASS  lenslight.admin tenant/home: 200, 487 bytes; new 2 stmts, 975 ms; reference 2 stmts, 398 ms
+PASS  manager.main tenant/home: 200, 2383 bytes; new 7 stmts, 2941 ms; reference 7 stmts, 1170 ms
+PASS  staff tenant/home: 200, 4704 bytes; new 5 stmts, 1239 ms; reference 5 stmts, 1514 ms
+PASS  manager2 tenant/follow-ups: 200, 15520 bytes; new 5 stmts, 1363 ms; reference 5 stmts, 1307 ms
+PASS  manager.main tenant/follow-ups?branchId=1: 200, 1876 bytes; new 4 stmts, 760 ms; reference 4 stmts, 749 ms
+PASS  manager2 tenant/customers?q=a&page=1&size=10&sortBy=name: 200, 3447 bytes; new 2 stmts, 759 ms; reference 2 stmts, 990 ms
+PASS  aperture.admin tenant/customers?branchId=1&page=1&size=10&sortBy=code: 200, 3445 bytes; new 3 stmts, 1441 ms; reference 3 stmts, 772 ms
+PASS  manager2 tenant/customers/picks: 200, 33229 bytes; new 1 stmts, 379 ms; reference 1 stmts, 697 ms
+PASS  manager.main tenant/customers/picks: 200, 14127 bytes; new 1 stmts, 431 ms; reference 1 stmts, 425 ms
+PASS  manager2 tenant/customers/by-mobile/09990000001: 204, 0 bytes; new 1 stmts, 404 ms; reference 1 stmts, 378 ms
+PASS  manager2 tenant/customers/1: 200, 8586 bytes; new 7 stmts, 1393 ms; reference 7 stmts, 1221 ms
+PASS  manager2 tenant/customers/1/history?page=1&size=10: 200, 1922 bytes; new 6 stmts, 828 ms; reference 6 stmts, 899 ms
+PASS  manager2 tenant/sales?q=1001&page=1&size=10&sortBy=saleDate: 200, 273 bytes; new 2 stmts, 874 ms; reference 2 stmts, 547 ms
+PASS  manager.main tenant/sales?branchId=1&page=1&size=10&sortBy=receiptNo: 200, 2550 bytes; new 2 stmts, 464 ms; reference 2 stmts, 497 ms
+PASS  manager2 tenant/sales/next-receipt: 200, 27 bytes; new 1 stmts, 413 ms; reference 1 stmts, 355 ms
+PASS  manager2 tenant/sales/1001: 200, 479 bytes; new 1 stmts, 417 ms; reference 1 stmts, 391 ms
+PASS  manager2 tenant/availability?q=a&page=1&size=10&sortBy=productName: 200, 2804 bytes; new 2 stmts, 906 ms; reference 2 stmts, 776 ms
+PASS  manager.main tenant/availability?branchId=1&page=1&size=10&sortBy=quantityOnHand: 200, 2823 bytes; new 2 stmts, 824 ms; reference 2 stmts, 799 ms
+PASS  manager2 tenant/items/1: 200, 256 bytes; new 1 stmts, 469 ms; reference 1 stmts, 468 ms
+PASS  manager2 tenant/items/1/history?page=1&size=10: 200, 1507 bytes; new 4 stmts, 1501 ms; reference 4 stmts, 1391 ms
+PASS  manager2 tenant/items/1/waitlist: 200, 22 bytes; new 2 stmts, 874 ms; reference 2 stmts, 888 ms
+PASS  manager2 tenant/inquiries?q=a&page=1&size=10&sortBy=createdAt: 200, 3275 bytes; new 2 stmts, 830 ms; reference 2 stmts, 782 ms
+PASS  manager.main tenant/inquiries?branchId=1&page=1&size=10: 200, 3379 bytes; new 2 stmts, 842 ms; reference 2 stmts, 851 ms
+PASS  manager2 tenant/inquiries/board: 200, 14495 bytes; new 2 stmts, 553 ms; reference 2 stmts, 395 ms
+PASS  manager.main tenant/inquiries/board?branchId=1: 200, 10498 bytes; new 3 stmts, 776 ms; reference 3 stmts, 750 ms
+PASS  manager2 tenant/inquiries/1: 200, 312 bytes; new 1 stmts, 389 ms; reference 1 stmts, 430 ms
+PASS  manager2 tenant/complaints?q=a&page=1&size=10&sortBy=createdAt: 200, 4525 bytes; new 2 stmts, 805 ms; reference 2 stmts, 908 ms
+PASS  manager.main tenant/complaints?branchId=1&page=1&size=10: 200, 4380 bytes; new 2 stmts, 778 ms; reference 2 stmts, 797 ms
+PASS  manager2 tenant/complaints/1: 200, 457 bytes; new 1 stmts, 407 ms; reference 1 stmts, 497 ms
+PASS  manager2 tenant/feedback?q=a&page=1&size=10&sortBy=createdAt: 200, 1824 bytes; new 2 stmts, 778 ms; reference 2 stmts, 790 ms
+PASS  manager2 tenant/feedback/1: 200, 178 bytes; new 1 stmts, 355 ms; reference 1 stmts, 339 ms
+PASS  manager2 tenant/interactions?q=a&page=1&size=10&sortBy=createdAt: 200, 2564 bytes; new 2 stmts, 516 ms; reference 2 stmts, 387 ms
+PASS  manager2 tenant/interactions/Inquiry/1/changes: 200, 2 bytes; new 1 stmts, 367 ms; reference 1 stmts, 359 ms
+PASS  manager2 tenant/retention/action-types: 200, 641 bytes; new 2 stmts, 818 ms; reference 2 stmts, 715 ms
+PASS  manager2 tenant/retention/actions?page=1&size=10&sortBy=dueDate: 200, 6459 bytes; new 2 stmts, 739 ms; reference 2 stmts, 846 ms
+PASS  manager2 tenant/retention/actions/28: 200, 643 bytes; new 1 stmts, 409 ms; reference 1 stmts, 393 ms
+PASS  manager2 tenant/retention/assignees: 200, 273 bytes; new 1 stmts, 425 ms; reference 1 stmts, 431 ms
+PASS  manager2 tenant/risk?page=1&size=10&sortBy=daysSinceLast: 200, 5183 bytes; new 3 stmts, 645 ms; reference 3 stmts, 493 ms
+PASS  manager2 tenant/email/status: 200, 211 bytes; new 4 stmts, 1527 ms; reference 4 stmts, 1483 ms
+PASS  manager2 tenant/email/templates: 200, 410 bytes; new 2 stmts, 773 ms; reference 2 stmts, 810 ms
+PASS  manager2 tenant/email/sends?customerId=1: 200, 2 bytes; new 1 stmts, 484 ms; reference 1 stmts, 347 ms
+PASS  manager2 tenant/email/recipients?customerIds=1,2: 200, 252 bytes; new 2 stmts, 1363 ms; reference 2 stmts, 867 ms
+FAIL  manager2 tenant/bi/summary?from=2025-12-17&to=2026-12-16: 200, 32651 bytes; new 19 stmts, 2902 ms; reference 19 stmts, 2785 ms
+      DIFF $.kpis[0].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.kpis[1].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.kpis[2].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.kpis[3].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.kpis[4].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.kpis[5].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.kpis[6].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.graphs.notes[0].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.graphs.notes[1].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      DIFF $.graphs.notes[2].evidence.readAt : 2026-12-16T14:52:59.5313117 (String) -> 2026-12-16T14:53:02.4828807 (String)
+      ... and 3 more diffs
+FAIL  aperture.admin tenant/bi/summary?from=2025-12-17&to=2026-12-16&branchId=1: 200, 27343 bytes; new 20 stmts, 3456 ms; reference 20 stmts, 3400 ms
+      DIFF $.kpis[0].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.kpis[1].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.kpis[2].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.kpis[3].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.kpis[4].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.kpis[5].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.kpis[6].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.graphs.notes[0].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.graphs.notes[1].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      DIFF $.graphs.notes[2].evidence.readAt : 2026-12-16T14:53:06.4525005 (String) -> 2026-12-16T14:53:10.0119114 (String)
+      ... and 3 more diffs
+PASS  manager2 tenant/bi/graphs/1/records?key=2026-11:all&from=2025-12-17&to=2026-12-16&page=1&size=10: 200, 2169 bytes; new 3 stmts, 1491 ms; reference 3 stmts, 1414 ms
+PASS  manager2 tenant/bi/graphs/5/records?key=2026-11&from=2025-12-17&to=2026-12-16&page=1&size=10: 200, 2467 bytes; new 1 stmts, 501 ms; reference 1 stmts, 393 ms
+PASS  manager2 tenant/reports/bi/preview?from=2025-12-17&to=2026-12-16: 200, 113 bytes; new 1 stmts, 749 ms; reference 1 stmts, 520 ms
+PASS  manager2 tenant/reports/bi?from=2025-12-17&to=2026-12-16: 200, 362838 bytes; new 23 stmts, 8277 ms; reference 23 stmts, 7517 ms (PDF headers/magic match; bytes 362838 vs 362845, ignored volatile PDF metadata)
+PASS  manager2 tenant/reports/operational/preview?from=2026-11-17&to=2026-12-16: 200, 148 bytes; new 2 stmts, 386 ms; reference 2 stmts, 488 ms
+PASS  manager2 tenant/reports/operational?from=2026-11-17&to=2026-12-16: 200, 149429 bytes; new 7 stmts, 3288 ms; reference 7 stmts, 4243 ms (PDF headers/magic match; bytes 149429 vs 149426, ignored volatile PDF metadata)
+PASS  manager2 tenant/branches: 200, 122 bytes; new 2 stmts, 437 ms; reference 2 stmts, 475 ms
+PASS  aperture.admin tenant/branches: 200, 435 bytes; new 3 stmts, 733 ms; reference 3 stmts, 838 ms
+PASS  manager.main tenant/branches: 200, 435 bytes; new 2 stmts, 355 ms; reference 2 stmts, 351 ms
+PASS  manager2 tenant/categories: 200, 615 bytes; new 2 stmts, 739 ms; reference 2 stmts, 890 ms
+PASS  manager2 tenant/complaint-types: 200, 384 bytes; new 2 stmts, 773 ms; reference 2 stmts, 791 ms
+PASS  manager2 tenant/custom-fields: 200, 172 bytes; new 2 stmts, 745 ms; reference 2 stmts, 783 ms
+PASS  manager2 tenant/settings: 200, 284 bytes; new 0 stmts, 10 ms; reference 0 stmts, 11 ms
+PASS  lenslight.admin tenant/users?q=a&page=1&size=10&sortBy=username: 200, 898 bytes; new 2 stmts, 441 ms; reference 2 stmts, 401 ms
+PASS  aperture.admin tenant/users?branchId=1&page=1&size=10&sortBy=fullName: 200, 694 bytes; new 2 stmts, 363 ms; reference 2 stmts, 374 ms
+PASS  lenslight.admin tenant/users/suggest-username?fullName=Juan%20Dela%20Cruz: 200, 24 bytes; new 1 stmts, 419 ms; reference 1 stmts, 420 ms
+2 FAILED (written to c:\Users\User\Desktop\IT13 Visual Programming\03 Source Code\Aperture CRM\docs\final\p10\compare-get-detail.txt)

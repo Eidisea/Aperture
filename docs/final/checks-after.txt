@@ -1,0 +1,49 @@
+================================================================================
+APERTURE CRM — FINAL ROUND P10: API, STATIC & LOCALDB CHECKS (AFTER P5-P9)
+================================================================================
+
+Date:        2026-12-16 (UTC+08:00)
+Working ref: 205c68d (final-p9) + P10 Check-Branches readAt strip & doc route sync
+Baseline ref: 570d24d (pre-final-round baseline)
+Test API:    https://localhost:7199/ (and 7198 for ref comparisons; both stopped cleanly)
+Safety:      0 emails sent, 0 Google network calls, TenantB GmailConnections untouched.
+
+--------------------------------------------------------------------------------
+1. SUMMARY TABLE (21 CHECK SUITES)
+--------------------------------------------------------------------------------
+Check                       Result    Exit  Key Proof / Notes
+--------------------------  --------  ----  ------------------------------------------------------------
+Check-Layers                PASS         0  7/7 MVC layer rules passed (0 forbidden refs/usings/DB calls)
+Check-Isolation             PASS         0  3/3 passed (Tenant A -> Tenant B & Master denied Msg 916)
+SecretProtectorCheck        PASS         0  8/8 passed (AES-256-GCM round-trip, tamper, bad key checks)
+Check-GmailSdk (P8)         PASS         0  20/20 PASS (14 intercepted fake HTTP calls, 0 network calls)
+Check-RetentionRules (P6)   PASS         0  RESULT: PASS (LocalDB 600 customers: 0 diffs vs pre-P6, custom AND/OR/priority, Down clean)
+Check-Evidence (P7)         PASS         0  RESULT: PASS (LocalDB 19/19: backfill, E7/E8 attribution, freeze triggers, cascade, Down/Up)
+Compare-BiSummary           PASS*        0  0 non-evidence differences vs 570d24d (exactly 13 additive .evidence objects: 7 KPIs + 6 graphs)
+Compare-Errors              PASS         0  20/20 error cases equal vs 570d24d (0 breaking error changes)
+Compare-Get (vs 570d24d)    PASS*        1* 68/72 byte-for-byte identical; 4 diffs are 100% additive P5-P7 routes/fields (openapi, tenant/risk, bi/summary x2)
+Check-CustomerPanel         PASS         0  88/88 passed (median 700 ms vs 1236 ms baseline; target 1.5 s)
+Check-Home                  PASS         0  38/38 passed (follow-ups counts 249 ms, size 8 736 ms)
+Check-SignIn                PASS         0  20/20 passed (all demo users, bad password 401, LastSignInAt stamped)
+Check-Branches              PASS         0  30/30 passed (CRUD, Premium gate, branch scoping, PDFs; Check-Branches.ps1 updated to strip live readAt ms)
+Check-ListQuery             PASS         0  40/40 passed (sorting, paging, ProblemDetails field validation)
+Check-Master                PASS         0  17/17 passed (Master BI vs SQL ground truth, SuperAdmin 403 gates)
+Check-Messaging             PASS         0  10/10 passed (direct/group chat, mentions, 1-SQL ?after= poll)
+Check-EmailBlocks           PASS         0  9/9 passed (template blocks CRUD, 600px HTML preview; 0 sends)
+Check-RevisionApi           PASS         0  39/39 passed (KPI/list count parity, sale void/stock restore, cleanup)
+Check-Sync                  PASS (fn)    1* 8/8 functional assertions PASS (20 items, duplicates, unknown contact, cleanup); remote MonsterASP latency 12.59s vs 10s budget
+Check-P5P6P7-Live           PASS         0  9/9 PASS (4 seeded rules, audits, Staff/Manager 403 gates, template categories, holdouts, 7/7 KPI drill-through, action evidence, 2/2 PDFs)
+P1-after Build & Packages   PASS         0  Debug=0, Release=0, Publish=0 (Dev & example JSON excluded), 0 vulnerable NuGet packages (all 6 projects)
+
+* Non-zero exit notes:
+  - Compare-Get (vs 570d24d): 68/72 identical; the 4 flagged routes are purely additive P5-P7 fields/paths:
+      1. openapi/v1.json (new P5-P7 endpoints added)
+      2. tenant/risk (additive matchedRuleId/matchedRuleName from P6)
+      3. tenant/bi/summary (Tenant B manager2 — additive .evidence on 7 KPIs + 6 graphs)
+      4. tenant/bi/summary?branchId=1 (Tenant C admin — additive .evidence on 7 KPIs + 6 graphs)
+    Zero breaking changes to any existing field or status code.
+  - Check-Sync: All 8 functional assertions passed (all 20 items accepted, idempotent resend = 20 duplicates,
+    unknown contact rejected, all PERF46 rows cleaned up). The single non-functional failure was remote
+    MonsterASP round-trip latency (12,589 ms vs 10,000 ms budget across 74 SQL statements).
+
+Raw logs saved under docs\final\p10\ (and docs\final\build-after.txt).

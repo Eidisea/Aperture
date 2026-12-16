@@ -160,7 +160,8 @@ try {
     }
     $avg1 = & $g5Avg $biB1; $avg2 = & $g5Avg $biB2; $avg3 = & $g5Avg $biB3
     Check ($avg3 -gt $avg1 -and $avg3 -gt $avg2) "Graph 5 complaint resolution shows slow Branch 3: B1=${avg1}d, B2=${avg2}d, B3=${avg3}d"
-    Check ((($biB2.kpis | ConvertTo-Json -Depth 10 -Compress) -eq ($biB2Mgr.kpis | ConvertTo-Json -Depth 10 -Compress))) "manager.itpark BI KPIs match AdminClient ?branchId=2 exactly"
+    $stripReadAt = { param($o) (($o | ConvertTo-Json -Depth 10 -Compress) -replace '"readAt":"[^"]*"', '"readAt":""') }
+    Check ((& $stripReadAt $biB2.kpis) -eq (& $stripReadAt $biB2Mgr.kpis)) "manager.itpark BI KPIs match AdminClient ?branchId=2 exactly"
 
     # 6. Cross-branch customer LifetimeValue invariant (CUST001 bought at multiple branches)
     $cAll = (Invoke-Api -Path 'tenant/customers?q=CUST001&page=1&size=5' -Token $tokCAdmin -Api $Api).Json.items | Where-Object { $_.customerCode -eq 'CUST001' } | Select-Object -First 1

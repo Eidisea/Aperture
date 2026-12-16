@@ -1,0 +1,103 @@
+20-item upload: HTTP 200, 12589 ms, 74 SQL statements (API log)
+FAIL  20-item upload within 10 s (12589 ms)
+PASS  all 20 accepted (accepted 20, rejected 0)
+PASS  every accepted item has a server id
+PASS  each sale keeps its receipt number (PERF46-150059-1, PERF46-150059-2, PERF46-150059-3, PERF46-150059-4)
+PASS  the first contact has its inquiry, complaint, feedback and sale (history 4 entries, sales 1)
+same 20 again: HTTP 200, 423 ms, 1 SQL statements (API log)
+PASS  resent: 20 duplicates (duplicates 20)
+PASS  resent: the same server ids
+duplicate in one batch + unknown contact: HTTP 200, 2295 ms, 6 SQL statements (API log)
+PASS  same batch: the second copy is a Duplicate of the first (Accepted 1350, Duplicate 1350)
+PASS  unknown contact: rejected (Rejected: The contact this was for hasn't uploaded yet. Fix or resend the contact first.)
+--- what each item came back as (compare with the reference API)
+  contact|Accepted|
+contact|Accepted|
+contact|Accepted|
+contact|Accepted|
+inquiry|Accepted|
+complaint|Accepted|
+feedback|Accepted|
+sale|Accepted|
+inquiry|Accepted|
+complaint|Accepted|
+feedback|Accepted|
+sale|Accepted|
+inquiry|Accepted|
+complaint|Accepted|
+feedback|Accepted|
+sale|Accepted|
+inquiry|Accepted|
+complaint|Accepted|
+feedback|Accepted|
+sale|Accepted|
+  contact|Duplicate|
+contact|Duplicate|
+contact|Duplicate|
+contact|Duplicate|
+inquiry|Duplicate|
+complaint|Duplicate|
+feedback|Duplicate|
+sale|Duplicate|
+inquiry|Duplicate|
+complaint|Duplicate|
+feedback|Duplicate|
+sale|Duplicate|
+inquiry|Duplicate|
+complaint|Duplicate|
+feedback|Duplicate|
+sale|Duplicate|
+inquiry|Duplicate|
+complaint|Duplicate|
+feedback|Duplicate|
+sale|Duplicate|
+  contact|Accepted|
+feedback|Accepted|
+feedback|Duplicate|
+inquiry|Rejected|The contact this was for hasn't uploaded yet. Fix or resend the contact first.
+--- removing the PERF46 rows
+  Rows to delete:
+  Kind Id What CreatedAt
+  ---- -- ---- ---------
+  Customer 368 PERF46 150059 1 2026-12-16 14:31:00
+  Customer 369 PERF46 150059 2 2026-12-16 14:31:01
+  Customer 370 PERF46 150059 3 2026-12-16 14:31:02
+  Customer 371 PERF46 150059 4 2026-12-16 14:31:03
+  Customer 372 PERF46 150059 5 2026-12-16 14:31:20
+  Inquiry 1353 PERF46 question 1 2026-12-16 14:31:04
+  Inquiry 1352 PERF46 question 2 2026-12-16 14:31:08
+  Inquiry 1351 PERF46 question 3 2026-12-16 14:31:12
+  Inquiry 1354 PERF46 question 4 2026-12-16 14:31:16
+  Complaint 1293 PERF46 complaint 1 2026-12-16 14:31:05
+  Complaint 1291 PERF46 complaint 2 2026-12-16 14:31:09
+  Complaint 1292 PERF46 complaint 3 2026-12-16 14:31:13
+  Complaint 1294 PERF46 complaint 4 2026-12-16 14:31:17
+  Feedback 1346 Rating 4 2026-12-16 14:31:06
+  Feedback 1348 Rating 4 2026-12-16 14:31:10
+  Feedback 1347 Rating 4 2026-12-16 14:31:14
+  Feedback 1349 Rating 4 2026-12-16 14:31:18
+  Feedback 1350 Rating 5 2026-12-16 14:31:21
+  Purchase 3332 PERF46-150059-1 - Sensor cleaning (mirrorless) 2026-12-16 14:31:07
+  Purchase 3334 PERF46-150059-2 - Sensor cleaning (mirrorless) 2026-12-16 14:31:11
+  Purchase 3333 PERF46-150059-3 - Sensor cleaning (mirrorless) 2026-12-16 14:31:15
+  Purchase 3335 PERF46-150059-4 - Sensor cleaning (mirrorless) 2026-12-16 14:31:19
+  InquiryStatusChange 25 Open 2026-12-16 14:31:08
+  InquiryStatusChange 26 Open 2026-12-16 14:31:12
+  InquiryStatusChange 27 Open 2026-12-16 14:31:04
+  InquiryStatusChange 28 Open 2026-12-16 14:31:16
+  ComplaintStatusChange 17 Open 2026-12-16 14:31:09
+  ComplaintStatusChange 18 Open 2026-12-16 14:31:05
+  ComplaintStatusChange 19 Open 2026-12-16 14:31:13
+  ComplaintStatusChange 20 Open 2026-12-16 14:31:17
+  TableName Expected Deleted Result
+  --------- -------- ------- ------
+  InquiryStatusChanges 4 4 ok
+  ComplaintStatusChanges 4 4 ok
+  Feedback 5 5 ok
+  Complaints 4 4 ok
+  Inquiries 4 4 ok
+  Purchases 4 4 ok
+  Receipts 4 4 ok
+  CustomerFieldValues 0 0 ok
+  Customers 5 5 ok
+1 FAILED

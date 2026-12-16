@@ -1,0 +1,6 @@
+signed in as manager · Shutter Corner · plan BASIC
+PASS Reports opens
+  report chips: Operational report · period chips: This month, Last month, This year, Custom
+PASS Basic store: no BI chip on Reports
+2/2 passed
+exit 0 in 10s

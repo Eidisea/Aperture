@@ -1,0 +1,1128 @@
+db79618 170 SQL_Latin1_General_CP1_CI_AS SIMPLE ONLINE 0 OFF CHECKSUM db79618 dbo 0 1 1 1 1
+dbo __EFMigrationsHistory 32 1
+dbo Branches 1 1
+dbo CategoryKinds 2 1
+dbo ComplaintPriorities 3 1
+dbo Complaints 25 1
+dbo ComplaintStatusChanges 0 1
+dbo ComplaintStatuses 3 1
+dbo ComplaintTypes 6 1
+dbo ConversationKinds 2 1
+dbo ConversationMembers 3 1
+dbo Conversations 1 1
+dbo CustomerFieldValues 20 1
+dbo Customers 45 1
+dbo CustomFieldOptions 3 1
+dbo CustomFields 1 1
+dbo CustomFieldTypes 4 1
+dbo EmailBlockTypes 6 1
+dbo EmailImages 0 1
+dbo EmailSendEvidence 0 1
+dbo EmailSends 0 1
+dbo EmailSendStatuses 3 1
+dbo EmailTemplateBlocks 0 1
+dbo EmailTemplateCategories 3 1
+dbo EmailTemplates 1 1
+dbo Feedback 61 1
+dbo GmailConnections 0 1
+dbo GmailConnectionStatuses 2 1
+dbo Inquiries 73 1
+dbo InquiryChannels 4 1
+dbo InquiryStatusChanges 0 1
+dbo InquiryStatuses 4 1
+dbo InsightSources 13 1
+dbo Inventories 30 1
+dbo MessageMentions 0 1
+dbo NotificationKinds 7 1
+dbo Notifications 36 1
+dbo PaymentMethods 4 1
+dbo ProductCategories 6 1
+dbo Products 30 1
+dbo ProductSuppliers 35 1
+dbo PromotionHoldouts 0 1
+dbo Purchases 221 1
+dbo Receipts 221 1
+dbo RestockRequests 0 1
+dbo RestockStatuses 3 1
+dbo RetentionActionEvidence 0 1
+dbo RetentionActionReasons 0 1
+dbo RetentionActions 0 1
+dbo RetentionActionTypes 7 1
+dbo RetentionRuleAudits 0 1
+dbo RetentionRuleConditions 5 1
+dbo RetentionRules 4 1
+dbo RetentionStatuses 4 1
+dbo RiskReasons 5 1
+dbo StaffMessages 0 1
+dbo StockCountLogs 0 1
+dbo Suppliers 4 1
+dbo TenantSettings 1 1
+dbo Users 3 1
+dbo WaitlistStatuses 4 1
+dbo __EFMigrationsHistory 1 MigrationId nvarchar 300 0 0 0 0 0
+dbo __EFMigrationsHistory 2 ProductVersion nvarchar 64 0 0 0 0 0
+dbo Branches 1 BranchId int 4 10 0 0 1 0
+dbo Branches 2 BranchName nvarchar 160 0 0 0 0 0
+dbo Branches 3 Address nvarchar 400 0 0 1 0 0
+dbo Branches 4 IsActive bit 1 1 0 0 0 0
+dbo CategoryKinds 1 Code nvarchar 16 0 0 0 0 0
+dbo CategoryKinds 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo CategoryKinds 3 SortOrder smallint 2 5 0 0 0 0
+dbo ComplaintPriorities 1 Code nvarchar 12 0 0 0 0 0
+dbo ComplaintPriorities 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo ComplaintPriorities 3 SortOrder smallint 2 5 0 0 0 0
+dbo Complaints 1 ComplaintId int 4 10 0 0 1 0
+dbo Complaints 2 BranchId int 4 10 0 0 0 0
+dbo Complaints 3 CustomerId int 4 10 0 0 0 0
+dbo Complaints 4 ComplaintTypeId int 4 10 0 0 0 0
+dbo Complaints 5 Priority nvarchar 12 0 0 0 0 0
+dbo Complaints 6 Details nvarchar 1000 0 0 0 0 0
+dbo Complaints 7 Status nvarchar 24 0 0 0 0 0
+dbo Complaints 8 ResolutionNotes nvarchar 1000 0 0 1 0 0
+dbo Complaints 9 CreatedAt datetime2 8 27 7 0 0 0
+dbo Complaints 10 ResolvedAt datetime2 8 27 7 1 0 0
+dbo Complaints 11 CreatedBy nvarchar 900 0 0 0 0 0
+dbo Complaints 13 ResolvedBy nvarchar 900 0 0 1 0 0
+dbo Complaints 16 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo Complaints 18 SyncedAt datetime2 8 27 7 1 0 0
+dbo Complaints 19 ReceiptId int 4 10 0 1 0 0
+dbo ComplaintStatusChanges 1 ComplaintStatusChangeId int 4 10 0 0 1 0
+dbo ComplaintStatusChanges 2 ComplaintId int 4 10 0 0 0 0
+dbo ComplaintStatusChanges 3 FromStatus nvarchar 24 0 0 1 0 0
+dbo ComplaintStatusChanges 4 ToStatus nvarchar 24 0 0 0 0 0
+dbo ComplaintStatusChanges 5 Notes nvarchar 1000 0 0 1 0 0
+dbo ComplaintStatusChanges 6 ChangedAt datetime2 8 27 7 0 0 0
+dbo ComplaintStatusChanges 7 ChangedBy nvarchar 900 0 0 0 0 0
+dbo ComplaintStatusChanges 8 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo ComplaintStatusChanges 9 SyncedAt datetime2 8 27 7 1 0 0
+dbo ComplaintStatuses 1 Code nvarchar 24 0 0 0 0 0
+dbo ComplaintStatuses 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo ComplaintStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo ComplaintTypes 1 ComplaintTypeId int 4 10 0 0 1 0
+dbo ComplaintTypes 2 Name nvarchar 120 0 0 0 0 0
+dbo ComplaintTypes 3 SortOrder smallint 2 5 0 0 0 0
+dbo ComplaintTypes 4 IsActive bit 1 1 0 0 0 0
+dbo ConversationKinds 1 KindId tinyint 1 3 0 0 0 0
+dbo ConversationKinds 2 Name nvarchar 60 0 0 0 0 0
+dbo ConversationMembers 1 ConversationId int 4 10 0 0 0 0
+dbo ConversationMembers 2 UserId nvarchar 900 0 0 0 0 0
+dbo ConversationMembers 3 LastReadMessageId int 4 10 0 1 0 0
+dbo ConversationMembers 4 JoinedAt datetime2 8 27 7 0 0 0
+dbo Conversations 1 ConversationId int 4 10 0 0 1 0
+dbo Conversations 2 KindId tinyint 1 3 0 0 0 0
+dbo Conversations 3 BranchId int 4 10 0 1 0 0
+dbo Conversations 4 CreatedAt datetime2 8 27 7 0 0 0
+dbo CustomerFieldValues 1 CustomerId int 4 10 0 0 0 0
+dbo CustomerFieldValues 2 FieldId int 4 10 0 0 0 0
+dbo CustomerFieldValues 3 Value nvarchar 400 0 0 0 0 0
+dbo CustomerFieldValues 4 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo CustomerFieldValues 6 SyncedAt datetime2 8 27 7 1 0 0
+dbo Customers 1 CustomerId int 4 10 0 0 1 0
+dbo Customers 2 CustomerCode nvarchar 40 0 0 0 0 0
+dbo Customers 3 CustomerName nvarchar 400 0 0 0 0 0
+dbo Customers 4 ContactNumber nvarchar 22 0 0 0 0 0
+dbo Customers 5 EmailAddress nvarchar 512 0 0 1 0 0
+dbo Customers 7 IsActive bit 1 1 0 0 0 0
+dbo Customers 8 CreatedAt datetime2 8 27 7 0 0 0
+dbo Customers 9 BranchId int 4 10 0 0 0 0
+dbo Customers 10 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo Customers 12 SyncedAt datetime2 8 27 7 1 0 0
+dbo Customers 13 EmailOptIn bit 1 1 0 0 0 0
+dbo Customers 14 EmailOptInAt datetime2 8 27 7 1 0 0
+dbo Customers 16 EmailOptInSource nvarchar 40 0 0 1 0 0
+dbo Customers 17 EmailOptOutAt datetime2 8 27 7 1 0 0
+dbo Customers 18 UnsubscribeToken uniqueidentifier 16 0 0 1 0 0
+dbo Customers 19 EmailOptInByUserId nvarchar 900 0 0 1 0 0
+dbo CustomFieldOptions 1 CustomFieldOptionId int 4 10 0 0 1 0
+dbo CustomFieldOptions 2 FieldId int 4 10 0 0 0 0
+dbo CustomFieldOptions 3 OptionValue nvarchar 160 0 0 0 0 0
+dbo CustomFieldOptions 4 SortOrder smallint 2 5 0 0 0 0
+dbo CustomFields 1 FieldId int 4 10 0 0 1 0
+dbo CustomFields 2 Label nvarchar 120 0 0 0 0 0
+dbo CustomFields 3 FieldType nvarchar 16 0 0 0 0 0
+dbo CustomFields 5 SortOrder smallint 2 5 0 0 0 0
+dbo CustomFields 6 IsActive bit 1 1 0 0 0 0
+dbo CustomFields 7 IsRequired bit 1 1 0 0 0 0
+dbo CustomFieldTypes 1 Code nvarchar 16 0 0 0 0 0
+dbo CustomFieldTypes 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo CustomFieldTypes 3 SortOrder smallint 2 5 0 0 0 0
+dbo EmailBlockTypes 1 BlockTypeId tinyint 1 3 0 0 0 0
+dbo EmailBlockTypes 2 Name nvarchar 60 0 0 0 0 0
+dbo EmailImages 1 ImageId int 4 10 0 0 1 0
+dbo EmailImages 2 FileName nvarchar 240 0 0 0 0 0
+dbo EmailImages 3 ContentType nvarchar 40 0 0 0 0 0
+dbo EmailImages 4 Width int 4 10 0 0 0 0
+dbo EmailImages 5 Height int 4 10 0 0 0 0
+dbo EmailImages 6 SizeBytes int 4 10 0 0 0 0
+dbo EmailImages 7 Bytes varbinary -1 0 0 0 0 0
+dbo EmailImages 8 UploadedAt datetime2 8 27 7 0 0 0
+dbo EmailImages 9 UploadedByUserId nvarchar 900 0 0 0 0 0
+dbo EmailSendEvidence 1 SendId int 4 10 0 0 0 0
+dbo EmailSendEvidence 2 CheckedAt datetime2 8 27 7 0 0 0
+dbo EmailSendEvidence 3 ConsentOptIn bit 1 1 0 0 0 0
+dbo EmailSendEvidence 4 ConsentAt datetime2 8 27 7 1 0 0
+dbo EmailSendEvidence 5 ConsentSource nvarchar 40 0 0 1 0 0
+dbo EmailSendEvidence 6 Unsubscribed bit 1 1 0 0 0 0
+dbo EmailSendEvidence 7 AddressValid bit 1 1 0 0 0 0
+dbo EmailSendEvidence 8 CooldownDays int 4 10 0 0 0 0
+dbo EmailSendEvidence 9 LastPromoAt datetime2 8 27 7 1 0 0
+dbo EmailSendEvidence 10 CooldownPassed bit 1 1 0 0 0 0
+dbo EmailSendEvidence 11 SentTodayBefore int 4 10 0 0 0 0
+dbo EmailSendEvidence 12 DailyCap int 4 10 0 0 0 0
+dbo EmailSendEvidence 13 Segment nvarchar 40 0 0 0 0 0
+dbo EmailSendEvidence 14 TemplateId int 4 10 0 0 0 0
+dbo EmailSendEvidence 15 RuleId int 4 10 0 1 0 0
+dbo EmailSendEvidence 16 TemplateReason nvarchar 40 0 0 0 0 0
+dbo EmailSendEvidence 17 LastCategory nvarchar 160 0 0 1 0 0
+dbo EmailSendEvidence 18 CategoryMatch nvarchar 160 0 0 1 0 0
+dbo EmailSendEvidence 19 ValueBand nvarchar 60 0 0 1 0 0
+dbo EmailSendEvidence 20 LifetimeValue decimal 9 18 2 1 0 0
+dbo EmailSends 1 SendId int 4 10 0 0 1 0
+dbo EmailSends 2 ActionId int 4 10 0 0 0 0
+dbo EmailSends 3 CustomerId int 4 10 0 0 0 0
+dbo EmailSends 4 ToAddress nvarchar 512 0 0 0 0 0
+dbo EmailSends 5 IntendedAddress nvarchar 512 0 0 0 0 0
+dbo EmailSends 6 Subject nvarchar 400 0 0 0 0 0
+dbo EmailSends 7 Body nvarchar -1 0 0 0 0 0
+dbo EmailSends 8 GmailMessageId nvarchar 128 0 0 1 0 0
+dbo EmailSends 9 Status nvarchar 24 0 0 0 0 0
+dbo EmailSends 10 Error nvarchar 600 0 0 1 0 0
+dbo EmailSends 11 TestMode bit 1 1 0 0 0 0
+dbo EmailSends 12 SentAt datetime2 8 27 7 0 0 0
+dbo EmailSends 13 SentByUserId nvarchar 900 0 0 0 0 0
+dbo EmailSends 15 Attempts smallint 2 5 0 0 0 0
+dbo EmailSends 16 ConversionWindowDays smallint 2 5 0 1 0 0
+dbo EmailSends 17 ConvertedAt datetime2 8 27 7 1 0 0
+dbo EmailSends 18 ConvertedReceiptId int 4 10 0 1 0 0
+dbo EmailSendStatuses 1 Code nvarchar 24 0 0 0 0 0
+dbo EmailSendStatuses 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo EmailSendStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo EmailTemplateBlocks 1 BlockId int 4 10 0 0 1 0
+dbo EmailTemplateBlocks 2 TemplateId int 4 10 0 0 0 0
+dbo EmailTemplateBlocks 3 BlockTypeId tinyint 1 3 0 0 0 0
+dbo EmailTemplateBlocks 4 SortOrder smallint 2 5 0 0 0 0
+dbo EmailTemplateBlocks 5 Text nvarchar 4000 0 0 1 0 0
+dbo EmailTemplateBlocks 6 ImageId int 4 10 0 1 0 0
+dbo EmailTemplateBlocks 7 AltText nvarchar 400 0 0 1 0 0
+dbo EmailTemplateBlocks 8 LinkUrl nvarchar 1000 0 0 1 0 0
+dbo EmailTemplateCategories 1 TemplateId int 4 10 0 0 0 0
+dbo EmailTemplateCategories 2 CategoryId int 4 10 0 0 0 0
+dbo EmailTemplates 1 TemplateId int 4 10 0 0 1 0
+dbo EmailTemplates 2 Name nvarchar 120 0 0 0 0 0
+dbo EmailTemplates 3 Subject nvarchar 300 0 0 0 0 0
+dbo EmailTemplates 4 Body nvarchar 8000 0 0 0 0 0
+dbo EmailTemplates 5 SortOrder smallint 2 5 0 0 0 0
+dbo EmailTemplates 6 IsActive bit 1 1 0 0 0 0
+dbo EmailTemplates 7 PreviewText nvarchar 300 0 0 1 0 0
+dbo Feedback 1 FeedbackId int 4 10 0 0 1 0
+dbo Feedback 2 BranchId int 4 10 0 0 0 0
+dbo Feedback 3 CustomerId int 4 10 0 0 0 0
+dbo Feedback 4 Rating tinyint 1 3 0 0 0 0
+dbo Feedback 5 Comment nvarchar 1000 0 0 1 0 0
+dbo Feedback 6 CreatedAt datetime2 8 27 7 0 0 0
+dbo Feedback 7 CreatedBy nvarchar 900 0 0 0 0 0
+dbo Feedback 9 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo Feedback 11 SyncedAt datetime2 8 27 7 1 0 0
+dbo GmailConnections 1 ConnectionId int 4 10 0 0 0 0
+dbo GmailConnections 2 RefreshTokenEnc nvarchar 2048 0 0 0 0 0
+dbo GmailConnections 3 ConnectedAt datetime2 8 27 7 0 0 0
+dbo GmailConnections 5 Status nvarchar 24 0 0 0 0 0
+dbo GmailConnections 6 LastError nvarchar 600 0 0 1 0 0
+dbo GmailConnections 7 LastErrorAt datetime2 8 27 7 1 0 0
+dbo GmailConnections 8 ConnectedByUserId nvarchar 900 0 0 1 0 0
+dbo GmailConnectionStatuses 1 Code nvarchar 24 0 0 0 0 0
+dbo GmailConnectionStatuses 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo GmailConnectionStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo Inquiries 1 InquiryId int 4 10 0 0 1 0
+dbo Inquiries 2 BranchId int 4 10 0 0 0 0
+dbo Inquiries 3 CustomerId int 4 10 0 0 0 0
+dbo Inquiries 4 CategoryId int 4 10 0 1 0 0
+dbo Inquiries 5 ProductId int 4 10 0 1 0 0
+dbo Inquiries 6 Subject nvarchar 300 0 0 0 0 0
+dbo Inquiries 7 Channel nvarchar 20 0 0 0 0 0
+dbo Inquiries 8 Status nvarchar 34 0 0 0 0 0
+dbo Inquiries 9 CreatedAt datetime2 8 27 7 0 0 0
+dbo Inquiries 10 CreatedBy nvarchar 900 0 0 0 0 0
+dbo Inquiries 12 WaitlistStatus nvarchar 28 0 0 1 0 0
+dbo Inquiries 13 WaitlistUpdatedAt datetime2 8 27 7 1 0 0
+dbo Inquiries 14 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo Inquiries 16 SyncedAt datetime2 8 27 7 1 0 0
+dbo Inquiries 18 ConvertedReceiptId int 4 10 0 1 0 0
+dbo InquiryChannels 1 Code nvarchar 20 0 0 0 0 0
+dbo InquiryChannels 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo InquiryChannels 3 SortOrder smallint 2 5 0 0 0 0
+dbo InquiryStatusChanges 1 InquiryStatusChangeId int 4 10 0 0 1 0
+dbo InquiryStatusChanges 2 InquiryId int 4 10 0 0 0 0
+dbo InquiryStatusChanges 3 FromStatus nvarchar 34 0 0 1 0 0
+dbo InquiryStatusChanges 4 ToStatus nvarchar 34 0 0 0 0 0
+dbo InquiryStatusChanges 5 Notes nvarchar 1000 0 0 1 0 0
+dbo InquiryStatusChanges 6 ChangedAt datetime2 8 27 7 0 0 0
+dbo InquiryStatusChanges 7 ChangedBy nvarchar 900 0 0 0 0 0
+dbo InquiryStatusChanges 8 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo InquiryStatusChanges 9 SyncedAt datetime2 8 27 7 1 0 0
+dbo InquiryStatuses 1 Code nvarchar 34 0 0 0 0 0
+dbo InquiryStatuses 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo InquiryStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo InsightSources 1 Code nvarchar 80 0 0 0 0 0
+dbo InsightSources 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo InsightSources 3 SortOrder smallint 2 5 0 0 0 0
+dbo Inventories 1 InventoryId int 4 10 0 0 1 0
+dbo Inventories 2 ProductId int 4 10 0 0 0 0
+dbo Inventories 3 QuantityOnHand int 4 10 0 0 0 0
+dbo Inventories 5 LastUpdatedAt datetime2 8 27 7 0 0 0
+dbo Inventories 6 BranchId int 4 10 0 0 0 0
+dbo MessageMentions 1 MessageId int 4 10 0 0 0 0
+dbo MessageMentions 2 UserId nvarchar 900 0 0 0 0 0
+dbo NotificationKinds 1 KindId tinyint 1 3 0 0 0 0
+dbo NotificationKinds 2 Name nvarchar 80 0 0 0 0 0
+dbo Notifications 1 NotificationId int 4 10 0 0 1 0
+dbo Notifications 2 UserId nvarchar 900 0 0 0 0 0
+dbo Notifications 3 KindId tinyint 1 3 0 0 0 0
+dbo Notifications 4 Title nvarchar 400 0 0 0 0 0
+dbo Notifications 5 MessageId int 4 10 0 1 0 0
+dbo Notifications 6 CustomerId int 4 10 0 1 0 0
+dbo Notifications 7 ComplaintId int 4 10 0 1 0 0
+dbo Notifications 8 InquiryId int 4 10 0 1 0 0
+dbo Notifications 9 ItemId int 4 10 0 1 0 0
+dbo Notifications 10 ActionId int 4 10 0 1 0 0
+dbo Notifications 11 CreatedAt datetime2 8 27 7 0 0 0
+dbo Notifications 12 ReadAt datetime2 8 27 7 1 0 0
+dbo Notifications 13 NoticeDay date 3 10 0 1 0 0
+dbo PaymentMethods 1 Code nvarchar 30 0 0 0 0 0
+dbo PaymentMethods 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo PaymentMethods 3 SortOrder smallint 2 5 0 0 0 0
+dbo ProductCategories 1 CategoryId int 4 10 0 0 1 0
+dbo ProductCategories 2 Name nvarchar 120 0 0 0 0 0
+dbo ProductCategories 3 Kind nvarchar 16 0 0 0 0 0
+dbo ProductCategories 4 SortOrder smallint 2 5 0 0 0 0
+dbo ProductCategories 5 IsActive bit 1 1 0 0 0 0
+dbo Products 1 ProductId int 4 10 0 0 1 0
+dbo Products 2 ProductCode nvarchar 100 0 0 0 0 0
+dbo Products 3 ProductName nvarchar 400 0 0 0 0 0
+dbo Products 4 UnitPrice decimal 9 18 2 0 0 0
+dbo Products 5 IsActive bit 1 1 0 0 0 0
+dbo Products 6 CreatedAt datetime2 8 27 7 0 0 0
+dbo Products 7 CategoryId int 4 10 0 1 0 0
+dbo ProductSuppliers 1 ProductId int 4 10 0 0 0 0
+dbo ProductSuppliers 2 SupplierId int 4 10 0 0 0 0
+dbo ProductSuppliers 3 IsPreferred bit 1 1 0 0 0 0
+dbo ProductSuppliers 4 SupplierProductCode nvarchar 80 0 0 1 0 0
+dbo ProductSuppliers 5 LastCost decimal 9 12 2 1 0 0
+dbo PromotionHoldouts 1 HoldoutId int 4 10 0 0 1 0
+dbo PromotionHoldouts 2 CustomerId int 4 10 0 0 0 0
+dbo PromotionHoldouts 3 TemplateId int 4 10 0 0 0 0
+dbo PromotionHoldouts 4 RuleId int 4 10 0 1 0 0
+dbo PromotionHoldouts 5 HeldOutAt datetime2 8 27 7 0 0 0
+dbo PromotionHoldouts 6 HeldOutByUserId nvarchar 900 0 0 0 0 0
+dbo PromotionHoldouts 7 Segment nvarchar 40 0 0 0 0 0
+dbo PromotionHoldouts 8 LifetimeValue decimal 9 18 2 1 0 0
+dbo PromotionHoldouts 9 ConversionWindowDays smallint 2 5 0 0 0 0
+dbo PromotionHoldouts 10 ConvertedReceiptId int 4 10 0 1 0 0
+dbo PromotionHoldouts 11 ConvertedAt datetime2 8 27 7 1 0 0
+dbo Purchases 1 PurchaseId int 4 10 0 0 1 0
+dbo Purchases 5 ProductId int 4 10 0 1 0 0
+dbo Purchases 6 ItemName nvarchar 400 0 0 0 0 0
+dbo Purchases 7 CategoryId int 4 10 0 0 0 0
+dbo Purchases 8 Quantity smallint 2 5 0 0 0 0
+dbo Purchases 9 Amount decimal 9 12 2 0 0 0
+dbo Purchases 12 IsVoided bit 1 1 0 0 0 0
+dbo Purchases 13 VoidReason nvarchar 400 0 0 1 0 0
+dbo Purchases 14 VoidedAt datetime2 8 27 7 1 0 0
+dbo Purchases 15 VoidedBy nvarchar 900 0 0 1 0 0
+dbo Purchases 16 CreatedAt datetime2 8 27 7 0 0 0
+dbo Purchases 19 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo Purchases 21 SyncedAt datetime2 8 27 7 1 0 0
+dbo Purchases 22 SerialNo nvarchar 80 0 0 1 0 0
+dbo Purchases 23 VoidNote nvarchar 400 0 0 1 0 0
+dbo Purchases 24 ReceiptId int 4 10 0 0 0 0
+dbo Receipts 1 ReceiptId int 4 10 0 0 1 0
+dbo Receipts 2 BranchId int 4 10 0 0 0 0
+dbo Receipts 3 CustomerId int 4 10 0 0 0 0
+dbo Receipts 4 ReceiptNo nvarchar 60 0 0 0 0 0
+dbo Receipts 5 PurchaseDate date 3 10 0 0 0 0
+dbo Receipts 6 PaymentMethod nvarchar 30 0 0 0 0 0
+dbo Receipts 7 CreatedAt datetime2 8 27 7 0 0 0
+dbo Receipts 8 CreatedBy nvarchar 900 0 0 0 0 0
+dbo Receipts 9 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo Receipts 10 SyncedAt datetime2 8 27 7 1 0 0
+dbo RestockRequests 1 RestockRequestId int 4 10 0 0 1 0
+dbo RestockRequests 2 ProductId int 4 10 0 0 0 0
+dbo RestockRequests 3 BranchId int 4 10 0 0 0 0
+dbo RestockRequests 4 Quantity int 4 10 0 1 0 0
+dbo RestockRequests 5 ExpectedOn date 3 10 0 1 0 0
+dbo RestockRequests 6 Status nvarchar 40 0 0 0 0 0
+dbo RestockRequests 7 RequestedAt datetime2 8 27 7 0 0 0
+dbo RestockRequests 8 RequestedBy nvarchar 900 0 0 0 0 0
+dbo RestockRequests 9 ClosedAt datetime2 8 27 7 1 0 0
+dbo RestockStatuses 1 Code nvarchar 40 0 0 0 0 0
+dbo RestockStatuses 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo RestockStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo RetentionActionEvidence 1 EvidenceId bigint 8 19 0 0 1 0
+dbo RetentionActionEvidence 2 ActionId int 4 10 0 0 0 0
+dbo RetentionActionEvidence 3 EvidenceType nvarchar 40 0 0 0 0 0
+dbo RetentionActionEvidence 4 Metric nvarchar 80 0 0 0 0 0
+dbo RetentionActionEvidence 5 Operator nvarchar 24 0 0 1 0 0
+dbo RetentionActionEvidence 6 ObservedValue decimal 9 18 4 1 0 0
+dbo RetentionActionEvidence 7 Threshold decimal 9 18 4 1 0 0
+dbo RetentionActionEvidence 8 ThresholdSetting nvarchar 80 0 0 1 0 0
+dbo RetentionActionEvidence 9 RuleId int 4 10 0 1 0 0
+dbo RetentionActionEvidence 10 SourceTable nvarchar 80 0 0 1 0 0
+dbo RetentionActionEvidence 11 SourceId int 4 10 0 1 0 0
+dbo RetentionActionEvidence 12 Summary nvarchar 600 0 0 0 0 0
+dbo RetentionActionEvidence 13 RecordedAt datetime2 8 27 7 0 0 0
+dbo RetentionActionReasons 1 ActionId int 4 10 0 0 0 0
+dbo RetentionActionReasons 2 ReasonId tinyint 1 3 0 0 0 0
+dbo RetentionActionReasons 3 ObservedSummary nvarchar 400 0 0 1 0 0
+dbo RetentionActions 1 ActionId int 4 10 0 0 1 0
+dbo RetentionActions 2 CustomerId int 4 10 0 0 0 0
+dbo RetentionActions 3 ActionTypeId int 4 10 0 0 0 0
+dbo RetentionActions 4 InsightSource nvarchar 80 0 0 0 0 0
+dbo RetentionActions 5 RiskReasons nvarchar 1000 0 0 1 0 0
+dbo RetentionActions 6 Justification nvarchar 1000 0 0 0 0 0
+dbo RetentionActions 7 AssignedToUserId nvarchar 900 0 0 0 0 0
+dbo RetentionActions 9 DueDate date 3 10 0 0 0 0
+dbo RetentionActions 10 Status nvarchar 40 0 0 0 0 0
+dbo RetentionActions 11 OutcomeNotes nvarchar 1000 0 0 1 0 0
+dbo RetentionActions 12 CreatedByUserId nvarchar 900 0 0 0 0 0
+dbo RetentionActions 14 CreatedAt datetime2 8 27 7 0 0 0
+dbo RetentionActions 15 OutcomeAt datetime2 8 27 7 1 0 0
+dbo RetentionActions 17 BranchId int 4 10 0 0 0 0
+dbo RetentionActions 18 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo RetentionActions 20 SyncedAt datetime2 8 27 7 1 0 0
+dbo RetentionActions 21 OutcomeByUserId nvarchar 900 0 0 1 0 0
+dbo RetentionActions 22 TriggeredRuleId int 4 10 0 1 0 0
+dbo RetentionActionTypes 1 ActionTypeId int 4 10 0 0 1 0
+dbo RetentionActionTypes 2 Name nvarchar 120 0 0 0 0 0
+dbo RetentionActionTypes 3 SortOrder smallint 2 5 0 0 0 0
+dbo RetentionActionTypes 4 IsActive bit 1 1 0 0 0 0
+dbo RetentionActionTypes 5 Code nvarchar 40 0 0 1 0 0
+dbo RetentionRuleAudits 1 AuditId int 4 10 0 0 1 0
+dbo RetentionRuleAudits 2 RuleId int 4 10 0 1 0 0
+dbo RetentionRuleAudits 3 Action nvarchar 40 0 0 0 0 0
+dbo RetentionRuleAudits 4 ChangedByUserId nvarchar 900 0 0 0 0 0
+dbo RetentionRuleAudits 5 ChangedAt datetime2 8 27 7 0 0 0
+dbo RetentionRuleAudits 6 BeforeJson nvarchar -1 0 0 1 0 0
+dbo RetentionRuleAudits 7 AfterJson nvarchar -1 0 0 1 0 0
+dbo RetentionRuleConditions 1 ConditionId int 4 10 0 0 1 0
+dbo RetentionRuleConditions 2 RuleId int 4 10 0 0 0 0
+dbo RetentionRuleConditions 3 LogicalGroup tinyint 1 3 0 0 0 0
+dbo RetentionRuleConditions 4 Metric nvarchar 80 0 0 0 0 0
+dbo RetentionRuleConditions 5 Operator nvarchar 24 0 0 0 0 0
+dbo RetentionRuleConditions 6 ThresholdValue decimal 9 18 4 1 0 0
+dbo RetentionRuleConditions 7 CompareToSetting nvarchar 80 0 0 1 0 0
+dbo RetentionRules 1 RuleId int 4 10 0 0 1 0
+dbo RetentionRules 2 Name nvarchar 160 0 0 0 0 0
+dbo RetentionRules 3 Description nvarchar 600 0 0 1 0 0
+dbo RetentionRules 4 BusinessReason nvarchar 1000 0 0 0 0 0
+dbo RetentionRules 5 Priority smallint 2 5 0 0 0 0
+dbo RetentionRules 6 IsActive bit 1 1 0 0 0 0
+dbo RetentionRules 7 TargetSegment nvarchar 40 0 0 0 0 0
+dbo RetentionRules 8 ReasonKind nvarchar 40 0 0 1 0 0
+dbo RetentionRules 9 RecommendedActionTypeId int 4 10 0 1 0 0
+dbo RetentionRules 10 DefaultTemplateId int 4 10 0 1 0 0
+dbo RetentionRules 11 CooldownDays int 4 10 0 1 0 0
+dbo RetentionRules 12 IsSystemDefault bit 1 1 0 0 0 0
+dbo RetentionRules 13 CreatedAt datetime2 8 27 7 0 0 0
+dbo RetentionRules 14 UpdatedAt datetime2 8 27 7 1 0 0
+dbo RetentionRules 15 UpdatedByUserId nvarchar 900 0 0 1 0 0
+dbo RetentionStatuses 1 Code nvarchar 40 0 0 0 0 0
+dbo RetentionStatuses 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo RetentionStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo RiskReasons 1 ReasonId tinyint 1 3 0 0 0 0
+dbo RiskReasons 2 Code nvarchar 80 0 0 0 0 0
+dbo RiskReasons 3 Label nvarchar 240 0 0 0 0 0
+dbo RiskReasons 4 Category nvarchar 60 0 0 0 0 0
+dbo RiskReasons 5 SortOrder smallint 2 5 0 0 0 0
+dbo RiskReasons 6 IsActive bit 1 1 0 0 0 0
+dbo StaffMessages 1 MessageId int 4 10 0 0 1 0
+dbo StaffMessages 2 ConversationId int 4 10 0 0 0 0
+dbo StaffMessages 3 SenderUserId nvarchar 900 0 0 0 0 0
+dbo StaffMessages 4 Body nvarchar 4000 0 0 0 0 0
+dbo StaffMessages 5 CustomerId int 4 10 0 1 0 0
+dbo StaffMessages 6 ComplaintId int 4 10 0 1 0 0
+dbo StaffMessages 7 InquiryId int 4 10 0 1 0 0
+dbo StaffMessages 8 ItemId int 4 10 0 1 0 0
+dbo StaffMessages 9 SentAt datetime2 8 27 7 0 0 0
+dbo StockCountLogs 1 StockCountLogId int 4 10 0 0 1 0
+dbo StockCountLogs 2 ProductId int 4 10 0 0 0 0
+dbo StockCountLogs 3 BranchId int 4 10 0 0 0 0
+dbo StockCountLogs 4 CountedQty int 4 10 0 0 0 0
+dbo StockCountLogs 5 PreviousQty int 4 10 0 0 0 0
+dbo StockCountLogs 6 IsStartingCount bit 1 1 0 0 0 0
+dbo StockCountLogs 7 CountedAt datetime2 8 27 7 0 0 0
+dbo StockCountLogs 8 CountedBy nvarchar 900 0 0 0 0 0
+dbo StockCountLogs 10 ClientRowId uniqueidentifier 16 0 0 1 0 0
+dbo StockCountLogs 12 SyncedAt datetime2 8 27 7 1 0 0
+dbo Suppliers 1 SupplierId int 4 10 0 0 1 0
+dbo Suppliers 2 SupplierCode nvarchar 40 0 0 0 0 0
+dbo Suppliers 3 SupplierName nvarchar 300 0 0 0 0 0
+dbo Suppliers 4 ContactPerson nvarchar 200 0 0 1 0 0
+dbo Suppliers 5 ContactNumber nvarchar 40 0 0 1 0 0
+dbo Suppliers 6 EmailAddress nvarchar 512 0 0 1 0 0
+dbo Suppliers 7 IsActive bit 1 1 0 0 0 0
+dbo Suppliers 8 CreatedAt datetime2 8 27 7 0 0 0
+dbo TenantSettings 1 SettingsId int 4 10 0 0 0 0
+dbo TenantSettings 2 InquiryFollowUpDays int 4 10 0 0 0 0
+dbo TenantSettings 3 LowStockThreshold int 4 10 0 0 0 0
+dbo TenantSettings 4 ComplaintTimeLimitDays int 4 10 0 0 0 0
+dbo TenantSettings 5 DefaultCycleDays int 4 10 0 0 0 0
+dbo TenantSettings 6 EngagementWindowDays int 4 10 0 0 0 0
+dbo TenantSettings 7 LostMultiplier decimal 5 4 2 0 0 0
+dbo TenantSettings 8 LowRatingThreshold decimal 5 3 1 0 0 0
+dbo TenantSettings 9 MinCycleDays int 4 10 0 0 0 0
+dbo TenantSettings 10 MinPurchasesForPersonalCycle int 4 10 0 0 0 0
+dbo TenantSettings 11 NewCustomerDays int 4 10 0 0 0 0
+dbo TenantSettings 12 RatingWindow int 4 10 0 0 0 0
+dbo TenantSettings 13 RecencyMultiplier decimal 5 4 2 0 0 0
+dbo TenantSettings 14 PromoCooldownDays int 4 10 0 0 0 0
+dbo TenantSettings 15 PromoDailyCap int 4 10 0 0 0 0
+dbo TenantSettings 16 PromoConversionWindowDays int 4 10 0 0 0 0
+dbo TenantSettings 17 PromoHoldoutPercent tinyint 1 3 0 0 0 0
+dbo Users 1 UserId nvarchar 900 0 0 0 0 0
+dbo Users 2 Username nvarchar 512 0 0 0 0 0
+dbo Users 3 FullName nvarchar 200 0 0 0 0 0
+dbo Users 4 Role nvarchar 60 0 0 0 0 0
+dbo Users 5 BranchId int 4 10 0 0 0 0
+dbo Users 6 IsActive bit 1 1 0 0 0 0
+dbo Users 7 CreatedAt datetime2 8 27 7 0 0 0
+dbo WaitlistStatuses 1 Code nvarchar 28 0 0 0 0 0
+dbo WaitlistStatuses 2 DisplayName nvarchar 120 0 0 0 0 0
+dbo WaitlistStatuses 3 SortOrder smallint 2 5 0 0 0 0
+dbo __EFMigrationsHistory PK___EFMigrationsHistory PRIMARY_KEY_CONSTRAINT 0 MigrationId
+dbo Branches PK_Branches PRIMARY_KEY_CONSTRAINT 0 BranchId
+dbo CategoryKinds PK_CategoryKinds PRIMARY_KEY_CONSTRAINT 0 Code
+dbo ComplaintPriorities PK_ComplaintPriorities PRIMARY_KEY_CONSTRAINT 0 Code
+dbo Complaints PK_Complaints PRIMARY_KEY_CONSTRAINT 0 ComplaintId
+dbo ComplaintStatusChanges PK_ComplaintStatusChanges PRIMARY_KEY_CONSTRAINT 0 ComplaintStatusChangeId
+dbo ComplaintStatuses PK_ComplaintStatuses PRIMARY_KEY_CONSTRAINT 0 Code
+dbo ComplaintTypes PK_ComplaintTypes PRIMARY_KEY_CONSTRAINT 0 ComplaintTypeId
+dbo ConversationKinds PK_ConversationKinds PRIMARY_KEY_CONSTRAINT 0 KindId
+dbo ConversationMembers PK_ConversationMembers PRIMARY_KEY_CONSTRAINT 0 ConversationId, UserId
+dbo Conversations PK_Conversations PRIMARY_KEY_CONSTRAINT 0 ConversationId
+dbo CustomerFieldValues PK_CustomerFieldValues PRIMARY_KEY_CONSTRAINT 0 CustomerId, FieldId
+dbo Customers PK_Customers PRIMARY_KEY_CONSTRAINT 0 CustomerId
+dbo CustomFieldOptions PK_CustomFieldOptions PRIMARY_KEY_CONSTRAINT 0 CustomFieldOptionId
+dbo CustomFields PK_CustomFields PRIMARY_KEY_CONSTRAINT 0 FieldId
+dbo CustomFieldTypes PK_CustomFieldTypes PRIMARY_KEY_CONSTRAINT 0 Code
+dbo EmailBlockTypes PK_EmailBlockTypes PRIMARY_KEY_CONSTRAINT 0 BlockTypeId
+dbo EmailImages PK_EmailImages PRIMARY_KEY_CONSTRAINT 0 ImageId
+dbo EmailSendEvidence PK_EmailSendEvidence PRIMARY_KEY_CONSTRAINT 0 SendId
+dbo EmailSends PK_EmailSends PRIMARY_KEY_CONSTRAINT 0 SendId
+dbo EmailSendStatuses PK_EmailSendStatuses PRIMARY_KEY_CONSTRAINT 0 Code
+dbo EmailTemplateBlocks PK_EmailTemplateBlocks PRIMARY_KEY_CONSTRAINT 0 BlockId
+dbo EmailTemplateCategories PK_EmailTemplateCategories PRIMARY_KEY_CONSTRAINT 0 TemplateId, CategoryId
+dbo EmailTemplates PK_EmailTemplates PRIMARY_KEY_CONSTRAINT 0 TemplateId
+dbo Feedback PK_Feedback PRIMARY_KEY_CONSTRAINT 0 FeedbackId
+dbo GmailConnections PK_GmailConnections PRIMARY_KEY_CONSTRAINT 0 ConnectionId
+dbo GmailConnectionStatuses PK_GmailConnectionStatuses PRIMARY_KEY_CONSTRAINT 0 Code
+dbo Inquiries PK_Inquiries PRIMARY_KEY_CONSTRAINT 0 InquiryId
+dbo InquiryChannels PK_InquiryChannels PRIMARY_KEY_CONSTRAINT 0 Code
+dbo InquiryStatusChanges PK_InquiryStatusChanges PRIMARY_KEY_CONSTRAINT 0 InquiryStatusChangeId
+dbo InquiryStatuses PK_InquiryStatuses PRIMARY_KEY_CONSTRAINT 0 Code
+dbo InsightSources PK_InsightSources PRIMARY_KEY_CONSTRAINT 0 Code
+dbo Inventories PK_Inventories PRIMARY_KEY_CONSTRAINT 0 InventoryId
+dbo MessageMentions PK_MessageMentions PRIMARY_KEY_CONSTRAINT 0 MessageId, UserId
+dbo NotificationKinds PK_NotificationKinds PRIMARY_KEY_CONSTRAINT 0 KindId
+dbo Notifications PK_Notifications PRIMARY_KEY_CONSTRAINT 0 NotificationId
+dbo PaymentMethods PK_PaymentMethods PRIMARY_KEY_CONSTRAINT 0 Code
+dbo ProductCategories PK_ProductCategories PRIMARY_KEY_CONSTRAINT 0 CategoryId
+dbo Products PK_Products PRIMARY_KEY_CONSTRAINT 0 ProductId
+dbo ProductSuppliers PK_ProductSuppliers PRIMARY_KEY_CONSTRAINT 0 ProductId, SupplierId
+dbo PromotionHoldouts PK_PromotionHoldouts PRIMARY_KEY_CONSTRAINT 0 HoldoutId
+dbo Purchases PK_Purchases PRIMARY_KEY_CONSTRAINT 0 PurchaseId
+dbo Receipts PK_Receipts PRIMARY_KEY_CONSTRAINT 0 ReceiptId
+dbo RestockRequests PK_RestockRequests PRIMARY_KEY_CONSTRAINT 0 RestockRequestId
+dbo RestockStatuses PK_RestockStatuses PRIMARY_KEY_CONSTRAINT 0 Code
+dbo RetentionActionEvidence PK_RetentionActionEvidence PRIMARY_KEY_CONSTRAINT 0 EvidenceId
+dbo RetentionActionReasons PK_RetentionActionReasons PRIMARY_KEY_CONSTRAINT 0 ActionId, ReasonId
+dbo RetentionActions PK_RetentionActions PRIMARY_KEY_CONSTRAINT 0 ActionId
+dbo RetentionActionTypes PK_RetentionActionTypes PRIMARY_KEY_CONSTRAINT 0 ActionTypeId
+dbo RetentionRuleAudits PK_RetentionRuleAudits PRIMARY_KEY_CONSTRAINT 0 AuditId
+dbo RetentionRuleConditions PK_RetentionRuleConditions PRIMARY_KEY_CONSTRAINT 0 ConditionId
+dbo RetentionRules PK_RetentionRules PRIMARY_KEY_CONSTRAINT 0 RuleId
+dbo RetentionStatuses PK_RetentionStatuses PRIMARY_KEY_CONSTRAINT 0 Code
+dbo RiskReasons PK_RiskReasons PRIMARY_KEY_CONSTRAINT 0 ReasonId
+dbo StaffMessages PK_StaffMessages PRIMARY_KEY_CONSTRAINT 0 MessageId
+dbo StockCountLogs PK_StockCountLogs PRIMARY_KEY_CONSTRAINT 0 StockCountLogId
+dbo Suppliers PK_Suppliers PRIMARY_KEY_CONSTRAINT 0 SupplierId
+dbo TenantSettings PK_TenantSettings PRIMARY_KEY_CONSTRAINT 0 SettingsId
+dbo Users PK_Users PRIMARY_KEY_CONSTRAINT 0 UserId
+dbo WaitlistStatuses PK_WaitlistStatuses PRIMARY_KEY_CONSTRAINT 0 Code
+dbo Complaints FK_Complaints_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Complaints FK_Complaints_ComplaintPriorities_Priority Priority ComplaintPriorities Code NO_ACTION NO_ACTION 0 0 0 1
+dbo Complaints FK_Complaints_ComplaintStatuses_Status Status ComplaintStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo Complaints FK_Complaints_ComplaintTypes_ComplaintTypeId ComplaintTypeId ComplaintTypes ComplaintTypeId NO_ACTION NO_ACTION 0 0 0 1
+dbo Complaints FK_Complaints_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo Complaints FK_Complaints_Receipts_ReceiptId ReceiptId Receipts ReceiptId NO_ACTION NO_ACTION 0 0 0 1
+dbo Complaints FK_Complaints_Users_CreatedBy CreatedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Complaints FK_Complaints_Users_ResolvedBy ResolvedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo ComplaintStatusChanges FK_ComplaintStatusChanges_Complaints_ComplaintId ComplaintId Complaints ComplaintId NO_ACTION NO_ACTION 0 0 0 1
+dbo ComplaintStatusChanges FK_ComplaintStatusChanges_ComplaintStatuses_FromStatus FromStatus ComplaintStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo ComplaintStatusChanges FK_ComplaintStatusChanges_ComplaintStatuses_ToStatus ToStatus ComplaintStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo ComplaintStatusChanges FK_ComplaintStatusChanges_Users_ChangedBy ChangedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo ConversationMembers FK_ConversationMembers_Conversations_ConversationId ConversationId Conversations ConversationId CASCADE NO_ACTION 0 0 0 1
+dbo ConversationMembers FK_ConversationMembers_Users_UserId UserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Conversations FK_Conversations_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Conversations FK_Conversations_ConversationKinds_KindId KindId ConversationKinds KindId NO_ACTION NO_ACTION 0 0 0 1
+dbo CustomerFieldValues FK_CustomerFieldValues_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo CustomerFieldValues FK_CustomerFieldValues_CustomFields_FieldId FieldId CustomFields FieldId NO_ACTION NO_ACTION 0 0 0 1
+dbo Customers FK_Customers_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Customers FK_Customers_Users_EmailOptInByUserId EmailOptInByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo CustomFieldOptions FK_CustomFieldOptions_CustomFields_FieldId FieldId CustomFields FieldId NO_ACTION NO_ACTION 0 0 0 1
+dbo CustomFields FK_CustomFields_CustomFieldTypes_FieldType FieldType CustomFieldTypes Code NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailImages FK_EmailImages_Users_UploadedByUserId UploadedByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailSendEvidence FK_EmailSendEvidence_EmailSends_SendId SendId EmailSends SendId CASCADE NO_ACTION 0 0 0 1
+dbo EmailSendEvidence FK_EmailSendEvidence_EmailTemplates_TemplateId TemplateId EmailTemplates TemplateId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailSendEvidence FK_EmailSendEvidence_RetentionRules_RuleId RuleId RetentionRules RuleId SET_NULL NO_ACTION 0 0 0 1
+dbo EmailSends FK_EmailSends_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailSends FK_EmailSends_EmailSendStatuses_Status Status EmailSendStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailSends FK_EmailSends_Receipts_ConvertedReceiptId ConvertedReceiptId Receipts ReceiptId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailSends FK_EmailSends_RetentionActions_ActionId ActionId RetentionActions ActionId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailSends FK_EmailSends_Users_SentByUserId SentByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailTemplateBlocks FK_EmailTemplateBlocks_EmailBlockTypes_BlockTypeId BlockTypeId EmailBlockTypes BlockTypeId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailTemplateBlocks FK_EmailTemplateBlocks_EmailImages_ImageId ImageId EmailImages ImageId NO_ACTION NO_ACTION 0 0 0 1
+dbo EmailTemplateBlocks FK_EmailTemplateBlocks_EmailTemplates_TemplateId TemplateId EmailTemplates TemplateId CASCADE NO_ACTION 0 0 0 1
+dbo EmailTemplateCategories FK_EmailTemplateCategories_EmailTemplates_TemplateId TemplateId EmailTemplates TemplateId CASCADE NO_ACTION 0 0 0 1
+dbo EmailTemplateCategories FK_EmailTemplateCategories_ProductCategories_CategoryId CategoryId ProductCategories CategoryId CASCADE NO_ACTION 0 0 0 1
+dbo Feedback FK_Feedback_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Feedback FK_Feedback_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo Feedback FK_Feedback_Users_CreatedBy CreatedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo GmailConnections FK_GmailConnections_GmailConnectionStatuses_Status Status GmailConnectionStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo GmailConnections FK_GmailConnections_Users_ConnectedByUserId ConnectedByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_InquiryChannels_Channel Channel InquiryChannels Code NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_InquiryStatuses_Status Status InquiryStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_ProductCategories_CategoryId CategoryId ProductCategories CategoryId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_Products_ProductId ProductId Products ProductId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_Receipts_ConvertedReceiptId ConvertedReceiptId Receipts ReceiptId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_Users_CreatedBy CreatedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inquiries FK_Inquiries_WaitlistStatuses_WaitlistStatus WaitlistStatus WaitlistStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo InquiryStatusChanges FK_InquiryStatusChanges_Inquiries_InquiryId InquiryId Inquiries InquiryId NO_ACTION NO_ACTION 0 0 0 1
+dbo InquiryStatusChanges FK_InquiryStatusChanges_Users_ChangedBy ChangedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inventories FK_Inventories_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Inventories FK_Inventories_Products_ProductId ProductId Products ProductId CASCADE NO_ACTION 0 0 0 1
+dbo MessageMentions FK_MessageMentions_StaffMessages_MessageId MessageId StaffMessages MessageId CASCADE NO_ACTION 0 0 0 1
+dbo MessageMentions FK_MessageMentions_Users_UserId UserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_Complaints_ComplaintId ComplaintId Complaints ComplaintId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_Inquiries_InquiryId InquiryId Inquiries InquiryId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_NotificationKinds_KindId KindId NotificationKinds KindId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_Products_ItemId ItemId Products ProductId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_RetentionActions_ActionId ActionId RetentionActions ActionId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_StaffMessages_MessageId MessageId StaffMessages MessageId NO_ACTION NO_ACTION 0 0 0 1
+dbo Notifications FK_Notifications_Users_UserId UserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo ProductCategories FK_ProductCategories_CategoryKinds_Kind Kind CategoryKinds Code NO_ACTION NO_ACTION 0 0 0 1
+dbo Products FK_Products_ProductCategories_CategoryId CategoryId ProductCategories CategoryId NO_ACTION NO_ACTION 0 0 0 1
+dbo ProductSuppliers FK_ProductSuppliers_Products_ProductId ProductId Products ProductId CASCADE NO_ACTION 0 0 0 1
+dbo ProductSuppliers FK_ProductSuppliers_Suppliers_SupplierId SupplierId Suppliers SupplierId NO_ACTION NO_ACTION 0 0 0 1
+dbo PromotionHoldouts FK_PromotionHoldouts_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo PromotionHoldouts FK_PromotionHoldouts_EmailTemplates_TemplateId TemplateId EmailTemplates TemplateId NO_ACTION NO_ACTION 0 0 0 1
+dbo PromotionHoldouts FK_PromotionHoldouts_Receipts_ConvertedReceiptId ConvertedReceiptId Receipts ReceiptId SET_NULL NO_ACTION 0 0 0 1
+dbo PromotionHoldouts FK_PromotionHoldouts_RetentionRules_RuleId RuleId RetentionRules RuleId SET_NULL NO_ACTION 0 0 0 1
+dbo PromotionHoldouts FK_PromotionHoldouts_Users_HeldOutByUserId HeldOutByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Purchases FK_Purchases_ProductCategories_CategoryId CategoryId ProductCategories CategoryId NO_ACTION NO_ACTION 0 0 0 1
+dbo Purchases FK_Purchases_Products_ProductId ProductId Products ProductId NO_ACTION NO_ACTION 0 0 0 1
+dbo Purchases FK_Purchases_Receipts_ReceiptId ReceiptId Receipts ReceiptId NO_ACTION NO_ACTION 0 0 0 1
+dbo Purchases FK_Purchases_Users_VoidedBy VoidedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Receipts FK_Receipts_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Receipts FK_Receipts_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo Receipts FK_Receipts_PaymentMethods_PaymentMethod PaymentMethod PaymentMethods Code NO_ACTION NO_ACTION 0 0 0 1
+dbo Receipts FK_Receipts_Users_CreatedBy CreatedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo RestockRequests FK_RestockRequests_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo RestockRequests FK_RestockRequests_Products_ProductId ProductId Products ProductId NO_ACTION NO_ACTION 0 0 0 1
+dbo RestockRequests FK_RestockRequests_RestockStatuses_Status Status RestockStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo RestockRequests FK_RestockRequests_Users_RequestedBy RequestedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActionEvidence FK_RetentionActionEvidence_RetentionActions_ActionId ActionId RetentionActions ActionId CASCADE NO_ACTION 0 0 0 1
+dbo RetentionActionEvidence FK_RetentionActionEvidence_RetentionRules_RuleId RuleId RetentionRules RuleId SET_NULL NO_ACTION 0 0 0 1
+dbo RetentionActionReasons FK_RetentionActionReasons_RetentionActions_ActionId ActionId RetentionActions ActionId CASCADE NO_ACTION 0 0 0 1
+dbo RetentionActionReasons FK_RetentionActionReasons_RiskReasons_ReasonId ReasonId RiskReasons ReasonId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_InsightSources_InsightSource InsightSource InsightSources Code NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_RetentionActionTypes_ActionTypeId ActionTypeId RetentionActionTypes ActionTypeId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_RetentionRules_TriggeredRuleId TriggeredRuleId RetentionRules RuleId SET_NULL NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_RetentionStatuses_Status Status RetentionStatuses Code NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_Users_AssignedToUserId AssignedToUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_Users_CreatedByUserId CreatedByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionActions FK_RetentionActions_Users_OutcomeByUserId OutcomeByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionRuleAudits FK_RetentionRuleAudits_RetentionRules_RuleId RuleId RetentionRules RuleId SET_NULL NO_ACTION 0 0 0 1
+dbo RetentionRuleAudits FK_RetentionRuleAudits_Users_ChangedByUserId ChangedByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionRuleConditions FK_RetentionRuleConditions_RetentionRules_RuleId RuleId RetentionRules RuleId CASCADE NO_ACTION 0 0 0 1
+dbo RetentionRules FK_RetentionRules_EmailTemplates_DefaultTemplateId DefaultTemplateId EmailTemplates TemplateId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionRules FK_RetentionRules_RetentionActionTypes_RecommendedActionTypeId RecommendedActionTypeId RetentionActionTypes ActionTypeId NO_ACTION NO_ACTION 0 0 0 1
+dbo RetentionRules FK_RetentionRules_Users_UpdatedByUserId UpdatedByUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo StaffMessages FK_StaffMessages_Complaints_ComplaintId ComplaintId Complaints ComplaintId NO_ACTION NO_ACTION 0 0 0 1
+dbo StaffMessages FK_StaffMessages_Conversations_ConversationId ConversationId Conversations ConversationId CASCADE NO_ACTION 0 0 0 1
+dbo StaffMessages FK_StaffMessages_Customers_CustomerId CustomerId Customers CustomerId NO_ACTION NO_ACTION 0 0 0 1
+dbo StaffMessages FK_StaffMessages_Inquiries_InquiryId InquiryId Inquiries InquiryId NO_ACTION NO_ACTION 0 0 0 1
+dbo StaffMessages FK_StaffMessages_Products_ItemId ItemId Products ProductId NO_ACTION NO_ACTION 0 0 0 1
+dbo StaffMessages FK_StaffMessages_Users_SenderUserId SenderUserId Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo StockCountLogs FK_StockCountLogs_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo StockCountLogs FK_StockCountLogs_Products_ProductId ProductId Products ProductId NO_ACTION NO_ACTION 0 0 0 1
+dbo StockCountLogs FK_StockCountLogs_Users_CountedBy CountedBy Users UserId NO_ACTION NO_ACTION 0 0 0 1
+dbo Users FK_Users_Branches_BranchId BranchId Branches BranchId NO_ACTION NO_ACTION 0 0 0 1
+dbo Conversations CK_Conversations_KindBranch 0 0 0 ([KindId]=(1) AND [BranchId] IS NOT NULL OR [KindId]=(2) AND [BranchId] IS NULL)
+dbo Customers CK_Customers_EmailOptInSource 0 0 0 ([EmailOptInSource] IS NULL OR ([EmailOptInSource]=N'Edit' OR [EmailOptInSource]=N'Counter'))
+dbo EmailImages CK_EmailImages_ContentType 0 0 0 ([ContentType]=N'image/png' OR [ContentType]=N'image/jpeg')
+dbo EmailImages CK_EmailImages_Dimensions 0 0 0 ([Width]>(0) AND [Height]>(0))
+dbo EmailImages CK_EmailImages_SizeBytes 0 0 0 ([SizeBytes]>(0) AND [SizeBytes]<=(409600))
+dbo EmailSendEvidence CK_EmailSendEvidence_DailyCap 0 0 0 ([SentTodayBefore]>=(0) AND [DailyCap]>=(0))
+dbo EmailSendEvidence CK_EmailSendEvidence_TemplateReason 0 0 0 ([TemplateReason]=N'StaffChoice' OR [TemplateReason]=N'CategoryMatch' OR [TemplateReason]=N'RuleDefault')
+dbo EmailTemplateBlocks CK_EmailTemplateBlocks_ButtonFields 0 0 0 ([BlockTypeId]<>(5) OR [Text] IS NOT NULL AND len(ltrim(rtrim([Text])))>(0) AND [LinkUrl] like N'https://%')
+dbo EmailTemplateBlocks CK_EmailTemplateBlocks_ImageFields 0 0 0 (NOT ([BlockTypeId]=(4) OR [BlockTypeId]=(1)) OR [ImageId] IS NOT NULL AND [AltText] IS NOT NULL AND len(ltrim(rtrim([AltText])))>(0))
+dbo Feedback CK_Feedback_Rating 0 0 0 ([Rating]>=(1) AND [Rating]<=(5))
+dbo GmailConnections CK_GmailConnections_Encrypted 0 0 0 ([RefreshTokenEnc] like N'v1:%')
+dbo GmailConnections CK_GmailConnections_SingleRow 0 0 0 ([ConnectionId]=(1))
+dbo Inquiries CK_Inquiries_Waiting 0 0 0 ([Status]<>'Waiting for Stock' OR [ProductId] IS NOT NULL)
+dbo InquiryStatusChanges CK_InquiryStatusChanges_FromStatus 0 0 0 ([FromStatus] IS NULL OR ([FromStatus]=N'Not interested' OR [FromStatus]=N'Sold' OR [FromStatus]=N'Contacted' OR [FromStatus]=N'Waiting' OR [FromStatus]=N'Closed' OR [FromStatus]=N'Converted' OR [FromStatus]=N'Waiting for Stock' OR [FromStatus]=N'Open'))
+dbo InquiryStatusChanges CK_InquiryStatusChanges_ToStatus 0 0 0 ([ToStatus]=N'Not interested' OR [ToStatus]=N'Sold' OR [ToStatus]=N'Contacted' OR [ToStatus]=N'Waiting' OR [ToStatus]=N'Closed' OR [ToStatus]=N'Converted' OR [ToStatus]=N'Waiting for Stock' OR [ToStatus]=N'Open')
+dbo Inventories CK_Inventories_Qty 0 0 0 ([QuantityOnHand]>=(0))
+dbo Notifications CK_Notifications_TitleNotBlank 0 0 0 (len(ltrim(rtrim([Title])))>(0))
+dbo ProductSuppliers CK_ProductSuppliers_LastCost 0 0 0 ([LastCost] IS NULL OR [LastCost]>=(0))
+dbo PromotionHoldouts CK_PromotionHoldouts_Window 0 0 0 ([ConversionWindowDays]>=(1) AND [ConversionWindowDays]<=(180))
+dbo Purchases CK_Purchases_Amount 0 0 0 ([Amount]>(0))
+dbo Purchases CK_Purchases_Quantity 0 0 0 ([Quantity]>(0))
+dbo RestockRequests CK_RestockRequests_Quantity 0 0 0 ([Quantity] IS NULL OR [Quantity]>(0))
+dbo RestockRequests CK_RestockRequests_Status 0 0 0 ([Status]=N'Cancelled' OR [Status]=N'Received' OR [Status]=N'On order')
+dbo RetentionActionEvidence CK_RetentionActionEvidence_EvidenceType 0 0 0 ([EvidenceType]=N'Context' OR [EvidenceType]=N'RuleCondition')
+dbo RetentionActions CK_RetentionActions_Justification 0 0 0 (len([Justification])>=(15))
+dbo RetentionActions CK_RetentionActions_LostNotes 0 0 0 ([Status]<>N'Lost' OR len(isnull([OutcomeNotes],N''))>(0))
+dbo RetentionRuleAudits CK_RetentionRuleAudits_Action 0 0 0 ([Action]=N'Toggled' OR [Action]=N'Reordered' OR [Action]=N'Updated' OR [Action]=N'Created')
+dbo RetentionRuleConditions CK_RetentionRuleConditions_LogicalGroup 0 0 0 ([LogicalGroup]>=(1) AND [LogicalGroup]<=(9))
+dbo RetentionRuleConditions CK_RetentionRuleConditions_Metric 0 0 0 ([Metric]=N'ReceiptsCount' OR [Metric]=N'LifetimeValue' OR [Metric]=N'RecentAvgRating' OR [Metric]=N'OpenComplaintDays' OR [Metric]=N'EngagedInWindow' OR [Metric]=N'DaysSinceLastPurchase' OR [Metric]=N'CycleRatio')
+dbo RetentionRuleConditions CK_RetentionRuleConditions_Operator 0 0 0 ([Operator]=N'NEQ' OR [Operator]=N'EQ' OR [Operator]=N'LTE' OR [Operator]=N'LT' OR [Operator]=N'GTE' OR [Operator]=N'GT')
+dbo RetentionRuleConditions CK_RetentionRuleConditions_Setting 0 0 0 ([CompareToSetting] IS NULL OR ([CompareToSetting]=N'NewCustomerDays' OR [CompareToSetting]=N'EngagementWindowDays' OR [CompareToSetting]=N'LowRatingThreshold' OR [CompareToSetting]=N'ComplaintTimeLimitDays' OR [CompareToSetting]=N'LostMultiplier' OR [Comp
+dbo RetentionRuleConditions CK_RetentionRuleConditions_Threshold 0 0 0 ([ThresholdValue] IS NOT NULL OR [CompareToSetting] IS NOT NULL)
+dbo RetentionRules CK_RetentionRules_CooldownDays 0 0 0 ([CooldownDays] IS NULL OR [CooldownDays]>=(0) AND [CooldownDays]<=(365))
+dbo RetentionRules CK_RetentionRules_Priority 0 0 0 ([Priority]>=(1) AND [Priority]<=(9999))
+dbo RetentionRules CK_RetentionRules_ReasonKind 0 0 0 ([ReasonKind] IS NULL OR ([ReasonKind]=N'Rating' OR [ReasonKind]=N'Complaint' OR [ReasonKind]=N'Recency'))
+dbo RetentionRules CK_RetentionRules_TargetSegment 0 0 0 ([TargetSegment]=N'Lost' OR [TargetSegment]=N'At risk')
+dbo StaffMessages CK_StaffMessages_AtMostOneLink 0 0 0 ((((case when [CustomerId] IS NOT NULL then (1) else (0) end+case when [ComplaintId] IS NOT NULL then (1) else (0) end)+case when [InquiryId] IS NOT NULL then (1) else (0) end)+case when [ItemId] IS NOT NULL then (1) else (0) end)<=(1))
+dbo StaffMessages CK_StaffMessages_BodyNotBlank 0 0 0 (len(ltrim(rtrim([Body])))>(0))
+dbo StockCountLogs CK_StockCountLogs_Counted 0 0 0 ([CountedQty]>=(0))
+dbo TenantSettings CK_TenantSettings_ComplaintLimit 0 0 0 ([ComplaintTimeLimitDays]>=(1) AND [ComplaintTimeLimitDays]<=(90))
+dbo TenantSettings CK_TenantSettings_FollowUp 0 0 0 ([InquiryFollowUpDays]>=(1) AND [InquiryFollowUpDays]<=(60))
+dbo TenantSettings CK_TenantSettings_LowStock 0 0 0 ([LowStockThreshold]>=(0) AND [LowStockThreshold]<=(1000))
+dbo TenantSettings CK_TenantSettings_Promo 0 0 0 ([PromoCooldownDays]>=(7) AND [PromoCooldownDays]<=(365) AND ([PromoDailyCap]>=(1) AND [PromoDailyCap]<=(400)))
+dbo TenantSettings CK_TenantSettings_PromoConversionWindowDays 0 0 0 ([PromoConversionWindowDays]>=(1) AND [PromoConversionWindowDays]<=(180))
+dbo TenantSettings CK_TenantSettings_PromoHoldout 0 0 0 ([PromoHoldoutPercent]>=(0) AND [PromoHoldoutPercent]<=(50))
+dbo TenantSettings CK_TenantSettings_RiskCounts 0 0 0 ([MinPurchasesForPersonalCycle]>=(2) AND [MinPurchasesForPersonalCycle]<=(50) AND ([RatingWindow]>=(1) AND [RatingWindow]<=(50)) AND ([LowRatingThreshold]>=(1.0) AND [LowRatingThreshold]<=(5.0)))
+dbo TenantSettings CK_TenantSettings_RiskDays 0 0 0 ([DefaultCycleDays]>=(1) AND [DefaultCycleDays]<=(3650) AND ([MinCycleDays]>=(1) AND [MinCycleDays]<=(3650)) AND ([EngagementWindowDays]>=(1) AND [EngagementWindowDays]<=(3650)) AND ([NewCustomerDays]>=(1) AND [NewCustomerDays]<=(3650)))
+dbo TenantSettings CK_TenantSettings_RiskMultipliers 0 0 0 ([RecencyMultiplier]>=(1.0) AND [RecencyMultiplier]<=(10) AND ([LostMultiplier]>=(1.0) AND [LostMultiplier]<=(10)) AND [LostMultiplier]>[RecencyMultiplier])
+dbo TenantSettings CK_TenantSettings_SingleRow 0 0 0 ([SettingsId]=(1))
+dbo Users CK_Users_Role 0 0 0 ([Role]=N'Staff' OR [Role]=N'Manager' OR [Role]=N'AdminClient')
+dbo Complaints BranchId DF_Complaints_BranchId 0 ((1))
+dbo Complaints Status DF_Complaints_Status 0 (N'Open')
+dbo Complaints CreatedAt DF_Complaints_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo ComplaintStatusChanges ChangedAt DF_ComplaintStatusChanges_ChangedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo ConversationMembers JoinedAt DF_ConversationMembers_JoinedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Conversations CreatedAt DF_Conversations_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Customers CreatedAt DF_Customers_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Customers BranchId DF_Customers_BranchId 0 ((1))
+dbo Customers EmailOptIn DF_Customers_EmailOptIn 0 (CONVERT([bit],(0)))
+dbo CustomFields FieldType DF_CustomFields_FieldType 0 (N'Text')
+dbo CustomFields IsRequired DF_CustomFields_IsRequired 0 (CONVERT([bit],(0)))
+dbo EmailImages UploadedAt DF_EmailImages_UploadedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo EmailSendEvidence CheckedAt DF_EmailSendEvidence_CheckedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Feedback BranchId DF_Feedback_BranchId 0 ((1))
+dbo Feedback CreatedAt DF_Feedback_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Inquiries BranchId DF_Inquiries_BranchId 0 ((1))
+dbo Inquiries Status DF_Inquiries_Status 0 (N'Open')
+dbo Inquiries CreatedAt DF_Inquiries_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo InquiryStatusChanges ChangedAt DF_InquiryStatusChanges_ChangedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Inventories LastUpdatedAt DF_Inventories_LastUpdatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Inventories BranchId DF_Inventories_BranchId 0 ((1))
+dbo Notifications CreatedAt DF_Notifications_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo ProductCategories Kind DF_ProductCategories_Kind 0 (N'Product')
+dbo Products CreatedAt DF_Products_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo ProductSuppliers IsPreferred DF_ProductSuppliers_IsPreferred 0 (CONVERT([bit],(0)))
+dbo PromotionHoldouts HeldOutAt DF_PromotionHoldouts_HeldOutAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo PromotionHoldouts ConversionWindowDays DF_PromotionHoldouts_ConversionWindowDays 0 (CONVERT([smallint],(30)))
+dbo Purchases CreatedAt DF_Purchases_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Receipts BranchId DF_Receipts_BranchId 0 ((1))
+dbo Receipts PaymentMethod DF_Receipts_PaymentMethod 0 (N'Cash')
+dbo Receipts CreatedAt DF_Receipts_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo RestockRequests RequestedAt DF_RestockRequests_RequestedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo RetentionActionEvidence RecordedAt DF_RetentionActionEvidence_RecordedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo RetentionActions Status DF_RetentionActions_Status 0 (N'Pending')
+dbo RetentionActions CreatedAt DF_RetentionActions_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo RetentionActions BranchId DF_RetentionActions_BranchId 0 ((1))
+dbo RetentionRuleAudits ChangedAt DF_RetentionRuleAudits_ChangedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo RetentionRuleConditions LogicalGroup DF_RetentionRuleConditions_LogicalGroup 0 (CONVERT([tinyint],(1)))
+dbo RetentionRules IsActive DF_RetentionRules_IsActive 0 (CONVERT([bit],(1)))
+dbo RetentionRules IsSystemDefault DF_RetentionRules_IsSystemDefault 0 (CONVERT([bit],(0)))
+dbo RetentionRules CreatedAt DF_RetentionRules_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo RiskReasons SortOrder DF_RiskReasons_SortOrder 0 (CONVERT([smallint],(0)))
+dbo RiskReasons IsActive DF_RiskReasons_IsActive 0 (CONVERT([bit],(1)))
+dbo StaffMessages SentAt DF_StaffMessages_SentAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo StockCountLogs CountedAt DF_StockCountLogs_CountedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo Suppliers IsActive DF_Suppliers_IsActive 0 (CONVERT([bit],(1)))
+dbo Suppliers CreatedAt DF_Suppliers_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo TenantSettings InquiryFollowUpDays DF_TenantSettings_InquiryFollowUpDays 0 ((3))
+dbo TenantSettings LowStockThreshold DF_TenantSettings_LowStockThreshold 0 ((2))
+dbo TenantSettings ComplaintTimeLimitDays DF_TenantSettings_ComplaintTimeLimitDays 0 ((7))
+dbo TenantSettings DefaultCycleDays DF_TenantSettings_DefaultCycleDays 0 ((365))
+dbo TenantSettings EngagementWindowDays DF_TenantSettings_EngagementWindowDays 0 ((60))
+dbo TenantSettings LostMultiplier DF_TenantSettings_LostMultiplier 0 ((3.0))
+dbo TenantSettings LowRatingThreshold DF_TenantSettings_LowRatingThreshold 0 ((2.5))
+dbo TenantSettings MinCycleDays DF_TenantSettings_MinCycleDays 0 ((30))
+dbo TenantSettings MinPurchasesForPersonalCycle DF_TenantSettings_MinPurchasesForPersonalCycle 0 ((3))
+dbo TenantSettings NewCustomerDays DF_TenantSettings_NewCustomerDays 0 ((30))
+dbo TenantSettings RatingWindow DF_TenantSettings_RatingWindow 0 ((3))
+dbo TenantSettings RecencyMultiplier DF_TenantSettings_RecencyMultiplier 0 ((1.5))
+dbo TenantSettings PromoCooldownDays DF_TenantSettings_PromoCooldownDays 0 ((30))
+dbo TenantSettings PromoDailyCap DF_TenantSettings_PromoDailyCap 0 ((100))
+dbo TenantSettings PromoConversionWindowDays DF_TenantSettings_PromoConversionWindowDays 0 ((30))
+dbo TenantSettings PromoHoldoutPercent DF_TenantSettings_PromoHoldoutPercent 0 (CONVERT([tinyint],(0)))
+dbo Users BranchId DF_Users_BranchId 0 ((1))
+dbo Users IsActive DF_Users_IsActive 0 (CONVERT([bit],(1)))
+dbo Users CreatedAt DF_Users_CreatedAt 0 (dateadd(hour,(8),sysutcdatetime()))
+dbo __EFMigrationsHistory PK___EFMigrationsHistory CLUSTERED 1 1 0 0 NULL MigrationId NULL
+dbo Branches PK_Branches CLUSTERED 1 1 0 0 NULL BranchId NULL
+dbo Branches UQ_Branches_BranchName NONCLUSTERED 0 1 0 0 NULL BranchName NULL
+dbo CategoryKinds PK_CategoryKinds CLUSTERED 1 1 0 0 NULL Code NULL
+dbo ComplaintPriorities PK_ComplaintPriorities CLUSTERED 1 1 0 0 NULL Code NULL
+dbo Complaints PK_Complaints CLUSTERED 1 1 0 0 NULL ComplaintId NULL
+dbo Complaints UX_Complaints_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo Complaints IX_Complaints_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo Complaints IX_Complaints_ComplaintTypeId NONCLUSTERED 0 0 0 0 NULL ComplaintTypeId NULL
+dbo Complaints IX_Complaints_CreatedAt NONCLUSTERED 0 0 0 0 NULL CreatedAt NULL
+dbo Complaints IX_Complaints_CreatedBy NONCLUSTERED 0 0 0 0 NULL CreatedBy NULL
+dbo Complaints IX_Complaints_CustomerId NONCLUSTERED 0 0 0 0 NULL CustomerId NULL
+dbo Complaints IX_Complaints_Priority NONCLUSTERED 0 0 0 0 NULL Priority NULL
+dbo Complaints IX_Complaints_ReceiptId NONCLUSTERED 0 0 0 0 NULL ReceiptId NULL
+dbo Complaints IX_Complaints_ResolvedBy NONCLUSTERED 0 0 0 0 NULL ResolvedBy NULL
+dbo Complaints IX_Complaints_Status NONCLUSTERED 0 0 0 0 NULL Status NULL
+dbo ComplaintStatusChanges PK_ComplaintStatusChanges CLUSTERED 1 1 0 0 NULL ComplaintStatusChangeId NULL
+dbo ComplaintStatusChanges UQ_ComplaintStatusChanges_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo ComplaintStatusChanges IX_ComplaintStatusChanges_ChangedBy NONCLUSTERED 0 0 0 0 NULL ChangedBy NULL
+dbo ComplaintStatusChanges IX_ComplaintStatusChanges_ComplaintId_ChangedAt NONCLUSTERED 0 0 0 0 NULL ComplaintId, ChangedAt NULL
+dbo ComplaintStatusChanges IX_ComplaintStatusChanges_FromStatus NONCLUSTERED 0 0 0 0 NULL FromStatus NULL
+dbo ComplaintStatusChanges IX_ComplaintStatusChanges_ToStatus NONCLUSTERED 0 0 0 0 NULL ToStatus NULL
+dbo ComplaintStatuses PK_ComplaintStatuses CLUSTERED 1 1 0 0 NULL Code NULL
+dbo ComplaintTypes PK_ComplaintTypes CLUSTERED 1 1 0 0 NULL ComplaintTypeId NULL
+dbo ComplaintTypes IX_ComplaintTypes_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo ConversationKinds PK_ConversationKinds CLUSTERED 1 1 0 0 NULL KindId NULL
+dbo ConversationKinds UQ_ConversationKinds_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo ConversationMembers PK_ConversationMembers CLUSTERED 1 1 0 0 NULL ConversationId, UserId NULL
+dbo ConversationMembers IX_ConversationMembers_UserId NONCLUSTERED 0 0 0 0 NULL UserId NULL
+dbo Conversations PK_Conversations CLUSTERED 1 1 0 0 NULL ConversationId NULL
+dbo Conversations UX_Conversations_BranchTeam NONCLUSTERED 0 1 0 0 ([KindId]=(1) AND [BranchId] IS NOT NULL) BranchId NULL
+dbo Conversations IX_Conversations_KindId NONCLUSTERED 0 0 0 0 NULL KindId NULL
+dbo CustomerFieldValues PK_CustomerFieldValues CLUSTERED 1 1 0 0 NULL CustomerId, FieldId NULL
+dbo CustomerFieldValues UX_CustomerFieldValues_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo CustomerFieldValues IX_CustomerFieldValues_FieldId NONCLUSTERED 0 0 0 0 NULL FieldId NULL
+dbo Customers PK_Customers CLUSTERED 1 1 0 0 NULL CustomerId NULL
+dbo Customers IX_Customers_ContactNumber NONCLUSTERED 0 1 0 0 NULL ContactNumber NULL
+dbo Customers IX_Customers_CustomerCode NONCLUSTERED 0 1 0 0 NULL CustomerCode NULL
+dbo Customers IX_Customers_UnsubscribeToken NONCLUSTERED 0 1 0 0 ([UnsubscribeToken] IS NOT NULL) UnsubscribeToken NULL
+dbo Customers UX_Customers_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo Customers IX_Customers_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo Customers IX_Customers_CreatedAt NONCLUSTERED 0 0 0 0 NULL CreatedAt NULL
+dbo Customers IX_Customers_CustomerName NONCLUSTERED 0 0 0 0 NULL CustomerName NULL
+dbo Customers IX_Customers_EmailOptInByUserId NONCLUSTERED 0 0 0 0 NULL EmailOptInByUserId NULL
+dbo CustomFieldOptions PK_CustomFieldOptions CLUSTERED 1 1 0 0 NULL CustomFieldOptionId NULL
+dbo CustomFieldOptions UQ_CustomFieldOptions_FieldId_OptionValue NONCLUSTERED 0 1 0 0 NULL FieldId, OptionValue NULL
+dbo CustomFields PK_CustomFields CLUSTERED 1 1 0 0 NULL FieldId NULL
+dbo CustomFields IX_CustomFields_Label NONCLUSTERED 0 1 0 0 NULL Label NULL
+dbo CustomFields IX_CustomFields_FieldType NONCLUSTERED 0 0 0 0 NULL FieldType NULL
+dbo CustomFieldTypes PK_CustomFieldTypes CLUSTERED 1 1 0 0 NULL Code NULL
+dbo EmailBlockTypes PK_EmailBlockTypes CLUSTERED 1 1 0 0 NULL BlockTypeId NULL
+dbo EmailBlockTypes UQ_EmailBlockTypes_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo EmailImages PK_EmailImages CLUSTERED 1 1 0 0 NULL ImageId NULL
+dbo EmailImages IX_EmailImages_UploadedByUserId NONCLUSTERED 0 0 0 0 NULL UploadedByUserId NULL
+dbo EmailSendEvidence PK_EmailSendEvidence CLUSTERED 1 1 0 0 NULL SendId NULL
+dbo EmailSendEvidence IX_EmailSendEvidence_RuleId NONCLUSTERED 0 0 0 0 NULL RuleId NULL
+dbo EmailSendEvidence IX_EmailSendEvidence_TemplateId NONCLUSTERED 0 0 0 0 NULL TemplateId NULL
+dbo EmailSends PK_EmailSends CLUSTERED 1 1 0 0 NULL SendId NULL
+dbo EmailSends IX_EmailSends_ActionId NONCLUSTERED 0 1 0 0 NULL ActionId NULL
+dbo EmailSends IX_EmailSends_ConvertedReceiptId NONCLUSTERED 0 0 0 0 NULL ConvertedReceiptId NULL
+dbo EmailSends IX_EmailSends_CustomerId_SentAt NONCLUSTERED 0 0 0 0 NULL CustomerId, SentAt NULL
+dbo EmailSends IX_EmailSends_SentByUserId NONCLUSTERED 0 0 0 0 NULL SentByUserId NULL
+dbo EmailSends IX_EmailSends_Status_SentAt NONCLUSTERED 0 0 0 0 NULL Status, SentAt NULL
+dbo EmailSendStatuses PK_EmailSendStatuses CLUSTERED 1 1 0 0 NULL Code NULL
+dbo EmailTemplateBlocks PK_EmailTemplateBlocks CLUSTERED 1 1 0 0 NULL BlockId NULL
+dbo EmailTemplateBlocks UX_EmailTemplateBlocks_TemplateId_SortOrder NONCLUSTERED 0 1 0 0 NULL TemplateId, SortOrder NULL
+dbo EmailTemplateBlocks IX_EmailTemplateBlocks_BlockTypeId NONCLUSTERED 0 0 0 0 NULL BlockTypeId NULL
+dbo EmailTemplateBlocks IX_EmailTemplateBlocks_ImageId NONCLUSTERED 0 0 0 0 NULL ImageId NULL
+dbo EmailTemplateCategories PK_EmailTemplateCategories CLUSTERED 1 1 0 0 NULL TemplateId, CategoryId NULL
+dbo EmailTemplateCategories IX_EmailTemplateCategories_CategoryId NONCLUSTERED 0 0 0 0 NULL CategoryId NULL
+dbo EmailTemplates PK_EmailTemplates CLUSTERED 1 1 0 0 NULL TemplateId NULL
+dbo EmailTemplates IX_EmailTemplates_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo Feedback PK_Feedback CLUSTERED 1 1 0 0 NULL FeedbackId NULL
+dbo Feedback UX_Feedback_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo Feedback IX_Feedback_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo Feedback IX_Feedback_CreatedAt NONCLUSTERED 0 0 0 0 NULL CreatedAt NULL
+dbo Feedback IX_Feedback_CreatedBy NONCLUSTERED 0 0 0 0 NULL CreatedBy NULL
+dbo Feedback IX_Feedback_CustomerId NONCLUSTERED 0 0 0 0 NULL CustomerId NULL
+dbo GmailConnections PK_GmailConnections CLUSTERED 1 1 0 0 NULL ConnectionId NULL
+dbo GmailConnections IX_GmailConnections_ConnectedByUserId NONCLUSTERED 0 0 0 0 NULL ConnectedByUserId NULL
+dbo GmailConnections IX_GmailConnections_Status NONCLUSTERED 0 0 0 0 NULL Status NULL
+dbo GmailConnectionStatuses PK_GmailConnectionStatuses CLUSTERED 1 1 0 0 NULL Code NULL
+dbo Inquiries PK_Inquiries CLUSTERED 1 1 0 0 NULL InquiryId NULL
+dbo Inquiries UX_Inquiries_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo Inquiries IX_Inquiries_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo Inquiries IX_Inquiries_CategoryId NONCLUSTERED 0 0 0 0 NULL CategoryId NULL
+dbo Inquiries IX_Inquiries_Channel NONCLUSTERED 0 0 0 0 NULL Channel NULL
+dbo Inquiries IX_Inquiries_ConvertedReceiptId NONCLUSTERED 0 0 0 0 NULL ConvertedReceiptId NULL
+dbo Inquiries IX_Inquiries_CreatedAt NONCLUSTERED 0 0 0 0 NULL CreatedAt NULL
+dbo Inquiries IX_Inquiries_CreatedBy NONCLUSTERED 0 0 0 0 NULL CreatedBy NULL
+dbo Inquiries IX_Inquiries_CustomerId NONCLUSTERED 0 0 0 0 NULL CustomerId NULL
+dbo Inquiries IX_Inquiries_ProductId_Status NONCLUSTERED 0 0 0 0 NULL ProductId, Status NULL
+dbo Inquiries IX_Inquiries_ProductId_WaitlistStatus NONCLUSTERED 0 0 0 0 NULL ProductId, WaitlistStatus NULL
+dbo Inquiries IX_Inquiries_Status NONCLUSTERED 0 0 0 0 NULL Status NULL
+dbo Inquiries IX_Inquiries_WaitlistStatus NONCLUSTERED 0 0 0 0 NULL WaitlistStatus NULL
+dbo InquiryChannels PK_InquiryChannels CLUSTERED 1 1 0 0 NULL Code NULL
+dbo InquiryStatusChanges PK_InquiryStatusChanges CLUSTERED 1 1 0 0 NULL InquiryStatusChangeId NULL
+dbo InquiryStatusChanges UQ_InquiryStatusChanges_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo InquiryStatusChanges IX_InquiryStatusChanges_ChangedBy NONCLUSTERED 0 0 0 0 NULL ChangedBy NULL
+dbo InquiryStatusChanges IX_InquiryStatusChanges_InquiryId_ChangedAt NONCLUSTERED 0 0 0 0 NULL InquiryId, ChangedAt NULL
+dbo InquiryStatuses PK_InquiryStatuses CLUSTERED 1 1 0 0 NULL Code NULL
+dbo InsightSources PK_InsightSources CLUSTERED 1 1 0 0 NULL Code NULL
+dbo Inventories PK_Inventories CLUSTERED 1 1 0 0 NULL InventoryId NULL
+dbo Inventories IX_Inventories_ProductId_BranchId NONCLUSTERED 0 1 0 0 NULL ProductId, BranchId NULL
+dbo Inventories IX_Inventories_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo MessageMentions PK_MessageMentions CLUSTERED 1 1 0 0 NULL MessageId, UserId NULL
+dbo MessageMentions IX_MessageMentions_UserId NONCLUSTERED 0 0 0 0 NULL UserId NULL
+dbo NotificationKinds PK_NotificationKinds CLUSTERED 1 1 0 0 NULL KindId NULL
+dbo NotificationKinds UQ_NotificationKinds_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo Notifications PK_Notifications CLUSTERED 1 1 0 0 NULL NotificationId NULL
+dbo Notifications UX_Notifications_Daily_Action NONCLUSTERED 0 1 0 0 ([ActionId] IS NOT NULL AND [NoticeDay] IS NOT NULL) UserId, KindId, ActionId, NoticeDay NULL
+dbo Notifications UX_Notifications_Daily_Complaint NONCLUSTERED 0 1 0 0 ([ComplaintId] IS NOT NULL AND [NoticeDay] IS NOT NULL) UserId, KindId, ComplaintId, NoticeDay NULL
+dbo Notifications UX_Notifications_Daily_Item NONCLUSTERED 0 1 0 0 ([ItemId] IS NOT NULL AND [NoticeDay] IS NOT NULL) UserId, KindId, ItemId, NoticeDay NULL
+dbo Notifications IX_Notifications_ActionId NONCLUSTERED 0 0 0 0 NULL ActionId NULL
+dbo Notifications IX_Notifications_ComplaintId NONCLUSTERED 0 0 0 0 NULL ComplaintId NULL
+dbo Notifications IX_Notifications_CustomerId NONCLUSTERED 0 0 0 0 NULL CustomerId NULL
+dbo Notifications IX_Notifications_InquiryId NONCLUSTERED 0 0 0 0 NULL InquiryId NULL
+dbo Notifications IX_Notifications_ItemId NONCLUSTERED 0 0 0 0 NULL ItemId NULL
+dbo Notifications IX_Notifications_KindId NONCLUSTERED 0 0 0 0 NULL KindId NULL
+dbo Notifications IX_Notifications_MessageId NONCLUSTERED 0 0 0 0 NULL MessageId NULL
+dbo Notifications IX_Notifications_UserId_NotificationId NONCLUSTERED 0 0 0 0 NULL UserId, NotificationId DESC NULL
+dbo Notifications IX_Notifications_UserId_Unread NONCLUSTERED 0 0 0 0 ([ReadAt] IS NULL) UserId NULL
+dbo PaymentMethods PK_PaymentMethods CLUSTERED 1 1 0 0 NULL Code NULL
+dbo ProductCategories PK_ProductCategories CLUSTERED 1 1 0 0 NULL CategoryId NULL
+dbo ProductCategories IX_ProductCategories_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo ProductCategories IX_ProductCategories_Kind NONCLUSTERED 0 0 0 0 NULL Kind NULL
+dbo Products PK_Products CLUSTERED 1 1 0 0 NULL ProductId NULL
+dbo Products IX_Products_ProductCode NONCLUSTERED 0 1 0 0 NULL ProductCode NULL
+dbo Products IX_Products_CategoryId NONCLUSTERED 0 0 0 0 NULL CategoryId NULL
+dbo ProductSuppliers PK_ProductSuppliers CLUSTERED 1 1 0 0 NULL ProductId, SupplierId NULL
+dbo ProductSuppliers IX_ProductSuppliers_SupplierId NONCLUSTERED 0 0 0 0 NULL SupplierId NULL
+dbo PromotionHoldouts PK_PromotionHoldouts CLUSTERED 1 1 0 0 NULL HoldoutId NULL
+dbo PromotionHoldouts IX_PromotionHoldouts_ConvertedReceiptId NONCLUSTERED 0 0 0 0 NULL ConvertedReceiptId NULL
+dbo PromotionHoldouts IX_PromotionHoldouts_CustomerId NONCLUSTERED 0 0 0 0 NULL CustomerId NULL
+dbo PromotionHoldouts IX_PromotionHoldouts_HeldOutByUserId NONCLUSTERED 0 0 0 0 NULL HeldOutByUserId NULL
+dbo PromotionHoldouts IX_PromotionHoldouts_RuleId NONCLUSTERED 0 0 0 0 NULL RuleId NULL
+dbo PromotionHoldouts IX_PromotionHoldouts_TemplateId NONCLUSTERED 0 0 0 0 NULL TemplateId NULL
+dbo Purchases PK_Purchases CLUSTERED 1 1 0 0 NULL PurchaseId NULL
+dbo Purchases UX_Purchases_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo Purchases IX_Purchases_CategoryId NONCLUSTERED 0 0 0 0 NULL CategoryId NULL
+dbo Purchases IX_Purchases_ProductId NONCLUSTERED 0 0 0 0 NULL ProductId NULL
+dbo Purchases IX_Purchases_ReceiptId_IsVoided NONCLUSTERED 0 0 0 0 NULL ReceiptId, IsVoided Amount
+dbo Purchases IX_Purchases_VoidedBy NONCLUSTERED 0 0 0 0 NULL VoidedBy NULL
+dbo Receipts PK_Receipts CLUSTERED 1 1 0 0 NULL ReceiptId NULL
+dbo Receipts UQ_Receipts_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo Receipts UQ_Receipts_ReceiptNo NONCLUSTERED 0 1 0 0 NULL ReceiptNo NULL
+dbo Receipts IX_Receipts_BranchId_PurchaseDate NONCLUSTERED 0 0 0 0 NULL BranchId, PurchaseDate NULL
+dbo Receipts IX_Receipts_CreatedBy NONCLUSTERED 0 0 0 0 NULL CreatedBy NULL
+dbo Receipts IX_Receipts_CustomerId_PurchaseDate NONCLUSTERED 0 0 0 0 NULL CustomerId, PurchaseDate NULL
+dbo Receipts IX_Receipts_PaymentMethod NONCLUSTERED 0 0 0 0 NULL PaymentMethod NULL
+dbo RestockRequests PK_RestockRequests CLUSTERED 1 1 0 0 NULL RestockRequestId NULL
+dbo RestockRequests IX_RestockRequests_ProductId_BranchId NONCLUSTERED 0 1 0 0 ([Status]=N'On order') ProductId, BranchId NULL
+dbo RestockRequests IX_RestockRequests_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo RestockRequests IX_RestockRequests_RequestedBy NONCLUSTERED 0 0 0 0 NULL RequestedBy NULL
+dbo RestockRequests IX_RestockRequests_Status NONCLUSTERED 0 0 0 0 NULL Status NULL
+dbo RestockStatuses PK_RestockStatuses CLUSTERED 1 1 0 0 NULL Code NULL
+dbo RetentionActionEvidence PK_RetentionActionEvidence CLUSTERED 1 1 0 0 NULL EvidenceId NULL
+dbo RetentionActionEvidence IX_RetentionActionEvidence_ActionId NONCLUSTERED 0 0 0 0 NULL ActionId NULL
+dbo RetentionActionEvidence IX_RetentionActionEvidence_RuleId NONCLUSTERED 0 0 0 0 NULL RuleId NULL
+dbo RetentionActionReasons PK_RetentionActionReasons CLUSTERED 1 1 0 0 NULL ActionId, ReasonId NULL
+dbo RetentionActionReasons IX_RetentionActionReasons_ReasonId NONCLUSTERED 0 0 0 0 NULL ReasonId NULL
+dbo RetentionActions PK_RetentionActions CLUSTERED 1 1 0 0 NULL ActionId NULL
+dbo RetentionActions UX_RetentionActions_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo RetentionActions UX_RetentionActions_OnePending NONCLUSTERED 0 1 0 0 ([Status]=N'Pending') CustomerId NULL
+dbo RetentionActions IX_RetentionActions_ActionTypeId NONCLUSTERED 0 0 0 0 NULL ActionTypeId NULL
+dbo RetentionActions IX_RetentionActions_AssignedToUserId NONCLUSTERED 0 0 0 0 NULL AssignedToUserId NULL
+dbo RetentionActions IX_RetentionActions_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo RetentionActions IX_RetentionActions_CreatedByUserId NONCLUSTERED 0 0 0 0 NULL CreatedByUserId NULL
+dbo RetentionActions IX_RetentionActions_InsightSource NONCLUSTERED 0 0 0 0 NULL InsightSource NULL
+dbo RetentionActions IX_RetentionActions_OutcomeAt NONCLUSTERED 0 0 0 0 NULL OutcomeAt NULL
+dbo RetentionActions IX_RetentionActions_OutcomeByUserId NONCLUSTERED 0 0 0 0 NULL OutcomeByUserId NULL
+dbo RetentionActions IX_RetentionActions_Status_AssignedToUserId_DueDate NONCLUSTERED 0 0 0 0 NULL Status, AssignedToUserId, DueDate NULL
+dbo RetentionActions IX_RetentionActions_TriggeredRuleId NONCLUSTERED 0 0 0 0 NULL TriggeredRuleId NULL
+dbo RetentionActionTypes PK_RetentionActionTypes CLUSTERED 1 1 0 0 NULL ActionTypeId NULL
+dbo RetentionActionTypes IX_RetentionActionTypes_Code NONCLUSTERED 0 1 0 0 ([Code] IS NOT NULL) Code NULL
+dbo RetentionActionTypes IX_RetentionActionTypes_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo RetentionRuleAudits PK_RetentionRuleAudits CLUSTERED 1 1 0 0 NULL AuditId NULL
+dbo RetentionRuleAudits IX_RetentionRuleAudits_ChangedByUserId NONCLUSTERED 0 0 0 0 NULL ChangedByUserId NULL
+dbo RetentionRuleAudits IX_RetentionRuleAudits_RuleId_ChangedAt NONCLUSTERED 0 0 0 0 NULL RuleId, ChangedAt NULL
+dbo RetentionRuleConditions PK_RetentionRuleConditions CLUSTERED 1 1 0 0 NULL ConditionId NULL
+dbo RetentionRuleConditions IX_RetentionRuleConditions_RuleId NONCLUSTERED 0 0 0 0 NULL RuleId NULL
+dbo RetentionRules PK_RetentionRules CLUSTERED 1 1 0 0 NULL RuleId NULL
+dbo RetentionRules UQ_RetentionRules_Name NONCLUSTERED 0 1 0 0 NULL Name NULL
+dbo RetentionRules IX_RetentionRules_DefaultTemplateId NONCLUSTERED 0 0 0 0 NULL DefaultTemplateId NULL
+dbo RetentionRules IX_RetentionRules_IsActive_Priority NONCLUSTERED 0 0 0 0 NULL IsActive, Priority NULL
+dbo RetentionRules IX_RetentionRules_RecommendedActionTypeId NONCLUSTERED 0 0 0 0 NULL RecommendedActionTypeId NULL
+dbo RetentionRules IX_RetentionRules_UpdatedByUserId NONCLUSTERED 0 0 0 0 NULL UpdatedByUserId NULL
+dbo RetentionStatuses PK_RetentionStatuses CLUSTERED 1 1 0 0 NULL Code NULL
+dbo RiskReasons PK_RiskReasons CLUSTERED 1 1 0 0 NULL ReasonId NULL
+dbo RiskReasons UQ_RiskReasons_Code NONCLUSTERED 0 1 0 0 NULL Code NULL
+dbo StaffMessages PK_StaffMessages CLUSTERED 1 1 0 0 NULL MessageId NULL
+dbo StaffMessages IX_StaffMessages_ComplaintId NONCLUSTERED 0 0 0 0 NULL ComplaintId NULL
+dbo StaffMessages IX_StaffMessages_ConversationId_MessageId NONCLUSTERED 0 0 0 0 NULL ConversationId, MessageId NULL
+dbo StaffMessages IX_StaffMessages_CustomerId NONCLUSTERED 0 0 0 0 NULL CustomerId NULL
+dbo StaffMessages IX_StaffMessages_InquiryId NONCLUSTERED 0 0 0 0 NULL InquiryId NULL
+dbo StaffMessages IX_StaffMessages_ItemId NONCLUSTERED 0 0 0 0 NULL ItemId NULL
+dbo StaffMessages IX_StaffMessages_SenderUserId NONCLUSTERED 0 0 0 0 NULL SenderUserId NULL
+dbo StockCountLogs PK_StockCountLogs CLUSTERED 1 1 0 0 NULL StockCountLogId NULL
+dbo StockCountLogs UX_StockCountLogs_ClientRowId NONCLUSTERED 0 1 0 0 ([ClientRowId] IS NOT NULL) ClientRowId NULL
+dbo StockCountLogs IX_StockCountLogs_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo StockCountLogs IX_StockCountLogs_CountedBy NONCLUSTERED 0 0 0 0 NULL CountedBy NULL
+dbo StockCountLogs IX_StockCountLogs_ProductId_BranchId_CountedAt NONCLUSTERED 0 0 0 0 NULL ProductId, BranchId, CountedAt NULL
+dbo Suppliers PK_Suppliers CLUSTERED 1 1 0 0 NULL SupplierId NULL
+dbo Suppliers UQ_Suppliers_SupplierCode NONCLUSTERED 0 1 0 0 NULL SupplierCode NULL
+dbo Suppliers IX_Suppliers_SupplierName NONCLUSTERED 0 0 0 0 NULL SupplierName NULL
+dbo TenantSettings PK_TenantSettings CLUSTERED 1 1 0 0 NULL SettingsId NULL
+dbo Users PK_Users CLUSTERED 1 1 0 0 NULL UserId NULL
+dbo Users UQ_Users_Username NONCLUSTERED 0 1 0 0 NULL Username NULL
+dbo Users IX_Users_BranchId NONCLUSTERED 0 0 0 0 NULL BranchId NULL
+dbo WaitlistStatuses PK_WaitlistStatuses CLUSTERED 1 1 0 0 NULL Code NULL
+dbo SQL_STORED_PROCEDURE usp_AddToStock 1 1 971 
+CREATE   PROCEDURE dbo.usp_AddToStock
+    @ProductId int, @BranchId int, @Quantity int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @TranStarted bit = 0;
+    BEGIN TRY
+        IF @@TRANCOUNT = 0
+        BEGIN
+            BEGI
+dbo SQL_STORED_PROCEDURE usp_RecordPurchase 1 1 2362 
+CREATE   PROCEDURE dbo.usp_RecordPurchase
+    @BranchId int, @CustomerId int, @ReceiptNo nvarchar(30), @ProductId int,
+    @Quantity smallint, @Amount decimal(12,2), @PaymentMethod nvarchar(15), @PurchaseDate date,
+    @CreatedBy nvarchar(450), @Now d
+dbo SQL_STORED_PROCEDURE usp_SetStockCount 1 1 1254 
+CREATE   PROCEDURE dbo.usp_SetStockCount
+    @ProductId int, @BranchId int, @QtyOnHand int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    IF @QtyOnHand < 0
+        THROW 50012, N'A stock count cannot be negative.', 1;
+    DECLARE @At dat
+dbo SQL_STORED_PROCEDURE usp_VoidPurchase 1 1 1318 
+CREATE   PROCEDURE dbo.usp_VoidPurchase
+    @PurchaseId int, @VoidReason nvarchar(200), @VoidedBy nvarchar(450), @Now datetime2 = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @At datetime2 = ISNULL(@Now, DATEADD(HOUR, 8, SYS
+dbo SQL_TRIGGER TR_EmailSendEvidence_Frozen 1 1 704 
+CREATE   TRIGGER dbo.TR_EmailSendEvidence_Frozen ON dbo.EmailSendEvidence AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(SendId) OR UPDATE(CheckedAt) OR UPDATE(ConsentOptIn) OR UPDATE(ConsentAt) OR UPDATE(ConsentSource) OR UPDATE(Unsubscribed
+dbo SQL_TRIGGER TR_RetentionActionEvidence_Frozen 1 1 511 
+CREATE   TRIGGER dbo.TR_RetentionActionEvidence_Frozen ON dbo.RetentionActionEvidence AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(ActionId) OR UPDATE(EvidenceType) OR UPDATE(Metric) OR UPDATE(Operator) OR UPDATE(ObservedValue) OR UPDATE(Th
+dbo VIEW vw_CustomerRisk 1 1 10455 
+CREATE   VIEW dbo.vw_CustomerRisk
+AS
+/*
+  R6 (D1 + D11): reads normalized Receipts + Purchases lines and uses store time (UTC+08:00).
+  Final round P6 (note 2): the At risk and Lost segments come from the store's active dbo.RetentionRules, evaluated
+
+dbo VIEW vw_ItemAvailability 1 1 1427 
+CREATE   VIEW dbo.vw_ItemAvailability
+AS
+/*
+  D17 / R7 (LAB-REQUIREMENTS.md §3.1): live stock status and waitlist count per active product and branch.
+*/
+WITH cfg AS (
+    SELECT TOP (1) LowStockThreshold FROM dbo.TenantSettings WHERE SettingsId = 
+OBJECT_OR_COLUMN Branches NULL MS_Description Store branch locations (UC-08). BranchId=1 is always Main Branch.
+OBJECT_OR_COLUMN CategoryKinds NULL MS_Description Lookup: Product vs Service category kinds.
+OBJECT_OR_COLUMN ComplaintPriorities NULL MS_Description Lookup: Low, Medium, High complaint priorities.
+OBJECT_OR_COLUMN Complaints NULL MS_Description Customer complaints with priority, SLA tracking, and optional receipt link (UC-03).
+OBJECT_OR_COLUMN ComplaintStatusChanges NULL MS_Description Immutable status transition audit log for Complaints (UC-03).
+OBJECT_OR_COLUMN ComplaintStatuses NULL MS_Description Lookup: Open, In Progress, Resolved complaint statuses.
+OBJECT_OR_COLUMN ComplaintTypes NULL MS_Description Store-defined complaint categories (UC-11).
+OBJECT_OR_COLUMN ConversationKinds NULL MS_Description Lookup: Branch team vs Direct staff conversation kinds.
+OBJECT_OR_COLUMN ConversationMembers NULL MS_Description Many-to-many junction assigning staff users to conversations with read markers.
+OBJECT_OR_COLUMN Conversations NULL MS_Description Internal staff messaging channels: branch team chats and direct messages.
+OBJECT_OR_COLUMN CustomerFieldValues NULL MS_Description Many-to-many EAV junction storing each customer's value per custom field (UC-02/UC-11).
+OBJECT_OR_COLUMN Customers NULL MS_Description Customer profiles, contact numbers, RA 10173 promo-email consent, and opt-out tokens (UC-02).
+OBJECT_OR_COLUMN CustomFieldOptions NULL MS_Description Normalized 1NF options for Choice-type custom fields (UC-11).
+OBJECT_OR_COLUMN CustomFields NULL MS_Description Admin-configured custom customer profile fields (UC-11).
+OBJECT_OR_COLUMN CustomFieldTypes NULL MS_Description Lookup: Text, Number, Date, Choice custom field types.
+OBJECT_OR_COLUMN EmailBlockTypes NULL MS_Description Lookup: Rich email template block types.
+OBJECT_OR_COLUMN EmailImages NULL MS_Description Uploaded PNG/JPEG images referenced by EmailTemplateBlocks.
+OBJECT_OR_COLUMN EmailSendEvidence NULL MS_Description Final round note 6/7: why one promotional email was sent (consent, opt-out, cooldown, daily cap, address, offer reason), frozen at send time. One row per EmailSends row.
+OBJECT_OR_COLUMN EmailSends NULL MS_Description Immutable audit log of retention email sends linked 1:1 to Email Offer RetentionActions (UC-07).
+OBJECT_OR_COLUMN EmailSendStatuses NULL MS_Description Lookup: Sending, Sent, Failed email send states.
+OBJECT_OR_COLUMN EmailTemplateBlocks NULL MS_Description Structured rich-email layout blocks (header image, heading, text, image, CTA button, divider).
+OBJECT_OR_COLUMN EmailTemplateCategories NULL MS_Description Many-to-many junction linking email templates to the product categories they promote (Note 1 & Note 6).
+OBJECT_OR_COLUMN EmailTemplates NULL MS_Description Reusable promotional and retention email templates (UC-07/UC-11).
+OBJECT_OR_COLUMN Feedback NULL MS_Description Customer 1-5 star ratings and comments (UC-03).
+OBJECT_OR_COLUMN GmailConnections NULL MS_Description Single-row encrypted Gmail OAuth refresh token state (AES-256-GCM v1:).
+OBJECT_OR_COLUMN GmailConnectionStatuses NULL MS_Description Lookup: Connected vs Expired Gmail OAuth states.
+OBJECT_OR_COLUMN Inquiries NULL MS_Description Customer product/service inquiries and out-of-stock waitlist entries (UC-03/UC-12).
+OBJECT_OR_COLUMN InquiryChannels NULL MS_Description Lookup: Walk-in, Phone, Chat, Email inquiry channels.
+OBJECT_OR_COLUMN InquiryStatusChanges NULL MS_Description Immutable status/waitlist transition audit log for Inquiries (UC-03).
+OBJECT_OR_COLUMN InquiryStatuses NULL MS_Description Lookup: Open, Waiting for Stock, Converted, Closed inquiry statuses.
+OBJECT_OR_COLUMN InsightSources NULL MS_Description Lookup: The 7 BI KPIs and 6 BI graphs that justify retention actions.
+OBJECT_OR_COLUMN Inventories NULL MS_Description Per-branch stocked quantity on hand (UC-12).
+OBJECT_OR_COLUMN MessageMentions NULL MS_Description Many-to-many junction tracking @mentioned staff users per message.
+OBJECT_OR_COLUMN NotificationKinds NULL MS_Description Lookup: In-app staff notification kinds.
+OBJECT_OR_COLUMN Notifications NULL MS_Description In-app alerts for mentions, assigned actions, overdue complaints, and stock events.
+OBJECT_OR_COLUMN PaymentMethods NULL MS_Description Lookup: Cash, Card, E-Wallet, Bank Transfer payment methods.
+OBJECT_OR_COLUMN ProductCategories NULL MS_Description Store-defined product and service categories (UC-11).
+OBJECT_OR_COLUMN Products NULL MS_Description Camera gear, lenses, accessories, and counter services catalog (UC-12).
+OBJECT_OR_COLUMN ProductSuppliers NULL MS_Description Many-to-many junction linking catalog products to suppliers with preferred flag and last cost (Note 1).
+OBJECT_OR_COLUMN ProductSuppliers IsPreferred MS_Description 1 if this supplier is the preferred reorder source for the product.
+OBJECT_OR_COLUMN ProductSuppliers LastCost MS_Description Most recent wholesale purchase cost in PHP (decimal 12,2).
+OBJECT_OR_COLUMN PromotionHoldouts NULL MS_Description Optional control-group holdouts for eligible promotion recipients to measure incremental lift (Note 6, Decision D3=A).
+OBJECT_OR_COLUMN Purchases NULL MS_Description Associative receipt line items linking Receipts to Products/Categories with per-line voiding (UC-04).
+OBJECT_OR_COLUMN Receipts NULL MS_Description Counter sale transaction headers normalized in 2NF/3NF from Purchases (UC-04).
+OBJECT_OR_COLUMN RestockRequests NULL MS_Description Pending, received, or cancelled supplier restock requests per item and branch (UC-12).
+OBJECT_OR_COLUMN RestockStatuses NULL MS_Description Lookup: On order, Received, Cancelled restock request statuses.
+OBJECT_OR_COLUMN RetentionActionEvidence NULL MS_Description Final round note 6/7: one frozen fact behind a retention action (rule condition with value seen and threshold, or context), written when the action is created and never updated.
+OBJECT_OR_COLUMN RetentionActionReasons NULL MS_Description Many-to-many junction linking each retention action to the structured risk reasons that triggered it (Note 1).
+OBJECT_OR_COLUMN RetentionActionReasons ObservedSummary MS_Description Point-in-time human-readable reading captured when the action was logged.
+OBJECT_OR_COLUMN RetentionActions NULL MS_Description Manager-logged retention actions justified by a BI insight source (UC-07).
+OBJECT_OR_COLUMN RetentionActionTypes NULL MS_Description Store-defined retention actions (e.g., Maintenance voucher, Email offer) (UC-07/UC-11).
+OBJECT_OR_COLUMN RetentionRuleAudits NULL MS_Description Who changed a retention rule, when, and its JSON before and after.
+OBJECT_OR_COLUMN RetentionRuleConditions NULL MS_Description Conditions of a retention rule: Metric Operator threshold. AND within a LogicalGroup, OR across groups. CompareToSetting reads TenantSettings.
+OBJECT_OR_COLUMN RetentionRules NULL MS_Description Store retention rules (final round note 2): when a rule's conditions hold, vw_CustomerRisk puts the customer in its TargetSegment. Lowest Priority wins.
+OBJECT_OR_COLUMN RetentionStatuses NULL MS_Description Lookup: Pending, Retained, No response, Lost retention action outcomes.
+OBJECT_OR_COLUMN RiskReasons NULL MS_Description Canonical lookup of risk reasons normalized out of RetentionActions.RiskReasons (Note 1).
+OBJECT_OR_COLUMN StaffMessages NULL MS_Description Internal staff chat messages with optional CRM record links.
+OBJECT_OR_COLUMN StockCountLogs NULL MS_Description Audit trail of physical stock count adjustments per product and branch (UC-12).
+OBJECT_OR_COLUMN Suppliers NULL MS_Description Camera gear and accessory suppliers/distributors (Note 1, Decision D1=B).
+OBJECT_OR_COLUMN TenantSettings NULL MS_Description Single-row store operational, relative-recency risk, and email throttling thresholds (UC-11).
+OBJECT_OR_COLUMN Users NULL MS_Description Synchronized tenant staff directory (FK target for all staff audit columns; isolated from MasterCrm).
+OBJECT_OR_COLUMN WaitlistStatuses NULL MS_Description Lookup: Waiting, Contacted, Sold, Not interested waitlist states.
+db_accessadmin DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.333
+db_backupoperator DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.350
+db_datareader DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.363
+db_datawriter DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.363
+db_ddladmin DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.350
+db_denydatareader DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.380
+db_denydatawriter DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.380
+db_owner DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.333
+db_securityadmin DATABASE_ROLE NULL NONE 2003-04-08 09:10:42.350
+dbo SQL_USER dbo INSTANCE 2003-04-08 09:10:42.287
+guest SQL_USER guest NONE 2003-04-08 09:10:42.317
+INFORMATION_SCHEMA SQL_USER NULL NONE 2009-04-13 12:59:11.717
+sys SQL_USER NULL NONE 2009-04-13 12:59:11.717
+db_owner dbo SQL_USER
+MISSING_INDEX_DMV_DENIED 300 VIEW SERVER PERFORMANCE STATE permission was denied on object 'server', database 'master'.
+INDEX_USAGE_DMV_DENIED 300 VIEW SERVER PERFORMANCE STATE permission was denied on object 'server', database 'master'.
