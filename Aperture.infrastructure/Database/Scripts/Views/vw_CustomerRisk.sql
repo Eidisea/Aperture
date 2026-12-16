@@ -2,6 +2,9 @@ CREATE   VIEW dbo.vw_CustomerRisk
 AS
 /*
   R6 (D1 + D11): reads normalized Receipts + Purchases lines and uses store time (UTC+08:00).
+  Final round P6 (note 2): the At risk and Lost segments come from the store's active dbo.RetentionRules, evaluated
+  here so every list, count, report and graph agrees. A rule matches when all conditions in any one LogicalGroup hold;
+  the matching rule with the lowest Priority sets the segment. The four system rules reproduce the R6 logic exactly.
 */
 WITH cfg AS (
     SELECT TOP (1) * FROM dbo.TenantSettings WHERE SettingsId = 1
@@ -107,13 +110,71 @@ measured AS (
     LEFT JOIN openComplaints oc ON oc.CustomerId = b.CustomerId
     LEFT JOIN recentRating rr ON rr.CustomerId = b.CustomerId
 ),
+rules AS (
+    SELECT r.RuleId, r.Priority, r.TargetSegment, r.ReasonKind, r.Name
+    FROM dbo.RetentionRules r
+    WHERE r.IsActive = 1
+),
+conds AS (
+    SELECT c.RuleId, c.LogicalGroup, c.Metric, c.Operator,
+           CAST(COALESCE(CASE c.CompareToSetting
+                             WHEN N'RecencyMultiplier' THEN CAST(s.RecencyMultiplier AS decimal(18, 4))
+                             WHEN N'LostMultiplier' THEN CAST(s.LostMultiplier AS decimal(18, 4))
+                             WHEN N'ComplaintTimeLimitDays' THEN CAST(s.ComplaintTimeLimitDays AS decimal(18, 4))
+                             WHEN N'LowRatingThreshold' THEN CAST(s.LowRatingThreshold AS decimal(18, 4))
+                             WHEN N'EngagementWindowDays' THEN CAST(s.EngagementWindowDays AS decimal(18, 4))
+                             WHEN N'NewCustomerDays' THEN CAST(s.NewCustomerDays AS decimal(18, 4))
+                         END, c.ThresholdValue) AS decimal(18, 4)) AS Threshold
+    FROM dbo.RetentionRuleConditions c
+    JOIN rules r ON r.RuleId = c.RuleId
+    CROSS JOIN cfg s
+),
 flagged AS (
     SELECT m.*,
-           CAST(CASE WHEN m.DaysSinceLast > m.LostMultiplier * m.ExpectedCycleDays THEN 1 ELSE 0 END AS bit) AS IsLost,
            CAST(CASE WHEN m.DaysSinceLast > m.RecencyMultiplier * m.ExpectedCycleDays AND m.Engaged = 0 THEN 1 ELSE 0 END AS bit) AS Overdue,
-           CAST(CASE WHEN m.OpenDays > m.ComplaintTimeLimitDays THEN 1 ELSE 0 END AS bit) AS OpenComplaintPastLimit,
-           CAST(CASE WHEN m.RecentAvgRating < m.LowRatingThreshold THEN 1 ELSE 0 END AS bit) AS LowRating
+           CAST(CASE WHEN m.OpenDays > m.ComplaintTimeLimitDays THEN 1 ELSE 0 END AS bit) AS OpenComplaintPastLimit
     FROM measured m
+),
+groupHits AS (
+    SELECT f.CustomerId, k.RuleId
+    FROM flagged f
+    CROSS JOIN conds k
+    CROSS APPLY (SELECT CAST(CASE k.Metric
+                                 WHEN N'CycleRatio' THEN f.DaysSinceLast
+                                 WHEN N'DaysSinceLastPurchase' THEN f.DaysSinceLast
+                                 WHEN N'EngagedInWindow' THEN f.Engaged
+                                 WHEN N'OpenComplaintDays' THEN f.OpenDays
+                                 WHEN N'RecentAvgRating' THEN f.RecentAvgRating
+                                 WHEN N'LifetimeValue' THEN f.LifetimeValue
+                                 WHEN N'ReceiptsCount' THEN f.Receipts
+                             END AS decimal(38, 6)) AS Lhs,
+                        CASE WHEN k.Metric = N'CycleRatio' THEN f.ExpectedCycleDays ELSE CAST(1 AS decimal(9, 1)) END AS Scale) v
+    GROUP BY f.CustomerId, k.RuleId, k.LogicalGroup
+    HAVING MIN(CASE WHEN v.Lhs IS NULL OR k.Threshold IS NULL THEN 0
+                    WHEN k.Operator = N'GT'  AND v.Lhs >  k.Threshold * v.Scale THEN 1
+                    WHEN k.Operator = N'GTE' AND v.Lhs >= k.Threshold * v.Scale THEN 1
+                    WHEN k.Operator = N'LT'  AND v.Lhs <  k.Threshold * v.Scale THEN 1
+                    WHEN k.Operator = N'LTE' AND v.Lhs <= k.Threshold * v.Scale THEN 1
+                    WHEN k.Operator = N'EQ'  AND v.Lhs =  k.Threshold * v.Scale THEN 1
+                    WHEN k.Operator = N'NEQ' AND v.Lhs <> k.Threshold * v.Scale THEN 1
+                    ELSE 0 END) = 1
+),
+hits AS (
+    SELECT h.CustomerId, r.RuleId, r.TargetSegment, r.ReasonKind, r.Name,
+           ROW_NUMBER() OVER (PARTITION BY h.CustomerId ORDER BY r.Priority, r.RuleId) AS n
+    FROM (SELECT DISTINCT CustomerId, RuleId FROM groupHits) h
+    JOIN rules r ON r.RuleId = h.RuleId
+),
+ruleAgg AS (
+    SELECT h.CustomerId,
+           MAX(CASE WHEN h.n = 1 THEN h.RuleId END) AS MatchedRuleId,
+           MAX(CASE WHEN h.n = 1 THEN h.TargetSegment END) AS RuleSegment,
+           MAX(CASE WHEN h.ReasonKind = N'Recency' THEN 1 ELSE 0 END) AS RecencyReason,
+           MAX(CASE WHEN h.ReasonKind = N'Complaint' THEN 1 ELSE 0 END) AS ComplaintReason,
+           MAX(CASE WHEN h.ReasonKind = N'Rating' THEN 1 ELSE 0 END) AS RatingReason,
+           STRING_AGG(CASE WHEN h.ReasonKind IS NULL THEN h.Name END, N' · ') WITHIN GROUP (ORDER BY h.n) AS CustomReasons
+    FROM hits h
+    GROUP BY h.CustomerId
 )
 SELECT f.CustomerId,
        CAST(f.FirstSaleAt AS datetime2) AS FirstSaleAt,
@@ -126,16 +187,18 @@ SELECT f.CustomerId,
        f.Overdue,
        f.OpenComplaintPastLimit,
        f.RecentAvgRating,
-       CASE WHEN f.IsLost = 1 THEN N'Lost'
-            WHEN f.Overdue = 1 OR f.OpenComplaintPastLimit = 1 OR f.LowRating = 1 THEN N'At risk'
+       CASE WHEN ra.RuleSegment IS NOT NULL THEN ra.RuleSegment
             WHEN f.FirstSaleAt >= DATEADD(day, -f.NewCustomerDays, f.T) THEN N'New'
             ELSE N'Active' END AS Segment,
        NULLIF(CONCAT_WS(N' · ',
-           CASE WHEN f.IsLost = 1 OR f.Overdue = 1 THEN
+           CASE WHEN ra.RecencyReason = 1 THEN
                CONCAT(N'No purchase in ', f.DaysSinceLast, N' days (usually every ', CAST(ROUND(f.ExpectedCycleDays, 0) AS int), N')') END,
-           CASE WHEN f.OpenComplaintPastLimit = 1 THEN
+           CASE WHEN ra.ComplaintReason = 1 THEN
                CONCAT(N'Complaint open ', f.OpenDays, N' days (limit ', f.ComplaintTimeLimitDays, N')') END,
-           CASE WHEN f.LowRating = 1 THEN
+           CASE WHEN ra.RatingReason = 1 THEN
                CASE WHEN f.Ratings = 1 THEN CONCAT(N'Last rating ', FORMAT(f.RecentAvgRating, N'0.0', N'en-US'))
-                    ELSE CONCAT(N'Last ', f.Ratings, N' ratings average ', FORMAT(f.RecentAvgRating, N'0.0', N'en-US')) END END), N'') AS Reasons
-FROM flagged f;
+                    ELSE CONCAT(N'Last ', f.Ratings, N' ratings average ', FORMAT(f.RecentAvgRating, N'0.0', N'en-US')) END END,
+           ra.CustomReasons), N'') AS Reasons,
+       ra.MatchedRuleId
+FROM flagged f
+LEFT JOIN ruleAgg ra ON ra.CustomerId = f.CustomerId;

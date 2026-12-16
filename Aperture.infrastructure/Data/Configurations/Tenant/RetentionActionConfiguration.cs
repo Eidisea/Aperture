@@ -31,6 +31,9 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.HasIndex(x => x.CustomerId).IsUnique().HasFilter("[Status] = N'Pending'").HasDatabaseName("UX_RetentionActions_OnePending");
             e.HasIndex(x => new { x.Status, x.AssignedToUserId, x.DueDate });
             e.HasIndex(x => x.OutcomeAt);
+            e.HasIndex(x => x.TriggeredRuleId).HasDatabaseName("IX_RetentionActions_TriggeredRuleId");
+            e.HasOne<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule>().WithMany().HasForeignKey(x => x.TriggeredRuleId)
+                .HasConstraintName("FK_RetentionActions_RetentionRules_TriggeredRuleId").OnDelete(DeleteBehavior.SetNull);
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_RetentionActions_Justification", "LEN([Justification]) >= 15");

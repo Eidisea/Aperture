@@ -78,6 +78,9 @@ namespace Aperture.Infrastructure.Data
         public DbSet<RiskReason> RiskReasons => Set<RiskReason>();
         public DbSet<RetentionActionReason> RetentionActionReasons => Set<RetentionActionReason>();
         public DbSet<EmailTemplateCategory> EmailTemplateCategories => Set<EmailTemplateCategory>();
+        public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule> RetentionRules => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule>();
+        public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition> RetentionRuleConditions => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition>();
+        public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit> RetentionRuleAudits => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
         public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
 
@@ -129,6 +132,9 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new EmailTemplateCategoryConfiguration());
             builder.ApplyConfiguration(new SupplierConfiguration());
             builder.ApplyConfiguration(new ProductSupplierConfiguration());
+            builder.ApplyConfiguration(new RetentionRuleConfiguration());
+            builder.ApplyConfiguration(new RetentionRuleConditionConfiguration());
+            builder.ApplyConfiguration(new RetentionRuleAuditConfiguration());
 
             // Revisions R1 / R7 (D9): SyncedAt and ClientRowId on every table staff write during daily work (ISyncTracked).
             foreach (var type in builder.Model.GetEntityTypes().Where(t => typeof(ISyncTracked).IsAssignableFrom(t.ClrType)).ToList())

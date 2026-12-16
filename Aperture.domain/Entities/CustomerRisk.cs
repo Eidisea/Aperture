@@ -19,6 +19,8 @@ namespace Aperture.Domain.Entities
         public decimal? RecentAvgRating { get; set; }
         public string Segment { get; set; } = "";            // New, Active, At risk, Lost
         public string? Reasons { get; set; }                 // plain sentences joined with " · "
+        /// <summary>Final round P6: the active RetentionRule that decided the segment (lowest priority that matched); null for New and Active.</summary>
+        public int? MatchedRuleId { get; set; }
     }
 
     public static class RiskSegments

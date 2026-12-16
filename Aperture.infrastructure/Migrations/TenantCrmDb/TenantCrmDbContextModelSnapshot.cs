@@ -22,6 +22,203 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", b =>
+                {
+                    b.Property<int>("RuleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RuleId"));
+
+                    b.Property<string>("BusinessReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("CooldownDays")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_RetentionRules_CreatedAt");
+
+                    b.Property<int?>("DefaultTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsSystemDefault")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<short>("Priority")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("ReasonKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("RecommendedActionTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TargetSegment")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("RuleId")
+                        .HasName("PK_RetentionRules");
+
+                    b.HasIndex("DefaultTemplateId")
+                        .HasDatabaseName("IX_RetentionRules_DefaultTemplateId");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_RetentionRules_Name");
+
+                    b.HasIndex("RecommendedActionTypeId")
+                        .HasDatabaseName("IX_RetentionRules_RecommendedActionTypeId");
+
+                    b.HasIndex("UpdatedByUserId")
+                        .HasDatabaseName("IX_RetentionRules_UpdatedByUserId");
+
+                    b.HasIndex("IsActive", "Priority")
+                        .HasDatabaseName("IX_RetentionRules_IsActive_Priority");
+
+                    b.ToTable("RetentionRules", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RetentionRules_CooldownDays", "[CooldownDays] IS NULL OR [CooldownDays] BETWEEN 0 AND 365");
+
+                            t.HasCheckConstraint("CK_RetentionRules_Priority", "[Priority] BETWEEN 1 AND 9999");
+
+                            t.HasCheckConstraint("CK_RetentionRules_ReasonKind", "[ReasonKind] IS NULL OR [ReasonKind] IN (N'Recency', N'Complaint', N'Rating')");
+
+                            t.HasCheckConstraint("CK_RetentionRules_TargetSegment", "[TargetSegment] IN (N'At risk', N'Lost')");
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit", b =>
+                {
+                    b.Property<int>("AuditId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AuditId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("AfterJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_RetentionRuleAudits_ChangedAt");
+
+                    b.Property<string>("ChangedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("RuleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AuditId")
+                        .HasName("PK_RetentionRuleAudits");
+
+                    b.HasIndex("ChangedByUserId")
+                        .HasDatabaseName("IX_RetentionRuleAudits_ChangedByUserId");
+
+                    b.HasIndex("RuleId", "ChangedAt")
+                        .HasDatabaseName("IX_RetentionRuleAudits_RuleId_ChangedAt");
+
+                    b.ToTable("RetentionRuleAudits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RetentionRuleAudits_Action", "[Action] IN (N'Created', N'Updated', N'Reordered', N'Toggled')");
+                        });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition", b =>
+                {
+                    b.Property<int>("ConditionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ConditionId"));
+
+                    b.Property<string>("CompareToSetting")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<byte>("LogicalGroup")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)1);
+
+                    b.Property<string>("Metric")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<int>("RuleId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("ThresholdValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("ConditionId")
+                        .HasName("PK_RetentionRuleConditions");
+
+                    b.HasIndex("RuleId")
+                        .HasDatabaseName("IX_RetentionRuleConditions_RuleId");
+
+                    b.ToTable("RetentionRuleConditions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RetentionRuleConditions_LogicalGroup", "[LogicalGroup] BETWEEN 1 AND 9");
+
+                            t.HasCheckConstraint("CK_RetentionRuleConditions_Metric", "[Metric] IN (N'CycleRatio', N'DaysSinceLastPurchase', N'EngagedInWindow', N'OpenComplaintDays', N'RecentAvgRating', N'LifetimeValue', N'ReceiptsCount')");
+
+                            t.HasCheckConstraint("CK_RetentionRuleConditions_Operator", "[Operator] IN (N'GT', N'GTE', N'LT', N'LTE', N'EQ', N'NEQ')");
+
+                            t.HasCheckConstraint("CK_RetentionRuleConditions_Setting", "[CompareToSetting] IS NULL OR [CompareToSetting] IN (N'RecencyMultiplier', N'LostMultiplier', N'ComplaintTimeLimitDays', N'LowRatingThreshold', N'EngagementWindowDays', N'NewCustomerDays')");
+
+                            t.HasCheckConstraint("CK_RetentionRuleConditions_Threshold", "[ThresholdValue] IS NOT NULL OR [CompareToSetting] IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.Branch", b =>
                 {
                     b.Property<int>("BranchId")
@@ -707,6 +904,9 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<decimal>("LifetimeValue")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("MatchedRuleId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("OpenComplaintPastLimit")
                         .HasColumnType("bit");
@@ -2344,6 +2544,9 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<DateTime?>("SyncedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("TriggeredRuleId")
+                        .HasColumnType("int");
+
                     b.HasKey("ActionId");
 
                     b.HasIndex("ActionTypeId");
@@ -2369,6 +2572,9 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.HasIndex("OutcomeAt");
 
                     b.HasIndex("OutcomeByUserId");
+
+                    b.HasIndex("TriggeredRuleId")
+                        .HasDatabaseName("IX_RetentionActions_TriggeredRuleId");
 
                     b.HasIndex("Status", "AssignedToUserId", "DueDate");
 
@@ -2939,6 +3145,65 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                             DisplayName = "Not interested",
                             SortOrder = (short)4
                         });
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.EmailTemplate", "DefaultTemplate")
+                        .WithMany()
+                        .HasForeignKey("DefaultTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RetentionRules_EmailTemplates_DefaultTemplateId");
+
+                    b.HasOne("Aperture.Domain.Entities.RetentionActionType", "RecommendedActionType")
+                        .WithMany()
+                        .HasForeignKey("RecommendedActionTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RetentionRules_RetentionActionTypes_RecommendedActionTypeId");
+
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RetentionRules_Users_UpdatedByUserId");
+
+                    b.Navigation("DefaultTemplate");
+
+                    b.Navigation("RecommendedActionType");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.TenantUser", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RetentionRuleAudits_Users_ChangedByUserId");
+
+                    b.HasOne("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", "Rule")
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_RetentionRuleAudits_RetentionRules_RuleId");
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("Rule");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", "Rule")
+                        .WithMany("Conditions")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_RetentionRuleConditions_RetentionRules_RuleId");
+
+                    b.Navigation("Rule");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Complaint", b =>
@@ -3594,6 +3859,12 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", null)
+                        .WithMany()
+                        .HasForeignKey("TriggeredRuleId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_RetentionActions_RetentionRules_TriggeredRuleId");
+
                     b.Navigation("ActionType");
 
                     b.Navigation("AssignedToUser");
@@ -3726,6 +3997,11 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .IsRequired();
 
                     b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", b =>
+                {
+                    b.Navigation("Conditions");
                 });
 
             modelBuilder.Entity("Aperture.Domain.Entities.Conversation", b =>

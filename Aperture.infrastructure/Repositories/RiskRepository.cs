@@ -77,7 +77,11 @@ namespace Aperture.Infrastructure.Repositories
                     x.r.FirstSaleAt, x.r.LastSaleAt, x.r.Receipts, x.r.DaysSinceLast, x.r.ExpectedCycleDays, x.r.CycleSource,
                     x.r.Overdue, x.r.OpenComplaintPastLimit, x.r.RecentAvgRating, x.r.Reasons,
                     db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => (int?)a.ActionId).FirstOrDefault(),
-                    db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => a.ActionType!.Name).FirstOrDefault()));
+                    db.RetentionActions.Where(a => a.CustomerId == x.r.CustomerId && a.Status == RetentionStatus.Pending).Select(a => a.ActionType!.Name).FirstOrDefault(),
+                    x.r.MatchedRuleId,
+                    db.RetentionRules.Where(k => k.RuleId == x.r.MatchedRuleId).Select(k => k.Name).FirstOrDefault(),
+                    db.RetentionRules.Where(k => k.RuleId == x.r.MatchedRuleId).Select(k => k.RecommendedActionTypeId).FirstOrDefault(),
+                    db.RetentionRules.Where(k => k.RuleId == x.r.MatchedRuleId).Select(k => k.DefaultTemplateId).FirstOrDefault()));
             }
         }
     }

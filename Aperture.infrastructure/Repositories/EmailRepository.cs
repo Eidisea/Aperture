@@ -191,6 +191,7 @@ namespace Aperture.Infrastructure.Repositories
                     var action = new RetentionAction
                     {
                         CustomerId = r.CustomerId, ActionTypeId = typeId.Value, InsightSource = input.InsightSource, RiskReasons = r.Reasons,
+                        TriggeredRuleId = r.MatchedRuleId,
                         Justification = input.Justification, AssignedToUserId = assignee.Id, DueDate = input.DueDate.Date,
                         Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedAt = StoreClock.Now,
                         BranchId = actor.BranchId
@@ -469,7 +470,8 @@ namespace Aperture.Infrastructure.Repositories
                 db.RetentionActions.Any(a => a.CustomerId == c.CustomerId && a.Status == RetentionStatus.Pending),
                 db.EmailSends.Where(s => s.CustomerId == c.CustomerId && s.Status != EmailSendStatus.Failed).Max(s => (DateTime?)s.SentAt),
                 db.Purchases.Where(x => x.Receipt!.CustomerId == c.CustomerId && !x.IsVoided).OrderByDescending(x => x.Receipt!.PurchaseDate)
-                    .Select(x => x.Category!.Name).FirstOrDefault()))
+                    .Select(x => x.Category!.Name).FirstOrDefault(),
+                db.CustomerRisk.Where(r => r.CustomerId == c.CustomerId).Select(r => r.MatchedRuleId).FirstOrDefault()))
             .ToListAsync();
     }
 }

@@ -140,14 +140,14 @@ namespace Aperture.Infrastructure.Repositories
             if (await db.RetentionActions.AnyAsync(a => a.CustomerId == customer.CustomerId && a.Status == RetentionStatus.Pending))
                 return RepoResult<RetentionActionView>.Fail(RepoErrors.Field("customerId", $"{customer.CustomerName} already has a pending action. Record its outcome first.", 409));
 
-            var risk = await db.CustomerRisk.AsNoTracking().Where(r => r.CustomerId == customer.CustomerId).Select(r => new { r.Reasons, r.Segment }).FirstOrDefaultAsync();
+            var risk = await db.CustomerRisk.AsNoTracking().Where(r => r.CustomerId == customer.CustomerId).Select(r => new { r.Reasons, r.Segment, r.MatchedRuleId }).FirstOrDefaultAsync();
             var reasons = risk?.Reasons;
             var row = new RetentionAction
             {
                 CustomerId = customer.CustomerId, ActionTypeId = type.ActionTypeId, InsightSource = insightSource, RiskReasons = reasons,
                 Justification = justification, AssignedToUserId = assignee.Id, DueDate = dueDate.Date,
                 Status = RetentionStatus.Pending, CreatedByUserId = actor.UserId, CreatedAt = StoreClock.Now,
-                BranchId = actor.BranchId
+                BranchId = actor.BranchId, TriggeredRuleId = risk?.MatchedRuleId
             };
             db.RetentionActions.Add(row);
             foreach (var (reasonId, summary) in RiskReasonParser.Parse(reasons, risk?.Segment))

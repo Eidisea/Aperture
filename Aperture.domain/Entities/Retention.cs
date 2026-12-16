@@ -38,6 +38,8 @@ namespace Aperture.Domain.Entities
         public DateTime? OutcomeAt { get; set; }
         public string? OutcomeByUserId { get; set; }
         public int BranchId { get; set; } = Branch.MainBranchId;
+        /// <summary>Final round P6: the retention rule that put the customer at risk when the action was created (null if none, or it was deleted).</summary>
+        public int? TriggeredRuleId { get; set; }
 
         public Customer? Customer { get; set; }
         public RetentionActionType? ActionType { get; set; }

@@ -22,7 +22,7 @@ namespace Aperture.Domain.Models.Email
 
     public sealed record EmailEligibility(int CustomerId, string CustomerName, string? Email, bool IsActive, bool OptIn,
         DateTime? OptOutAt, Guid? UnsubscribeToken, string? Segment, string? Reasons, bool HasPending,
-        DateTime? LastSent, string? LastCategory);
+        DateTime? LastSent, string? LastCategory, int? MatchedRuleId = null);
 
     public sealed record EmailPreviewData(EmailTemplateDto Template, string? CallerEmail, List<EmailEligibility> Rows, EmailBlockSet? BlockSet = null);
 

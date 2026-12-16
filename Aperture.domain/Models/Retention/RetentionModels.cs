@@ -18,7 +18,9 @@ namespace Aperture.Domain.Models.Retention
     public sealed record RiskRow(int CustomerId, string CustomerName, string? ContactNumber, string Segment, decimal LifetimeValue,
         DateTime FirstSaleAt, DateTime LastSaleAt, int Receipts, int DaysSinceLast, decimal ExpectedCycleDays, string CycleSource,
         bool Overdue, bool OpenComplaintPastLimit, decimal? RecentAvgRating, string? Reasons,
-        int? PendingActionId = null, string? PendingAction = null);
+        int? PendingActionId = null, string? PendingAction = null,
+        // final round P6 (additive): the retention rule that decided the segment, and what it recommends
+        int? MatchedRuleId = null, string? MatchedRule = null, int? RecommendedActionTypeId = null, int? RecommendedTemplateId = null);
 
     public sealed record RiskSegmentCounts(int AtRisk, int Lost, int New, int Active);
     public sealed record RiskListResponse(IReadOnlyList<RiskRow> Items, int Total, RiskSegmentCounts Counts);
