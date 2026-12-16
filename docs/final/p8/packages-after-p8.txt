@@ -1,0 +1,54 @@
+=== Aperture.domain\Aperture.domain.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `Aperture.domain` has no vulnerable packages given the current sources.
+=== Aperture.infrastructure\Aperture.infrastructure.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `Aperture.infrastructure` has no vulnerable packages given the current sources.
+=== Aperture.api\Aperture.api.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `Aperture.api` has no vulnerable packages given the current sources.
+=== Aperture\Aperture.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `Aperture` has no vulnerable packages given the current sources.
+=== tools\checks\SecretProtectorCheck\SecretProtectorCheck.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `SecretProtectorCheck` has no vulnerable packages given the current sources.
+=== tools\checks\GmailSdkCheck\GmailSdkCheck.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `GmailSdkCheck` has no vulnerable packages given the current sources.

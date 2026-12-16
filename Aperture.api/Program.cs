@@ -97,7 +97,10 @@ builder.Services.AddSingleton<Aperture.Api.Services.Email.ServerKey>();
 if (emailOptions.UseFakeGmail)
     builder.Services.AddSingleton<Aperture.Api.Services.Email.IGmailClient, Aperture.Api.Services.Email.FakeGmailClient>();
 else
-    builder.Services.AddHttpClient<Aperture.Api.Services.Email.IGmailClient, Aperture.Api.Services.Email.GmailClient>(h => h.Timeout = TimeSpan.FromSeconds(30));
+{
+    builder.Services.AddHttpClient(Aperture.Api.Services.Email.GmailClient.HttpClientName);
+    builder.Services.AddSingleton<Aperture.Api.Services.Email.IGmailClient, Aperture.Api.Services.Email.GmailClient>();
+}
 
 // ---------- Identity (users, roles, PBKDF2 password hashes in the master database) ----------
 builder.Services

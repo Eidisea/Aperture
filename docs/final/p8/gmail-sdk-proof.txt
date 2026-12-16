@@ -1,0 +1,21 @@
+PASS  AuthorizationUrl uses Google v2 OAuth endpoint -- https://accounts.google.com/o/oauth2/v2/auth
+PASS  AuthorizationUrl carries PKCE S256, offline, consent, and gmail.send scope -- scope=https://www.googleapis.com/auth/gmail.send, access_type=offline, prompt=consent, method=S256
+PASS  ExchangeCodeAsync POSTs PKCE form to oauth2.googleapis.com/token -- https://oauth2.googleapis.com/token
+PASS  ExchangeCodeAsync parses access, expires_in, and refresh tokens -- expires=3599, hasRefresh=True
+PASS  RefreshAsync POSTs refresh_token grant to oauth2.googleapis.com/token -- https://oauth2.googleapis.com/token
+PASS  RefreshAsync returns refreshed access token and expiry -- expires=1800, refreshToken=1//test-refresh
+PASS  SendAsync calls Gmail v1 users/me/messages/send with Bearer auth -- https://gmail.googleapis.com/gmail/v1/users/me/messages/send
+PASS  SendAsync sends base64url MIME in raw field and returns Gmail message id -- id=18f9a001deadbeef
+PASS  RevokeAsync calls oauth2.googleapis.com/revoke with token -- POST https://oauth2.googleapis.com/revoke
+PASS  RevokeAsync swallows 400 already-revoked best-effort
+PASS  RevokeAsync swallows HttpRequestException best-effort
+PASS  OAuth invalid_grant -> InvalidGrant (no body/token echo) -- failure=InvalidGrant, code=invalid_grant, noLeak=True
+PASS  Gmail 401 -> InvalidGrant -- failure=InvalidGrant, code=authError, noLeak=True
+PASS  Gmail 403 dailyLimitExceeded -> DailyLimit -- failure=DailyLimit, code=dailyLimitExceeded, noLeak=True
+PASS  Gmail 403 quotaExceeded -> DailyLimit -- failure=DailyLimit, code=quotaExceeded, noLeak=True
+PASS  Gmail 429 rateLimitExceeded -> Busy -- failure=Busy, code=rateLimitExceeded, noLeak=True
+PASS  Gmail 500 backendError -> Busy -- failure=Busy, code=backendError, noLeak=True
+PASS  Gmail 400 invalidArgument -> Rejected -- failure=Rejected, code=invalidArgument, noLeak=True
+PASS  SendAsync propagates HttpRequestException on network failure
+PASS  Production DI registration resolves GmailClient via IHttpMessageHandlerFactory
+Summary: 20 passed, 0 failed, 14 intercepted fake HTTP calls (0 real network calls).

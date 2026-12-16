@@ -1,5 +1,14 @@
-using System.Net.Http.Headers;
-using System.Text.Json;
+using System.Net;
+using System.Text;
+using Google;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2.Flows;
+using Google.Apis.Auth.OAuth2.Requests;
+using Google.Apis.Auth.OAuth2.Responses;
+using Google.Apis.Gmail.v1;
+using Google.Apis.Gmail.v1.Data;
+using Google.Apis.Http;
+using Google.Apis.Services;
 
 namespace Aperture.Api.Services.Email
 {
@@ -64,91 +73,174 @@ namespace Aperture.Api.Services.Email
         Task RevokeAsync(string token, CancellationToken ct);
     }
 
-    /// <summary>Google's OAuth and Gmail REST endpoints over one HttpClient (no Google SDK: two endpoints and a MIME string).</summary>
+    /// <summary>
+    /// Google OAuth 2.0 (PKCE) and Gmail v1 client backed by Google's official NuGet libraries
+    /// (<c>Google.Apis.Auth</c> and <c>Google.Apis.Gmail.v1</c>).
+    /// </summary>
     internal sealed class GmailClient : IGmailClient
     {
-        public const string Scope = "https://www.googleapis.com/auth/gmail.send";
-        private const string AuthEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
-        private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
-        private const string RevokeEndpoint = "https://oauth2.googleapis.com/revoke";
-        private const string SendEndpoint = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
-        private readonly HttpClient _http;
+        public static readonly string Scope = GmailService.Scope.GmailSend;
+        public const string HttpClientName = "GoogleGmail";
+        private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
+
         private readonly EmailOptions _options;
+        private readonly Google.Apis.Http.IHttpClientFactory _httpFactory;
+        private readonly ExponentialBackOffPolicy _backOffPolicy;
 
-        public GmailClient(HttpClient http, EmailOptions options) { _http = http; _options = options; }
+        public GmailClient(EmailOptions options, System.Net.Http.IHttpMessageHandlerFactory handlerFactory)
+            : this(options, new DelegatingGoogleHttpClientFactory(() => handlerFactory.CreateHandler(HttpClientName), RequestTimeout),
+                ExponentialBackOffPolicy.UnsuccessfulResponse503)
+        { }
 
-        public string AuthorizationUrl(string redirectUri, string codeChallenge, string state) =>
-            AuthEndpoint + "?" + string.Join("&", new[]
-            {
-                ("client_id", _options.ClientId!), ("redirect_uri", redirectUri), ("response_type", "code"), ("scope", Scope),
-                ("code_challenge", codeChallenge), ("code_challenge_method", "S256"), ("state", state),
-                ("access_type", "offline"), ("prompt", "consent")
-            }.Select(p => p.Item1 + "=" + Uri.EscapeDataString(p.Item2)));
+        /// <summary>Testing constructor: routes every Google SDK HTTP call through a caller-supplied fake handler with no network I/O.</summary>
+        internal GmailClient(EmailOptions options, HttpMessageHandler testHandler)
+            : this(options, new DelegatingGoogleHttpClientFactory(() => new NonDisposingHandler(testHandler), RequestTimeout),
+                ExponentialBackOffPolicy.None)
+        { }
 
-        public Task<GoogleTokens> ExchangeCodeAsync(string code, string codeVerifier, string redirectUri, CancellationToken ct) =>
-            TokenAsync(new()
-            {
-                ["code"] = code, ["code_verifier"] = codeVerifier, ["redirect_uri"] = redirectUri, ["grant_type"] = "authorization_code",
-                ["client_id"] = _options.ClientId!, ["client_secret"] = _options.ClientSecret!
-            }, ct);
-
-        public Task<GoogleTokens> RefreshAsync(string refreshToken, CancellationToken ct) =>
-            TokenAsync(new()
-            {
-                ["refresh_token"] = refreshToken, ["grant_type"] = "refresh_token",
-                ["client_id"] = _options.ClientId!, ["client_secret"] = _options.ClientSecret!
-            }, ct);
-
-        private async Task<GoogleTokens> TokenAsync(Dictionary<string, string> form, CancellationToken ct)
+        private GmailClient(EmailOptions options, Google.Apis.Http.IHttpClientFactory httpFactory, ExponentialBackOffPolicy backOffPolicy)
         {
-            using var response = await _http.PostAsync(TokenEndpoint, new FormUrlEncodedContent(form), ct);
-            var text = await response.Content.ReadAsStringAsync(ct);
-            if (!response.IsSuccessStatusCode) throw Failure((int)response.StatusCode, text);
-            using var doc = JsonDocument.Parse(text);
-            var root = doc.RootElement;
-            return new GoogleTokens(root.GetProperty("access_token").GetString()!,
-                root.TryGetProperty("expires_in", out var e) ? e.GetInt32() : 3600,
-                root.TryGetProperty("refresh_token", out var r) ? r.GetString() : null);
+            _options = options;
+            _httpFactory = httpFactory;
+            _backOffPolicy = backOffPolicy;
+        }
+
+        public string AuthorizationUrl(string redirectUri, string codeChallenge, string state)
+        {
+            using var flow = CreateFlow();
+            var request = (GoogleAuthorizationCodeRequestUrl)flow.CreateAuthorizationCodeRequest(redirectUri);
+            request.State = state;
+            request.CodeChallenge = codeChallenge;
+            request.CodeChallengeMethod = "S256";
+            return request.Build().AbsoluteUri;
+        }
+
+        public async Task<GoogleTokens> ExchangeCodeAsync(string code, string codeVerifier, string redirectUri, CancellationToken ct)
+        {
+            using var flow = CreateFlow();
+            try
+            {
+                var token = await flow.ExchangeCodeForTokenAsync(
+                    userId: "me", code: code, codeVerifier: codeVerifier, redirectUri: redirectUri, taskCancellationToken: ct);
+                return ToTokens(token);
+            }
+            catch (TokenResponseException ex) { throw MapTokenError(ex); }
+        }
+
+        public async Task<GoogleTokens> RefreshAsync(string refreshToken, CancellationToken ct)
+        {
+            using var flow = CreateFlow();
+            try
+            {
+                var token = await flow.RefreshTokenAsync("me", refreshToken, ct);
+                return ToTokens(token);
+            }
+            catch (TokenResponseException ex) { throw MapTokenError(ex); }
         }
 
         public async Task<string> SendAsync(string accessToken, string mime, CancellationToken ct)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, SendEndpoint)
+            using var gmail = new GmailService(new BaseClientService.Initializer
             {
-                Content = JsonContent.Create(new { raw = EmailComposer.Base64Url(System.Text.Encoding.UTF8.GetBytes(mime)) })
+                HttpClientInitializer = GoogleCredential.FromAccessToken(accessToken),
+                HttpClientFactory = _httpFactory,
+                ApplicationName = "Aperture CRM",
+                GZipEnabled = false,
+                DefaultExponentialBackOffPolicy = _backOffPolicy
+            });
+
+            var message = new Message
+            {
+                Raw = EmailComposer.Base64Url(Encoding.UTF8.GetBytes(mime))
             };
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            using var response = await _http.SendAsync(request, ct);
-            var text = await response.Content.ReadAsStringAsync(ct);
-            if (!response.IsSuccessStatusCode) throw Failure((int)response.StatusCode, text);
-            using var doc = JsonDocument.Parse(text);
-            return doc.RootElement.GetProperty("id").GetString()!;
+
+            try
+            {
+                var sent = await gmail.Users.Messages.Send(message, "me").ExecuteAsync(ct);
+                return sent.Id;
+            }
+            catch (GoogleApiException ex) { throw MapApiError(ex); }
         }
 
         public async Task RevokeAsync(string token, CancellationToken ct)
         {
-            try { using var _ = await _http.PostAsync(RevokeEndpoint, new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = token }), ct); }
-            catch (HttpRequestException) { }   // best effort: the row is deleted either way
+            using var flow = CreateFlow();
+            try { await flow.RevokeTokenAsync("me", token, ct); }
+            catch (HttpRequestException) { }       // best effort: the row is deleted either way
+            catch (TokenResponseException) { }     // best effort: Google returns 400 if the token is already revoked
         }
 
-        /// <summary>Google's error body to a failure kind. Only the error code is kept (never the body, which may echo a token).</summary>
-        private static GmailException Failure(int status, string body)
+        private PkceGoogleAuthorizationCodeFlow CreateFlow() => new(new GoogleAuthorizationCodeFlow.Initializer
         {
-            var code = "http_" + status;
-            try
+            ClientSecrets = new ClientSecrets
             {
-                using var doc = JsonDocument.Parse(body);
-                var err = doc.RootElement.GetProperty("error");
-                if (err.ValueKind == JsonValueKind.String) code = err.GetString()!;   // OAuth: {"error":"invalid_grant"}
-                else if (err.TryGetProperty("errors", out var list) && list.GetArrayLength() > 0 && list[0].TryGetProperty("reason", out var reason))
-                    code = reason.GetString()!;                                    // Gmail: {"error":{"errors":[{"reason":"rateLimitExceeded"}]}}
-            }
-            catch (Exception) { }
+                ClientId = _options.ClientId,
+                ClientSecret = _options.ClientSecret
+            },
+            Scopes = new[] { Scope },
+            Prompt = "consent",
+            HttpClientFactory = _httpFactory,
+            DefaultExponentialBackOffPolicy = _backOffPolicy
+        });
+
+        private static GoogleTokens ToTokens(TokenResponse token) => new(
+            token.AccessToken,
+            token.ExpiresInSeconds is > 0 and <= int.MaxValue ? (int)token.ExpiresInSeconds.Value : 3600,
+            token.RefreshToken);
+
+        /// <summary>Maps an OAuth token error to <see cref="GmailException"/>. Keeps only the error code (never the body or tokens).</summary>
+        private static GmailException MapTokenError(TokenResponseException ex)
+        {
+            var status = (int)(ex.StatusCode ?? HttpStatusCode.BadRequest);
+            var code = !string.IsNullOrWhiteSpace(ex.Error?.Error) ? ex.Error.Error : "http_" + status;
+            return Classify(status, code);
+        }
+
+        /// <summary>Maps a Gmail REST API error to <see cref="GmailException"/>. Keeps only the reason/status code (never the body or tokens).</summary>
+        private static GmailException MapApiError(GoogleApiException ex)
+        {
+            var status = (int)ex.HttpStatusCode;
+            var reason = ex.Error?.Errors?.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e.Reason))?.Reason;
+            var code = !string.IsNullOrWhiteSpace(reason) ? reason : "http_" + status;
+            return Classify(status, code);
+        }
+
+        private static GmailException Classify(int status, string code)
+        {
             if (code is "invalid_grant" || status == 401) return new GmailException(GmailFailure.InvalidGrant, code, "invalid_grant");
             if (code is "dailyLimitExceeded" or "quotaExceeded") return new GmailException(GmailFailure.DailyLimit, code, code);
             if (status == 429 || status >= 500 || code is "rateLimitExceeded" or "userRateLimitExceeded" or "backendError")
                 return new GmailException(GmailFailure.Busy, code, code);
             return new GmailException(GmailFailure.Rejected, code, code);
+        }
+
+        /// <summary>Bridges ASP.NET Core's pooled handler factory or a test <see cref="HttpMessageHandler"/> into Google's SDK.</summary>
+        private sealed class DelegatingGoogleHttpClientFactory : Google.Apis.Http.HttpClientFactory, Google.Apis.Http.IHttpClientFactory
+        {
+            private readonly Func<HttpMessageHandler> _createHandler;
+            private readonly TimeSpan _timeout;
+
+            public DelegatingGoogleHttpClientFactory(Func<HttpMessageHandler> createHandler, TimeSpan timeout)
+            {
+                _createHandler = createHandler;
+                _timeout = timeout;
+            }
+
+            protected override HttpMessageHandler CreateHandler(CreateHttpClientArgs args) => _createHandler();
+
+            ConfigurableHttpClient Google.Apis.Http.IHttpClientFactory.CreateHttpClient(CreateHttpClientArgs args)
+            {
+                var client = base.CreateHttpClient(args);
+                client.Timeout = _timeout;
+                return client;
+            }
+        }
+
+        /// <summary>Prevents per-call Google SDK disposal from disposing a shared fake <see cref="HttpMessageHandler"/> in offline checks.</summary>
+        private sealed class NonDisposingHandler : DelegatingHandler
+        {
+            public NonDisposingHandler(HttpMessageHandler inner) : base(inner) { }
+            protected override void Dispose(bool disposing) { }
         }
     }
 

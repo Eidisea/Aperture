@@ -10,6 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
+    <PackageReference Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
@@ -35,6 +37,11 @@
     <!-- the seed users' passwords stay on the development computer: never published to the host -->
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
     <Content Update="appsettings.example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- P8 (Note 5): allow the offline fake-HTTP-handler check harness to verify GmailClient without sending mail -->
+    <InternalsVisibleTo Include="GmailSdkCheck" />
   </ItemGroup>
 
   <ItemGroup>
