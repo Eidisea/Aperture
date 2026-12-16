@@ -1,3 +1,0 @@
-run 1: listening 1069 ms after start
-run 2: listening 870 ms after start
-run 3: listening 1004 ms after start

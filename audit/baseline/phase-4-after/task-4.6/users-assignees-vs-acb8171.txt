@@ -1,8 +1,0 @@
-PASS  admin tenant/users: 200, 579 bytes; new 1 stmts, 475 ms; reference 4 stmts, 1249 ms
-PASS  admin tenant/users?q=a: 200, 579 bytes; new 1 stmts, 371 ms; reference 4 stmts, 1368 ms
-PASS  admin tenant/users?role=Staff: 200, 203 bytes; new 1 stmts, 373 ms; reference 4 stmts, 1261 ms
-PASS  lenslight.admin tenant/users: 200, 791 bytes; new 1 stmts, 316 ms; reference 5 stmts, 1767 ms
-PASS  lenslight.admin tenant/users?role=Manager&page=1&size=2: 200, 207 bytes; new 1 stmts, 331 ms; reference 5 stmts, 1677 ms
-PASS  manager2 tenant/retention/assignees: 200, 273 bytes; new 1 stmts, 345 ms; reference 5 stmts, 1718 ms
-PASS  lenslight.admin tenant/retention/assignees: 200, 273 bytes; new 1 stmts, 306 ms; reference 5 stmts, 1839 ms
-PASS  manager tenant/retention/assignees: 403, 158 bytes; new 0 stmts, 11 ms; reference 0 stmts, 10 ms

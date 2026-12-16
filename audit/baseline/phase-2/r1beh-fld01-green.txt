@@ -1,8 +1,0 @@
-signed in as manager2 · Lens & Light · company 2 · user ceb572d4-387d-420c-b414-58fbca95c14f
-  Revision test 131915 sale online · 09992572296: picked Revision test 131915 sale online (#221)
-PASS + Add contact in Record sale saves online: customer #221 picked
-  Revision test 131915 sale offline · 09994949960: picked Revision test 131915 sale offline (#-10)
-PASS offline, + Add contact waits on this computer and the upload accepts it: Status=Synced IsSynced=1 ServerId=222
-PASS the new contact shows "Missing: Camera system" and the Details missing filter lists it: True
-3/3 passed
-exit 0 in 79s

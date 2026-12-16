@@ -1,4 +1,0 @@
-open 1724 ms, SELECT 1 300 ms
-open 1485 ms, SELECT 1 297 ms
-open 1395 ms, SELECT 1 295 ms
-open 1339 ms, SELECT 1 300 ms

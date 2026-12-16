@@ -1,6 +1,0 @@
-signed in as manager ú Shutter Corner ú plan BASIC
-PASS Basic store: Dashboard is not in the plan
-PASS Basic store: no Dashboard view opens
-PASS Basic store: no Retention view opens
-3/3 passed
-exit 0 in 6s

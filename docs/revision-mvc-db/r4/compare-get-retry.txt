@@ -1,1 +1,0 @@
-PASS  lenslight.admin tenant/home: 200, 482 bytes; new 2 stmts, 3041 ms; reference 3 stmts, 11347 ms

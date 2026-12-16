@@ -1,6 +1,0 @@
-Inter loaded: True
-form DeviceDpi=144 window dpi=144 client={Width=1560, Height=1020}
-gallery: 1564x1067 (DeviceDpi 144)
-side-panel: 1564x1067 (DeviceDpi 144)
-side-panel-field-error: 1564x1067 (DeviceDpi 144)
-side-panel-saved: 1564x1067 (DeviceDpi 144)

@@ -1,8 +1,0 @@
-Tenant A login: db79618 (source: ConnectionStrings:TenantA_Aperture fallback; password never printed)
-Target DBs: TenantA=db79618, TenantB=db79622, Master=db79602
-PASS  Tenant A login reads own dbo.Customers (count=45)
-PASS  Tenant A -> Tenant B ([db79622].dbo.Customers) denied with Msg 916 (expected 916)
-  detail: Msg 916, Level 14, State 2, Server S8, Line 1 The server principal "db79618" is not able to access the database "db79622" under the current security context.
-PASS  Tenant A -> Master ([db79602].dbo.Companies) denied with Msg 916 (expected 916 or 229)
-  detail: Msg 916, Level 14, State 2, Server S8, Line 1 The server principal "db79618" is not able to access the database "db79602" under the current security context.
-ALL PASSED

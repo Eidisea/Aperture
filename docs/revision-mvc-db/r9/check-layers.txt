@@ -1,8 +1,0 @@
-PASS  [R2]            Aperture.domain has no package/project refs and no EF/AspNetCore/System.Data usings -- 0 refs, 0 forbidden usings
-PASS  [R2]            Aperture.infrastructure does not reference Aperture.api -- 0 refs, 0 Aperture.Api usings
-PASS  [R2]            All folder names in the three projects are PascalCase -- all folders PascalCase
-PASS  [R3]            No request or response record types declared in Aperture.api -- 0 public records in Aperture.api
-PASS  [R4]            No Endpoints\ folder in Aperture.api -- Endpoints removed; controllers only
-PASS  [R5]            No DbContext, EF Core, or SQL in Aperture.api\Controllers, Services, or Reports -- 0 DB/EF/SQL references
-PASS  [R5]            Aperture is View-only (no Aperture\Controllers\, only *Client.cs calls ApiClient/OfflineStore/Lookups) -- no Aperture\Controllers\, 0 direct view calls
-Summary (phase R5): 7 of 7 passed, 0 required failures, 0 deferred failures

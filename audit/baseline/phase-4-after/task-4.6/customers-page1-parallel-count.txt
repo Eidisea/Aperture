@@ -1,2 +1,0 @@
-# customers page 1 after the parallel count (manager2, 25 rows), three rounds of 5 warm calls, 2026-12-07
-customers page 1: medians 589, 627, 919 ms (rounds of 5: 604 633 582 589 570 | 610 696 627 514 1231 | 533 531 1049 1018 919)

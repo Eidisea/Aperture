@@ -1,7 +1,0 @@
-API on https://localhost:7199/, 2026-12-07 02:43
-FAIL  listening 3800 ms after start (target 2 s); first HTTPS answer 5463 ms after start
-first sign-in, 12 s after the API answered: 2232 ms
-FAIL  sign-in median of 5: 1115 ms (1163, 1021, 1047, 1174, 1115) (target 0.9 s)
-statements per sign-in (API log): 2
-FAIL  Home 0 ms after the first sign-in: 2094 ms; warm median 995 ms (1050, 995, 988, 983, 1139); difference 1099 ms (target about 1 s)
-PASS  Home cold 2094 ms (target 4 s)

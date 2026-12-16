@@ -1,7 +1,0 @@
-SetThreadDpiAwarenessContext(UNAWARE): 2147483682
-Inter loaded: True
-form DeviceDpi=96 window dpi=96 client={Width=1040, Height=680}
-gallery: 1041x712 (DeviceDpi 96)
-side-panel: 1041x712 (DeviceDpi 96)
-side-panel-field-error: 1041x712 (DeviceDpi 96)
-side-panel-saved: 1041x712 (DeviceDpi 96)

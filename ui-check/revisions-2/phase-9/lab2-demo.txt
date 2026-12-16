@@ -1,7 +1,0 @@
-top customer by lifetime value: Yna Lagman · Lost · PHP 277,120.00 · why: No purchase in 262 days (usually every 60)
-PASS Log action saved: #257 Yna Lagman · Maintenance voucher · Graph 6 · assigned to Ana Villareal
-PASS an outcome update changes the Retention success KPI: #168 Rochelle Del Mundo -> Retained; 41.4% [75/181] -> 41.8% [76/182]
-PASS the BI PDF is locked: encrypted True, /P 0xFFFFFAD4, modify NOT allowed, 23 pages
-PASS optional: Overdue multiplier 1.5 -> 2.0 -> 1.5: at risk 38 -> 33 -> 38
-REHEARSAL_RECORDS new action #257, outcome on #168
-4/4 passed

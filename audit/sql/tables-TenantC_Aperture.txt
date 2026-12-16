@@ -1,8 +1,0 @@
-db79624 19
-__EFMigrationsHistory, Branches, Complaints, ComplaintTypes, CustomerFieldValues, Customers, CustomFields, Feedback, Inquiries, Inventories, ProductCategories, Products, Purchases, RetentionActions, RetentionActionTypes, StatusChanges, StockCountLogs, Suppliers, TenantSettings
-Inventories ReorderLevel
-Products UnitPrice
-Suppliers SupplierId
-1
-1 1
-example.com 1

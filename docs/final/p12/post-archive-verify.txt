@@ -1,0 +1,12 @@
+=== P12 POST-ARCHIVE VERIFICATION (2026-12-16) ===
+Archive destination: ..\ApertureCRM-Archive\2026-12-16-final\
+Entries archived:    51 entries (1,628 files, 93.31 MB) — see docs\final\ARCHIVE-MANIFEST.csv
+Restore script:      docs\final\Restore-Archive.ps1
+
+1. Check-Layers.ps1:       PASS (7 of 7 passed, exit 0)
+2. Build-All.ps1 -Release: PASS (BUILD OK, 0 errors, 0 new warnings, exit 0)
+3. Build-All.ps1 (Debug):  PASS (BUILD OK, 0 errors, 0 new warnings, exit 0)
+4. Check-Startup.ps1:      Matches P2 baseline (sign-in warm median 636 ms PASS; warm Home median 799 ms; cold remote MonsterASP latency P2-01) — see docs\final\p12\check-startup.txt
+5. Invoke-Regression.ps1:  PASS (19 of 19 passed, ALL PASSED, exit 0 in 37s) — see docs\final\p12\regression.txt
+6. Kept backend doc links: 0 broken links pointing at archived paths across all 11 kept backend docs.
+7. Restore needed:         None (0 items broke).

@@ -1,5 +1,0 @@
-﻿SEC-07 TLS probe (Encrypt=True, TrustServerCertificate=False) across all 4 MonsterASP databases:
-  MasterCrm (db79602.public.databaseasp.net): ExitCode=0 Result=1
-  TenantA_Aperture (db79618.public.databaseasp.net): ExitCode=0 Result=1
-  TenantB_Aperture (db79622.public.databaseasp.net): ExitCode=0 Result=1
-  TenantC_Aperture (db79624.public.databaseasp.net): ExitCode=0 Result=1

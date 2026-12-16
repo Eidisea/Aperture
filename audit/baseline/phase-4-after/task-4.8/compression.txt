@@ -1,4 +1,0 @@
-auth/login: HTTP 200, Content-Encoding '' (expected none), 955 bytes
-tenant/home: HTTP 200, Content-Encoding 'gzip', 2403 bytes on the wire for 5531 bytes of JSON (43%)
-tenant/customers?page=1&size=25: HTTP 200, Content-Encoding 'gzip', 1733 bytes on the wire for 7591 bytes of JSON (23%)
-tenant/bi/summary?from=2025-12-08&to=2026-12-07: HTTP 200, Content-Encoding 'gzip', 5357 bytes on the wire for 14245 bytes of JSON (38%)

@@ -1,2 +1,0 @@
-API on https://localhost:7198 (pid 15916), answering 20089 ms after start, log C:\Users\User\AppData\Local\Temp\aperture-work\revision\api-7198.log
-V-numbers: 0 differences between acb8171 and the working build (report C:\Users\User\AppData\Local\Temp\aperture-work\revision\numbers\vs-acb8171\diff.txt)

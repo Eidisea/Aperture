@@ -1,7 +1,0 @@
-top customer by lifetime value: Bettina Estrella · At risk · PHP 215,730.00 · why: No purchase in 241 days (usually every 110)
-PASS Log action saved: #27 Bettina Estrella · Maintenance voucher · Graph 6 · assigned to Ana Villareal
-PASS an outcome update changes the Retention success KPI: #18 Edgar Rosales -> Retained; 50% [5/10] -> 54.5% [6/11]
-PASS the BI PDF is locked: encrypted True, /P 0xFFFFFAD4, modify NOT allowed, 7 pages
-PASS optional: Overdue multiplier 1.5 -> 2.0 -> 1.5: at risk 10 -> 7 -> 10
-REHEARSAL_RECORDS new action #27, outcome on #18
-4/4 passed

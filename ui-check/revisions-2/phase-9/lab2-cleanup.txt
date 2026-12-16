@@ -1,8 +1,0 @@
-Step Change Expected Done Result
----- ------ -------- ---- ------
-1 RetentionActions deleted (#257) 1 1 ok
-2 RetentionActions back to Pending (#168) 1 1 ok
-RetentionActionsLeft Pending
--------------------- -------
-210 6
-Phase 9 demo changes undone.

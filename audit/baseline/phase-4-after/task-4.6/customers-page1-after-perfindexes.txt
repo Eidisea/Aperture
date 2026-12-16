@@ -1,1 +1,0 @@
-customers page 1 (manager2, 25 rows), 5 warm calls: 1252, 987, 883, 2595, 1018 ms; median 1018 ms

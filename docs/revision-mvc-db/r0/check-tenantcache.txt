@@ -1,8 +1,0 @@
-Customers in the databases: tenant A 45, tenant B 224
-PASS  20 interleaved requests (staff, manager2, ...): each total is its own store's (0 wrong)
-PASS  20 requests sent together, alternating stores: each total is its own store's (0 wrong)
-PASS  GET tenant/settings as staff: 200
-PASS  GET tenant/settings as manager2: 200
-PASS  master's CompanyDatabases lookup ran 0 time(s) for 2 stores and 46 requests (at most once per store)
-PASS  customers page 1 (25), manager2, warm: median 496 ms of 454, 478, 496, 517, 563
-ALL PASSED

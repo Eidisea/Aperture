@@ -1,8 +1,0 @@
-signed in as manager2 · Lens & Light · company 2 · user ceb572d4-387d-420c-b414-58fbca95c14f
-  Revision test 131628 sale online · 09997340694: "Enter Camera system."
-FAIL + Add contact in Record sale saves online: "Enter Camera system."  -> Enter Camera system.
-  Revision test 131628 sale offline · 09997964319: picked Revision test 131628 sale offline (#-9)
-FAIL offline, + Add contact waits on this computer and the upload accepts it: Status=Issue IsSynced=0 ServerId=  -> Enter Camera system.
-FAIL the new contact shows "Missing: Camera system" and is in Details missing  -> no contact was created online
-0/3 passed
-exit 0 in 44s
