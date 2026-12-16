@@ -1,6 +1,6 @@
 # Aperture CRM — Normalization & Design Justification (`NORMALIZATION.md`)
 
-This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**, and **Third Normal Form (3NF)** across every table in `MasterCrm` (11 domain tables) and the tenant databases (53 domain tables) after **Final Round P5 (`final-p5`)**, including all Backend 05 (B1–B3) tables and Note 1 junction tables, and records every intentional denormalization or rejected junction candidate with its defense rationale.
+This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**, and **Third Normal Form (3NF)** across every table in `MasterCrm` (11 domain tables) and the tenant databases (59 domain tables) after **Final Round P5–P7 (`final-p9` sync)**, including Backend 05 (B1–B3), Note 1 junction tables, Note 2 dynamic retention rules, and Note 6 immutable promotion evidence & holdouts, and records every intentional denormalization or rejected junction candidate with its defense rationale.
 
 ---
 
@@ -75,6 +75,17 @@ This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**
 | `ConversationKinds`, `NotificationKinds`, `EmailBlockTypes` | `*Id` | Pass | Pass | Pass | Smallint/tinyint lookup tables seeded by B1/B2 migrations. |
 | `RestockStatuses` | `Code` | Pass | Pass | Pass | Code-keyed lookup (`On order`, `Received`, `Cancelled`) enforcing `RestockRequests.Status` (P5). |
 
+### Tenant Database — Dynamic Retention Rules, Promotion Evidence & Holdouts (6 Tables — P6 & P7)
+
+| Table | PK | 1NF | 2NF | 3NF | Notes |
+|---|---|---|---|---|---|
+| `RetentionRules` | `RuleId` | Pass | Pass | Pass | Store-configurable retention rules (`UQ_RetentionRules_Name`, `Priority`, `TargetSegment`, `ReasonKind`, `IsSystemDefault`; Note 2). |
+| `RetentionRuleConditions` | `ConditionId` | Pass | Pass | Pass | Atomic rule predicates (`RuleId` FK `CASCADE`, `LogicalGroup`, `Metric`, `Operator`, `ThresholdValue` / `CompareToSetting`; Note 2). |
+| `RetentionRuleAudits` | `AuditId` | Pass | Pass | Pass | Immutable audit trail of every rule create/update/reorder/toggle (`BeforeJson`/`AfterJson` snapshots, `ChangedByUserId` FK; Note 2). |
+| `RetentionActionEvidence` | `EvidenceId` | Pass | Pass | Pass | Immutable evidence rows written once when a retention action is created (metric, observed value, threshold, `RuleId` FK, source table/id; Note 6). |
+| `EmailSendEvidence` | `SendId` | Pass | Pass | Pass | Immutable 1:1 send-time snapshot (`PK,FK` → `EmailSends.SendId`) recording template selection reason, `ValueBand`, and RA 10173 eligibility gates (Note 6). |
+| `PromotionHoldouts` | `HoldoutId` | Pass | Pass | Pass | Randomized holdout control records (`CustomerId` FK, `ActionId` FK, `TemplateId` FK, `ConvertedSaleId` FK) for causal promotion lift measurement (Decision D3=A, Note 6). |
+
 ### Tenant Database — Code-Keyed Lookup Tables (12 Original + `RestockStatuses` = 13 Tables)
 
 `CategoryKinds`, `ComplaintPriorities`, `ComplaintStatuses`, `CustomFieldTypes`, `EmailSendStatuses`, `GmailConnectionStatuses`, `InquiryChannels`, `InquiryStatuses`, `InsightSources`, `PaymentMethods`, `RestockStatuses`, `RetentionStatuses`, `WaitlistStatuses` — each has a natural code primary key (`Code`), `DisplayName`, and `SortOrder`. Every non-key column depends solely on the code PK: **1NF, 2NF, and 3NF satisfied**.
@@ -93,6 +104,7 @@ This document verifies **First Normal Form (1NF)**, **Second Normal Form (2NF)**
 | **`Purchases.CategoryId`** alongside `Products.CategoryId` | Point-in-time snapshot + non-catalog support | Service/custom lines may have `ProductId = NULL`, and catalog items can be recategorized later. Keeping `CategoryId` on `Purchases` ensures historical BI category graphs never retroactively change. |
 | **`RetentionActions.RiskReasons` (dual-write)** | Backward-compatible snapshot | Normalized into `RetentionActionReasons` (`PK(ActionId, ReasonId)`) in P5 (Note 1). The text column stays populated in dual-write (Decision D6=A) so existing WinForms clients and `Compare-Get` remain 100% compatible without a breaking contract drop. |
 | **`EmailSends.ToAddress`, `IntendedAddress`, `Subject`, `Body`** | Immutable communication log | Customers can update their email address and admins can edit templates later. Storing the exact recipient and content sent preserves an accurate consent and communication audit trail. |
+| **`RetentionActionEvidence` & `EmailSendEvidence` snapshots** | Immutable audit snapshot (P7) | Rules, settings, consent flags, and customer LTV change over time. Freezing observed metrics, eligibility checks, and template reasons at action/send time ensures past marketing decisions remain auditable and unalterable (Note 6). |
 | **`CustomerFieldValues` (EAV)** | Controlled EAV extension | Explicitly required by UC-11 so store admins can define up to 10 custom customer fields at runtime with zero `ALTER TABLE`. Fixed choice lists were normalized to `CustomFieldOptions` (1NF), while dynamic values stay in `CustomerFieldValues` with `UQ (CustomerId, FieldId)`. |
 | **Lifetime value & risk segment (NOT stored)** | Derived attributes → SQL Views | Lifetime value (`SUM(Amount) WHERE IsVoided = 0`) and risk segments are computed dynamically in `vw_CustomerRisk` and repository aggregates, never stored on `Customers`, so voids and new purchases can never leave stale totals. |
 | **`vw_ItemAvailability` (NOT stored)** | Derived status → SQL View | Stock status (`In stock` / `Low stock` / `Out of stock` / `Service`) and `WaitingCount` are computed live from `Inventories`, `Inquiries`, and `TenantSettings.LowStockThreshold`, so changing the threshold immediately updates availability everywhere. |

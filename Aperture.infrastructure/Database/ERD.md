@@ -1,6 +1,6 @@
 # Aperture CRM — Entity-Relationship Diagrams (`ERD.md`)
 
-All diagrams below reflect the **Final Round P5 (`final-p5`)** schema verified directly against live `MasterCrm` (11 domain tables, 10 FKs) and `TenantA/B/C_Aperture` (53 domain tables, 96 FKs, 2 views, 4 hardened stored procedures). Rendered high-res PNG diagrams live in `docs\final\ssms\`.
+All diagrams below reflect the **Final Round P5–P7 (`final-p9` sync)** schema verified directly against live `MasterCrm` (11 domain tables, 10 FKs) and `TenantA/B/C_Aperture` (59 domain tables, 114 FKs, 2 views, 4 hardened stored procedures). Rendered high-res PNG diagrams live in `docs\final\ssms\`.
 
 ---
 
@@ -232,6 +232,7 @@ erDiagram
         bit HasOverdueComplaint
         bit HasLowRating
         nvarchar_500 RiskReasons
+        int MatchedRuleId "Winning RetentionRules.RuleId (P6)"
     }
     vw_ItemAvailability {
         int ProductId "VIEW — computed from Products, Branches, ProductCategories, Inventories, Inquiries, TenantSettings"
@@ -246,5 +247,97 @@ erDiagram
         nvarchar_20 StockStatus "Service | Out of stock | Low stock | In stock"
         int WaitingCount "Open waitlist inquiries (Waiting/Contacted)"
         datetime2 LastUpdatedAt
+    }
+```
+
+---
+
+## 5. Tenant Database — Dynamic Retention Rules, Promotion Evidence & Holdouts (P6 & P7)
+
+```mermaid
+erDiagram
+    RetentionRules ||--o{ RetentionRuleConditions : "RuleId (CASCADE)"
+    RetentionRules ||--o{ RetentionRuleAudits : "RuleId (SET NULL)"
+    RetentionRules ||--o{ RetentionActions : "TriggeredRuleId (SET NULL)"
+    RetentionRules ||--o{ RetentionActionEvidence : "RuleId (SET NULL)"
+    RetentionActionTypes ||--o{ RetentionRules : "RecommendedActionTypeId"
+    EmailTemplates ||--o{ RetentionRules : "DefaultTemplateId"
+    Users ||--o{ RetentionRules : "UpdatedByUserId"
+    Users ||--o{ RetentionRuleAudits : "ChangedByUserId"
+
+    RetentionActions ||--o{ RetentionActionEvidence : "ActionId (CASCADE)"
+    EmailSends ||--o| EmailSendEvidence : "SendId (CASCADE, 1:1)"
+    Receipts ||--o{ EmailSends : "ConvertedSaleId (SET NULL)"
+
+    Customers ||--o{ PromotionHoldouts : "CustomerId"
+    RetentionActions ||--o{ PromotionHoldouts : "ActionId (SET NULL)"
+    EmailTemplates ||--o{ PromotionHoldouts : "TemplateId (SET NULL)"
+    Receipts ||--o{ PromotionHoldouts : "ConvertedSaleId (SET NULL)"
+    Users ||--o{ PromotionHoldouts : "AssignedByUserId"
+
+    RetentionRules {
+        int RuleId PK
+        nvarchar_80 Name UK
+        smallint Priority
+        bit IsActive
+        nvarchar_20 TargetSegment
+        nvarchar_20 ReasonKind
+        int RecommendedActionTypeId FK
+        int DefaultTemplateId FK
+        int CooldownDays
+        bit IsSystemDefault
+    }
+    RetentionRuleConditions {
+        int ConditionId PK
+        int RuleId FK
+        tinyint LogicalGroup
+        nvarchar_40 Metric
+        nvarchar_12 Operator
+        decimal_18_4 ThresholdValue
+        nvarchar_40 CompareToSetting
+    }
+    RetentionRuleAudits {
+        int AuditId PK
+        int RuleId FK
+        nvarchar_20 Action
+        nvarchar_450 ChangedByUserId FK
+        datetime2 ChangedAt
+        nvarchar_max BeforeJson
+        nvarchar_max AfterJson
+    }
+    RetentionActionEvidence {
+        int EvidenceId PK
+        int ActionId FK
+        nvarchar_24 EvidenceType
+        nvarchar_40 Metric
+        decimal_18_4 ObservedValue
+        decimal_18_4 Threshold
+        int RuleId FK
+        nvarchar_40 SourceTable
+        int SourceId
+        datetime2 RecordedAt
+    }
+    EmailSendEvidence {
+        int SendId PK_FK
+        nvarchar_40 SelectionReason
+        nvarchar_40 ValueBand
+        bit OptInAtSend
+        bit UnsubscribedAtSend
+        bit CooldownClear
+        bit DailyCapClear
+        bit ValidAddress
+        int ConversionWindowDays
+        datetime2 RecordedAt
+    }
+    PromotionHoldouts {
+        int HoldoutId PK
+        int CustomerId FK
+        int ActionId FK
+        int TemplateId FK
+        nvarchar_40 HoldoutGroup
+        datetime2 AssignedAt
+        int ConversionWindowDays
+        int ConvertedSaleId FK
+        datetime2 ConvertedAt
     }
 ```

@@ -10,7 +10,7 @@ This folder documents and organizes the SQL Server databases owned by `Aperture.
 |---|---|
 | `README.md` | Build, seed, verification, naming, time rule, multi-tenancy, and lab-doc name mapping |
 | `ERD.md` | Mermaid `erDiagram` diagrams for Master and Tenant databases (tables, keys, cardinalities, views) |
-| `DATA-DICTIONARY.md` | Every table in Master (11 domain + `__EFMigrationsHistory`) and Tenant (53 domain + `__EFMigrationsHistory`) with purpose (`MS_Description`), columns, types, nullability, defaults, keys, and constraints |
+| `DATA-DICTIONARY.md` | Every table in Master (11 domain + `__EFMigrationsHistory`) and Tenant (59 domain + `__EFMigrationsHistory`) with purpose (`MS_Description`), columns, types, nullability, defaults, keys, and constraints |
 | `NORMALIZATION.md` | 1NF, 2NF, and 3NF verification per table plus every deliberate denormalization and oral defense line |
 | `Scripts\MasterSchema.sql` | Idempotent full DDL script for `MasterCrm`, generated from EF Core migrations |
 | `Scripts\TenantSchema.sql` | Idempotent full DDL script for a tenant database, generated from EF Core migrations |
@@ -27,7 +27,7 @@ This folder documents and organizes the SQL Server databases owned by `Aperture.
 Both databases are defined via Fluent API configurations in `Aperture.infrastructure\Data\Configurations\Master\` and `Aperture.infrastructure\Data\Configurations\Tenant\` and evolved strictly through EF Core migrations:
 
 - **Master (`MasterCrmDbContext`):** `Aperture.infrastructure\Migrations\` (latest: `MasterP5Descriptions`)
-- **Tenant (`TenantCrmDbContext`):** `Aperture.infrastructure\Migrations\TenantCrmDb\` (latest: `FinalP5JunctionsAndFixes`)
+- **Tenant (`TenantCrmDbContext`):** `Aperture.infrastructure\Migrations\TenantCrmDb\` (latest: `FinalP7Holdouts`)
 
 To apply migrations to a database:
 ```powershell
@@ -56,7 +56,7 @@ Lookup tables (`PaymentMethods`, `InquiryChannels`, `InquiryStatuses`, `Waitlist
 ### Check
 - **SQL runner:** `tools\Invoke-AppSql.ps1 -Database <MasterCrm|TenantA_Aperture|TenantB_Aperture|TenantC_Aperture> -Query "..."` (reads connection strings from `appsettings.json` or `dotnet user-secrets`; never prints passwords).
 - **Isolation proof:** `tools\checks\Check-Isolation.ps1` connects as Tenant A's SQL login and verifies own-table access plus SQL `Msg 916` denial on Tenant B and Master.
-- **Layer & contract checks:** `tools\checks\Check-Layers.ps1`, `Check-Master.ps1`, `Check-TenantCache.ps1`, `Check-Branches.ps1`, `Check-Consent.ps1`, `Check-Sync.ps1`, `Check-RevisionApi.ps1`, `Compare-BiSummary.ps1`, `Compare-Get.ps1`, and `Compare-Errors.ps1`.
+- **Layer & contract checks:** `tools\checks\Check-Layers.ps1`, `Check-Master.ps1`, `Check-TenantCache.ps1`, `Check-Branches.ps1`, `Check-Consent.ps1`, `Check-Sync.ps1`, `Check-RevisionApi.ps1`, `Check-RetentionRules.ps1`, `Check-Evidence.ps1`, `Check-GmailSdk.ps1`, `Compare-BiSummary.ps1`, `Compare-Get.ps1`, and `Compare-Errors.ps1`.
 - **200+ transactions proof:** `SELECT COUNT(*) FROM dbo.Purchases WHERE IsVoided = 0;` returns **214** (Tenant A), **1,665** (Tenant B), and **644** (Tenant C).
 
 ---
