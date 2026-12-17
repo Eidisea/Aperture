@@ -205,6 +205,103 @@ namespace Aperture.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.Auth.TermsVersion", b =>
+                {
+                    b.Property<int>("TermsVersionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TermsVersionId"));
+
+                    b.Property<string>("ContentMarkdown")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()", "DF_TermsVersions_CreatedAt");
+
+                    b.Property<DateTime>("EffectiveAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCurrent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false, "DF_TermsVersions_IsCurrent");
+
+                    b.Property<string>("SummaryBullets")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("VersionCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("TermsVersionId")
+                        .HasName("PK_TermsVersions");
+
+                    b.HasIndex("IsCurrent")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_TermsVersions_SingleCurrent")
+                        .HasFilter("[IsCurrent] = 1");
+
+                    b.HasIndex("VersionCode")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_TermsVersions_VersionCode");
+
+                    b.ToTable("TermsVersions", (string)null);
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.Auth.UserTermsAcceptance", b =>
+                {
+                    b.Property<long>("AcceptanceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AcceptanceId"));
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()", "DF_UserTermsAcceptances_AcceptedAt");
+
+                    b.Property<string>("AppVersion")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("TermsVersionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("AcceptanceId")
+                        .HasName("PK_UserTermsAcceptances");
+
+                    b.HasIndex("TermsVersionId")
+                        .HasDatabaseName("IX_UserTermsAcceptances_TermsVersionId");
+
+                    b.HasIndex("UserId", "TermsVersionId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_UserTermsAcceptances_User_Version");
+
+                    b.ToTable("UserTermsAcceptances", (string)null);
+                });
+
             modelBuilder.Entity("Aperture.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -462,6 +559,25 @@ namespace Aperture.Infrastructure.Migrations
                     b.Navigation("Company");
                 });
 
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.Auth.UserTermsAcceptance", b =>
+                {
+                    b.HasOne("Aperture.Domain.Entities.Shared.Auth.TermsVersion", "TermsVersion")
+                        .WithMany("Acceptances")
+                        .HasForeignKey("TermsVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_UserTermsAcceptances_TermsVersions_TermsVersionId");
+
+                    b.HasOne("Aperture.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_UserTermsAcceptances_AspNetUsers_UserId");
+
+                    b.Navigation("TermsVersion");
+                });
+
             modelBuilder.Entity("Aperture.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.HasOne("Aperture.Domain.Entities.Company", null)
@@ -519,6 +635,11 @@ namespace Aperture.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Aperture.Domain.Entities.Shared.Auth.TermsVersion", b =>
+                {
+                    b.Navigation("Acceptances");
                 });
 #pragma warning restore 612, 618
         }

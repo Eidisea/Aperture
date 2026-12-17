@@ -2,8 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services.Offline;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
 namespace Aperture_CRM.Views.Shared
 {

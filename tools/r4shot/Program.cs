@@ -13,18 +13,24 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
 using ScottPlot.WinForms;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Log_Customer_Interaction;
-using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Manage_Retention_Actions;
-using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
-using Aperture_CRM.Views.View_BI_Dashboard;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
+using Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // Revisions R4 screenshots. args: mode (100 = a 96 DPI window, 150 = the display's own scale), output folder, [parts: online, offline].
 // Online: the dashboard with its Insight lines, hover cards, the graph detail panel, Log action from a graph (nothing saved).

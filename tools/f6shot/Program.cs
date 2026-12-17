@@ -12,12 +12,18 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.View_BI_Dashboard;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // Frontend pass F6: the dashboard's tiles (Lens & Light, manager2: Retention success shows "n = 23") and the list each tile opens,
 // with its chips. Against 7199; read-only.

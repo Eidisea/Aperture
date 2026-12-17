@@ -12,16 +12,22 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Configure_Store_Settings;
-using Aperture_CRM.Views.Generate_PDF_Report;
-using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Components;
-using Aperture_CRM.Views.View_BI_Dashboard;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.GeneratePdfReport;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // Phase 15 screenshots (Lab 2). args: mode (100 = a 96 DPI window, 150 = the display's own scale), output folder, user.
 // Read only: nothing is saved (the Log action panel is captured with its justification error, then closed).

@@ -1,4 +1,5 @@
-﻿namespace Aperture_CRM.Views.Manage_Users
+﻿using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers;
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches
 {
     partial class BranchPanel
     {

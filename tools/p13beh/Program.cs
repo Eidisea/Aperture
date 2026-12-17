@@ -8,14 +8,20 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
 using ScottPlot.WinForms;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Generate_PDF_Report;
-using Aperture_CRM.Views.Log_Customer_Interaction;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
-using Aperture_CRM.Views.View_BI_Dashboard;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.GeneratePdfReport;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // Phase 13 behavior checks, text only: the shell sits off-screen at -6000,-6000 and nothing is captured or looked at.
 // arg 0: the user (manager2 = tenant B, Standard; manager = tenant A, Basic).
@@ -133,9 +139,19 @@ static class Program
             Find<Button>(panel, "btnFullList").PerformClick();
             return shell.Controls.Find("pnlContent", true).First();
         }
+        T FindControl<T>(Control root) where T : Control
+        {
+            foreach (Control c in root.Controls)
+            {
+                if (c is T hit && !hit.IsDisposed) return hit;
+                var nested = FindControl<T>(c);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
         var top = GraphParts.All(dash.Data.Graphs, 3).First();
         var content = await FullList(top);
-        var list = content.Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
+        var list = FindControl<LogCustomerInteractionView>(content);
         await WaitFor(() => list != null && list.Total > 0 && !list.UseWaitCursor, 60);
         var chips = string.Join(" | ", list?.Controls.Find("flpFilters", true).First().Controls.OfType<Control>().Select(c => c.Text).Where(t => !string.IsNullOrEmpty(t)) ?? new string[0]);
         Check($"Graph 3 '{top.Label}' opens Interactions: {list?.Total} rows = bar {top.Count} · chips: {chips}", list != null && list.Total == top.Count);
@@ -144,7 +160,7 @@ static class Program
         await WaitFor(() => dash.Data != null);
         var topic = GraphParts.All(dash.Data.Graphs, 2).First();
         content = await FullList(topic);
-        list = content.Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
+        list = FindControl<LogCustomerInteractionView>(content);
         await WaitFor(() => list != null && list.Total == topic.Count && !list.UseWaitCursor, 60);
         Check($"Graph 2 '{topic.Label}' opens its inquiries: {list?.Total} rows = bar {topic.Count}", list != null && list.Total == topic.Count);
 

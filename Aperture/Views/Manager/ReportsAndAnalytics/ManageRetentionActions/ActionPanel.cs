@@ -4,14 +4,20 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
 
-namespace Aperture_CRM.Views.Manage_Retention_Actions
+namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
 {
     /// <summary>
     /// One retention action (Lab 2 plan, Phase 12 item 5): who, what, based on what, why, and its outcome. While Pending,
@@ -26,6 +32,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
         private readonly int _actionId;
         private RetentionActionView _a;
+        private int? _latestSendId;
+        private readonly Button _btnEvidence = new Button { Name = "btnActionEvidence", Text = "View frozen evidence", Tag = "secondary", Width = 152, Height = 32 };
 
         public ActionPanel() : this(0) { }
 
@@ -33,6 +41,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             InitializeComponent();
             _actionId = actionId;
+            _btnEvidence.Click += (s, e) => SwitchTo(new PromotionGroundsDrawer(_latestSendId, _actionId));
+            flpActions.Controls.Add(_btnEvidence);
+            UiTheme.Apply(_btnEvidence);
         }
 
         private readonly string _outcome;
@@ -64,7 +75,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             {
                 try
                 {
-                    foreach (var m in await _email.SendsForActionAsync(_actionId))
+                    var sends = await _email.SendsForActionAsync(_actionId);
+                    _latestSendId = sends?.FirstOrDefault()?.SendId;
+                    foreach (var m in sends ?? new List<EmailSendView>())
                     {
                         rows.Add(Pair("Email", $"{m.Status} · {m.SentAt.ToString("MMM d, yyyy h:mm tt", En)} · to {m.ToAddress}" + (m.TestMode ? $" (test; customer: {m.IntendedAddress})" : "")));
                         rows.Add(Pair("Subject", m.Subject));
@@ -73,6 +86,7 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
                 }
                 catch (ApiException) { }
             }
+            _btnEvidence.Text = _latestSendId != null ? "4-Pillar Grounds" : "Frozen evidence";
             UiTheme.SetKeyValues(pnlInfo, rows);
             lblRisk.Text = string.IsNullOrEmpty(_a.RiskReasons) ? "Not flagged by the at-risk rules when this was logged." : _a.RiskReasons;
             lblJustification.Text = _a.Justification;

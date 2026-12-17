@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Manage_Customers
+namespace Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers
 {
     partial class ManageCustomersView
     {

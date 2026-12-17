@@ -3,11 +3,20 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.View_BI_Dashboard
+namespace Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard
 {
     /// <summary>
     /// UC View BI dashboard (Lab 2): the 7 KPIs and 6 graphs for a period, and a graph's detail panel with the records
@@ -31,6 +40,11 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
         public Task<BiRecordsPage> RecordsAsync(GraphPart part, DateTime from, DateTime to, int page, int size) =>
             ApiClient.GetAsync<BiRecordsPage>(
                 $"tenant/bi/graphs/{part.Graph}/records?key={Uri.EscapeDataString(part.Key)}&from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&page={page}&size={size}");
+
+        /// <summary>Phase E (Note 4): underlying rows behind one KPI tile (GET /tenant/bi/kpis/{key}/records).</summary>
+        public Task<BiRecordsPage> KpiRecordsAsync(string key, DateTime from, DateTime to, int page, int size) =>
+            ApiClient.GetAsync<BiRecordsPage>(
+                $"tenant/bi/kpis/{Uri.EscapeDataString(key)}/records?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&page={page}&size={size}");
 
         public List<GraphRecordRow> RecordRows(BiRecordsPage page)
         {

@@ -12,13 +12,19 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
 // U8/U9 live check against backend 05 (B1 messaging, B2 email blocks) on the test API 7199, read-only: nothing is sent or
 // saved (opening a conversation marks it read, which is all). Signs in as manager.main and aperture.admin (tenant C).
@@ -125,9 +131,9 @@ static class Program
         Check("Messages is in the rail", Features.Has(Feature.Messages));
         var bell = shell.Controls.Find("btnBell", true).FirstOrDefault();
         Check("bell is shown", bell != null && bell.Visible);
-        var notes = await new Aperture_CRM.Views.Message_Staff.MessageStaffClient().NotificationsAsync(size: 8);
+        var notes = await new Aperture_CRM.Views.Shared.MessageStaff.MessageStaffClient().NotificationsAsync(size: 8);
         Check("notifications load", notes != null, $"total={notes?.Total} unread={notes?.Unread}");
-        var view = shell.Open(Feature.Messages) as Aperture_CRM.Views.Message_Staff.MessagesView;
+        var view = shell.Open(Feature.Messages) as Aperture_CRM.Views.Shared.MessageStaff.MessagesView;
         Check("Messages opens", view != null);
         await Task.Delay(5000);
         Quiet(shell);
@@ -160,7 +166,7 @@ static class Program
             Snap(shell, "messages-typing");
             // the emoji picker: opens above the pill; picking one adds it at the caret
             var emojiBtn = All<Control>(pill).FirstOrDefault(c => c.Name == "btnEmoji");
-            try { typeof(Aperture_CRM.Views.Message_Staff.PillComposer).GetMethod("ShowEmoji", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(pill, null); }
+            try { typeof(Aperture_CRM.Views.Shared.MessageStaff.PillComposer).GetMethod("ShowEmoji", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(pill, null); }
             catch (Exception ex) { Check("the smiley opens the emoji picker", false, (ex.InnerException ?? ex).ToString().Split('\n')[0] + " | " + (ex.InnerException ?? ex).StackTrace?.Split('\n').FirstOrDefault()); }
             await Task.Delay(400);
             var picker = Field<ToolStripDropDown>(pill, "_picker");
@@ -169,7 +175,7 @@ static class Program
             box.Text = "";
             await Task.Delay(200);
         }
-        var staff = await new Aperture_CRM.Views.Message_Staff.MessageStaffClient().StaffAsync();
+        var staff = await new Aperture_CRM.Views.Shared.MessageStaff.MessageStaffClient().StaffAsync();
         Check("staff list for New message", staff != null && staff.Count > 0, $"count={staff?.Count}");
         if (bell is Button b)
         {
@@ -188,7 +194,7 @@ static class Program
         await SignIn("aperture.admin");
         shell = NewShell();
         await Task.Delay(7000);
-        var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.Configure_Store_Settings.ConfigureStoreSettingsView;
+        var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ConfigureStoreSettingsView;
         await Task.Delay(3000);
         settings?.ShowTab("Email");
         await Task.Delay(5000);
@@ -196,15 +202,15 @@ static class Program
         Check("B2 probe shows Build with blocks", build != null && build.Visible);
         Quiet(shell);
         Snap(shell, "settings-email");
-        var templates = await new Aperture_CRM.Views.Manage_Retention_Actions.RetentionEmailClient().TemplatesAsync(false);
+        var templates = await new Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.RetentionEmailClient().TemplatesAsync(false);
         Check("templates load", templates != null && templates.Count > 0, $"count={templates?.Count}");
         var t = templates?.FirstOrDefault();
         if (t != null)
         {
-            var ec = new Aperture_CRM.Views.Configure_Store_Settings.EmailBuilderClient();
+            var ec = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.EmailBuilderClient();
             var set = await ec.BlocksAsync(t.TemplateId);
             Check("blocks load for " + t.Name, set != null, $"blocks={set?.Blocks?.Count} previewText={set?.PreviewText}");
-            var form = new Aperture_CRM.Views.Configure_Store_Settings.EmailBuilderForm(t) { StartPosition = FormStartPosition.Manual, Location = new Point(0, 0) };
+            var form = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.EmailBuilderForm(t) { StartPosition = FormStartPosition.Manual, Location = new Point(0, 0) };
             form.Show(shell);
             await Task.Delay(9000);
             var state = All<Label>(form).FirstOrDefault(c => c.Name == "lblPreviewState");

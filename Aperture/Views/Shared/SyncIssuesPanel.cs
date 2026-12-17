@@ -4,14 +4,21 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Log_Customer_Interaction;
-using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Dialogs;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
+using Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction;
 
 namespace Aperture_CRM.Views.Shared
 {

@@ -24,7 +24,9 @@ function Say([string]$s) { $log.Add($s); Write-Host $s }
 function Check([bool]$ok, [string]$what) { if ($ok) { Say "  PASS  $what" } else { $script:fails++; Say "  FAIL  $what" } }
 function One([string]$q) { return "$(Invoke-Sql -Query ("SET NOCOUNT ON; " + $q))".Trim() }
 function Harness([string]$mode) {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $r = & dotnet (Join-Path $Work 'harness\EvidenceHarness.dll') $mode $Cs 2>&1
+    $ErrorActionPreference = $prev
     if ($LASTEXITCODE -ne 0) { throw "EvidenceHarness $mode failed: $($r | Out-String)" }
     $kv = @{}; foreach ($l in $r) { if ("$l" -match '^(\w+)\|(.+)$') { $kv[$Matches[1]] = $Matches[2] } }; return $kv
 }

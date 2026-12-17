@@ -4,8 +4,14 @@ using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using Aperture.Charts;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Models
+namespace Aperture_CRM.Models.Shared.ReportsAndAnalytics
 {
     /// <summary>
     /// One part of a dashboard graph (Revisions R3, R5): an area band, a doughnut slice, a bar, a heatmap cell, a line marker, a

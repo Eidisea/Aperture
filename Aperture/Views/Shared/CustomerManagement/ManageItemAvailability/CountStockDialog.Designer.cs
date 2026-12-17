@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Manage_Item_Availability
+namespace Aperture_CRM.Views.Shared.CustomerManagement.ManageItemAvailability
 {
     partial class CountStockDialog
     {

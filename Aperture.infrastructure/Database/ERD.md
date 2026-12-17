@@ -1,6 +1,6 @@
 # Aperture CRM — Entity-Relationship Diagrams (`ERD.md`)
 
-All diagrams below reflect the **Final Round P5–P7 (`final-p9` sync)** schema verified directly against live `MasterCrm` (11 domain tables, 10 FKs) and `TenantA/B/C_Aperture` (59 domain tables, 114 FKs, 2 views, 4 hardened stored procedures). Rendered high-res PNG diagrams live in `docs\final\ssms\`.
+All diagrams below reflect the **Live Commercial Schema (Phases A–E)** verified directly against live `MasterCrm` (13 domain tables, 12 FKs) and `TenantA/B/C_Aperture` (60 domain tables, 115 FKs, 2 views, 4 hardened stored procedures). Rendered high-res PNG diagrams live in `docs\final\ssms\`.
 
 ---
 
@@ -18,6 +18,8 @@ erDiagram
     AspNetUsers ||--o{ AspNetUserLogins : "UserId"
     AspNetUsers ||--o{ AspNetUserTokens : "UserId"
     AspNetRoles ||--o{ AspNetRoleClaims : "RoleId"
+    AspNetUsers ||--o{ UserTermsAcceptances : "UserId (CASCADE)"
+    TermsVersions ||--o{ UserTermsAcceptances : "TermsVersionId"
 
     Plans {
         nvarchar_20 PlanCode PK
@@ -66,6 +68,24 @@ erDiagram
     AspNetUserRoles {
         nvarchar_450 UserId PK_FK
         nvarchar_450 RoleId PK_FK
+    }
+    TermsVersions {
+        int TermsVersionId PK
+        nvarchar_20 VersionCode UK
+        nvarchar_120 Title
+        nvarchar_1000 SummaryBullets
+        nvarchar_max ContentMarkdown
+        datetime2 EffectiveAt
+        bit IsCurrent
+        datetime2 CreatedAt
+    }
+    UserTermsAcceptances {
+        bigint AcceptanceId PK
+        nvarchar_450 UserId FK
+        int TermsVersionId FK
+        datetime2 AcceptedAt
+        nvarchar_40 AppVersion
+        nvarchar_200 UserAgent
     }
 ```
 
@@ -164,6 +184,10 @@ erDiagram
         decimal_4_2 RecencyMultiplier
         int PromoCooldownDays
         int PromoDailyCap
+        int PromoConversionWindowDays
+        tinyint PromoHoldoutPercent
+        bit AutoRetentionEnabled
+        tinyint AutoRetentionRunHour
     }
     EmailTemplates {
         int TemplateId PK
@@ -252,7 +276,7 @@ erDiagram
 
 ---
 
-## 5. Tenant Database — Dynamic Retention Rules, Promotion Evidence & Holdouts (P6 & P7)
+## 5. Tenant Database — Dynamic Retention Rules, Promotion Evidence, Holdouts & Automation (P6, P7 & Phases B–D)
 
 ```mermaid
 erDiagram
@@ -261,19 +285,19 @@ erDiagram
     RetentionRules ||--o{ RetentionActions : "TriggeredRuleId (SET NULL)"
     RetentionRules ||--o{ RetentionActionEvidence : "RuleId (SET NULL)"
     RetentionActionTypes ||--o{ RetentionRules : "RecommendedActionTypeId"
-    EmailTemplates ||--o{ RetentionRules : "DefaultTemplateId"
+    EmailTemplates ||--o{ RetentionRules : "DefaultTemplateId / AutoSendTemplateId"
     Users ||--o{ RetentionRules : "UpdatedByUserId"
     Users ||--o{ RetentionRuleAudits : "ChangedByUserId"
 
     RetentionActions ||--o{ RetentionActionEvidence : "ActionId (CASCADE)"
     EmailSends ||--o| EmailSendEvidence : "SendId (CASCADE, 1:1)"
-    Receipts ||--o{ EmailSends : "ConvertedSaleId (SET NULL)"
+    Receipts ||--o{ EmailSends : "ConvertedReceiptId (SET NULL)"
 
     Customers ||--o{ PromotionHoldouts : "CustomerId"
-    RetentionActions ||--o{ PromotionHoldouts : "ActionId (SET NULL)"
-    EmailTemplates ||--o{ PromotionHoldouts : "TemplateId (SET NULL)"
-    Receipts ||--o{ PromotionHoldouts : "ConvertedSaleId (SET NULL)"
-    Users ||--o{ PromotionHoldouts : "AssignedByUserId"
+    RetentionRules ||--o{ PromotionHoldouts : "RuleId (SET NULL)"
+    EmailTemplates ||--o{ PromotionHoldouts : "TemplateId"
+    Receipts ||--o{ PromotionHoldouts : "ConvertedReceiptId (SET NULL)"
+    Users ||--o{ PromotionHoldouts : "HeldOutByUserId"
 
     RetentionRules {
         int RuleId PK
@@ -284,7 +308,11 @@ erDiagram
         nvarchar_20 ReasonKind
         int RecommendedActionTypeId FK
         int DefaultTemplateId FK
+        int AutoSendTemplateId FK
         int CooldownDays
+        decimal_12_2 MinLifetimeValue
+        bit BlockIfOpenComplaint
+        nvarchar_20 ExecutionMode
         bit IsSystemDefault
     }
     RetentionRuleConditions {
@@ -306,38 +334,66 @@ erDiagram
         nvarchar_max AfterJson
     }
     RetentionActionEvidence {
-        int EvidenceId PK
+        bigint EvidenceId PK
         int ActionId FK
-        nvarchar_24 EvidenceType
+        nvarchar_20 EvidenceType
         nvarchar_40 Metric
+        nvarchar_12 Operator
         decimal_18_4 ObservedValue
         decimal_18_4 Threshold
+        nvarchar_40 ThresholdSetting
         int RuleId FK
         nvarchar_40 SourceTable
         int SourceId
+        nvarchar_200 Summary
         datetime2 RecordedAt
     }
     EmailSendEvidence {
         int SendId PK_FK
-        nvarchar_40 SelectionReason
-        nvarchar_40 ValueBand
-        bit OptInAtSend
-        bit UnsubscribedAtSend
-        bit CooldownClear
-        bit DailyCapClear
-        bit ValidAddress
-        int ConversionWindowDays
-        datetime2 RecordedAt
+        datetime2 CheckedAt
+        bit ConsentOptIn
+        datetime2 ConsentAt
+        nvarchar_20 ConsentSource
+        bit Unsubscribed
+        bit AddressValid
+        int CooldownDays
+        datetime2 LastPromoAt
+        bit CooldownPassed
+        int SentTodayBefore
+        int DailyCap
+        nvarchar_20 Segment
+        int TemplateId FK
+        int RuleId FK
+        nvarchar_20 TemplateReason
+        nvarchar_50 LastCategory
+        nvarchar_50 CategoryMatch
+        nvarchar_20 ValueBand
+        decimal_12_2 LifetimeValue
     }
     PromotionHoldouts {
         int HoldoutId PK
         int CustomerId FK
-        int ActionId FK
         int TemplateId FK
-        nvarchar_40 HoldoutGroup
-        datetime2 AssignedAt
-        int ConversionWindowDays
-        int ConvertedSaleId FK
+        int RuleId FK
+        datetime2 HeldOutAt
+        nvarchar_450 HeldOutByUserId FK
+        nvarchar_20 Segment
+        decimal_12_2 LifetimeValue
+        smallint ConversionWindowDays
+        int ConvertedReceiptId FK
         datetime2 ConvertedAt
+    }
+    RetentionAutomationRuns {
+        int RunId PK
+        datetime2 StartedAt
+        datetime2 FinishedAt
+        nvarchar_20 TriggerKind
+        int RulesEvaluated
+        int ActionsQueued
+        int EmailsAutoSent
+        int HoldoutsAssigned
+        int SkippedCount
+        nvarchar_20 Status
+        nvarchar_500 Summary
     }
 ```

@@ -2,8 +2,9 @@ using System;
 using System.Threading.Tasks;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches;
 
-namespace Aperture_CRM.Views.Manage_Users
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers
 {
     /// <summary>
     /// Users (plan 5.11; Admin Client). On Premium it is "Users &amp; Branches" (FRONTEND-HANDOFF §6.1, UC-08): two tabs under

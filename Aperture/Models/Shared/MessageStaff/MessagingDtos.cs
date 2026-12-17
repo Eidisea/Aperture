@@ -1,7 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Models
+namespace Aperture_CRM.Models.Shared.MessageStaff
 {
     // U9: staff messages and notifications. The shapes follow prompts\05 (backend step B1); until the API has those
     // routes the client never shows Messages (MessageStaffClient.ProbeAsync).

@@ -4,11 +4,20 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Manage_Retention_Actions
+namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
 {
     /// <summary>
     /// UC Manage retention actions (Lab 2): the At risk and Actions lists, Log action (its rules) and an action's panel,
@@ -28,7 +37,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
             return (r.Items.Select(x => new RiskListRow
             {
                 CustomerId = x.CustomerId, CustomerName = x.CustomerName, Segment = x.Segment, LifetimeValue = x.LifetimeValue,
-                LastSale = Formats.ShortDate(x.LastSaleAt), Why = x.Reasons,
+                LastSale = Formats.ShortDate(x.LastSaleAt),
+                Why = string.IsNullOrWhiteSpace(x.MatchedRule) ? x.Reasons : $"[{x.MatchedRule}] {x.Reasons}",
                 PendingStatus = x.PendingActionId != null ? "Pending" : null,
                 LogAction = x.PendingActionId != null ? "Open action" : "Log action", Risk = x
             }).ToList(), r.Total);

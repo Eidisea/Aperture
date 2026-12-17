@@ -1,4 +1,5 @@
 ﻿using Aperture.Domain.Entities;
+using Aperture.Domain.Entities.Shared.Auth;
 using Aperture.Infrastructure.Data.Configurations.Master;
 using Aperture.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -16,6 +17,10 @@ namespace Aperture.Infrastructure.Data
 
         public DbSet<CompanyStatusLookup> CompanyStatuses => Set<CompanyStatusLookup>();
 
+        public DbSet<TermsVersion> TermsVersions => Set<TermsVersion>();
+
+        public DbSet<UserTermsAcceptance> UserTermsAcceptances => Set<UserTermsAcceptance>();
+
         public MasterCrmDbContext(DbContextOptions<MasterCrmDbContext> options) : base(options) { }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -27,6 +32,8 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new PlanConfiguration());
             builder.ApplyConfiguration(new CompanyStatusLookupConfiguration());
             builder.ApplyConfiguration(new CompanyDatabaseConfiguration());
+            builder.ApplyConfiguration(new TermsVersionConfiguration());
+            builder.ApplyConfiguration(new UserTermsAcceptanceConfiguration());
         }
     }
 }

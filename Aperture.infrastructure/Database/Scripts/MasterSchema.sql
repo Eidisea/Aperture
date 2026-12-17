@@ -865,3 +865,143 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+    CREATE TABLE [TermsVersions] (
+        [TermsVersionId] int NOT NULL IDENTITY,
+        [VersionCode] nvarchar(20) NOT NULL,
+        [Title] nvarchar(120) NOT NULL,
+        [SummaryBullets] nvarchar(1000) NOT NULL,
+        [ContentMarkdown] nvarchar(max) NOT NULL,
+        [EffectiveAt] datetime2 NOT NULL,
+        [IsCurrent] bit NOT NULL CONSTRAINT [DF_TermsVersions_IsCurrent] DEFAULT CAST(0 AS bit),
+        [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_TermsVersions_CreatedAt] DEFAULT (SYSUTCDATETIME()),
+        CONSTRAINT [PK_TermsVersions] PRIMARY KEY ([TermsVersionId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+    CREATE TABLE [UserTermsAcceptances] (
+        [AcceptanceId] bigint NOT NULL IDENTITY,
+        [UserId] nvarchar(450) NOT NULL,
+        [TermsVersionId] int NOT NULL,
+        [AcceptedAt] datetime2 NOT NULL CONSTRAINT [DF_UserTermsAcceptances_AcceptedAt] DEFAULT (SYSUTCDATETIME()),
+        [AppVersion] nvarchar(40) NULL,
+        [UserAgent] nvarchar(200) NULL,
+        CONSTRAINT [PK_UserTermsAcceptances] PRIMARY KEY ([AcceptanceId]),
+        CONSTRAINT [FK_UserTermsAcceptances_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_UserTermsAcceptances_TermsVersions_TermsVersionId] FOREIGN KEY ([TermsVersionId]) REFERENCES [TermsVersions] ([TermsVersionId]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [UQ_TermsVersions_SingleCurrent] ON [TermsVersions] ([IsCurrent]) WHERE [IsCurrent] = 1');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UQ_TermsVersions_VersionCode] ON [TermsVersions] ([VersionCode]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+    CREATE INDEX [IX_UserTermsAcceptances_TermsVersionId] ON [UserTermsAcceptances] ([TermsVersionId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UQ_UserTermsAcceptances_User_Version] ON [UserTermsAcceptances] ([UserId], [TermsVersionId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.TermsVersions WHERE VersionCode = N'2026.1')
+    BEGIN
+        INSERT dbo.TermsVersions (VersionCode, Title, SummaryBullets, ContentMarkdown, EffectiveAt, IsCurrent)
+        VALUES (
+            N'2026.1',
+            N'Aperture CRM Terms of Service & RA 10173 Data Privacy Policy',
+            N'• Customer records, phone numbers, emails, and receipts are confidential under Republic Act No. 10173 (Philippine Data Privacy Act of 2012).' + CHAR(10) +
+            N'• Promotional emails may only be sent to customers with recorded opt-in consent and must honor instant opt-out / unsubscribe requests.' + CHAR(10) +
+            N'• All logins, rule edits, retention actions, email sends, and voided transactions are immutably audited under your user account.' + CHAR(10) +
+            N'• You may only access data belonging to your assigned store and branch; never export or share credentials or customer PII.',
+            N'# Aperture CRM Terms of Service & RA 10173 Data Privacy Policy (Version 2026.1)' + CHAR(10) + CHAR(10) +
+            N'## 1. Confidentiality & Republic Act No. 10173 (Data Privacy Act of 2012)' + CHAR(10) +
+            N'All customer personal information (names, mobile numbers, email addresses, purchase histories, complaints, and ratings) stored in Aperture CRM is processed strictly for legitimate retail service, warranty/repair support, and consented retention outreach. Staff and managers must not export, photograph, or disclose customer PII outside authorized store operations.' + CHAR(10) + CHAR(10) +
+            N'## 2. Acceptable Use of Promotional & Retention Communications' + CHAR(10) +
+            N'Promotional offers sent through Aperture CRM require explicit customer opt-in recorded with source and timestamp. Store personnel must never bypass cooldown limits, daily caps, or opt-out/unsubscribe flags.' + CHAR(10) + CHAR(10) +
+            N'## 3. Immutable Audit Accountability' + CHAR(10) +
+            N'Every sign-in, retention rule edit, action creation, email send, voided receipt, and stock adjustment is recorded under your authenticated account and retained for operational and regulatory auditability.' + CHAR(10) + CHAR(10) +
+            N'## 4. Account Security & Tenant Isolation' + CHAR(10) +
+            N'Credentials are personal and non-transferable. You agree to protect your password and immediately report suspected unauthorized access to your Admin Client or Platform SuperAdmin.',
+            '2026-12-16T00:00:00',
+            1
+        );
+    END
+
+    DECLARE @curId int = (SELECT TOP (1) TermsVersionId FROM dbo.TermsVersions WHERE VersionCode = N'2026.1');
+    IF @curId IS NOT NULL
+    BEGIN
+        INSERT dbo.UserTermsAcceptances (UserId, TermsVersionId, AppVersion, UserAgent)
+        SELECT u.Id, @curId, N'seed-2026.1', N'Pre-existing demo seed account'
+        FROM dbo.AspNetUsers u
+        WHERE NOT EXISTS (
+            SELECT 1 FROM dbo.UserTermsAcceptances a WHERE a.UserId = u.Id AND a.TermsVersionId = @curId
+        );
+    END
+
+    DECLARE @d TABLE (t sysname, v nvarchar(400));
+    INSERT @d VALUES
+     (N'TermsVersions', N'Platform-wide Terms of Service and RA 10173 Data Privacy Policy versions (IsCurrent = 1 marks the active clickwrap version).'),
+     (N'UserTermsAcceptances', N'Immutable audit record of each user clickwrap acceptance of a TermsVersions policy.');
+    DECLARE @t sysname, @v nvarchar(400);
+    DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT t, v FROM @d;
+    OPEN c; FETCH NEXT FROM c INTO @t, @v;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND major_id = OBJECT_ID(N'dbo.' + @t) AND minor_id = 0 AND name = N'MS_Description')
+            EXEC sys.sp_updateextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=@t;
+        ELSE
+            EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=@t;
+        FETCH NEXT FROM c INTO @t, @v;
+    END
+    CLOSE c; DEALLOCATE c;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172841_MasterTermsOfService'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216172841_MasterTermsOfService', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

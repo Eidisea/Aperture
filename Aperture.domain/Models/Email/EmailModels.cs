@@ -10,7 +10,7 @@ namespace Aperture.Domain.Models.Email
     public sealed record OfferRequest(int? TemplateId, List<int>? CustomerIds, string? VoucherCode, DateTime? ValidUntil,
         string? InsightSource, string? Justification, string? AssignedToUserId, DateTime? DueDate);
     public sealed record OfferPreview(int CustomerId, string CustomerName, string To, string Subject, string Body, string? Html = null,
-        PreviewEvidence? Evidence = null);
+        PreviewEvidence? Evidence = null, Aperture.Domain.Models.Retention.PromotionGroundsDossier? Dossier = null);
 
     /// <summary>
     /// Final round P7 (notes 6 and 7): what the send will record as its reason, shown before sending. Why this customer

@@ -12,14 +12,20 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Record_Customer_Transaction;
-using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
+using Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction;
 
 // Frontend pass F5: Record sale with a serial on a product line (and none on a service line) and a refused quantity; the sale f5beh
 // voided (serial, reason and note); Void sale's reason chips (none picked, refused, picked with a note: never saved); an inquiry's

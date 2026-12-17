@@ -5,16 +5,22 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models.Rules;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared.Dialogs;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Rules;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Manage_Customers
+namespace Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers
 {
     /// <summary>
     /// Add contact / Edit (plan 5.4): Full name, Mobile number (11 digits, checked live against the people already

@@ -12,13 +12,22 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
 // Layout fixes (2026-12-13). Phase 2: the Follow-ups toggle, the Customers filter strip, the At risk hover tip and dimmed
 // tick, and Home's all-done empty state. Phase 3: the Retention board (header gap, per-column scroll, footer bar), Reports'
@@ -208,7 +217,7 @@ static class Program
         Snap(shell, "rules");
 
         var template = (await new RetentionEmailClient().TemplatesAsync(true)).OrderByDescending(t => t.Name.Contains("miss")).First();
-        var builder = new Aperture_CRM.Views.Configure_Store_Settings.EmailBuilderForm(template) { StartPosition = FormStartPosition.Manual, Location = new Point(40, 20) };
+        var builder = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.EmailBuilderForm(template) { StartPosition = FormStartPosition.Manual, Location = new Point(40, 20) };
         Log.AppendLine("  opening the template dialog"); Flush();
         builder.Show(shell);
         await Task.Delay(6000);
@@ -224,7 +233,7 @@ static class Program
         var subjFrameTop = subject.Top + subject.Height / 2 - Math.Max(px(30), subject.Height + px(8)) / 2;
         Check(subjFrameTop - subjLabel.Bottom >= px(4) - 1, $"Subject label {subjFrameTop - subjLabel.Bottom} px above its frame");
         Snap(builder, "template");
-        typeof(Aperture_CRM.Views.Configure_Store_Settings.EmailBuilderForm).GetField("_dirty", Any).SetValue(builder, false);   // close without saving
+        typeof(Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.EmailBuilderForm).GetField("_dirty", Any).SetValue(builder, false);   // close without saving
         builder.Close();
         shell.Close();
         Session.End();

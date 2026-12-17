@@ -1,6 +1,12 @@
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
 namespace Aperture_CRM.Views.Shared
 {
@@ -8,6 +14,9 @@ namespace Aperture_CRM.Views.Shared
     public sealed class SessionClient
     {
         public SessionClient() { }
+
+        public bool MustAcceptTerms { get; private set; }
+        public string CurrentTermsVersion { get; private set; }
 
         /// <summary>
         /// POST /auth/login and starts the session. Returns true when the user signed in with a temporary password
@@ -19,7 +28,19 @@ namespace Aperture_CRM.Views.Shared
                 throw new InputException(string.IsNullOrWhiteSpace(username) ? "username" : "password", "Enter your username and password.");
             var login = await ApiClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Username = username.Trim(), Password = password });
             Session.Start(login);
+            MustAcceptTerms = login.MustAcceptTerms;
+            CurrentTermsVersion = login.CurrentTermsVersion;
             return login.MustChangePassword;
+        }
+
+        public Task<TermsVersionView> GetCurrentTermsAsync() =>
+            ApiClient.GetAsync<TermsVersionView>("auth/terms/current");
+
+        public async Task AcceptTermsAsync(string versionCode)
+        {
+            var appVer = typeof(SessionClient).Assembly.GetName().Version?.ToString() ?? "1.0.0";
+            await ApiClient.PostAsync<object>("auth/terms/accept", new { versionCode = versionCode, appVersion = appVer });
+            MustAcceptTerms = false;
         }
 
         public void SignOut() => Session.End();

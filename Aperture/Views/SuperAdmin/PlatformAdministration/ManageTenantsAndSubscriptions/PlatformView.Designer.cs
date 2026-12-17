@@ -1,4 +1,5 @@
-﻿namespace Aperture_CRM.Views.Manage_Tenants
+﻿using Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ViewMasterDashboard;
+namespace Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions
 {
     partial class PlatformView
     {
@@ -9,9 +10,9 @@
             this.btnOnboard = new System.Windows.Forms.Button();
             this.tabPlatform = new Aperture_CRM.Views.Shared.Components.TabStrip();
             this.tabOverview = new System.Windows.Forms.TabPage();
-            this.viewOverview = new Aperture_CRM.Views.Manage_Tenants.PlatformOverviewView();
+            this.viewOverview = new Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ViewMasterDashboard.PlatformOverviewView();
             this.tabTenants = new System.Windows.Forms.TabPage();
-            this.listTenants = new Aperture_CRM.Views.Manage_Tenants.TenantsListView();
+            this.listTenants = new Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions.TenantsListView();
             this.tabPlatform.SuspendLayout();
             this.tabOverview.SuspendLayout();
             this.tabTenants.SuspendLayout();
@@ -90,8 +91,8 @@
         private System.Windows.Forms.Button btnOnboard;
         private Aperture_CRM.Views.Shared.Components.TabStrip tabPlatform;
         private System.Windows.Forms.TabPage tabOverview;
-        private Aperture_CRM.Views.Manage_Tenants.PlatformOverviewView viewOverview;
+        private Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ViewMasterDashboard.PlatformOverviewView viewOverview;
         private System.Windows.Forms.TabPage tabTenants;
-        private Aperture_CRM.Views.Manage_Tenants.TenantsListView listTenants;
+        private Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions.TenantsListView listTenants;
     }
 }

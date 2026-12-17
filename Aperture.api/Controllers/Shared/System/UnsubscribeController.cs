@@ -1,6 +1,7 @@
 using Aperture.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aperture.Api.Controllers
 {
@@ -14,11 +15,13 @@ namespace Aperture.Api.Controllers
 
         [HttpGet("unsubscribe")]
         [AllowAnonymous]
+        [EnableRateLimiting("unsubscribe")]
         public async Task<IActionResult> UnsubscribeGet([FromQuery] string? t) =>
             Content(await _email.UnsubscribeHtmlAsync(t), "text/html; charset=utf-8");
 
         [HttpPost("unsubscribe")]
         [AllowAnonymous]
+        [EnableRateLimiting("unsubscribe")]
         [IgnoreAntiforgeryToken]
         public async Task<IActionResult> UnsubscribePost([FromQuery] string? t) =>
             Content(await _email.UnsubscribeHtmlAsync(t), "text/html; charset=utf-8");

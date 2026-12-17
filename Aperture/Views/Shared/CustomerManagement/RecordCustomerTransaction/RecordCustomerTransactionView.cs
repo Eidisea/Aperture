@@ -4,16 +4,25 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models.Rows;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
 
-namespace Aperture_CRM.Views.Record_Customer_Transaction
+namespace Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction
 {
     /// <summary>
     /// Sales (plan 5.6): one row per receipt, newest first. Date, OR number, Customer, Items ("Sensor cleaning + 2 more"),

@@ -2,8 +2,9 @@ using System;
 using System.Threading.Tasks;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ViewMasterDashboard;
 
-namespace Aperture_CRM.Views.Manage_Tenants
+namespace Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions
 {
     /// <summary>
     /// Platform (Super Admin; FRONTEND-HANDOFF §6.1 item 2): two tabs under one header. Overview (UC-10) shows the numbers;

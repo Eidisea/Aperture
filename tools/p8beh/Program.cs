@@ -10,13 +10,19 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Configure_Store_Settings;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
 // Phase 8 behavior checks, text only (tools\checks\Check-EmailUi.ps1 runs it against a test API with the stand-in Gmail). The shell
 // sits off-screen; clicks are posted as WM_LBUTTONDOWN/UP. Signs in as lenslight.admin (tenant B, Admin Client: Store settings), then manager2 (Manager: Retention).
@@ -144,9 +150,9 @@ static class Program
         async Task Tick(int id, string name)
         {
             ((IListHost)risk).OnSearch(name);
-            await WaitFor(() => grid.Rows.Cast<DataGridViewRow>().Any(r => (r.DataBoundItem as Aperture_CRM.Models.Rows.RiskListRow)?.CustomerId == id));
+            await WaitFor(() => grid.Rows.Cast<DataGridViewRow>().Any(r => (r.DataBoundItem as Aperture_CRM.Models.Manager.ReportsAndAnalytics.RiskListRow)?.CustomerId == id));
             await Task.Delay(1200);   // the recipients call fills the cells after the rows
-            var row = grid.Rows.Cast<DataGridViewRow>().First(r => (r.DataBoundItem as Aperture_CRM.Models.Rows.RiskListRow)?.CustomerId == id);
+            var row = grid.Rows.Cast<DataGridViewRow>().First(r => (r.DataBoundItem as Aperture_CRM.Models.Manager.ReportsAndAnalytics.RiskListRow)?.CustomerId == id);
             grid.FirstDisplayedScrollingRowIndex = row.Index;
             var rect = grid.GetCellDisplayRectangle(pick.Index, row.Index, false);
             PostClick(grid, new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));

@@ -168,7 +168,9 @@ namespace Aperture.Api.Services
                     var unsubUrl = UnsubscribeUrl(baseUrl, companyId, r.UnsubscribeToken);
                     html = EmailComposer.RenderHtml(data.BlockSet, values, storeName, unsubUrl, imgId => $"tenant/email/images/{imgId}");
                 }
-                return new OfferPreview(r.CustomerId, r.CustomerName, to, subject, text, html, PreviewEvidenceFor(r, data));
+                var prevEv = PreviewEvidenceFor(r, data);
+                var dossier = PreviewDossierFor(r, data, prevEv);
+                return new OfferPreview(r.CustomerId, r.CustomerName, to, subject, text, html, prevEv, dossier);
             }).ToList());
         }
 
@@ -390,7 +392,6 @@ namespace Aperture.Api.Services
         public async Task<IResult> ListSendsAsync(int? actionId, int? customerId, ClaimsPrincipal u)
         {
             if (Gate(u) is IResult no) return no;
-            if (actionId == null && customerId == null) return BadRequest("Give actionId or customerId.");
             return Results.Ok(await _repo.ListSendsAsync(u.RequireCompanyId(), actionId, customerId, StaleSending));
         }
 
@@ -547,6 +548,35 @@ namespace Aperture.Api.Services
             var who = ToRecipient(r, data.CooldownDays);
             return new PreviewEvidence(r.Segment, r.Reasons, rule?.RuleId, rule?.Name, rule?.BusinessReason, reason, r.LastCategory, match,
                 who.CanEmail, who.Reason);
+        }
+
+        /// <summary>Phase C: 4-Pillar Promotion Grounds Dossier preview built deterministically before sending.</summary>
+        private static PromotionGroundsDossier PreviewDossierFor(EmailEligibility r, EmailPreviewData data, PreviewEvidence ev)
+        {
+            var now = StoreClock.Now;
+            var trigger = new TriggerGroundsView(
+                ev.RuleId, ev.RuleName, ev.RuleBusinessReason, null,
+                Array.Empty<ActionEvidenceItem>(), null, null, null, null, null);
+            var catText = string.IsNullOrWhiteSpace(r.LastCategory) ? "camera gear" : r.LastCategory;
+            var reasonText = ev.TemplateReason switch
+            {
+                "RuleDefault" => $"template \"{data.Template.Name}\" is the default offer for rule \"{ev.RuleName ?? "retention rule"}\"",
+                "CategoryMatch" => $"template \"{data.Template.Name}\" promotes {ev.CategoryMatch ?? catText}",
+                _ => $"template \"{data.Template.Name}\" was selected by store staff"
+            };
+            var rationale = $"Targeted under segment \"{r.Segment ?? "At risk"}\" (last category: {catText}); {reasonText}."
+                + (string.IsNullOrWhiteSpace(r.Reasons) ? "" : $" Trigger: {r.Reasons}.");
+            var offer = new OfferGroundsView(null, null, 0, r.LastCategory, ev.CategoryMatch, ev.TemplateReason,
+                data.Template.TemplateId, data.Template.Name, rationale);
+            var addrOk = !string.IsNullOrWhiteSpace(r.Email) && EmailShape.IsMatch(r.Email);
+            var since = r.LastSent == null ? (int?)null : (StoreClock.Today - r.LastSent.Value.Date).Days;
+            var cooldownOk = since == null || since >= data.CooldownDays;
+            var compliance = new ComplianceGroundsView(
+                now, r.OptIn, r.OptInAt, r.OptInSource, r.OptOutAt != null, addrOk,
+                data.CooldownDays, r.LastSent, cooldownOk, 0, 100,
+                ev.CanEmail && r.OptIn && r.OptOutAt == null && addrOk && cooldownOk);
+            var attribution = new AttributionGroundsView(false, null, null, null, null, 30, false);
+            return new PromotionGroundsDossier(trigger, offer, compliance, attribution);
         }
 
         private static Recipient ToRecipient(EmailEligibility e, int cooldownDays)

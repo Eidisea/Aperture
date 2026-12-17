@@ -11,14 +11,23 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.View_BI_Dashboard;
-using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // Frontend pass F7 checks, text only, against a test API on 7199, read-only (one sign-in with an unknown username).
 // Done when: empty sign-in boxes each get their own message under them and a wrong sign-in stays one form message; Staff see no
@@ -203,7 +212,7 @@ static class Program
         {
             var v = _shell.Open(f) as ViewBase;
             await Task.Delay(1500);
-            if (v is Aperture_CRM.Views.Manage_Retention_Actions.ManageRetentionActionsView r) { texts.Add(Empty(r.AtRisk)); texts.Add(Empty(r.Actions)); }
+            if (v is Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.ManageRetentionActionsView r) { texts.Add(Empty(r.AtRisk)); texts.Add(Empty(r.Actions)); }
             else if (v != null) texts.Add(Empty(v));
         }
         foreach (var t in texts) Console.WriteLine("  empty text: " + t);

@@ -12,12 +12,18 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
 // Frontend pass F2 (revision tasks 5.1 and 5.2): the new theme on every screen, the main side panels, sign-in and the Super Admin
 // screen (manager.main, aperture.admin and superadmin; tenant C) against the test API on 7199. Args: 100|150 <out folder>. "100" makes the thread DPI-unaware before
@@ -128,12 +134,12 @@ static class Program
         await Task.Delay(500);
         Snap(shell, "customers");
         var first = (await ApiClient.GetAsync<Paged<CustomerSummary>>("tenant/customers?page=1&size=1")).Items.FirstOrDefault();
-        if (first != null) await Panel(shell, new Aperture_CRM.Views.Manage_Customers.CustomerPanel(first.CustomerId), "customer-panel");
-        await Panel(shell, new Aperture_CRM.Views.Manage_Customers.ContactPanel(), "contact-panel");
+        if (first != null) await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers.CustomerPanel(first.CustomerId), "customer-panel");
+        await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers.ContactPanel(), "contact-panel");
         await Screen(shell, Feature.Transactions, "sales");
-        await Panel(shell, new Aperture_CRM.Views.Record_Customer_Transaction.RecordSalePanel(), "record-sale");
+        await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction.RecordSalePanel(), "record-sale");
         await Screen(shell, Feature.Interactions, "interactions");
-        await Panel(shell, new Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel(), "log-interaction");
+        await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction.LogInteractionPanel(), "log-interaction");
         await Screen(shell, Feature.ItemAvailability, "stock");
         await Screen(shell, Feature.BusinessIntelligence, "dashboard", 9000);
         var retention = shell.Open(Feature.Retention) as ManageRetentionActionsView;
@@ -154,8 +160,8 @@ static class Program
         Quiet(shell);
         Snap(shell, "admin-home");
         await Screen(shell, Feature.Users, "users");
-        await Panel(shell, new Aperture_CRM.Views.Manage_Users.UserPanel(), "user-panel");
-        var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.Configure_Store_Settings.ConfigureStoreSettingsView;
+        await Panel(shell, new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.UserPanel(), "user-panel");
+        var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ConfigureStoreSettingsView;
         await Task.Delay(4000);
         Snap(shell, "settings");
         settings?.ShowTab("Thresholds");

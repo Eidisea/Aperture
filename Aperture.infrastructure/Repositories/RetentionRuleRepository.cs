@@ -43,7 +43,11 @@ namespace Aperture.Infrastructure.Repositories
                 Name = name, Description = Clean(body.Description), BusinessReason = body.BusinessReason!.Trim(), Priority = priority,
                 IsActive = body.IsActive ?? true, TargetSegment = body.TargetSegment!, ReasonKind = null,
                 RecommendedActionTypeId = body.RecommendedActionTypeId, DefaultTemplateId = body.DefaultTemplateId,
-                CooldownDays = body.CooldownDays, IsSystemDefault = false, CreatedAt = StoreClock.Now,
+                CooldownDays = body.CooldownDays, MinLifetimeValue = body.MinLifetimeValue,
+                BlockIfOpenComplaint = body.BlockIfOpenComplaint ?? true,
+                ExecutionMode = string.IsNullOrWhiteSpace(body.ExecutionMode) ? RuleExecutionModes.Manual : body.ExecutionMode.Trim(),
+                AutoSendTemplateId = body.AutoSendTemplateId,
+                IsSystemDefault = false, CreatedAt = StoreClock.Now,
                 UpdatedAt = StoreClock.Now, UpdatedByUserId = actor.UserId,
                 Conditions = body.Conditions!.Select(ToEntity).ToList()
             };
@@ -81,6 +85,10 @@ namespace Aperture.Infrastructure.Repositories
             rule.RecommendedActionTypeId = body.RecommendedActionTypeId;
             rule.DefaultTemplateId = body.DefaultTemplateId;
             rule.CooldownDays = body.CooldownDays;
+            rule.MinLifetimeValue = body.MinLifetimeValue;
+            if (body.BlockIfOpenComplaint is bool boc) rule.BlockIfOpenComplaint = boc;
+            if (!string.IsNullOrWhiteSpace(body.ExecutionMode)) rule.ExecutionMode = body.ExecutionMode.Trim();
+            rule.AutoSendTemplateId = body.AutoSendTemplateId;
             rule.UpdatedAt = StoreClock.Now;
             rule.UpdatedByUserId = actor.UserId;
             db.RetentionRuleConditions.RemoveRange(rule.Conditions);
@@ -161,6 +169,8 @@ namespace Aperture.Infrastructure.Repositories
                 return RepoErrors.Field("recommendedActionTypeId", "Pick an active retention action.");
             if (body.DefaultTemplateId is int templateId && !await db.EmailTemplates.AnyAsync(t => t.TemplateId == templateId, ct))
                 return RepoErrors.Field("defaultTemplateId", "Pick an email template that exists.");
+            if (body.AutoSendTemplateId is int autoTid && !await db.EmailTemplates.AnyAsync(t => t.TemplateId == autoTid, ct))
+                return RepoErrors.Field("autoSendTemplateId", "Pick an auto-send email template that exists.");
             return null;
         }
 
@@ -175,6 +185,8 @@ namespace Aperture.Infrastructure.Repositories
                     r.RecommendedActionTypeId, ActionType = r.RecommendedActionType != null ? r.RecommendedActionType.Name : null,
                     r.DefaultTemplateId, Template = r.DefaultTemplate != null ? r.DefaultTemplate.Name : null,
                     r.CooldownDays, r.IsSystemDefault, r.CreatedAt, r.UpdatedAt,
+                    r.MinLifetimeValue, r.BlockIfOpenComplaint, r.ExecutionMode,
+                    r.AutoSendTemplateId, AutoTemplate = r.AutoSendTemplate != null ? r.AutoSendTemplate.Name : null,
                     UpdatedBy = r.UpdatedByUser != null ? r.UpdatedByUser.FullName : null,
                     Conditions = r.Conditions.OrderBy(c => c.LogicalGroup).ThenBy(c => c.ConditionId)
                         .Select(c => new RuleConditionDto(c.LogicalGroup, c.Metric, c.Operator, c.ThresholdValue, c.CompareToSetting)).ToList()
@@ -187,7 +199,8 @@ namespace Aperture.Infrastructure.Repositories
                 .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
             return rules.Select(r => new RetentionRuleDto(r.RuleId, r.Name, r.Description, r.BusinessReason, r.Priority, r.IsActive,
                 r.TargetSegment, r.ReasonKind, r.RecommendedActionTypeId, r.ActionType, r.DefaultTemplateId, r.Template, r.CooldownDays,
-                r.IsSystemDefault, r.Conditions, matched.TryGetValue(r.RuleId, out var n) ? n : 0, r.CreatedAt, r.UpdatedAt, r.UpdatedBy)).ToList();
+                r.IsSystemDefault, r.Conditions, matched.TryGetValue(r.RuleId, out var n) ? n : 0, r.CreatedAt, r.UpdatedAt, r.UpdatedBy,
+                r.MinLifetimeValue, r.BlockIfOpenComplaint, r.ExecutionMode, r.AutoSendTemplateId, r.AutoTemplate)).ToList();
         }
 
         private static RetentionRuleCondition ToEntity(RuleConditionDto c) => new()
@@ -201,6 +214,7 @@ namespace Aperture.Infrastructure.Repositories
         {
             r.Name, r.Description, r.BusinessReason, r.Priority, r.IsActive, r.TargetSegment, r.ReasonKind,
             r.RecommendedActionTypeId, r.DefaultTemplateId, r.CooldownDays,
+            r.MinLifetimeValue, r.BlockIfOpenComplaint, r.ExecutionMode, r.AutoSendTemplateId,
             Conditions = r.Conditions.OrderBy(c => c.LogicalGroup)
                 .Select(c => new { c.LogicalGroup, c.Metric, c.Operator, c.ThresholdValue, c.CompareToSetting })
         }, Json);

@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Log_Customer_Interaction
+namespace Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction
 {
     partial class LogCustomerInteractionView
     {

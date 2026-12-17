@@ -2,12 +2,20 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers;
 
-namespace Aperture_CRM.Views.Manage_Users
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches
 {
     /// <summary>
     /// The Branches tab (UC-08; Premium, Admin Client): Branch, Address, Users, Status, inactive branches included. Search the

@@ -4,15 +4,24 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
-using Aperture_CRM.Models.Rows;
-using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Views.Log_Customer_Interaction;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Rules;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
 
-namespace Aperture_CRM.Views.Record_Customer_Transaction
+namespace Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction
 {
     /// <summary>
     /// UC Record customer transaction: the sales list, Record sale (its line rules, the waitlist note and the offline

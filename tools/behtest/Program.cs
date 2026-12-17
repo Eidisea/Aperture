@@ -10,13 +10,19 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Log_Customer_Interaction;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
 
 // Off-screen behavior checks for the UI Guide's shared behaviors (search, chips, pager, pickers).
 // The shell is placed at -6000,-6000: nothing appears on the visible desktop.
@@ -120,7 +126,7 @@ static class Program
         // visible button is then Follow-ups' btnLogInteraction. PerformClick does nothing on a hidden button.
         (Find<Button>(i, c => c.Name == "btnLog" && c.Visible) ?? Find<Button>(shell, c => c.Name == "btnLogInteraction" && c.Visible))
             .PerformClick(); await Settle();
-        var panel = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel>().First();
+        var panel = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction.LogInteractionPanel>().First();
         var picker = Find<ComboBox>(panel, c => c.Name == "cboCustomer");
         var pickers = typeof(SearchPicker).GetField("Pickers", Any).GetValue(null);
         var lookup = new object[] { picker, null };

@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Configure_Store_Settings
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings
 {
     partial class CustomFieldPanel
     {

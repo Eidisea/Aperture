@@ -3,10 +3,16 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Generate_PDF_Report
+namespace Aperture_CRM.Views.Shared.ReportsAndAnalytics.GeneratePdfReport
 {
     /// <summary>
     /// UC Generate PDF report: the reports the plan allows (Operational; BI on Standard and Premium), the period, the preview

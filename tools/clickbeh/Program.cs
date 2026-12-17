@@ -10,13 +10,19 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
-using Aperture_CRM.Views.View_BI_Dashboard;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // DASH-01 check: a real click on each of the six graphs. The click is posted as WM_LBUTTONDOWN and WM_LBUTTONUP to the chart's own
 // window (the SKControl that fills the FormsPlot), which is how a mouse click arrives; nothing calls the dashboard's handlers.

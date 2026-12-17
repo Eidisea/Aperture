@@ -3,10 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Configure_Store_Settings
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings
 {
     /// <summary>
     /// UC Configure store settings (Admin Client): the store lists (categories, complaint types, custom fields and, from
@@ -21,6 +27,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         /// <summary>The Retention actions tab and the at-risk rules are Lab 2: Standard plan and up.</summary>
         public bool ShowsRetention => Features.StandardOrUp;
+        public bool CanEditRules => Session.Role == "AdminClient";
 
         // ---------------- thresholds and at-risk rules ----------------
         public Task<StoreThresholds> ThresholdsAsync() => ApiClient.GetAsync<StoreThresholds>("tenant/settings");
@@ -47,11 +54,50 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                     recencyMultiplier = t.RecencyMultiplier, lostMultiplier = t.LostMultiplier,
                     minPurchasesForPersonalCycle = t.MinPurchasesForPersonalCycle, defaultCycleDays = t.DefaultCycleDays,
                     minCycleDays = t.MinCycleDays, engagementWindowDays = t.EngagementWindowDays,
-                    ratingWindow = t.RatingWindow, lowRatingThreshold = t.LowRatingThreshold, newCustomerDays = t.NewCustomerDays
+                    ratingWindow = t.RatingWindow, lowRatingThreshold = t.LowRatingThreshold, newCustomerDays = t.NewCustomerDays,
+                    autoRetentionEnabled = t.AutoRetentionEnabled, autoRetentionRunHour = t.AutoRetentionRunHour,
+                    promoConversionWindowDays = t.PromoConversionWindowDays, promoHoldoutPercent = t.PromoHoldoutPercent
                 }
                 : new { inquiryFollowUpDays = t.InquiryFollowUpDays, complaintTimeLimitDays = t.ComplaintTimeLimitDays, lowStockThreshold = t.LowStockThreshold };
             await ApiClient.PutAsync<StoreThresholds>("tenant/settings", body);
             return ShowsRetention ? "Saved. Follow-ups, Stock and the at-risk list use the new values now." : "Saved. Follow-ups and Stock use the new values now.";
+        }
+
+        // ---------------- dynamic retention rules & automation ----------------
+        public Task<List<RetentionRuleView>> RulesAsync() => ApiClient.GetAsync<List<RetentionRuleView>>("tenant/retention/rules");
+
+        public Task<List<RetentionRuleAuditView>> RuleAuditsAsync(int? ruleId = null, int take = 100) =>
+            ApiClient.GetAsync<List<RetentionRuleAuditView>>(ruleId == null
+                ? $"tenant/retention/rules/audits?take={take}"
+                : $"tenant/retention/rules/audits?ruleId={ruleId.Value}&take={take}");
+
+        public Task<RetentionRuleView> SaveRuleAsync(int? ruleId, RetentionRuleSaveDto body) =>
+            ruleId == null
+                ? ApiClient.PostAsync<RetentionRuleView>("tenant/retention/rules", body)
+                : ApiClient.PutAsync<RetentionRuleView>($"tenant/retention/rules/{ruleId.Value}", body);
+
+        public Task ToggleRuleAsync(int ruleId, bool isActive) =>
+            ApiClient.PutAsync($"tenant/retention/rules/{ruleId}/active", new { isActive });
+
+        public Task ReorderRulesAsync(List<int> ruleIds) =>
+            ApiClient.PutAsync("tenant/retention/rules/reorder", new { ruleIds });
+
+        public Task<AutomationStatusView> AutomationStatusAsync() =>
+            ApiClient.GetAsync<AutomationStatusView>("tenant/retention/automation");
+
+        public Task<AutomationRunView> RunAutomationNowAsync() =>
+            ApiClient.PostAsync<AutomationRunView>("tenant/retention/automation/run-now", new { });
+
+        public async Task<List<EmailTemplate>> ActiveTemplatesAsync()
+        {
+            var p = await ApiClient.GetAsync<Paged<EmailTemplate>>("tenant/email/templates?size=100&includeInactive=false");
+            return p?.Items ?? new List<EmailTemplate>();
+        }
+
+        public async Task<List<RetentionActionType>> ActionTypesAsync()
+        {
+            var p = await Lookups.PageAsync<RetentionActionType>("tenant/retention/action-types", "", 1, 100, CancellationToken.None, ("includeInactive", false));
+            return p?.Items ?? new List<RetentionActionType>();
         }
 
         // ---------------- the store lists ----------------

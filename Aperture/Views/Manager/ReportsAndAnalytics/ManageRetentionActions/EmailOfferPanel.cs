@@ -2,13 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Manage_Retention_Actions
+namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
 {
     /// <summary>
     /// Retention › At risk › Email offer (phase 8, D7; UC-07). The customers ticked on At risk, a template, an optional voucher
@@ -123,7 +129,19 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         private void ShowPreview()
         {
             if (!(cboPreview.SelectedItem is EmailPreview p)) return;
-            txtPreview.Text = ($"To: {p.To}\r\nSubject: {p.Subject}\r\n\r\n" + (p.Body ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"))
+            var header = "";
+            if (p.Dossier != null)
+            {
+                var rule = p.Dossier.TriggerGrounds?.RuleName ?? "Store default scoring";
+                var offer = p.Dossier.OfferGrounds?.OfferRationaleSummary ?? "";
+                var gates = p.Dossier.ComplianceGrounds?.AllGatesPassed == true ? "RA 10173 gates: PASS" : "RA 10173 gates: CHECK";
+                header = $"[4-Pillar Grounds · Rule: {rule} · {gates}]\r\n" + (string.IsNullOrWhiteSpace(offer) ? "" : $"{offer}\r\n") + "────────────────────────────────────────\r\n";
+            }
+            else if (p.Evidence != null)
+            {
+                header = $"[Grounds · {p.Evidence.Segment ?? "Customer"} · Rule: {p.Evidence.RuleName ?? "Default"} · Template: {p.Evidence.TemplateReason}]\r\n────────────────────────────────────────\r\n";
+            }
+            txtPreview.Text = (header + $"To: {p.To}\r\nSubject: {p.Subject}\r\n\r\n" + (p.Body ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"))
                 .Replace(PreviewNoDateText, EndDateHint);
         }
 

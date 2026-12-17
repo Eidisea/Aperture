@@ -1,12 +1,18 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Manage_Item_Availability
+namespace Aperture_CRM.Views.Shared.CustomerManagement.ManageItemAvailability
 {
     /// <summary>
     /// Add item (plan 5.9; Manager only): Name · Category (products and services) · Starting count (default 0, hidden for

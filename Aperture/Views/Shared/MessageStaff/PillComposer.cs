@@ -5,7 +5,7 @@ using System.Windows.Forms;
 using Aperture_CRM.Themes;
 using static Aperture_CRM.Themes.UiTheme;
 
-namespace Aperture_CRM.Views.Message_Staff
+namespace Aperture_CRM.Views.Shared.MessageStaff
 {
     /// <summary>
     /// The Messages composer, Messenger style: a 36 px borderless pill (#F3F1EE, radius 18) with a "Message..." hint at

@@ -1,11 +1,17 @@
 ﻿using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Configure_Store_Settings
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings
 {
     /// <summary>
     /// Add or rename a category (Name, Kind chips: Product, Service) or a complaint type (Name): one short input, so a

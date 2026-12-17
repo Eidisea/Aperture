@@ -1,4 +1,5 @@
-﻿namespace Aperture_CRM.Views.Manage_Tenants
+﻿using Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions;
+namespace Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ViewMasterDashboard
 {
     partial class PlatformOverviewView
     {

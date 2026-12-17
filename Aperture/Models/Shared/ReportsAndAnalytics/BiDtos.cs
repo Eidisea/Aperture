@@ -1,7 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Models
+namespace Aperture_CRM.Models.Shared.ReportsAndAnalytics
 {
     /// <summary>GET /tenant/bi/summary (Lab 2, Phase 13): the 7 KPIs and the data of the 6 graphs.</summary>
     public sealed class BiSummary
@@ -40,6 +46,44 @@ namespace Aperture_CRM.Models
         /// <summary>The previous period's denominator; under 30 the change isn't shown (Phase 7, Task 7.2).</summary>
         public int? PreviousBase { get; set; }
         public bool ChangeShown { get; set; } = true;
+        public MetricEvidenceView Evidence { get; set; }
+    }
+
+    /// <summary>Final round P7 / Phase E: semantic metric catalog entry served on every KPI & graph.</summary>
+    public sealed class MetricDefinitionView
+    {
+        public string Key { get; set; }
+        public string Name { get; set; }
+        public string Kind { get; set; }
+        public string Question { get; set; }
+        public string WhyChosen { get; set; }
+        public string Decision { get; set; }
+        public string Reading { get; set; }
+        public string Formula { get; set; }
+        public List<string> Sources { get; set; } = new List<string>();
+        public List<string> Filters { get; set; } = new List<string>();
+        public string Grain { get; set; }
+        public int MinSample { get; set; }
+        public string Method { get; set; }
+    }
+
+    public sealed class ExclusionCountView
+    {
+        public string Reason { get; set; }
+        public int Count { get; set; }
+    }
+
+    public sealed class MetricEvidenceView
+    {
+        public MetricDefinitionView Definition { get; set; }
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public DateTime ReadAt { get; set; }
+        public int? Counted { get; set; }
+        public List<ExclusionCountView> Excluded { get; set; } = new List<ExclusionCountView>();
+        public bool LowSample { get; set; }
+        public string SampleNote { get; set; }
+        public string RecordsRoute { get; set; }
     }
 
     /// <summary>The final six graphs (Revisions R2), each with its note (Revisions R3).</summary>
@@ -114,6 +158,7 @@ namespace Aperture_CRM.Models
         public string Insight { get; set; }
         public List<string> Suggestions { get; set; } = new List<string>();
         public string ChartType { get; set; }   // Revisions R5: stackedArea, doughnut, hbar, heatmap, line or scatter
+        public MetricEvidenceView Evidence { get; set; }
     }
 
     /// <summary>Graph 6's dot (Revisions R5): one customer At risk or Lost today.</summary>

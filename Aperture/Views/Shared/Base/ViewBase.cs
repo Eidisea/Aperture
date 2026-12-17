@@ -253,7 +253,7 @@ namespace Aperture_CRM.Views.Shared.Base
 
         /// <summary>The order the user picked, for the use-case client's request (null = the API's default order).</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public Models.ListSort Sort { get; private set; }
+        public Aperture_CRM.Models.Shared.Common.ListSort Sort { get; private set; }
 
         private void WireSorting()
         {
@@ -272,7 +272,7 @@ namespace Aperture_CRM.Views.Shared.Base
         /// <summary>An order set from elsewhere (a dashboard tile: lowest rating first). Doesn't load; the glyph shows on its column, if any.</summary>
         protected void SetSort(string by, string dir)
         {
-            Sort = by == null ? null : new Models.ListSort(by, dir);
+            Sort = by == null ? null : new Aperture_CRM.Models.Shared.Common.ListSort(by, dir);
             ShowSortGlyph(MainGrid);
         }
 
@@ -281,7 +281,7 @@ namespace Aperture_CRM.Views.Shared.Base
         {
             if (column == null || !SortKeys.TryGetValue(column.DataPropertyName ?? "", out var key)) return false;
             var dir = Sort?.By == key ? (Sort.Dir == "asc" ? "desc" : "asc") : (SortStartsDescending(key) ? "desc" : "asc");
-            Sort = new Models.ListSort(key, dir);
+            Sort = new Aperture_CRM.Models.Shared.Common.ListSort(key, dir);
             ShowSortGlyph(column.DataGridView);
             Page = 1;
             _ = RefreshAsync();

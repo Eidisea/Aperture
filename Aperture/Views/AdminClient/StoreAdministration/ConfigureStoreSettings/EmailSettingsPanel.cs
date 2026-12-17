@@ -4,12 +4,18 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Views.Manage_Retention_Actions;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
-namespace Aperture_CRM.Views.Configure_Store_Settings
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings
 {
     /// <summary>
     /// Store settings › Email (phase 8, D7; Admin Client, Standard and up): the store's Gmail connection (Connect Gmail opens
@@ -23,6 +29,9 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         private EmailTemplate _editing;
         private CancellationTokenSource _connecting;
         private readonly Button btnBuildBlocks = new Button { Name = "btnBuildBlocks", Text = "Build with blocks", Tag = "secondary", Visible = false };
+        private readonly Label lblPromotedCats = new Label { Name = "lblPromotedCats", Text = "Promoted categories (for merchandising match)", Tag = "field-label", AutoSize = true };
+        private readonly CheckedListBox clbPromotedCats = new CheckedListBox { Name = "clbPromotedCats", CheckOnClick = true, BorderStyle = BorderStyle.FixedSingle };
+        private List<Category> _categories = new List<Category>();
         private bool? _blocksReady;   // U8: does the API have blocks (B2)? Asked once, on the first template shown
 
         public EmailSettingsPanel()
@@ -78,6 +87,14 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             btnBuildBlocks.SetBounds(btnNewTemplate.Right + px(10), btnNewTemplate.Top, px(150), btnNewTemplate.Height);
             UiTheme.Apply(btnBuildBlocks);
             btnBuildBlocks.Click += (s, e2) => OpenBuilder();
+
+            // Phase E: Promoted categories checklist for Offer & Merchandising Grounds (EmailTemplateCategories)
+            Controls.Add(lblPromotedCats);
+            Controls.Add(clbPromotedCats);
+            lblPromotedCats.Location = new System.Drawing.Point(lstTemplates.Left, lstTemplates.Bottom + px(10));
+            clbPromotedCats.SetBounds(lstTemplates.Left, lblPromotedCats.Bottom + px(4), lstTemplates.Width, px(116));
+            clbPromotedCats.Font = UiTheme.Font(Tokens.Caption, this);
+            UiTheme.Apply(lblPromotedCats);
         }
 
         /// <summary>U8: the email builder for the template being edited (saved templates only).</summary>
@@ -95,15 +112,45 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             if (!IsDisposed) btnBuildBlocks.Visible = _blocksReady == true && _client.CanManage;
         }
 
-        /// <summary>Loads the status, limits and templates (the tab calls it when first shown).</summary>
+        /// <summary>Loads the status, limits, categories and templates in parallel.</summary>
         public async Task LoadAsync()
         {
             try
             {
-                ShowStatus(await _client.StatusAsync());
-                await LoadTemplatesAsync(selectId: null);
+                var statusTask = _client.StatusAsync();
+                var catsTask = LoadCategoriesAsync();
+                var tplsTask = LoadTemplatesAsync(selectId: null);
+                await Task.WhenAll(statusTask, catsTask, tplsTask);
+                if (!IsDisposed) ShowStatus(statusTask.Result);
+                if (!IsDisposed && _editing != null && _editing.TemplateId > 0)
+                    await LoadTemplateCategoriesAsync(_editing.TemplateId);
             }
-            catch (ApiException ex) { UiTheme.ShowMessage(lblGmailMessage, ex.Message, isError: true); }
+            catch (ApiException ex) { if (!IsDisposed) UiTheme.ShowMessage(lblGmailMessage, ex.Message, isError: true); }
+        }
+
+        private async Task LoadCategoriesAsync()
+        {
+            try
+            {
+                _categories = await _client.ActiveCategoriesAsync();
+                if (IsDisposed) return;
+                clbPromotedCats.Items.Clear();
+                foreach (var c in _categories) clbPromotedCats.Items.Add(c.Name);
+            }
+            catch (ApiException) { }
+        }
+
+        private async Task LoadTemplateCategoriesAsync(int templateId)
+        {
+            try
+            {
+                var linked = await _client.TemplateCategoriesAsync(templateId);
+                if (IsDisposed || _editing?.TemplateId != templateId) return;
+                var ids = new HashSet<int>((linked ?? new List<EmailTemplateCategoryLink>()).Select(x => x.CategoryId));
+                for (var i = 0; i < _categories.Count && i < clbPromotedCats.Items.Count; i++)
+                    clbPromotedCats.SetItemChecked(i, ids.Contains(_categories[i].CategoryId));
+            }
+            catch (ApiException) { }
         }
 
         private void ShowStatus(EmailStatus s)
@@ -172,7 +219,12 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             txtTplBody.Text = (t?.Body ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
             chkTplActive.Checked = t?.IsActive ?? true;
             UiTheme.ShowMessage(lblTplMessage, "", isError: false);
-            if (t != null && t.TemplateId > 0) _ = ProbeBlocksAsync(t.TemplateId);
+            for (var i = 0; i < clbPromotedCats.Items.Count; i++) clbPromotedCats.SetItemChecked(i, false);
+            if (t != null && t.TemplateId > 0)
+            {
+                _ = ProbeBlocksAsync(t.TemplateId);
+                _ = LoadTemplateCategoriesAsync(t.TemplateId);
+            }
         }
 
         private void btnNewTemplate_Click(object sender, EventArgs e)
@@ -192,8 +244,13 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                     TemplateId = _editing?.TemplateId ?? 0, Name = txtTplName.Text.Trim(), Subject = txtTplSubject.Text.Trim(),
                     Body = txtTplBody.Text.Trim(), SortOrder = _editing?.SortOrder ?? (short)(_templates.Count + 1), IsActive = chkTplActive.Checked
                 });
+                var checkedCatIds = new List<int>();
+                for (var i = 0; i < _categories.Count && i < clbPromotedCats.Items.Count; i++)
+                    if (clbPromotedCats.GetItemChecked(i)) checkedCatIds.Add(_categories[i].CategoryId);
+                if (saved != null && saved.TemplateId > 0 && _categories.Count > 0)
+                    await _client.SaveTemplateCategoriesAsync(saved.TemplateId, checkedCatIds);
                 await LoadTemplatesAsync(saved.TemplateId);
-                UiTheme.ShowMessage(lblTplMessage, "Template saved.", isError: false);
+                UiTheme.ShowMessage(lblTplMessage, "Template & promoted categories saved.", isError: false);
             }
             catch (ApiException ex) { UiTheme.ShowMessage(lblTplMessage, ex.Message, isError: true); }
             finally { if (!IsDisposed) btnSaveTemplate.Enabled = true; }

@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Generate_PDF_Report
+namespace Aperture_CRM.Views.Shared.ReportsAndAnalytics.GeneratePdfReport
 {
     partial class GeneratePdfReportView
     {

@@ -1,5 +1,11 @@
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Models
+namespace Aperture_CRM.Models.Shared.Common
 {
     /// <summary>One option in a searchable picker: main text, a second detail line and an optional pill.</summary>
     public sealed class PickItem

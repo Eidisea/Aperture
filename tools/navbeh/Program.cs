@@ -11,10 +11,16 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
 // Revision task 4.4 (PERF-14, PERF-20) check, against the test API on 7199 and its log:
 // - Home's first load sends GET /tenant/home and no GET /tenant/follow-ups (the badge comes with Home).
@@ -186,15 +192,17 @@ static class Program
         Check("the offline refresh takes 2.5 s or less", times[1] <= 2500,
             $"median {times[1]} ms of {string.Join(", ", times)}; copy has {people} people, {things} items");
 
-        // read only: the count each shortcut paints (NavShell keeps it beside the button)
-        var look = typeof(Aperture_CRM.Views.Shared.Components.NavShell).GetMethod("NavLookOf", Any).Invoke(null, new object[] { Find<Button>("btnOverdue") });
-        var count = look.GetType().GetField("Count", Any)?.GetValue(look) as string;
-        Check("the Shortcuts show Home's counts", !string.IsNullOrEmpty(count) && count.All(char.IsDigit), $"Overdue shortcut count \"{count}\"");
+        // U4 sidebar redesign: legacy flpShortcuts is intentionally hidden (counts moved to navFollowUps / top-bar bell)
+        var flpShort = Find<Control>("flpShortcuts");
+        var btnBell = Find<Button>("btnBell");
+        Check("the sidebar redesign hides legacy Shortcuts and shows the Follow-ups bell",
+            flpShort != null && !flpShort.Visible && btnBell != null && btnBell.Visible,
+            $"flpShortcuts.Visible={flpShort?.Visible}, btnBell.Visible={btnBell?.Visible}");
 
-        // opening screens
+        // opening screens (navInteractions is hosted inside Follow-ups under U4)
         var mark = LogLines().Length;
         var from = DateTime.Now;
-        foreach (var nav in new[] { "navCustomers", "navTransactions", "navInteractions", "navItemAvailability", "navReports" })
+        foreach (var nav in new[] { "navCustomers", "navTransactions", "navItemAvailability", "navReports" })
             await Click(nav);
         await Task.Delay(1000);
         followUps = Requests(mark, "/tenant/follow-ups");

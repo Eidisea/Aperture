@@ -142,3 +142,28 @@ Recorded from [`p0/machine.txt`](p0/machine.txt) and observed during P0–P12 on
 - **SQL Tooling & LocalDB:** `sqlcmd 15.0.1300.359 NT` and `(localdb)\MSSQLLocalDB` (used for disposable P5 fresh-DB, P6 rules, and P7 evidence proofs; run `sqllocaldb start MSSQLLocalDB` if cold after reboot).
 - **Hosted SQL Server (MonsterASP):** SQL Server 2025 (compat 170), remote round-trip ~300–500 ms (causes cold `Check-Startup` and 74-statement `Check-Sync` to exceed local latency budgets, and occasionally exhibits brief transient `Error 258` TCP timeouts). `VIEW SERVER PERFORMANCE STATE` is denied (Error 300) on the shared host, and host clock runs in UTC+01:00 (handled cleanly by `StoreClock` UTC+08:00 and `DATEADD(HOUR, 8, SYSUTCDATETIME())`).
 - **Build Isolation:** Always build/publish with `-m:1 -nr:false` into scratch `OutDir` (or `tools\checks\Build-All.ps1`) so MSBuild never collides with an open IDE or writes into project `bin\`.
+
+
+---
+
+## 9. Commercial Stabilization Addendum (Phases A–E — Completed & Verified)
+
+Following `final-done`, all remaining client-lane findings, security hardening items, legal clickwrap, autonomous retention capabilities, and WinForms UI wiring were completed and verified end-to-end:
+
+- **Phase A (Stability, Lifecycle & Security):**
+  - Fixed `P2-06` disposal crash (`RecordSalePanel.cs`, `NewContactBox.cs`; `r1beh fld01` 3/3 PASS, 0 crash dialogs).
+  - Upgraded `Microsoft.Data.Sqlite` from EOL `8.0.34` → `10.0.16` (`P1-02`, 0 CVEs across all 4 projects, 64-bit `e_sqlite3.dll` verified via `navbeh`).
+  - Parameterized `BehTest.csproj` (`P1-01`), removed obsolete `ChartTheme.cs` `CS0618` warning (`P1-03` — 0 warnings in Debug & Release), and updated `p13beh`, `r3beh`, `navbeh`, and `f6beh`.
+  - Added non-Development `UseHsts()` and per-IP `AddRateLimiter` (`"auth"`, `"unsubscribe"`) in `Aperture.api\Program.cs`.
+- **Phase B (Auditable User ToS & RA 10173 Clickwrap Gate):**
+  - Added `TermsVersions` (seeded `"2026.1"`) and `UserTermsAcceptances` in `MasterCrm` (`20261216172841_MasterTermsOfService`, 13 Master domain tables / 12 FKs).
+  - Added `GET /auth/terms/current`, `POST /auth/terms/accept`, `mustAcceptTerms` on `/auth/login`, `TermsAcceptanceMiddleware` (`403 TERMS_ACCEPTANCE_REQUIRED`), and WinForms `TermsAcceptanceDialog` (`Check-Terms.ps1` 8/8 PASS).
+- **Phases C & D (4-Pillar Promotion Grounds Dossier & Autonomous Retention Engine):**
+  - Added `RetentionRules.MinLifetimeValue`, `BlockIfOpenComplaint`, `ExecutionMode` (`Manual` | `AutoQueue` | `Autonomous`), `AutoSendTemplateId`, `TenantSettings.AutoRetentionEnabled`, `AutoRetentionRunHour`, and `RetentionAutomationRuns` (`20261216172901_TenantAutomationAndGrounds`, 60 Tenant domain tables / 115 FKs).
+  - Attached 4-Pillar `PromotionGroundsDossier` (`TriggerGrounds`, `OfferGrounds` + plain-English `OfferRationaleSummary`, `ComplianceGrounds`, `AttributionGrounds`) to `GET /tenant/email/sends/{id}/evidence` and `POST /tenant/email/preview`; enabled store-wide `GET /tenant/email/sends` listing.
+  - Added `RetentionAutomationBackgroundService` + `GET/POST /tenant/retention/automation` with Gmail/DailyCap/Kill-Switch guards (`Check-Automation.ps1` 7/7 PASS; `AutoRetentionEnabled = 0` on demo stores).
+- **Phase E (WinForms UI Consolidation, Visual QA & Full P6/P7 Wiring):**
+  - Unified `ConfigureStoreSettingsView` (`Thresholds & automation`, `Retention rules` with editor + audit history drawer, `Email` with Promoted Categories checklist, and inline-editable `StoreListCard` `Catalogs`).
+  - Added `ManageRetentionActionsView` › `Promotions & lift` tab (holdout lift summary, sent promotions grid, and 4-Pillar `PromotionGroundsDrawer`) and matched-rule chips on `At risk`.
+  - Wired `MetricEvidencePanel` (`ⓘ` on all 7 KPI tiles, `"Evidence"` on all 6 graph cards, low-sample warning, and `GET /tenant/bi/kpis/{key}/records` drill-through) in `ViewBiDashboardView`.
+  - Visually inspected 13 live WinForms screenshots across all new screens and polished drawer widths, button mnemonics, and KPI icon placement.

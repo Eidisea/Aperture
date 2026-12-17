@@ -11,7 +11,6 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models;
 using Aperture_CRM.Views.Shared.Base;
 using static Aperture_CRM.Views.Shared.Components.BigNumbers;
 using static Aperture_CRM.Views.Shared.Components.ChipGroup;
@@ -24,6 +23,13 @@ using static Aperture_CRM.Views.Shared.Components.StarRating;
 using static Aperture_CRM.Views.Shared.Components.TabStrip;
 using static Aperture_CRM.Views.Shared.Components.TimelineView;
 using static Aperture_CRM.Themes.UiTheme;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
 namespace Aperture_CRM.Themes
 {
@@ -107,7 +113,6 @@ namespace Aperture_CRM.Themes
             // the dashboard's charts are read, not explored: no drag-to-pan, wheel zoom or right-click menu (the wheel scrolls the page)
             if (FirstTime(fp, "chartinput"))
             {
-                fp.Interaction.Disable();
                 fp.UserInputProcessor.Disable();
             }
         }

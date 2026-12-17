@@ -7483,3 +7483,158 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    ALTER TABLE [TenantSettings] ADD [AutoRetentionEnabled] bit NOT NULL CONSTRAINT [DF_TenantSettings_AutoRetentionEnabled] DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    ALTER TABLE [TenantSettings] ADD [AutoRetentionRunHour] tinyint NOT NULL CONSTRAINT [DF_TenantSettings_AutoRetentionRunHour] DEFAULT CAST(8 AS tinyint);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    ALTER TABLE [RetentionRules] ADD [AutoSendTemplateId] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    ALTER TABLE [RetentionRules] ADD [BlockIfOpenComplaint] bit NOT NULL CONSTRAINT [DF_RetentionRules_BlockIfOpenComplaint] DEFAULT CAST(1 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    ALTER TABLE [RetentionRules] ADD [ExecutionMode] nvarchar(20) NOT NULL CONSTRAINT [DF_RetentionRules_ExecutionMode] DEFAULT N'Manual';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    ALTER TABLE [RetentionRules] ADD [MinLifetimeValue] decimal(12,2) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    CREATE TABLE [RetentionAutomationRuns] (
+        [RunId] int NOT NULL IDENTITY,
+        [StartedAt] datetime2 NOT NULL CONSTRAINT [DF_RetentionAutomationRuns_StartedAt] DEFAULT (DATEADD(HOUR, 8, SYSUTCDATETIME())),
+        [FinishedAt] datetime2 NULL,
+        [TriggerKind] nvarchar(20) NOT NULL,
+        [RulesEvaluated] int NOT NULL CONSTRAINT [DF_RetentionAutomationRuns_RulesEvaluated] DEFAULT 0,
+        [ActionsQueued] int NOT NULL CONSTRAINT [DF_RetentionAutomationRuns_ActionsQueued] DEFAULT 0,
+        [EmailsAutoSent] int NOT NULL CONSTRAINT [DF_RetentionAutomationRuns_EmailsAutoSent] DEFAULT 0,
+        [HoldoutsAssigned] int NOT NULL CONSTRAINT [DF_RetentionAutomationRuns_HoldoutsAssigned] DEFAULT 0,
+        [SkippedCount] int NOT NULL CONSTRAINT [DF_RetentionAutomationRuns_SkippedCount] DEFAULT 0,
+        [Status] nvarchar(20) NOT NULL,
+        [Summary] nvarchar(500) NULL,
+        CONSTRAINT [PK_RetentionAutomationRuns] PRIMARY KEY ([RunId]),
+        CONSTRAINT [CK_RetentionAutomationRuns_Status] CHECK ([Status] IN (N'Running', N'Completed', N'Halted', N'Failed')),
+        CONSTRAINT [CK_RetentionAutomationRuns_TriggerKind] CHECK ([TriggerKind] IN (N'Scheduled', N'ManualRun'))
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    EXEC(N'UPDATE [TenantSettings] SET [AutoRetentionRunHour] = CAST(8 AS tinyint)
+    WHERE [SettingsId] = 1;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [TenantSettings] ADD CONSTRAINT [CK_TenantSettings_AutoRetentionRunHour] CHECK ([AutoRetentionRunHour] BETWEEN 0 AND 23)');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    CREATE INDEX [IX_RetentionRules_AutoSendTemplateId] ON [RetentionRules] ([AutoSendTemplateId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [RetentionRules] ADD CONSTRAINT [CK_RetentionRules_ExecutionMode] CHECK ([ExecutionMode] IN (N''Manual'', N''AutoQueue'', N''Autonomous''))');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [RetentionRules] ADD CONSTRAINT [CK_RetentionRules_MinLifetimeValue] CHECK ([MinLifetimeValue] IS NULL OR [MinLifetimeValue] >= 0)');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    CREATE INDEX [IX_RetentionAutomationRuns_StartedAt] ON [RetentionAutomationRuns] ([StartedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    ALTER TABLE [RetentionRules] ADD CONSTRAINT [FK_RetentionRules_EmailTemplates_AutoSendTemplateId] FOREIGN KEY ([AutoSendTemplateId]) REFERENCES [EmailTemplates] ([TemplateId]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+
+    DECLARE @v nvarchar(400) = N'Audit log of scheduled and on-demand autonomous/auto-queue retention engine runs (counts queued, auto-sent, held out, skipped, and halt reason).';
+    IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND major_id = OBJECT_ID(N'dbo.RetentionAutomationRuns') AND minor_id = 0 AND name = N'MS_Description')
+        EXEC sys.sp_updateextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=N'RetentionAutomationRuns';
+    ELSE
+        EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=@v, @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=N'RetentionAutomationRuns';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216172901_TenantAutomationAndGrounds'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216172901_TenantAutomationAndGrounds', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

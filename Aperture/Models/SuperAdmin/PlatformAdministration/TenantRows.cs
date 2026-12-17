@@ -1,4 +1,14 @@
-namespace Aperture_CRM.Models.Rows
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+namespace Aperture_CRM.Models.SuperAdmin.PlatformAdministration
 {
     /// <summary>A row of Tenants &amp; Subscriptions (Super Admin).</summary>
     public sealed class TenantListRow

@@ -43,7 +43,25 @@ namespace Aperture.Api.Services
             var (token, expires) = _tokens.Create(auth);
             return Results.Ok(new LoginResponse(token, expires, auth.UserId, auth.ShortName, auth.FullName, auth.Role,
                 auth.CompanyId, auth.CompanyCode, auth.CompanyName, auth.PlanCode, auth.BranchId,
-                auth.SubscriptionStart, auth.SubscriptionEnd, auth.MustChangePassword));
+                auth.SubscriptionStart, auth.SubscriptionEnd, auth.MustChangePassword,
+                auth.MustAcceptTerms, auth.CurrentTermsVersion));
+        }
+
+        public async Task<IResult> GetCurrentTermsAsync(ClaimsPrincipal principal, CancellationToken ct)
+        {
+            var terms = await _repo.GetCurrentTermsAsync(principal.GetUserId(), ct);
+            return terms == null ? Results.NotFound() : Results.Ok(terms);
+        }
+
+        public async Task<IResult> AcceptTermsAsync(AcceptTermsRequest? body, ClaimsPrincipal principal, HttpContext http, CancellationToken ct)
+        {
+            var version = Clean(body?.VersionCode);
+            if (version == null)
+                return FieldError("versionCode", "Specify the Terms of Service version you are accepting.");
+
+            var ua = http.Request.Headers.UserAgent.ToString();
+            var res = await _repo.AcceptTermsAsync(principal.GetUserId(), version, body?.AppVersion, ua, ct);
+            return res.IsError ? ToErrorResult(res.Error!) : Results.Ok(res.Value);
         }
 
         public async Task<IResult> ChangePasswordAsync(ChangePasswordRequest body, ClaimsPrincipal principal)

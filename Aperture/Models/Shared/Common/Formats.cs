@@ -1,8 +1,14 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Models
+namespace Aperture_CRM.Models.Shared.Common
 {
     /// <summary>How money and dates read in lists and panels.</summary>
     public static class Formats

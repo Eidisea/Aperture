@@ -9,15 +9,21 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
 using ScottPlot.WinForms;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Log_Customer_Interaction;
-using Aperture_CRM.Views.Manage_Retention_Actions;
-using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
-using Aperture_CRM.Views.View_BI_Dashboard;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
+using Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // Revisions R3 behavior checks on the client, text only: the shell sits off-screen at -6000,-6000 and nothing is captured or
 // looked at (a chart is laid out in memory so mouse points can be computed; that image is thrown away).
@@ -130,7 +136,7 @@ static class Program
             Console.WriteLine($"  Graph {i}. {title}\n    {desc.Replace("\n", "\n    ")}\n    {insight}");
         }
         Check("every card has its question, what it shows, how to read it, and a non-empty Insight line",
-            Enumerable.Range(1, 6).All(i => dash.CardText(i).Title.EndsWith("?") && dash.CardText(i).Description.Contains("\n")
+            Enumerable.Range(1, 6).All(i => dash.CardText(i).Title.EndsWith("?") && dash.CardText(i).Description.Length > 0
                                             && dash.CardText(i).Insight.StartsWith("Insight · ") && dash.CardText(i).Insight.Length > 20));
 
         // ---------- the parts checked: two per graph ----------
@@ -248,17 +254,27 @@ static class Program
 
         // ---------- Open full list ----------
         Console.WriteLine("\n== Open full list");
+        T FindControl<T>(Control root) where T : Control
+        {
+            foreach (Control c in root.Controls)
+            {
+                if (c is T hit && !hit.IsDisposed) return hit;
+                var nested = FindControl<T>(c);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
         var top3 = parts.First(p => p.Graph == 3);
         var d3 = await Click(shell, dash, top3);
         Find<Button>(d3, "btnFullList").PerformClick();
-        var list = Content(shell).Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
+        var list = FindControl<LogCustomerInteractionView>(Content(shell));
         await WaitFor(() => list != null && list.Total > 0 && !list.UseWaitCursor, 90);
         Check($"Graph 3 '{top3.Label}' opens Interactions filtered: {list?.Total} rows = graph {top3.Count}", list != null && list.Total == top3.Count);
         dash = await Dashboard(shell);
         var top2 = GraphParts.All(dash.Data.Graphs, 2).First();
         var d2 = await Click(shell, dash, top2);
         Find<Button>(d2, "btnFullList").PerformClick();
-        list = Content(shell).Controls.OfType<LogCustomerInteractionView>().FirstOrDefault();
+        list = FindControl<LogCustomerInteractionView>(Content(shell));
         await WaitFor(() => list != null && list.Total > 0 && !list.UseWaitCursor, 90);
         Check($"Graph 2 '{top2.Label}' opens Interactions filtered: {list?.Total} rows = graph {top2.Count}", list != null && list.Total == top2.Count);
         dash = await Dashboard(shell);

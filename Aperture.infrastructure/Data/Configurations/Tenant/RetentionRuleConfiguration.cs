@@ -16,6 +16,8 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
                 t.HasCheckConstraint("CK_RetentionRules_ReasonKind", "[ReasonKind] IS NULL OR [ReasonKind] IN (N'Recency', N'Complaint', N'Rating')");
                 t.HasCheckConstraint("CK_RetentionRules_CooldownDays", "[CooldownDays] IS NULL OR [CooldownDays] BETWEEN 0 AND 365");
                 t.HasCheckConstraint("CK_RetentionRules_Priority", "[Priority] BETWEEN 1 AND 9999");
+                t.HasCheckConstraint("CK_RetentionRules_MinLifetimeValue", "[MinLifetimeValue] IS NULL OR [MinLifetimeValue] >= 0");
+                t.HasCheckConstraint("CK_RetentionRules_ExecutionMode", "[ExecutionMode] IN (N'Manual', N'AutoQueue', N'Autonomous')");
             });
             e.HasKey(x => x.RuleId).HasName("PK_RetentionRules");
             e.Property(x => x.Name).HasMaxLength(80).IsRequired();
@@ -23,6 +25,9 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.BusinessReason).HasMaxLength(500).IsRequired();
             e.Property(x => x.TargetSegment).HasMaxLength(20).IsRequired();
             e.Property(x => x.ReasonKind).HasMaxLength(20);
+            e.Property(x => x.MinLifetimeValue).HasPrecision(12, 2);
+            e.Property(x => x.BlockIfOpenComplaint).HasDefaultValue(true, "DF_RetentionRules_BlockIfOpenComplaint");
+            e.Property(x => x.ExecutionMode).HasMaxLength(20).IsRequired().HasDefaultValue(RuleExecutionModes.Manual, "DF_RetentionRules_ExecutionMode");
             e.Property(x => x.IsActive).HasDefaultValue(true);
             e.Property(x => x.IsSystemDefault).HasDefaultValue(false);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_RetentionRules_CreatedAt");
@@ -31,11 +36,14 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.HasIndex(x => new { x.IsActive, x.Priority }).HasDatabaseName("IX_RetentionRules_IsActive_Priority");
             e.HasIndex(x => x.RecommendedActionTypeId).HasDatabaseName("IX_RetentionRules_RecommendedActionTypeId");
             e.HasIndex(x => x.DefaultTemplateId).HasDatabaseName("IX_RetentionRules_DefaultTemplateId");
+            e.HasIndex(x => x.AutoSendTemplateId).HasDatabaseName("IX_RetentionRules_AutoSendTemplateId");
             e.HasIndex(x => x.UpdatedByUserId).HasDatabaseName("IX_RetentionRules_UpdatedByUserId");
             e.HasOne(x => x.RecommendedActionType).WithMany().HasForeignKey(x => x.RecommendedActionTypeId)
                 .HasConstraintName("FK_RetentionRules_RetentionActionTypes_RecommendedActionTypeId").OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.DefaultTemplate).WithMany().HasForeignKey(x => x.DefaultTemplateId)
                 .HasConstraintName("FK_RetentionRules_EmailTemplates_DefaultTemplateId").OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.AutoSendTemplate).WithMany().HasForeignKey(x => x.AutoSendTemplateId)
+                .HasConstraintName("FK_RetentionRules_EmailTemplates_AutoSendTemplateId").OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.UpdatedByUser).WithMany().HasForeignKey(x => x.UpdatedByUserId)
                 .HasConstraintName("FK_RetentionRules_Users_UpdatedByUserId").OnDelete(DeleteBehavior.Restrict);
         }
@@ -83,6 +91,29 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
                 .HasConstraintName("FK_RetentionRuleAudits_RetentionRules_RuleId").OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.ChangedByUser).WithMany().HasForeignKey(x => x.ChangedByUserId)
                 .HasConstraintName("FK_RetentionRuleAudits_Users_ChangedByUserId").OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+
+    public sealed class RetentionAutomationRunConfiguration : IEntityTypeConfiguration<RetentionAutomationRun>
+    {
+        public void Configure(EntityTypeBuilder<RetentionAutomationRun> e)
+        {
+            e.ToTable("RetentionAutomationRuns", t =>
+            {
+                t.HasCheckConstraint("CK_RetentionAutomationRuns_TriggerKind", "[TriggerKind] IN (N'Scheduled', N'ManualRun')");
+                t.HasCheckConstraint("CK_RetentionAutomationRuns_Status", "[Status] IN (N'Running', N'Completed', N'Halted', N'Failed')");
+            });
+            e.HasKey(x => x.RunId).HasName("PK_RetentionAutomationRuns");
+            e.Property(x => x.StartedAt).HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_RetentionAutomationRuns_StartedAt");
+            e.Property(x => x.TriggerKind).HasMaxLength(20).IsRequired();
+            e.Property(x => x.RulesEvaluated).HasDefaultValue(0, "DF_RetentionAutomationRuns_RulesEvaluated");
+            e.Property(x => x.ActionsQueued).HasDefaultValue(0, "DF_RetentionAutomationRuns_ActionsQueued");
+            e.Property(x => x.EmailsAutoSent).HasDefaultValue(0, "DF_RetentionAutomationRuns_EmailsAutoSent");
+            e.Property(x => x.HoldoutsAssigned).HasDefaultValue(0, "DF_RetentionAutomationRuns_HoldoutsAssigned");
+            e.Property(x => x.SkippedCount).HasDefaultValue(0, "DF_RetentionAutomationRuns_SkippedCount");
+            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Summary).HasMaxLength(500);
+            e.HasIndex(x => x.StartedAt).HasDatabaseName("IX_RetentionAutomationRuns_StartedAt");
         }
     }
 }

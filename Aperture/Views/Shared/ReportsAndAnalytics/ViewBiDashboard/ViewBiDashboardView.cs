@@ -7,16 +7,22 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Aperture.Charts;
 using ScottPlot.WinForms;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Generate_PDF_Report;
-using Aperture_CRM.Views.Manage_Customers;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.GeneratePdfReport;
 
-namespace Aperture_CRM.Views.View_BI_Dashboard
+namespace Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard
 {
     /// <summary>
     /// The BI dashboard (UC-06; Lab 2 plan, Phase 13; UI Guide S7). Header with the store and the period; period chips (Last 30
@@ -79,23 +85,50 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
                 tile.LostFocus += (s, e) => ((Control)s).Invalidate();
                 tile.Paint += tile_Paint;
             }
-            // "View records" in each card's footer: the whole graph's list for the period (Phase 7, Task 7.3)
+            // "View records" + "Evidence" in each card's footer (Phase 7 + Phase E Note 4)
             for (var i = 0; i < 6; i++)
             {
                 var n = i + 1;
                 // its own row under the Insight, on the right, so the Insight keeps the card's whole width
                 var row = new System.Windows.Forms.Panel { Name = $"pnlChart{n}Records", Dock = DockStyle.Bottom, BackColor = System.Drawing.Color.Transparent };
                 var link = new Label { Name = $"lnkChart{n}Records", Text = "View records", Tag = "link", Dock = DockStyle.Right, AutoSize = false, TextAlign = System.Drawing.ContentAlignment.BottomRight };
+                var evLink = new Label { Name = $"lnkChart{n}Evidence", Text = "Evidence", Tag = "link", Dock = DockStyle.Left, AutoSize = false, TextAlign = System.Drawing.ContentAlignment.BottomLeft, Cursor = Cursors.Hand };
+                row.Controls.Add(evLink);
                 row.Controls.Add(link);
                 Foots[i].Controls.Add(row);
                 UiTheme.Apply(link);
+                UiTheme.Apply(evLink);
                 var size = TextRenderer.MeasureText(link.Text, link.Font);
                 link.Width = size.Width + UiTheme.Px(this, Tokens.S1);
+                evLink.Width = TextRenderer.MeasureText(evLink.Text, evLink.Font).Width + UiTheme.Px(this, Tokens.S2);
                 row.Height = size.Height + UiTheme.Px(this, Tokens.S2);
                 link.Click += (s, e) => OpenGraph(n);
-                row.Visible = CanOpenGraph(n);
+                evLink.Click += (s, e) => OpenGraphEvidence(n);
+                link.Visible = CanOpenGraph(n);
+                row.Visible = true;
                 Insights[i].BringToFront();   // the Insight fills what the row leaves
                 _records[i] = link;
+            }
+            // Subtle "ⓘ" evidence affordance appended to each of the 7 KPI tiles (after Controls[0..2] so tile index order stays unchanged)
+            for (var i = 0; i < Tiles.Length; i++)
+            {
+                var idx = i;
+                var tile = Tiles[i];
+                var info = new Label
+                {
+                    Name = $"lblKpiEvidence{i + 1}",
+                    Text = "ⓘ",
+                    AutoSize = true,
+                    ForeColor = Tokens.Muted,
+                    BackColor = System.Drawing.Color.Transparent,
+                    Cursor = Cursors.Hand,
+                    Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
+                    Location = new System.Drawing.Point(Math.Max(4, tile.ClientSize.Width - 22), Math.Max(4, tile.ClientSize.Height - 22))
+                };
+                info.Click += (s, e) => OpenKpiEvidence(idx);
+                tile.Controls.Add(info);
+                info.BringToFront();
+                _kpiEvidenceBtns[i] = info;
             }
             // the cards need room for their texts and a readable graph: below this height the page scrolls
             AutoScroll = true;
@@ -115,6 +148,23 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
 
         private FormsPlot[] Plots => new[] { plot1, plot2, plot3, plot4, plot5, plot6 };
         private readonly Label[] _records = new Label[6];
+        private readonly Label[] _kpiEvidenceBtns = new Label[7];
+
+        private void OpenKpiEvidence(int index)
+        {
+            if (_data == null || index < 0 || index >= _data.Kpis.Count) return;
+            var ev = _data.Kpis[index].Evidence;
+            if (ev == null) return;
+            MainShellForm.Current?.OpenPanel(new MetricEvidencePanel(ev, _data.From, _data.To));
+        }
+
+        private void OpenGraphEvidence(int graph)
+        {
+            if (_data == null || graph < 1 || graph > _data.Graphs.Notes.Count) return;
+            var ev = _data.Graphs.Notes[graph - 1].Evidence;
+            if (ev == null) return;
+            MainShellForm.Current?.OpenPanel(new MetricEvidencePanel(ev, _data.From, _data.To, () => OpenGraph(graph)));
+        }
 
         /// <summary>A card's "View records" link (1 to 6), for checks.</summary>
         public Label RecordsLink(int graph) => _records[graph - 1];
@@ -363,21 +413,21 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             {
                 case "Active customers":
                 case "Repeat customer rate":
-                    var customers = shell.Open(Feature.Customers) as Manage_Customers.ManageCustomersView;
+                    var customers = shell.Open(Feature.Customers) as Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers.ManageCustomersView;
                     if (kpi == "Active customers") customers?.ShowSegments("New,Active", "New or Active");
                     else customers?.ShowRepeatBuyers(from, to);
                     return customers;
                 case "Inquiry conversion":
                 case "Complaint resolution":
                 case "Average rating":
-                    var log = shell.Open(Feature.Interactions) as Log_Customer_Interaction.LogCustomerInteractionView;
+                    var log = shell.Open(Feature.Interactions) as Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction.LogCustomerInteractionView;
                     if (kpi == "Inquiry conversion") log?.ShowKpi("Inquiry", "Converted", from, to);
                     else if (kpi == "Complaint resolution") log?.ShowKpi("Complaint", null, from, to, "status", "asc");   // In progress, Open, then Resolved
                     else log?.ShowKpi("Feedback", null, from, to, "rating", "asc");
                     return log;
                 case "At-risk customers":
                 case "Retention success":
-                    var retention = shell.Open(Feature.Retention) as Manage_Retention_Actions.ManageRetentionActionsView;
+                    var retention = shell.Open(Feature.Retention) as Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.ManageRetentionActionsView;
                     if (retention == null) return null;
                     if (kpi == "At-risk customers") { retention.ShowTab("At risk"); retention.AtRisk.ShowSegment("At risk"); return retention.AtRisk; }
                     retention.ShowTab("Actions");
@@ -408,17 +458,17 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
             switch (graph)
             {
                 case 1:
-                    var sales = shell.Open(Feature.Transactions) as Record_Customer_Transaction.RecordCustomerTransactionView;
+                    var sales = shell.Open(Feature.Transactions) as Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction.RecordCustomerTransactionView;
                     sales?.ShowRange(from, to);
                     return sales;
                 case 2:
                 case 3:
                 case 5:
-                    var log = shell.Open(Feature.Interactions) as Log_Customer_Interaction.LogCustomerInteractionView;
+                    var log = shell.Open(Feature.Interactions) as Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction.LogCustomerInteractionView;
                     log?.ShowFiltered(graph == 2 ? "Inquiry" : "Complaint", from, to);
                     return log;
                 default:
-                    var retention = shell.Open(Feature.Retention) as Manage_Retention_Actions.ManageRetentionActionsView;
+                    var retention = shell.Open(Feature.Retention) as Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.ManageRetentionActionsView;
                     if (retention == null) return null;
                     if (graph == 4) { retention.ShowTab("Actions"); retention.Actions.ShowOutcomes(from, to); return retention.Actions; }
                     retention.ShowTab("At risk");
@@ -457,6 +507,15 @@ namespace Aperture_CRM.Views.View_BI_Dashboard
                 InfoFor(i).TipText = note.Description + "\n\n" + note.HowToRead;
                 Insights[i].Text = "Insight · " + note.Insight;
                 FitCard(i + 1);
+            }
+            for (var i = 0; i < _kpiEvidenceBtns.Length && i < d.Kpis.Count; i++)
+            {
+                var btn = _kpiEvidenceBtns[i];
+                if (btn == null) continue;
+                var ev = d.Kpis[i].Evidence;
+                btn.Text = ev != null && ev.LowSample ? "⚠ ⓘ" : "ⓘ";
+                btn.ForeColor = ev != null && ev.LowSample ? System.Drawing.Color.FromArgb(180, 83, 9) : Tokens.Muted;
+                btn.Location = new System.Drawing.Point(Math.Max(4, Tiles[i].ClientSize.Width - btn.PreferredWidth - 8), Math.Max(4, Tiles[i].ClientSize.Height - btn.PreferredHeight - 8));
             }
         }
 

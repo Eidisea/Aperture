@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Manage_Retention_Actions
+namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
 {
     partial class ManageRetentionActionsView
     {
@@ -8,9 +8,9 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         {
             this.tabRetention = new Aperture_CRM.Views.Shared.Components.TabStrip();
             this.tabAtRisk = new System.Windows.Forms.TabPage();
-            this.listRisk = new Aperture_CRM.Views.Manage_Retention_Actions.RiskListView();
+            this.listRisk = new Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.RiskListView();
             this.tabActions = new System.Windows.Forms.TabPage();
-            this.listActions = new Aperture_CRM.Views.Manage_Retention_Actions.ActionsListView();
+            this.listActions = new Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.ActionsListView();
             this.tabRetention.SuspendLayout();
             this.tabAtRisk.SuspendLayout();
             this.tabActions.SuspendLayout();
@@ -80,8 +80,8 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
 
         private Aperture_CRM.Views.Shared.Components.TabStrip tabRetention;
         private System.Windows.Forms.TabPage tabAtRisk;
-        private Aperture_CRM.Views.Manage_Retention_Actions.RiskListView listRisk;
+        private Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.RiskListView listRisk;
         private System.Windows.Forms.TabPage tabActions;
-        private Aperture_CRM.Views.Manage_Retention_Actions.ActionsListView listActions;
+        private Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions.ActionsListView listActions;
     }
 }

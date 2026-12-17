@@ -5,11 +5,18 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Themes;
 using static Aperture_CRM.Themes.UiTheme;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Manage_Retention_Actions
+namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
 {
     /// <summary>
     /// U6 (redesign spec, Retention): the Actions tab's Board view. Four columns, Pending, Retained, No response and Lost,

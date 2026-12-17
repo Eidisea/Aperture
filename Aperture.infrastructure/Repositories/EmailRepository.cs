@@ -369,15 +369,80 @@ namespace Aperture.Infrastructure.Repositories
                     x.CooldownPassed, x.SentTodayBefore, x.DailyCap, x.Segment, x.TemplateId, x.RuleId, x.TemplateReason, x.LastCategory,
                     x.CategoryMatch, x.ValueBand, x.LifetimeValue,
                     TemplateName = db.EmailTemplates.Where(t => t.TemplateId == x.TemplateId).Select(t => t.Name).FirstOrDefault(),
-                    RuleName = db.RetentionRules.Where(r => r.RuleId == x.RuleId).Select(r => r.Name).FirstOrDefault()
+                    RuleName = db.RetentionRules.Where(r => r.RuleId == x.RuleId).Select(r => r.Name).FirstOrDefault(),
+                    RulePriority = db.RetentionRules.Where(r => r.RuleId == x.RuleId).Select(r => (short?)r.Priority).FirstOrDefault()
                 }).FirstOrDefaultAsync(ct);
+
+            // Phase C: Enrich with 4-Pillar Promotion Grounds Dossier (anchor CRM records + deterministic rationale)
+            var lastReceipt = await db.Receipts.AsNoTracking()
+                .Where(r => r.CustomerId == s.CustomerId && r.Lines.Any(p => !p.IsVoided))
+                .OrderByDescending(r => r.PurchaseDate).ThenByDescending(r => r.ReceiptId)
+                .Select(r => new
+                {
+                    r.ReceiptNo, r.PurchaseDate,
+                    Items = r.Lines.Where(p => !p.IsVoided).Select(p => p.ItemName).Take(3).ToList()
+                })
+                .FirstOrDefaultAsync(ct);
+            var purchaseCount = await db.Receipts.AsNoTracking()
+                .CountAsync(r => r.CustomerId == s.CustomerId && r.Lines.Any(p => !p.IsVoided), ct);
+            var openComplaintId = await db.Complaints.AsNoTracking()
+                .Where(c => c.CustomerId == s.CustomerId && c.Status != ComplaintStatus.Resolved)
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => (int?)c.ComplaintId).FirstOrDefaultAsync(ct);
+            var recentRatingAvg = await db.CustomerRisk.AsNoTracking()
+                .Where(r => r.CustomerId == s.CustomerId)
+                .Select(r => r.RecentAvgRating).FirstOrDefaultAsync(ct);
+            decimal? convertedAmount = s.ConvertedReceiptId == null ? null
+                : await db.Purchases.AsNoTracking()
+                    .Where(p => p.ReceiptId == s.ConvertedReceiptId && !p.IsVoided)
+                    .SumAsync(p => (decimal?)p.Amount, ct);
+            var heldOut = await db.PromotionHoldouts.AsNoTracking()
+                .AnyAsync(h => h.CustomerId == s.CustomerId && h.HeldOutAt >= s.SentAt.AddDays(-1) && h.HeldOutAt <= s.SentAt.AddDays(1), ct);
+
+            var triggerRuleId = e?.RuleId ?? action.RuleId;
+            var triggerRuleName = e?.RuleName ?? action.RuleName;
+            var itemsSummary = lastReceipt == null || lastReceipt.Items.Count == 0 ? null : string.Join(", ", lastReceipt.Items);
+            var triggerGrounds = new TriggerGroundsView(
+                triggerRuleId, triggerRuleName, action.RuleBusinessReason, e?.RulePriority,
+                action.Items, lastReceipt?.ReceiptNo, lastReceipt?.PurchaseDate, itemsSummary,
+                openComplaintId, recentRatingAvg);
+
+            var ltvText = e?.LifetimeValue is decimal ltv ? $"₱{ltv:N2}" : "recorded spend";
+            var bandText = string.IsNullOrWhiteSpace(e?.ValueBand) ? "customer" : $"{e!.ValueBand} tier";
+            var catText = string.IsNullOrWhiteSpace(e?.LastCategory) ? "camera gear" : e!.LastCategory;
+            var reasonText = e?.TemplateReason switch
+            {
+                "RuleDefault" => $"template \"{e.TemplateName ?? "selected"}\" is the default offer for rule \"{triggerRuleName ?? "retention rule"}\"",
+                "CategoryMatch" => $"template \"{e.TemplateName ?? "selected"}\" promotes {e.CategoryMatch ?? catText}",
+                _ => $"template \"{e?.TemplateName ?? "selected"}\" was chosen by store staff"
+            };
+            var rationale = $"Selected because customer is in {bandText} ({ltvText}, {purchaseCount} receipt{(purchaseCount == 1 ? "" : "s")}), last bought {catText}"
+                + (lastReceipt != null ? $" ({lastReceipt.ReceiptNo} on {lastReceipt.PurchaseDate:MMM d, yyyy})" : "")
+                + $", and {reasonText}.";
+
+            var offerGrounds = new OfferGroundsView(
+                e?.ValueBand, e?.LifetimeValue, purchaseCount, e?.LastCategory, e?.CategoryMatch,
+                e?.TemplateReason ?? "StaffChoice", e?.TemplateId, e?.TemplateName, rationale);
+
+            ComplianceGroundsView? complianceGrounds = e == null ? null : new ComplianceGroundsView(
+                e.CheckedAt, e.ConsentOptIn, e.ConsentAt, e.ConsentSource, e.Unsubscribed, e.AddressValid,
+                e.CooldownDays, e.LastPromoAt, e.CooldownPassed, e.SentTodayBefore, e.DailyCap,
+                e.ConsentOptIn && !e.Unsubscribed && e.AddressValid && e.CooldownPassed && e.SentTodayBefore < e.DailyCap);
+
+            int? daysToConvert = s.ConvertedAt.HasValue ? Math.Max(0, (s.ConvertedAt.Value.Date - s.SentAt.Date).Days) : null;
+            var attributionGrounds = new AttributionGroundsView(
+                s.ConvertedReceiptId != null, s.ReceiptNo, convertedAmount, s.ConvertedAt,
+                daysToConvert, s.ConversionWindowDays, heldOut);
+
+            var dossier = new PromotionGroundsDossier(triggerGrounds, offerGrounds, complianceGrounds, attributionGrounds);
+
             return new SendEvidenceView(s.SendId, s.ActionId, s.CustomerId, s.CustomerName ?? "", s.SentAt, s.TestMode, s.Status,
                 e == null ? null : new SendEligibilityView(e.CheckedAt, e.ConsentOptIn, e.ConsentAt, e.ConsentSource, e.Unsubscribed, e.AddressValid,
                     e.CooldownDays, e.LastPromoAt, e.CooldownPassed, e.SentTodayBefore, e.DailyCap, e.Segment),
                 e == null ? null : new SendOfferView(e.TemplateId, e.TemplateName, e.TemplateReason, e.RuleId, e.RuleName, e.LastCategory,
                     e.CategoryMatch, e.ValueBand, e.LifetimeValue),
                 new SendConversionView(s.ConvertedReceiptId != null, s.ReceiptNo, s.ConvertedAt, s.ConversionWindowDays),
-                action);
+                action, dossier);
         }
 
         public async Task<List<SendView>> ListSendsAsync(int companyId, int? actionId, int? customerId, TimeSpan staleSending)

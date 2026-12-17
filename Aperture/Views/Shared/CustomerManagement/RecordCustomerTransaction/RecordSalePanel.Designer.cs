@@ -1,6 +1,6 @@
 using Aperture_CRM.Views.Shared.Components;
 
-namespace Aperture_CRM.Views.Record_Customer_Transaction
+namespace Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction
 {
     partial class RecordSalePanel
     {

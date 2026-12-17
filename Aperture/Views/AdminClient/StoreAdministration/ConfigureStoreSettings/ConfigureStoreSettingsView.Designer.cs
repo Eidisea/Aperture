@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.Configure_Store_Settings
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings
 {
     partial class ConfigureStoreSettingsView
     {
@@ -8,16 +8,16 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
         {
             this.tabSettings = new Aperture_CRM.Views.Shared.Components.TabStrip();
             this.tabCategories = new System.Windows.Forms.TabPage();
-            this.editCategories = new Aperture_CRM.Views.Configure_Store_Settings.ListEditor();
+            this.editCategories = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor();
             this.tabComplaintTypes = new System.Windows.Forms.TabPage();
-            this.editComplaintTypes = new Aperture_CRM.Views.Configure_Store_Settings.ListEditor();
+            this.editComplaintTypes = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor();
             this.tabFields = new System.Windows.Forms.TabPage();
-            this.editFields = new Aperture_CRM.Views.Configure_Store_Settings.ListEditor();
+            this.editFields = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor();
             this.tabRetentionTypes = new System.Windows.Forms.TabPage();
-            this.editRetentionTypes = new Aperture_CRM.Views.Configure_Store_Settings.ListEditor();
+            this.editRetentionTypes = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor();
             this.tabThresholds = new System.Windows.Forms.TabPage();
             this.tabEmail = new System.Windows.Forms.TabPage();
-            this.pnlEmail = new Aperture_CRM.Views.Configure_Store_Settings.EmailSettingsPanel();
+            this.pnlEmail = new Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.EmailSettingsPanel();
             this.pnlThresholds = new System.Windows.Forms.Panel();
             this.lblSecFollowUps = new System.Windows.Forms.Label();
             this.lblFollowUp = new System.Windows.Forms.Label();
@@ -110,7 +110,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editCategories.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editCategories.Location = new System.Drawing.Point(0, 12);
-            this.editCategories.Mode = Aperture_CRM.Models.ListEditorMode.Categories;
+            this.editCategories.Mode = Aperture_CRM.Models.AdminClient.StoreAdministration.ListEditorMode.Categories;
             this.editCategories.Size = new System.Drawing.Size(852, 462);
             this.editCategories.Name = "editCategories";
             // 
@@ -127,7 +127,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editComplaintTypes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editComplaintTypes.Location = new System.Drawing.Point(0, 12);
-            this.editComplaintTypes.Mode = Aperture_CRM.Models.ListEditorMode.ComplaintTypes;
+            this.editComplaintTypes.Mode = Aperture_CRM.Models.AdminClient.StoreAdministration.ListEditorMode.ComplaintTypes;
             this.editComplaintTypes.Size = new System.Drawing.Size(852, 462);
             this.editComplaintTypes.Name = "editComplaintTypes";
             // 
@@ -144,7 +144,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editFields.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editFields.Location = new System.Drawing.Point(0, 12);
-            this.editFields.Mode = Aperture_CRM.Models.ListEditorMode.CustomFields;
+            this.editFields.Mode = Aperture_CRM.Models.AdminClient.StoreAdministration.ListEditorMode.CustomFields;
             this.editFields.Size = new System.Drawing.Size(852, 462);
             this.editFields.Name = "editFields";
             // 
@@ -161,7 +161,7 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             // 
             this.editRetentionTypes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.editRetentionTypes.Location = new System.Drawing.Point(0, 12);
-            this.editRetentionTypes.Mode = Aperture_CRM.Models.ListEditorMode.RetentionActionTypes;
+            this.editRetentionTypes.Mode = Aperture_CRM.Models.AdminClient.StoreAdministration.ListEditorMode.RetentionActionTypes;
             this.editRetentionTypes.Size = new System.Drawing.Size(852, 462);
             this.editRetentionTypes.Name = "editRetentionTypes";
             // 
@@ -641,16 +641,16 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
 
         private Aperture_CRM.Views.Shared.Components.TabStrip tabSettings;
         private System.Windows.Forms.TabPage tabCategories;
-        private Aperture_CRM.Views.Configure_Store_Settings.ListEditor editCategories;
+        private Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor editCategories;
         private System.Windows.Forms.TabPage tabComplaintTypes;
-        private Aperture_CRM.Views.Configure_Store_Settings.ListEditor editComplaintTypes;
+        private Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor editComplaintTypes;
         private System.Windows.Forms.TabPage tabFields;
-        private Aperture_CRM.Views.Configure_Store_Settings.ListEditor editFields;
+        private Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor editFields;
         private System.Windows.Forms.TabPage tabRetentionTypes;
-        private Aperture_CRM.Views.Configure_Store_Settings.ListEditor editRetentionTypes;
+        private Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ListEditor editRetentionTypes;
         private System.Windows.Forms.TabPage tabThresholds;
         private System.Windows.Forms.TabPage tabEmail;
-        private Aperture_CRM.Views.Configure_Store_Settings.EmailSettingsPanel pnlEmail;
+        private Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.EmailSettingsPanel pnlEmail;
         private System.Windows.Forms.Panel pnlThresholds;
         private System.Windows.Forms.Label lblSecFollowUps;
         private System.Windows.Forms.Label lblFollowUp;

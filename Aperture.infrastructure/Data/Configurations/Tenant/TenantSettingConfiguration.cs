@@ -26,6 +26,8 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
             e.Property(x => x.PromoDailyCap).HasDefaultValue(100);
             e.Property(x => x.PromoConversionWindowDays).HasDefaultValue(30);
             e.Property(x => x.PromoHoldoutPercent).HasDefaultValue((byte)0, "DF_TenantSettings_PromoHoldoutPercent");
+            e.Property(x => x.AutoRetentionEnabled).HasDefaultValue(false, "DF_TenantSettings_AutoRetentionEnabled");
+            e.Property(x => x.AutoRetentionRunHour).HasDefaultValue((byte)8, "DF_TenantSettings_AutoRetentionRunHour");
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_TenantSettings_RiskMultipliers",
@@ -40,6 +42,7 @@ namespace Aperture.Infrastructure.Data.Configurations.Tenant
                 t.HasCheckConstraint("CK_TenantSettings_ComplaintLimit", "[ComplaintTimeLimitDays] BETWEEN 1 AND 90");
                 t.HasCheckConstraint("CK_TenantSettings_PromoConversionWindowDays", "[PromoConversionWindowDays] BETWEEN 1 AND 180");
                 t.HasCheckConstraint("CK_TenantSettings_PromoHoldout", "[PromoHoldoutPercent] BETWEEN 0 AND 50");
+                t.HasCheckConstraint("CK_TenantSettings_AutoRetentionRunHour", "[AutoRetentionRunHour] BETWEEN 0 AND 23");
                 t.HasCheckConstraint("CK_TenantSettings_Promo", "[PromoCooldownDays] BETWEEN 7 AND 365 AND [PromoDailyCap] BETWEEN 1 AND 400");
             });
             e.HasData(new TenantSetting());

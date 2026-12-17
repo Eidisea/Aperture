@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using Aperture.Api.Auth;
 using Aperture.Api.Diagnostics;
 using Aperture.Api.Services;
@@ -57,6 +59,7 @@ builder.Services.AddScoped<IRiskRepository, RiskRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
 builder.Services.AddScoped<IRetentionRepository, RetentionRepository>();
 builder.Services.AddScoped<IRetentionRuleRepository, RetentionRuleRepository>();
+builder.Services.AddScoped<IRetentionAutomationRepository, RetentionAutomationRepository>();
 builder.Services.AddScoped<IEmailRepository, EmailRepository>();
 builder.Services.AddScoped<IMessagingRepository, MessagingRepository>();
 builder.Services.AddScoped<ITenantStatusRepository, TenantStatusRepository>();
@@ -75,6 +78,8 @@ builder.Services.AddScoped<InteractionService>();
 builder.Services.AddScoped<StockService>();
 builder.Services.AddScoped<RetentionService>();
 builder.Services.AddScoped<RetentionRuleService>();
+builder.Services.AddScoped<RetentionAutomationService>();
+builder.Services.AddHostedService<Aperture.Api.BackgroundServices.RetentionAutomationBackgroundService>();
 builder.Services.AddScoped<RiskService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<SettingsService>();
@@ -174,6 +179,44 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 
 builder.Services.AddProblemDetails();
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        ctx.HttpContext.Response.ContentType = "application/problem+json";
+        await ctx.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            type = "https://tools.ietf.org/html/rfc6585#section-4",
+            title = "Too Many Requests",
+            status = 429,
+            detail = "Too many requests from this address. Please wait a minute and try again."
+        }, ct);
+    };
+    var isDev = builder.Environment.IsDevelopment();
+    options.AddPolicy("auth", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = isDev ? 600 : 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+    options.AddPolicy("unsubscribe", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = isDev ? 600 : 60,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+});
+
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
 
 var app = builder.Build();
@@ -235,9 +278,12 @@ if (app.Environment.IsDevelopment())
 app.UseExceptionHandler();
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseWhen(c => !c.Request.Path.StartsWithSegments("/auth"), a => a.UseResponseCompression());   // PERF-08 (BREACH: not next to a token)
+if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<TermsAcceptanceMiddleware>();
 
 app.MapControllers();
 

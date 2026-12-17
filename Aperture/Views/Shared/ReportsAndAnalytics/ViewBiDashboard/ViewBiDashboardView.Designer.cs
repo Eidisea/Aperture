@@ -1,4 +1,4 @@
-namespace Aperture_CRM.Views.View_BI_Dashboard
+namespace Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard
 {
     partial class ViewBiDashboardView
     {

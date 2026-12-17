@@ -69,6 +69,9 @@ namespace Aperture.Api.Services
             if (b.TargetSegment is not (RiskSegments.AtRisk or RiskSegments.Lost))
                 return FieldError("targetSegment", "Pick At risk or Lost.");
             if (b.CooldownDays is int cd && (cd < 0 || cd > 365)) return FieldError("cooldownDays", "Cooldown: between 0 and 365 days.");
+            if (b.MinLifetimeValue is decimal ltv && (ltv < 0 || ltv > 100_000_000m)) return FieldError("minLifetimeValue", "Minimum lifetime value must be 0 or higher.");
+            if (!string.IsNullOrWhiteSpace(b.ExecutionMode) && !RuleExecutionModes.All.Contains(b.ExecutionMode.Trim()))
+                return FieldError("executionMode", $"Pick an execution mode: {string.Join(", ", RuleExecutionModes.All)}.");
             if (b.Conditions == null || b.Conditions.Count == 0) return FieldError("conditions", "Add at least one condition.");
             if (b.Conditions.Count > MaxConditions) return FieldError("conditions", $"Up to {MaxConditions} conditions.");
             for (var i = 0; i < b.Conditions.Count; i++)

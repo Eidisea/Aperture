@@ -59,5 +59,11 @@
 
         /// <summary>Final round P7 (D3=A): optional percentage (0 to 50, default 0 = off) of eligible recipients held out as control to measure incremental lift.</summary>
         public byte PromoHoldoutPercent { get; set; } = 0;
+
+        /// <summary>Phase D: master kill-switch for scheduled autonomous/auto-queue retention engine.</summary>
+        public bool AutoRetentionEnabled { get; set; } = false;
+
+        /// <summary>Phase D: store-local hour (0..23, UTC+08:00, default 8 = 08:00 AM) when daily autonomous retention runs.</summary>
+        public byte AutoRetentionRunHour { get; set; } = 8;
     }
 }

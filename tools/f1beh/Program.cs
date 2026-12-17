@@ -13,13 +13,20 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Retention_Actions;
-using Aperture_CRM.Views.Manage_Users;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
 // Frontend pass F1 checks, text only, against a test API on 7199 (tenant C, Premium, 3 branches). The shell sits off-screen;
 // header clicks are posted as WM_LBUTTONDOWN/UP. Every GET the client sends is logged with its answer, so a sorted list is

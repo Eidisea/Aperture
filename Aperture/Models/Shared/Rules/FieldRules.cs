@@ -1,7 +1,14 @@
 using System.Linq;
 using System.Text.RegularExpressions;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Models.Rules
+namespace Aperture_CRM.Models.Shared.Rules
 {
     /// <summary>
     /// The field rules every form shares (STR-05): each exists once, so Add contact and the quick New contact box

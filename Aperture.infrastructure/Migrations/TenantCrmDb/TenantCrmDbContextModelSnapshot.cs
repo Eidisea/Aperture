@@ -22,6 +22,75 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionAutomationRun", b =>
+                {
+                    b.Property<int>("RunId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RunId"));
+
+                    b.Property<int>("ActionsQueued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0, "DF_RetentionAutomationRuns_ActionsQueued");
+
+                    b.Property<int>("EmailsAutoSent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0, "DF_RetentionAutomationRuns_EmailsAutoSent");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HoldoutsAssigned")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0, "DF_RetentionAutomationRuns_HoldoutsAssigned");
+
+                    b.Property<int>("RulesEvaluated")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0, "DF_RetentionAutomationRuns_RulesEvaluated");
+
+                    b.Property<int>("SkippedCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0, "DF_RetentionAutomationRuns_SkippedCount");
+
+                    b.Property<DateTime>("StartedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("DATEADD(HOUR, 8, SYSUTCDATETIME())", "DF_RetentionAutomationRuns_StartedAt");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TriggerKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("RunId")
+                        .HasName("PK_RetentionAutomationRuns");
+
+                    b.HasIndex("StartedAt")
+                        .HasDatabaseName("IX_RetentionAutomationRuns_StartedAt");
+
+                    b.ToTable("RetentionAutomationRuns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RetentionAutomationRuns_Status", "[Status] IN (N'Running', N'Completed', N'Halted', N'Failed')");
+
+                            t.HasCheckConstraint("CK_RetentionAutomationRuns_TriggerKind", "[TriggerKind] IN (N'Scheduled', N'ManualRun')");
+                        });
+                });
+
             modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", b =>
                 {
                     b.Property<int>("RuleId")
@@ -29,6 +98,14 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RuleId"));
+
+                    b.Property<int?>("AutoSendTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("BlockIfOpenComplaint")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true, "DF_RetentionRules_BlockIfOpenComplaint");
 
                     b.Property<string>("BusinessReason")
                         .IsRequired()
@@ -50,6 +127,13 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("ExecutionMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Manual", "DF_RetentionRules_ExecutionMode");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -59,6 +143,10 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
+
+                    b.Property<decimal?>("MinLifetimeValue")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -90,6 +178,9 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.HasKey("RuleId")
                         .HasName("PK_RetentionRules");
 
+                    b.HasIndex("AutoSendTemplateId")
+                        .HasDatabaseName("IX_RetentionRules_AutoSendTemplateId");
+
                     b.HasIndex("DefaultTemplateId")
                         .HasDatabaseName("IX_RetentionRules_DefaultTemplateId");
 
@@ -109,6 +200,10 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.ToTable("RetentionRules", null, t =>
                         {
                             t.HasCheckConstraint("CK_RetentionRules_CooldownDays", "[CooldownDays] IS NULL OR [CooldownDays] BETWEEN 0 AND 365");
+
+                            t.HasCheckConstraint("CK_RetentionRules_ExecutionMode", "[ExecutionMode] IN (N'Manual', N'AutoQueue', N'Autonomous')");
+
+                            t.HasCheckConstraint("CK_RetentionRules_MinLifetimeValue", "[MinLifetimeValue] IS NULL OR [MinLifetimeValue] >= 0");
 
                             t.HasCheckConstraint("CK_RetentionRules_Priority", "[Priority] BETWEEN 1 AND 9999");
 
@@ -3190,6 +3285,16 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                     b.Property<int>("SettingsId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("AutoRetentionEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false, "DF_TenantSettings_AutoRetentionEnabled");
+
+                    b.Property<byte>("AutoRetentionRunHour")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)8, "DF_TenantSettings_AutoRetentionRunHour");
+
                     b.Property<int>("ComplaintTimeLimitDays")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -3277,6 +3382,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
                     b.ToTable("TenantSettings", t =>
                         {
+                            t.HasCheckConstraint("CK_TenantSettings_AutoRetentionRunHour", "[AutoRetentionRunHour] BETWEEN 0 AND 23");
+
                             t.HasCheckConstraint("CK_TenantSettings_ComplaintLimit", "[ComplaintTimeLimitDays] BETWEEN 1 AND 90");
 
                             t.HasCheckConstraint("CK_TenantSettings_FollowUp", "[InquiryFollowUpDays] BETWEEN 1 AND 60");
@@ -3302,6 +3409,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         new
                         {
                             SettingsId = 1,
+                            AutoRetentionEnabled = false,
+                            AutoRetentionRunHour = (byte)8,
                             ComplaintTimeLimitDays = 7,
                             DefaultCycleDays = 365,
                             EngagementWindowDays = 60,
@@ -3418,6 +3527,12 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
 
             modelBuilder.Entity("Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule", b =>
                 {
+                    b.HasOne("Aperture.Domain.Entities.EmailTemplate", "AutoSendTemplate")
+                        .WithMany()
+                        .HasForeignKey("AutoSendTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RetentionRules_EmailTemplates_AutoSendTemplateId");
+
                     b.HasOne("Aperture.Domain.Entities.EmailTemplate", "DefaultTemplate")
                         .WithMany()
                         .HasForeignKey("DefaultTemplateId")
@@ -3435,6 +3550,8 @@ namespace Aperture.Infrastructure.Migrations.TenantCrmDb
                         .HasForeignKey("UpdatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_RetentionRules_Users_UpdatedByUserId");
+
+                    b.Navigation("AutoSendTemplate");
 
                     b.Navigation("DefaultTemplate");
 

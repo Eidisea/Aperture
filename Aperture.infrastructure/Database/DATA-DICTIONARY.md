@@ -2,8 +2,8 @@
 
 Generated directly from the live SQL Server system catalogs (`sys.tables`, `sys.columns`, `sys.foreign_keys`, `sys.check_constraints`, `sys.default_constraints`, and `sys.extended_properties`) after **Final Round P5–P7 (`final-p9` sync)**.
 
-- **Master (`MasterCrm`):** 11 domain tables, 10 foreign keys (+ `__EFMigrationsHistory`).
-- **Tenant (`TenantA/B/C_Aperture`):** 59 domain tables, 114 foreign keys, 2 views (`vw_CustomerRisk`, `vw_ItemAvailability`), 4 stored procedures (+ `__EFMigrationsHistory`).
+- **Master (`MasterCrm`):** 13 domain tables, 12 foreign keys (+ `__EFMigrationsHistory`).
+- **Tenant (`TenantA/B/C_Aperture`):** 60 domain tables, 115 foreign keys, 2 views (`vw_CustomerRisk`, `vw_ItemAvailability`), 4 stored procedures (+ `__EFMigrationsHistory`).
 - Every domain table carries a SQL Server `MS_Description` extended property (11/11 Master, 59/59 Tenant) and deterministic constraint naming (`PK_`, `FK_`, `UQ_`, `IX_`, `CK_`, `DF_`, 0 system-named defaults).
 
 ---
@@ -145,6 +145,32 @@ Shared platform database holding tenants, subscription plans, per-tenant connect
 | `PlanCode` | `nvarchar(10)` | NOT NULL | — | **PK** |
 | `PlanName` | `nvarchar(50)` | NOT NULL | — | — |
 | `MonthlyFee` | `decimal(10,2)` | NOT NULL | — | — |
+
+### `dbo.TermsVersions`
+**Purpose:** Platform-wide Terms of Service and RA 10173 Data Privacy Policy versions (IsCurrent = 1 marks the active clickwrap version).
+
+| Column | Type | Null | Default | Keys / Constraints |
+|---|---|---|---|---|
+| `TermsVersionId` | `int IDENTITY` | NOT NULL | — | **PK** |
+| `VersionCode` | `nvarchar(20)` | NOT NULL | — | — |
+| `Title` | `nvarchar(120)` | NOT NULL | — | — |
+| `SummaryBullets` | `nvarchar(1000)` | NOT NULL | — | — |
+| `ContentMarkdown` | `nvarchar(max)` | NOT NULL | — | — |
+| `EffectiveAt` | `datetime2` | NOT NULL | — | — |
+| `IsCurrent` | `bit` | NOT NULL | `(CONVERT([bit],(0))) (DF_TermsVersions_IsCurrent)` | — |
+| `CreatedAt` | `datetime2` | NOT NULL | `(sysutcdatetime()) (DF_TermsVersions_CreatedAt)` | — |
+
+### `dbo.UserTermsAcceptances`
+**Purpose:** Immutable audit record of each user clickwrap acceptance of a TermsVersions policy.
+
+| Column | Type | Null | Default | Keys / Constraints |
+|---|---|---|---|---|
+| `AcceptanceId` | `bigint IDENTITY` | NOT NULL | — | **PK** |
+| `UserId` | `nvarchar(450)` | NOT NULL | — | FK → `AspNetUsers(Id) [CASCADE]` |
+| `TermsVersionId` | `int` | NOT NULL | — | FK → `TermsVersions(TermsVersionId) [NO_ACTION]` |
+| `AcceptedAt` | `datetime2` | NOT NULL | `(sysutcdatetime()) (DF_UserTermsAcceptances_AcceptedAt)` | — |
+| `AppVersion` | `nvarchar(40)` | NULL | — | — |
+| `UserAgent` | `nvarchar(200)` | NULL | — | — |
 
 ---
 
@@ -792,6 +818,24 @@ Isolated per-store operational, BI, dynamic retention rules (P6), immutable prom
 | `IsActive` | `bit` | NOT NULL | — | — |
 | `Code` | `nvarchar(20)` | NULL | — | — |
 
+### `dbo.RetentionAutomationRuns`
+**Purpose:** Audit log of scheduled and on-demand autonomous/auto-queue retention engine runs (counts queued, auto-sent, held out, skipped, and halt reason).
+**CHECK constraints:** `CK_RetentionAutomationRuns_Status`: `([Status]=N'Failed' OR [Status]=N'Halted' OR [Status]=N'Completed' OR [Status]=N'Running')`; `CK_RetentionAutomationRuns_TriggerKind`: `([TriggerKind]=N'ManualRun' OR [TriggerKind]=N'Scheduled')`
+
+| Column | Type | Null | Default | Keys / Constraints |
+|---|---|---|---|---|
+| `RunId` | `int IDENTITY` | NOT NULL | — | **PK** |
+| `StartedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime())) (DF_RetentionAutomationRuns_StartedAt)` | — |
+| `FinishedAt` | `datetime2` | NULL | — | — |
+| `TriggerKind` | `nvarchar(20)` | NOT NULL | — | — |
+| `RulesEvaluated` | `int` | NOT NULL | `((0)) (DF_RetentionAutomationRuns_RulesEvaluated)` | — |
+| `ActionsQueued` | `int` | NOT NULL | `((0)) (DF_RetentionAutomationRuns_ActionsQueued)` | — |
+| `EmailsAutoSent` | `int` | NOT NULL | `((0)) (DF_RetentionAutomationRuns_EmailsAutoSent)` | — |
+| `HoldoutsAssigned` | `int` | NOT NULL | `((0)) (DF_RetentionAutomationRuns_HoldoutsAssigned)` | — |
+| `SkippedCount` | `int` | NOT NULL | `((0)) (DF_RetentionAutomationRuns_SkippedCount)` | — |
+| `Status` | `nvarchar(20)` | NOT NULL | — | — |
+| `Summary` | `nvarchar(500)` | NULL | — | — |
+
 ### `dbo.RetentionRuleAudits`
 **Purpose:** Who changed a retention rule, when, and its JSON before and after.
 **CHECK constraints:** `CK_RetentionRuleAudits_Action`: `([Action]=N'Toggled' OR [Action]=N'Reordered' OR [Action]=N'Updated' OR [Action]=N'Created')`
@@ -822,7 +866,7 @@ Isolated per-store operational, BI, dynamic retention rules (P6), immutable prom
 
 ### `dbo.RetentionRules`
 **Purpose:** Store retention rules (final round note 2): when a rule's conditions hold, vw_CustomerRisk puts the customer in its TargetSegment. Lowest Priority wins.
-**CHECK constraints:** `CK_RetentionRules_CooldownDays`: `([CooldownDays] IS NULL OR [CooldownDays]>=(0) AND [CooldownDays]<=(365))`; `CK_RetentionRules_Priority`: `([Priority]>=(1) AND [Priority]<=(9999))`; `CK_RetentionRules_ReasonKind`: `([ReasonKind] IS NULL OR ([ReasonKind]=N'Rating' OR [ReasonKind]=N'Complaint' OR [ReasonKind]=N'Recency'))`; `CK_RetentionRules_TargetSegment`: `([TargetSegment]=N'Lost' OR [TargetSegment]=N'At risk')`
+**CHECK constraints:** `CK_RetentionRules_CooldownDays`: `([CooldownDays] IS NULL OR [CooldownDays]>=(0) AND [CooldownDays]<=(365))`; `CK_RetentionRules_ExecutionMode`: `([ExecutionMode]=N'Autonomous' OR [ExecutionMode]=N'AutoQueue' OR [ExecutionMode]=N'Manual')`; `CK_RetentionRules_MinLifetimeValue`: `([MinLifetimeValue] IS NULL OR [MinLifetimeValue]>=(0))`; `CK_RetentionRules_Priority`: `([Priority]>=(1) AND [Priority]<=(9999))`; `CK_RetentionRules_ReasonKind`: `([ReasonKind] IS NULL OR ([ReasonKind]=N'Rating' OR [ReasonKind]=N'Complaint' OR [ReasonKind]=N'Recency'))`; `CK_RetentionRules_TargetSegment`: `([TargetSegment]=N'Lost' OR [TargetSegment]=N'At risk')`
 
 | Column | Type | Null | Default | Keys / Constraints |
 |---|---|---|---|---|
@@ -841,6 +885,10 @@ Isolated per-store operational, BI, dynamic retention rules (P6), immutable prom
 | `CreatedAt` | `datetime2` | NOT NULL | `(dateadd(hour,(8),sysutcdatetime())) (DF_RetentionRules_CreatedAt)` | — |
 | `UpdatedAt` | `datetime2` | NULL | — | — |
 | `UpdatedByUserId` | `nvarchar(450)` | NULL | — | FK → `Users(UserId) [NO_ACTION]` |
+| `AutoSendTemplateId` | `int` | NULL | — | FK → `EmailTemplates(TemplateId) [NO_ACTION]` |
+| `BlockIfOpenComplaint` | `bit` | NOT NULL | `(CONVERT([bit],(1))) (DF_RetentionRules_BlockIfOpenComplaint)` | — |
+| `ExecutionMode` | `nvarchar(20)` | NOT NULL | `(N'Manual') (DF_RetentionRules_ExecutionMode)` | — |
+| `MinLifetimeValue` | `decimal(12,2)` | NULL | — | — |
 
 ### `dbo.RetentionStatuses`
 **Purpose:** Lookup: Pending, Retained, No response, Lost retention action outcomes.
@@ -912,7 +960,7 @@ Isolated per-store operational, BI, dynamic retention rules (P6), immutable prom
 
 ### `dbo.TenantSettings`
 **Purpose:** Single-row store operational, relative-recency risk, and email throttling thresholds (UC-11).
-**CHECK constraints:** `CK_TenantSettings_ComplaintLimit`: `([ComplaintTimeLimitDays]>=(1) AND [ComplaintTimeLimitDays]<=(90))`; `CK_TenantSettings_FollowUp`: `([InquiryFollowUpDays]>=(1) AND [InquiryFollowUpDays]<=(60))`; `CK_TenantSettings_LowStock`: `([LowStockThreshold]>=(0) AND [LowStockThreshold]<=(1000))`; `CK_TenantSettings_Promo`: `([PromoCooldownDays]>=(7) AND [PromoCooldownDays]<=(365) AND ([PromoDailyCap]>=(1) AND [PromoDailyCap]<=(400)))`; `CK_TenantSettings_PromoConversionWindowDays`: `([PromoConversionWindowDays]>=(1) AND [PromoConversionWindowDays]<=(180))`; `CK_TenantSettings_PromoHoldout`: `([PromoHoldoutPercent]>=(0) AND [PromoHoldoutPercent]<=(50))`; `CK_TenantSettings_RiskCounts`: `([MinPurchasesForPersonalCycle]>=(2) AND [MinPurchasesForPersonalCycle]<=(50) AND ([RatingWindow]>=(1) AND [RatingWindow]<=(50)) AND ([LowRatingThreshold]>=(1.0) AND [LowRatingThreshold]<=(5.0)))`; `CK_TenantSettings_RiskDays`: `([DefaultCycleDays]>=(1) AND [DefaultCycleDays]<=(3650) AND ([MinCycleDays]>=(1) AND [MinCycleDays]<=(3650)) AND ([EngagementWindowDays]>=(1) AND [EngagementWindowDays]<=(3650)) AND ([NewCustomerDays]>=(1) AND [`; `CK_TenantSettings_RiskMultipliers`: `([RecencyMultiplier]>=(1.0) AND [RecencyMultiplier]<=(10) AND ([LostMultiplier]>=(1.0) AND [LostMultiplier]<=(10)) AND [LostMultiplier]>[RecencyMultiplier])`; `CK_TenantSettings_SingleRow`: `([SettingsId]=(1))`
+**CHECK constraints:** `CK_TenantSettings_AutoRetentionRunHour`: `([AutoRetentionRunHour]>=(0) AND [AutoRetentionRunHour]<=(23))`; `CK_TenantSettings_ComplaintLimit`: `([ComplaintTimeLimitDays]>=(1) AND [ComplaintTimeLimitDays]<=(90))`; `CK_TenantSettings_FollowUp`: `([InquiryFollowUpDays]>=(1) AND [InquiryFollowUpDays]<=(60))`; `CK_TenantSettings_LowStock`: `([LowStockThreshold]>=(0) AND [LowStockThreshold]<=(1000))`; `CK_TenantSettings_Promo`: `([PromoCooldownDays]>=(7) AND [PromoCooldownDays]<=(365) AND ([PromoDailyCap]>=(1) AND [PromoDailyCap]<=(400)))`; `CK_TenantSettings_PromoConversionWindowDays`: `([PromoConversionWindowDays]>=(1) AND [PromoConversionWindowDays]<=(180))`; `CK_TenantSettings_PromoHoldout`: `([PromoHoldoutPercent]>=(0) AND [PromoHoldoutPercent]<=(50))`; `CK_TenantSettings_RiskCounts`: `([MinPurchasesForPersonalCycle]>=(2) AND [MinPurchasesForPersonalCycle]<=(50) AND ([RatingWindow]>=(1) AND [RatingWindow]<=(50)) AND ([LowRatingThreshold]>=(1.0) AND [LowRatingThreshold]<=(5.0)))`; `CK_TenantSettings_RiskDays`: `([DefaultCycleDays]>=(1) AND [DefaultCycleDays]<=(3650) AND ([MinCycleDays]>=(1) AND [MinCycleDays]<=(3650)) AND ([EngagementWindowDays]>=(1) AND [EngagementWindowDays]<=(3650)) AND ([NewCustomerDays]>=(1) AND [`; `CK_TenantSettings_RiskMultipliers`: `([RecencyMultiplier]>=(1.0) AND [RecencyMultiplier]<=(10) AND ([LostMultiplier]>=(1.0) AND [LostMultiplier]<=(10)) AND [LostMultiplier]>[RecencyMultiplier])`; `CK_TenantSettings_SingleRow`: `([SettingsId]=(1))`
 
 | Column | Type | Null | Default | Keys / Constraints |
 |---|---|---|---|---|
@@ -933,6 +981,8 @@ Isolated per-store operational, BI, dynamic retention rules (P6), immutable prom
 | `PromoDailyCap` | `int` | NOT NULL | `((100)) (DF_TenantSettings_PromoDailyCap)` | — |
 | `PromoConversionWindowDays` | `int` | NOT NULL | `((30)) (DF_TenantSettings_PromoConversionWindowDays)` | — |
 | `PromoHoldoutPercent` | `tinyint` | NOT NULL | `(CONVERT([tinyint],(0))) (DF_TenantSettings_PromoHoldoutPercent)` | — |
+| `AutoRetentionEnabled` | `bit` | NOT NULL | `(CONVERT([bit],(0))) (DF_TenantSettings_AutoRetentionEnabled)` | — |
+| `AutoRetentionRunHour` | `tinyint` | NOT NULL | `(CONVERT([tinyint],(8))) (DF_TenantSettings_AutoRetentionRunHour)` | — |
 
 ### `dbo.Users`
 **Purpose:** Synchronized tenant staff directory (FK target for all staff audit columns; isolated from MasterCrm).

@@ -22,6 +22,10 @@ namespace Aperture.Domain.Entities.AdminClient.StoreAdministration
         public int? RecommendedActionTypeId { get; set; }
         public int? DefaultTemplateId { get; set; }
         public int? CooldownDays { get; set; }
+        public decimal? MinLifetimeValue { get; set; }
+        public bool BlockIfOpenComplaint { get; set; } = true;
+        public string ExecutionMode { get; set; } = RuleExecutionModes.Manual;
+        public int? AutoSendTemplateId { get; set; }
         public bool IsSystemDefault { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
@@ -30,6 +34,7 @@ namespace Aperture.Domain.Entities.AdminClient.StoreAdministration
         public List<RetentionRuleCondition> Conditions { get; set; } = new();
         public RetentionActionType? RecommendedActionType { get; set; }
         public EmailTemplate? DefaultTemplate { get; set; }
+        public EmailTemplate? AutoSendTemplate { get; set; }
         public TenantUser? UpdatedByUser { get; set; }
     }
 
@@ -107,5 +112,37 @@ namespace Aperture.Domain.Entities.AdminClient.StoreAdministration
     public static class RuleAuditActions
     {
         public const string Created = "Created", Updated = "Updated", Reordered = "Reordered", Toggled = "Toggled";
+    }
+
+    public static class RuleExecutionModes
+    {
+        public const string Manual = "Manual", AutoQueue = "AutoQueue", Autonomous = "Autonomous";
+        public static readonly string[] All = { Manual, AutoQueue, Autonomous };
+    }
+
+    /// <summary>Audit log for each scheduled or manual autonomous retention engine run.</summary>
+    public class RetentionAutomationRun
+    {
+        public int RunId { get; set; }
+        public DateTime StartedAt { get; set; }
+        public DateTime? FinishedAt { get; set; }
+        public string TriggerKind { get; set; } = AutomationTriggerKinds.Scheduled;
+        public int RulesEvaluated { get; set; }
+        public int ActionsQueued { get; set; }
+        public int EmailsAutoSent { get; set; }
+        public int HoldoutsAssigned { get; set; }
+        public int SkippedCount { get; set; }
+        public string Status { get; set; } = AutomationRunStatuses.Running;
+        public string? Summary { get; set; }
+    }
+
+    public static class AutomationTriggerKinds
+    {
+        public const string Scheduled = "Scheduled", ManualRun = "ManualRun";
+    }
+
+    public static class AutomationRunStatuses
+    {
+        public const string Running = "Running", Completed = "Completed", Halted = "Halted", Failed = "Failed";
     }
 }

@@ -3,8 +3,9 @@ using System.Drawing;
 using System.Windows.Forms;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Tenants;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions;
+using Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ViewMasterDashboard;
 
 namespace Aperture_CRM.Views.Shared
 {

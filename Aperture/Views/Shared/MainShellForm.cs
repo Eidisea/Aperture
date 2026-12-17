@@ -4,23 +4,30 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Views.Manage_Users;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Configure_Store_Settings;
-using Aperture_CRM.Views.Generate_PDF_Report;
-using Aperture_CRM.Views.Log_Customer_Interaction;
-using Aperture_CRM.Views.Manage_Customers;
-using Aperture_CRM.Views.Manage_Item_Availability;
-using Aperture_CRM.Views.Manage_Retention_Actions;
-using Aperture_CRM.Views.Message_Staff;
-using Aperture_CRM.Views.Record_Customer_Transaction;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared.Dialogs;
-using Aperture_CRM.Views.View_BI_Dashboard;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers;
+using Aperture_CRM.Views.Shared.CustomerManagement.ManageItemAvailability;
+using Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction;
+using Aperture_CRM.Views.Shared.MessageStaff;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.GeneratePdfReport;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 namespace Aperture_CRM.Views.Shared
 {
@@ -58,7 +65,7 @@ namespace Aperture_CRM.Views.Shared
             new NavItem { Feature = Feature.ItemAvailability, Group = "Work", Icon = Icons.Box, Create = () => new ManageItemAvailabilityView() },
             new NavItem { Feature = Feature.Users, Group = "Store", Icon = Icons.Users, Create = () => new ManageUsersView() },
             new NavItem { Feature = Feature.StoreSettings, Group = "Store", Icon = Icons.Sliders, Create = () => new ConfigureStoreSettingsView() },
-            new NavItem { Feature = Feature.Platform, Group = "Platform", Icon = Icons.Chart, Create = () => new Manage_Tenants.PlatformView() },
+            new NavItem { Feature = Feature.Platform, Group = "Platform", Icon = Icons.Chart, Create = () => new Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions.PlatformView() },
             new NavItem { Feature = Feature.BusinessIntelligence, Group = "Insights", Icon = Icons.Chart, Create = () => new ViewBiDashboardView() },
             new NavItem { Feature = Feature.Retention, Group = "Insights", Icon = Icons.Heart, Create = () => new ManageRetentionActionsView() },
             new NavItem { Feature = Feature.Reports, Group = "Insights", Icon = Icons.File, Create = () => new GeneratePdfReportView() },

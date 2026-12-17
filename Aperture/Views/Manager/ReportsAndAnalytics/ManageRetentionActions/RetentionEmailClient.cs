@@ -3,10 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Manage_Retention_Actions
+namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
 {
     /// <summary>
     /// Phase 8 (D7, UC-07): retention offers by email. Store settings › Email (Admin Client: connect Gmail, templates, limits) and
@@ -79,6 +85,22 @@ namespace Aperture_CRM.Views.Manage_Retention_Actions
         public Task<List<EmailSendResult>> SendAsync(EmailOfferRequest r) => ApiClient.PostAsync<List<EmailSendResult>>("tenant/email/send", r);
         public Task<EmailSendView> RetryAsync(int sendId) => ApiClient.PostAsync<EmailSendView>($"tenant/email/sends/{sendId}/retry", new { });
         public Task<List<EmailSendView>> SendsForActionAsync(int actionId) => ApiClient.GetAsync<List<EmailSendView>>($"tenant/email/sends?actionId={actionId}");
+        public Task<List<EmailSendView>> RecentSendsAsync() => ApiClient.GetAsync<List<EmailSendView>>("tenant/email/sends");
+        public Task<SendEvidenceView> SendEvidenceAsync(int sendId) => ApiClient.GetAsync<SendEvidenceView>($"tenant/email/sends/{sendId}/evidence");
+        public Task<ActionEvidenceView> ActionEvidenceAsync(int actionId) => ApiClient.GetAsync<ActionEvidenceView>($"tenant/retention/actions/{actionId}/evidence");
+        public Task<PromotionHoldoutSummaryView> HoldoutsAsync() => ApiClient.GetAsync<PromotionHoldoutSummaryView>("tenant/email/holdouts");
+
+        public Task<List<EmailTemplateCategoryLink>> TemplateCategoriesAsync(int templateId) =>
+            ApiClient.GetAsync<List<EmailTemplateCategoryLink>>($"tenant/email/templates/{templateId}/categories");
+
+        public Task SaveTemplateCategoriesAsync(int templateId, List<int> categoryIds) =>
+            ApiClient.PutAsync($"tenant/email/templates/{templateId}/categories", new { categoryIds });
+
+        public async Task<List<Category>> ActiveCategoriesAsync()
+        {
+            var p = await Lookups.PageAsync<Category>("tenant/categories", "", 1, 100, CancellationToken.None, ("includeInactive", false));
+            return p?.Items ?? new List<Category>();
+        }
 
         public const int MaxPerSend = 20;
     }

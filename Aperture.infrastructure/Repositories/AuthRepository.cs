@@ -1,4 +1,5 @@
 using Aperture.Domain.Entities;
+using Aperture.Domain.Entities.Shared.Auth;
 using Aperture.Domain.Interfaces;
 using Aperture.Domain.Models.Auth;
 using Aperture.Domain.Models.Common;
@@ -8,6 +9,7 @@ using Aperture.Infrastructure.Identity;
 using Aperture.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Aperture.Infrastructure.Repositories
 {
@@ -18,12 +20,16 @@ namespace Aperture.Infrastructure.Repositories
 
         private readonly UserManager<ApplicationUser> _users;
         private readonly MasterCrmDbContext _master;
+        private readonly IMemoryCache _cache;
 
-        public AuthRepository(UserManager<ApplicationUser> users, MasterCrmDbContext master)
+        public AuthRepository(UserManager<ApplicationUser> users, MasterCrmDbContext master, IMemoryCache cache)
         {
             _users = users;
             _master = master;
+            _cache = cache;
         }
+
+        private static string TermsCacheKey(string userId) => "tos:" + userId;
 
         public async Task<RepoResult<AuthenticatedUser>> AuthenticateAsync(string username, string password)
         {
@@ -79,10 +85,13 @@ namespace Aperture.Infrastructure.Repositories
             await _master.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LastSignInAt, now));
             user.LastSignInAt = now;
 
+            var (accepted, currentVersion) = await GetTermsStatusAsync(user.Id);
+            var mustAccept = currentVersion != null && !accepted;
+
             return RepoResult<AuthenticatedUser>.Ok(new AuthenticatedUser(
                 user.Id, user.ShortName, user.FullName, role, user.BranchId, user.MustChangePassword,
                 company?.CompanyId, company?.CompanyCode, company?.CompanyName, company?.PlanCode,
-                company?.SubscriptionStart, company?.SubscriptionEnd));
+                company?.SubscriptionStart, company?.SubscriptionEnd, mustAccept, currentVersion));
         }
 
         public async Task<RepoError?> ChangePasswordAsync(string userId, string currentPassword, string newPassword)
@@ -100,6 +109,76 @@ namespace Aperture.Infrastructure.Repositories
                 await _users.UpdateAsync(user);
             }
             return null;
+        }
+
+        public async Task<TermsVersionDto?> GetCurrentTermsAsync(string userId, CancellationToken ct = default)
+        {
+            var cur = await _master.TermsVersions.AsNoTracking()
+                .Where(t => t.IsCurrent)
+                .OrderByDescending(t => t.TermsVersionId)
+                .FirstOrDefaultAsync(ct);
+            if (cur == null) return null;
+            var accepted = await _master.UserTermsAcceptances.AsNoTracking()
+                .AnyAsync(a => a.UserId == userId && a.TermsVersionId == cur.TermsVersionId, ct);
+            return new TermsVersionDto(cur.VersionCode, cur.Title, cur.SummaryBullets, cur.ContentMarkdown, cur.EffectiveAt, accepted);
+        }
+
+        public async Task<RepoResult<AcceptTermsResult>> AcceptTermsAsync(
+            string userId, string versionCode, string? appVersion, string? userAgent, CancellationToken ct = default)
+        {
+            var code = versionCode.Trim();
+            var ver = await _master.TermsVersions.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.VersionCode == code && t.IsCurrent, ct);
+            if (ver == null)
+                return RepoResult<AcceptTermsResult>.Fail(RepoErrors.Field("versionCode", "That Terms of Service version is not the current active version."));
+
+            var existing = await _master.UserTermsAcceptances.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.UserId == userId && a.TermsVersionId == ver.TermsVersionId, ct);
+            if (existing != null)
+            {
+                _cache.Set(TermsCacheKey(userId), (true, (string?)ver.VersionCode), TimeSpan.FromMinutes(2));
+                return RepoResult<AcceptTermsResult>.Ok(new AcceptTermsResult(ver.VersionCode, existing.AcceptedAt));
+            }
+
+            var now = DateTime.UtcNow;
+            var row = new UserTermsAcceptance
+            {
+                UserId = userId,
+                TermsVersionId = ver.TermsVersionId,
+                AcceptedAt = now,
+                AppVersion = string.IsNullOrWhiteSpace(appVersion) ? null : appVersion.Trim()[..Math.Min(40, appVersion.Trim().Length)],
+                UserAgent = string.IsNullOrWhiteSpace(userAgent) ? null : userAgent.Trim()[..Math.Min(200, userAgent.Trim().Length)]
+            };
+            _master.UserTermsAcceptances.Add(row);
+            try { await _master.SaveChangesAsync(ct); }
+            catch (DbUpdateException)
+            {
+                var again = await _master.UserTermsAcceptances.AsNoTracking()
+                    .FirstOrDefaultAsync(a => a.UserId == userId && a.TermsVersionId == ver.TermsVersionId, ct);
+                if (again != null) now = again.AcceptedAt;
+            }
+            _cache.Set(TermsCacheKey(userId), (true, (string?)ver.VersionCode), TimeSpan.FromMinutes(2));
+            return RepoResult<AcceptTermsResult>.Ok(new AcceptTermsResult(ver.VersionCode, now));
+        }
+
+        public async Task<(bool Accepted, string? CurrentVersion)> GetTermsStatusAsync(string userId, CancellationToken ct = default)
+        {
+            if (_cache.TryGetValue(TermsCacheKey(userId), out (bool Accepted, string? CurrentVersion) cached))
+                return cached;
+
+            var cur = await _master.TermsVersions.AsNoTracking()
+                .Where(t => t.IsCurrent)
+                .Select(t => new { t.TermsVersionId, t.VersionCode })
+                .FirstOrDefaultAsync(ct);
+            if (cur == null)
+                return (true, null);
+
+            var accepted = await _master.UserTermsAcceptances.AsNoTracking()
+                .AnyAsync(a => a.UserId == userId && a.TermsVersionId == cur.TermsVersionId, ct);
+            var status = (accepted, (string?)cur.VersionCode);
+            // Only cache accepted state aggressively; unaccepted state is short-lived (10s) so acceptance/tests reflect immediately.
+            _cache.Set(TermsCacheKey(userId), status, accepted ? TimeSpan.FromMinutes(2) : TimeSpan.FromSeconds(10));
+            return status;
         }
     }
 }

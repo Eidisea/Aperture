@@ -12,13 +12,19 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Components;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
 // Frontend pass F7: the final set, every screen at 100% and 150% after F1 to F7 (manager.main, aperture.admin and superadmin;
 // tenant C) against the test API on 7199, read-only. Args: 100|150 <out folder>. "100" makes the thread DPI-unaware before
@@ -140,19 +146,19 @@ static class Program
         Snap(shell, "customers");
         var first = (await ApiClient.GetAsync<Paged<CustomerSummary>>("tenant/customers?page=1&size=1")).Items.FirstOrDefault();
         await CustomerSplit(shell, customers);
-        if (first != null) await Panel(shell, new Aperture_CRM.Views.Manage_Customers.CustomerPanel(first.CustomerId), "customer-panel");
-        await Panel(shell, new Aperture_CRM.Views.Manage_Customers.ContactPanel(), "contact-panel");
+        if (first != null) await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers.CustomerPanel(first.CustomerId), "customer-panel");
+        await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers.ContactPanel(), "contact-panel");
         await Screen(shell, Feature.Transactions, "sales");
-        await Panel(shell, new Aperture_CRM.Views.Record_Customer_Transaction.RecordSalePanel(), "record-sale");
+        await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction.RecordSalePanel(), "record-sale");
         await Screen(shell, Feature.Interactions, "interactions");
-        await Panel(shell, new Aperture_CRM.Views.Log_Customer_Interaction.LogInteractionPanel(), "log-interaction");
+        await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction.LogInteractionPanel(), "log-interaction");
         await Screen(shell, Feature.ItemAvailability, "stock");
         // the item drawer: price, restock state and the waitlist (an item someone is waiting for, if any)
         var stockItems = (await ApiClient.GetAsync<Paged<AvailabilityView>>("tenant/availability?page=1&size=100")).Items;
         var waited = stockItems.FirstOrDefault(a => a.WaitingCustomers > 0) ?? stockItems.FirstOrDefault();
-        if (waited != null) await Panel(shell, new Aperture_CRM.Views.Manage_Item_Availability.ItemPanel(waited.ProductId), "item-panel");
+        if (waited != null) await Panel(shell, new Aperture_CRM.Views.Shared.CustomerManagement.ManageItemAvailability.ItemPanel(waited.ProductId), "item-panel");
         await Screen(shell, Feature.BusinessIntelligence, "dashboard", 9000);
-        var dash = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.View_BI_Dashboard.ViewBiDashboardView>().FirstOrDefault();
+        var dash = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard.ViewBiDashboardView>().FirstOrDefault();
         if (dash != null)
         {
             // the graphs: View records, the month axes, this month marked "so far"
@@ -180,9 +186,9 @@ static class Program
             Snap(shell, "retention-board");
             var board = (ActionBoard)retention.Controls.Find("boardActions", true)[0];
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-            var rows = (System.Collections.Generic.List<Aperture_CRM.Models.Rows.ActionListRow>)typeof(ActionBoard).GetField("_rows", flags).GetValue(board);
+            var rows = (System.Collections.Generic.List<Aperture_CRM.Models.Manager.ReportsAndAnalytics.ActionListRow>)typeof(ActionBoard).GetField("_rows", flags).GetValue(board);
             var pick = rows.FirstOrDefault(r => r.Status == "Pending") ?? rows.FirstOrDefault();
-            if (pick != null) typeof(ActionBoard).GetMethod("Select", flags, null, new[] { typeof(Aperture_CRM.Models.Rows.ActionListRow) }, null).Invoke(board, new object[] { pick });
+            if (pick != null) typeof(ActionBoard).GetMethod("Select", flags, null, new[] { typeof(Aperture_CRM.Models.Manager.ReportsAndAnalytics.ActionListRow) }, null).Invoke(board, new object[] { pick });
             await Task.Delay(2500);
             Snap(shell, "retention-board-selected");
             Log.AppendLine($"retention-board: selected {(board.Selected == null ? "none" : board.Selected.CustomerName + " / " + board.Selected.Status)}");
@@ -200,11 +206,11 @@ static class Program
         Quiet(shell);
         Snap(shell, "admin-home");
         await Screen(shell, Feature.Users, "users");
-        (shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Manage_Users.ManageUsersView>().FirstOrDefault())?.ShowTab("Branches");
+        (shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.ManageUsersView>().FirstOrDefault())?.ShowTab("Branches");
         await Task.Delay(3500);
         Snap(shell, "branches");
-        await Panel(shell, new Aperture_CRM.Views.Manage_Users.UserPanel(), "user-panel");
-        var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.Configure_Store_Settings.ConfigureStoreSettingsView;
+        await Panel(shell, new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.UserPanel(), "user-panel");
+        var settings = shell.Open(Feature.StoreSettings) as Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings.ConfigureStoreSettingsView;
         await Task.Delay(4000);
         Snap(shell, "settings");
         var rule = shell.Controls.Find("nudRecency", true).OfType<Control>().FirstOrDefault();   // U6: a field's help shows in the Rules header
@@ -222,7 +228,7 @@ static class Program
         shell = NewShell();
         await Task.Delay(5000);
         Snap(shell, "platform");
-        (shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Manage_Tenants.PlatformView>().FirstOrDefault())?.ShowTab("Tenants");
+        (shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions.PlatformView>().FirstOrDefault())?.ShowTab("Tenants");
         await Task.Delay(3500);
         Snap(shell, "platform-tenants");
         shell.Close();
@@ -284,7 +290,7 @@ static class Program
     {
         var home = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Shared.HomeView>().FirstOrDefault();
         var grid = home == null ? null : (DataGridView)home.Controls.Find("dgvNeeds", true)[0];
-        var row = grid?.Rows.Cast<DataGridViewRow>().Select(r => r.DataBoundItem as Aperture_CRM.Models.Rows.HomeNeedRow).FirstOrDefault(r => r?.Type == "ready");
+        var row = grid?.Rows.Cast<DataGridViewRow>().Select(r => r.DataBoundItem as Aperture_CRM.Models.Shared.Home.HomeNeedRow).FirstOrDefault(r => r?.Type == "ready");
         if (row == null) { Log.AppendLine("home-undo: no ready-to-call row"); Flush(); return; }
         try
         {
@@ -330,11 +336,11 @@ static class Program
         grid.CurrentCell = grid.Rows[0].Cells[col];
         await Task.Delay(2500);
         Snap(shell, "customers-split");
-        var before = Aperture_CRM.Views.Manage_Customers.CustomerPanel.RecordLoads;
+        var before = Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers.CustomerPanel.RecordLoads;
         var n = Math.Min(20, grid.Rows.Count);
         for (var i = 1; i < n; i++) { grid.CurrentCell = grid.Rows[i].Cells[col]; await Task.Delay(80); }
         await Task.Delay(1500);
-        Log.AppendLine($"customers-split: arrowed through {n} rows, {Aperture_CRM.Views.Manage_Customers.CustomerPanel.RecordLoads - before} record loads");
+        Log.AppendLine($"customers-split: arrowed through {n} rows, {Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers.CustomerPanel.RecordLoads - before} record loads");
         Flush();
         Snap(shell, "customers-split-after");
         foreach (var p in All<SidePanelBase>(customers).ToList()) p.ClosePanel();
@@ -344,7 +350,7 @@ static class Program
     /// <summary>U7: the saved PDF is the previewed bytes. Saves into the scratch folder next to the harness, not Documents.</summary>
     static async Task ReportBytes(MainShellForm shell)
     {
-        var view = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Generate_PDF_Report.GeneratePdfReportView>().FirstOrDefault();
+        var view = shell.Controls.Find("pnlContent", true)[0].Controls.OfType<Aperture_CRM.Views.Shared.ReportsAndAnalytics.GeneratePdfReport.GeneratePdfReportView>().FirstOrDefault();
         if (view == null) return;
         for (var i = 0; i < 40 && !view.PreviewReady; i++) await Task.Delay(250);
         await Task.Delay(3000);   // WebView2 starts and the viewer draws the first page

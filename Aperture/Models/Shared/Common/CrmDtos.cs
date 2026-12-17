@@ -2,8 +2,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using Aperture_CRM.Properties;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Models
+namespace Aperture_CRM.Models.Shared.Common
 {
     // Client-side shapes of the /tenant API. Names match the API's JSON.
 
@@ -347,6 +353,11 @@ namespace Aperture_CRM.Models
         public int RatingWindow { get; set; }
         public decimal LowRatingThreshold { get; set; }
         public int NewCustomerDays { get; set; }
+        // Phase D / P7: Autonomous retention & promotion attribution
+        public bool AutoRetentionEnabled { get; set; }
+        public byte AutoRetentionRunHour { get; set; } = 8;
+        public int PromoConversionWindowDays { get; set; } = 30;
+        public byte PromoHoldoutPercent { get; set; }
     }
 
     /// <summary>GET /tenant/risk: one customer from vw_CustomerRisk.</summary>
@@ -366,6 +377,10 @@ namespace Aperture_CRM.Models
         public string Reasons { get; set; }
         public int? PendingActionId { get; set; }   // the Pending retention action, if any
         public string PendingAction { get; set; }
+        public int? MatchedRuleId { get; set; }
+        public string MatchedRule { get; set; }
+        public int? RecommendedActionTypeId { get; set; }
+        public int? RecommendedTemplateId { get; set; }
     }
 
     /// <summary>A retention action (UC-07, Lab 2 Phase 12).</summary>

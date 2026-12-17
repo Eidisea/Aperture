@@ -2,6 +2,7 @@ using Aperture.Api.Auth;
 using Aperture.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aperture.Api.Controllers.Auth
 {
@@ -17,6 +18,7 @@ namespace Aperture.Api.Controllers.Auth
 
         [HttpPost("login")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public Task<IResult> Login([FromBody] LoginRequest request) =>
             _auth.LoginAsync(request);
 
@@ -24,6 +26,16 @@ namespace Aperture.Api.Controllers.Auth
         [Authorize]
         public Task<IResult> ChangePassword([FromBody] ChangePasswordRequest body) =>
             _auth.ChangePasswordAsync(body, User);
+
+        [HttpGet("terms/current")]
+        [Authorize]
+        public Task<IResult> GetCurrentTerms(CancellationToken ct) =>
+            _auth.GetCurrentTermsAsync(User, ct);
+
+        [HttpPost("terms/accept")]
+        [Authorize]
+        public Task<IResult> AcceptTerms([FromBody] AcceptTermsRequest? body, CancellationToken ct) =>
+            _auth.AcceptTermsAsync(body, User, HttpContext, ct);
 
         [HttpGet("me")]
         [Authorize]

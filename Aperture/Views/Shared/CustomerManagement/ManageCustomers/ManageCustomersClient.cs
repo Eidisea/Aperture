@@ -3,14 +3,23 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
-using Aperture_CRM.Models.Rows;
-using Aperture_CRM.Models.Rules;
 using Aperture_CRM.Services;
 using Aperture_CRM.Services.Offline;
 using Newtonsoft.Json.Linq;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Rules;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Manage_Customers
+namespace Aperture_CRM.Views.Shared.CustomerManagement.ManageCustomers
 {
     /// <summary>
     /// UC Manage customers: the list, a customer's panel and history, Add or Edit contact (with its rules and the offline

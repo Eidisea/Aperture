@@ -12,12 +12,18 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Retention_Actions;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
 // Frontend pass F3: Users & Branches, the branch panel, a user's branch picker and the top-bar switcher (aperture.admin,
 // Premium), the read-only branch pill (manager.itpark) and plain Users (admin, Basic) against the test API on 7199.
@@ -114,18 +120,18 @@ static class Program
         await Task.Delay(7000);
         Quiet(shell);
         Snap(shell, "admin-home-switcher");
-        var users = (Aperture_CRM.Views.Manage_Users.ManageUsersView)shell.Open(Feature.Users);
+        var users = (Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.ManageUsersView)shell.Open(Feature.Users);
         await Task.Delay(4000);
         Snap(shell, "users-tab");
         var seaside = (await ApiClient.GetAsync<Paged<UserView>>("tenant/users?q=staff.seaside&page=1&size=5")).Items.First(u => u.Username == "staff.seaside");
-        await Panel(shell, new Aperture_CRM.Views.Manage_Users.UserPanel(seaside), "user-branch-panel");
-        await Panel(shell, new Aperture_CRM.Views.Manage_Users.UserPanel(), "add-user-panel");
+        await Panel(shell, new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.UserPanel(seaside), "user-branch-panel");
+        await Panel(shell, new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.UserPanel(), "add-user-panel");
         users.ShowTab("Branches");
         await Task.Delay(3500);
         Snap(shell, "branches-tab");
         var branches = (await ApiClient.GetAsync<Paged<BranchView>>("tenant/branches?page=1&size=50&includeInactive=true")).Items;
-        await Panel(shell, new Aperture_CRM.Views.Manage_Users.BranchPanel(branches.First(b => b.IsMain)), "main-branch-panel");
-        await Panel(shell, new Aperture_CRM.Views.Manage_Users.BranchPanel(null), "add-branch-panel");
+        await Panel(shell, new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches.BranchPanel(branches.First(b => b.IsMain)), "main-branch-panel");
+        await Panel(shell, new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches.BranchPanel(null), "add-branch-panel");
         shell.Close();
         Session.End();
 

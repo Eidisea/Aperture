@@ -4,13 +4,19 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Views.Manage_Retention_Actions;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions;
 
-namespace Aperture_CRM.Views.Configure_Store_Settings
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSettings
 {
     /// <summary>
     /// Store settings (plan 5.12; UI Guide P5; Admin Client): Categories (with Kind), Complaint types and Custom fields,
@@ -37,44 +43,68 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             if (!new RetentionEmailClient().CanManage) tabSettings.TabPages.Remove(tabEmail);   // phase 8: Standard and up, Admin Client
             BuildListsAndRules();
             _thresholdsLoaded = true;
-            await Task.WhenAll(_cards.Select(c => c.LoadAsync()).Concat(new[] { LoadThresholdsAsync() }));
+            await Task.WhenAll(_cards.Select(c => c.LoadAsync()).Concat(new[] { LoadThresholdsAsync(), LoadAutomationAsync() }));
         }
 
-        /// <summary>Opens a tab by its text. The old tab names ("Custom fields", "Thresholds"…) open Lists and rules.</summary>
+        /// <summary>Opens a tab by its text. Preserves legacy names ("Email", "Custom fields", "Thresholds") and new sections.</summary>
         public void ShowTab(string text)
         {
             if (_lists == null) BuildListsAndRules();
-            tabSettings.SelectedTab = text == "Email" && tabSettings.TabPages.Contains(tabEmail) ? tabEmail : _lists;
+            if (text == "Email" && tabSettings.TabPages.Contains(tabEmail)) tabSettings.SelectedTab = tabEmail;
+            else if (text == "Retention rules" && _tabDynamicRules != null && tabSettings.TabPages.Contains(_tabDynamicRules)) tabSettings.SelectedTab = _tabDynamicRules;
+            else if ((text == "Catalogs" || text == "Categories" || text == "Custom fields") && _tabCatalogs != null && tabSettings.TabPages.Contains(_tabCatalogs)) tabSettings.SelectedTab = _tabCatalogs;
+            else tabSettings.SelectedTab = _lists;
         }
 
-        // ---------------- U6: Lists and rules ----------------
-        private TabPage _lists;
-        private Panel _listsHost;
+        // ---------------- Unified Settings Hub (Thresholds & Automation + Dynamic Rules + Email + Catalogs) ----------------
+        private TabPage _lists, _tabDynamicRules, _tabCatalogs;
+        private Panel _listsHost, _catalogsHost, _pnlAutomation;
+        private RetentionRulesPanel _rulesPanel;
         private readonly List<StoreListCard> _cards = new List<StoreListCard>();
-        private Label _rulesTitle, _ruleHelp;
+        private Label _rulesTitle, _ruleHelp, _lblAutoTitle, _lblAutoStatus, _lblAutoRunMsg;
+        private CheckBox _chkAutoEnabled;
+        private NumericUpDown _nudAutoHour, _nudConvWindow, _nudHoldoutPct;
+        private Button _btnRunAutoNow;
+        private DataGridView _dgvAutoRuns;
         private (Label Label, NumericUpDown Box, Label Help)[] _followRules, _riskRules;
         private const string RuleHelpDefault = "Select a field to see what it changes.";
 
         private void BuildListsAndRules()
         {
             if (_lists != null) return;
-            _lists = new TabPage("Lists and rules") { Name = "tabListsRules", UseVisualStyleBackColor = false };
+            _lists = new TabPage("Thresholds & automation") { Name = "tabListsRules", UseVisualStyleBackColor = false };
             _listsHost = new Panel { Name = "pnlListsRules", Dock = DockStyle.Fill, AutoScroll = true };
             _lists.Controls.Add(_listsHost);
+
+            _tabCatalogs = new TabPage("Catalogs") { Name = "tabCatalogs", UseVisualStyleBackColor = false };
+            _catalogsHost = new Panel { Name = "pnlCatalogs", Dock = DockStyle.Fill, AutoScroll = true };
+            _tabCatalogs.Controls.Add(_catalogsHost);
+
             var modes = new List<ListEditorMode> { ListEditorMode.Categories, ListEditorMode.ComplaintTypes, ListEditorMode.CustomFields };
             if (_client.ShowsRetention) modes.Add(ListEditorMode.RetentionActionTypes);
-            foreach (var m in modes) { var card = new StoreListCard(m); _cards.Add(card); _listsHost.Controls.Add(card); }
+            foreach (var m in modes) { var card = new StoreListCard(m); _cards.Add(card); _catalogsHost.Controls.Add(card); }
 
-            // the old one-list tabs and the Thresholds tab give way to this one
+            // the old one-list tabs and the Thresholds tab give way to the unified workspace
             foreach (var old in new[] { tabCategories, tabComplaintTypes, tabFields, tabRetentionTypes, tabThresholds })
                 if (tabSettings.TabPages.Contains(old)) tabSettings.TabPages.Remove(old);
             tabSettings.TabPages.Insert(0, _lists);
+
+            if (_client.ShowsRetention)
+            {
+                _tabDynamicRules = new TabPage("Retention rules") { Name = "tabDynamicRules", UseVisualStyleBackColor = false };
+                _rulesPanel = new RetentionRulesPanel { Dock = DockStyle.Fill };
+                _tabDynamicRules.Controls.Add(_rulesPanel);
+                tabSettings.TabPages.Insert(1, _tabDynamicRules);
+            }
+            tabSettings.TabPages.Add(_tabCatalogs);
             tabSettings.SelectedTab = _lists;
+
+            BuildAutomationCard();
 
             pnlThresholds.Parent = _listsHost;
             pnlThresholds.Dock = DockStyle.None;
             pnlThresholds.AutoScroll = false;
-            _rulesTitle = new Label { Name = "lblRulesTitle", Text = "Rules", Tag = "card-title", AutoSize = true };
+            _rulesTitle = new Label { Name = "lblRulesTitle", Text = "Thresholds & scoring rules", Tag = "card-title", AutoSize = true };
             _ruleHelp = new Label { Name = "lblRuleHelp", Text = RuleHelpDefault, Tag = "hint", AutoSize = false, AutoEllipsis = true };
             pnlThresholds.Controls.Add(_rulesTitle);
             pnlThresholds.Controls.Add(_ruleHelp);
@@ -110,7 +140,67 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                 rule.Box.Leave += (s, e) => _ruleHelp.Text = RuleHelpDefault;
             }
             _listsHost.Resize += (s, e) => LayoutListsAndRules();
+            _catalogsHost.Resize += (s, e) => LayoutCatalogs();
             LayoutListsAndRules();
+            LayoutCatalogs();
+        }
+
+        private void BuildAutomationCard()
+        {
+            _pnlAutomation = new Panel { Name = "pnlAutomation", Tag = "card", BackColor = Tokens.Surface, Visible = _client.ShowsRetention };
+            _lblAutoTitle = new Label { Text = "Autonomous retention & promotion attribution", Tag = "card-title", AutoSize = true };
+            _lblAutoStatus = new Label { Name = "lblAutoStatus", Text = "Safe mode: automation disabled.", Tag = "hint", AutoSize = true };
+            _chkAutoEnabled = new CheckBox { Name = "chkAutoRetentionEnabled", Text = "Enable daily autonomous retention sweep (respects daily cap && Gmail kill-switch)", UseMnemonic = false, AutoSize = true };
+            _nudAutoHour = new NumericUpDown { Name = "nudAutoRunHour", Minimum = 0, Maximum = 23, Value = 8, Width = 72 };
+            _nudConvWindow = new NumericUpDown { Name = "nudConvWindowDays", Minimum = 1, Maximum = 365, Value = 30, Width = 72 };
+            _nudHoldoutPct = new NumericUpDown { Name = "nudHoldoutPct", Minimum = 0, Maximum = 50, Value = 0, Width = 72 };
+            _btnRunAutoNow = new Button { Name = "btnRunAutomationNow", Text = "Run automation now", Tag = "secondary", Width = 156, Height = 32 };
+            _lblAutoRunMsg = new Label { Name = "lblAutoRunMsg", AutoSize = true };
+            _dgvAutoRuns = new DataGridView
+            {
+                Name = "dgvAutoRuns",
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                RowHeadersVisible = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = Tokens.Surface,
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            _dgvAutoRuns.Columns.Add("colRunAt", "Started");
+            _dgvAutoRuns.Columns.Add("colTrigger", "Trigger");
+            _dgvAutoRuns.Columns.Add("colQueued", "Queued");
+            _dgvAutoRuns.Columns.Add("colSent", "Auto-sent");
+            _dgvAutoRuns.Columns.Add("colHoldout", "Holdouts");
+            _dgvAutoRuns.Columns.Add("colStatus", "Status");
+            _dgvAutoRuns.Columns.Add("colSummary", "Summary");
+
+            _btnRunAutoNow.Click += async (s, e) => await RunAutomationNowAsync();
+
+            var lblHour = new Label { Name = "lblAutoHour", Text = "Daily run hour (UTC+8)", Tag = "field-label", AutoSize = true };
+            var lblWin = new Label { Name = "lblConvWindow", Text = "Conversion window (days)", Tag = "field-label", AutoSize = true };
+            var lblHold = new Label { Name = "lblHoldoutPct", Text = "Holdout control group (%)", Tag = "field-label", AutoSize = true };
+
+            _pnlAutomation.Controls.AddRange(new Control[]
+            {
+                _lblAutoTitle, _lblAutoStatus, _chkAutoEnabled,
+                lblHour, _nudAutoHour, lblWin, _nudConvWindow, lblHold, _nudHoldoutPct,
+                _btnRunAutoNow, _lblAutoRunMsg, _dgvAutoRuns
+            });
+            UiTheme.Apply(_pnlAutomation);
+            _listsHost.Controls.Add(_pnlAutomation);
+        }
+
+        private void LayoutCatalogs()
+        {
+            if (_catalogsHost == null || _catalogsHost.ClientSize.Width <= 0) return;
+            int px(float v) => UiTheme.Px(this, v);
+            var gap = px(Tokens.S3);
+            var width = _catalogsHost.ClientSize.Width - px(4);
+            var cardWidth = (width - gap * (_cards.Count - 1)) / Math.Max(1, _cards.Count);
+            var h = Math.Max(px(360), _catalogsHost.ClientSize.Height - gap * 2);
+            for (var i = 0; i < _cards.Count; i++)
+                _cards[i].SetBounds(i * (cardWidth + gap), gap - _catalogsHost.VerticalScroll.Value, cardWidth, h);
         }
 
         private void LayoutListsAndRules()
@@ -118,13 +208,36 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             if (_listsHost == null || _listsHost.ClientSize.Width <= 0) return;
             int px(float v) => UiTheme.Px(this, v);
             var gap = px(Tokens.S3);
-            var width = _listsHost.ClientSize.Width - px(2);
+            var width = _listsHost.ClientSize.Width - px(18);
             var rulesHeight = LayoutRules(width);
-            var cardsHeight = Math.Max(px(200), _listsHost.ClientSize.Height - rulesHeight - gap * 2);
-            var top = gap;
-            var cardWidth = (width - gap * (_cards.Count - 1)) / Math.Max(1, _cards.Count);
-            for (var i = 0; i < _cards.Count; i++) _cards[i].SetBounds(i * (cardWidth + gap), top - _listsHost.VerticalScroll.Value, cardWidth, cardsHeight);
-            pnlThresholds.SetBounds(0, top + cardsHeight + gap - _listsHost.VerticalScroll.Value, width, rulesHeight);
+            var y = gap - _listsHost.VerticalScroll.Value;
+            pnlThresholds.SetBounds(0, y, width, rulesHeight);
+
+            if (_pnlAutomation != null && _pnlAutomation.Visible)
+            {
+                var pad = px(16);
+                _pnlAutomation.SetBounds(0, pnlThresholds.Bottom + gap, width, px(268));
+                _lblAutoTitle.Location = new Point(pad, px(12));
+                _btnRunAutoNow.SetBounds(width - pad - px(158), px(10), px(158), px(Tokens.HButton));
+                _lblAutoStatus.Location = new Point(pad, _lblAutoTitle.Bottom + px(4));
+                _chkAutoEnabled.Location = new Point(pad, _lblAutoStatus.Bottom + px(10));
+
+                var rowY = _chkAutoEnabled.Bottom + px(10);
+                var colW = Math.Max(px(160), (width - pad * 2) / 3);
+                var lblHour = _pnlAutomation.Controls["lblAutoHour"];
+                var lblWin = _pnlAutomation.Controls["lblConvWindow"];
+                var lblHold = _pnlAutomation.Controls["lblHoldoutPct"];
+                lblHour.Location = new Point(pad, rowY);
+                _nudAutoHour.Location = new Point(pad, lblHour.Bottom + px(3));
+                lblWin.Location = new Point(pad + colW, rowY);
+                _nudConvWindow.Location = new Point(pad + colW, lblWin.Bottom + px(3));
+                lblHold.Location = new Point(pad + colW * 2, rowY);
+                _nudHoldoutPct.Location = new Point(pad + colW * 2, lblHold.Bottom + px(3));
+
+                _lblAutoRunMsg.Location = new Point(pad, _nudAutoHour.Bottom + px(6));
+                var gridY = _lblAutoRunMsg.Bottom + px(6);
+                _dgvAutoRuns.SetBounds(pad, gridY, width - pad * 2, Math.Max(px(80), _pnlAutomation.Height - gridY - px(12)));
+            }
         }
 
         private readonly List<Rectangle> _ruleDividers = new List<Rectangle>();
@@ -179,14 +292,47 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             return y + px(6);
         }
 
-        private bool _emailLoaded;
+        private bool _emailLoaded, _rulesTabLoaded;
 
         private async void tabSettings_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (tabSettings.SelectedTab == tabEmail && !_emailLoaded) { _emailLoaded = true; await pnlEmail.LoadAsync(); return; }
+            if (tabSettings.SelectedTab == _tabDynamicRules && !_rulesTabLoaded && _rulesPanel != null) { _rulesTabLoaded = true; await _rulesPanel.LoadAsync(); return; }
+            if (tabSettings.SelectedTab == _tabCatalogs) { LayoutCatalogs(); return; }
             if (tabSettings.SelectedTab != tabThresholds || _thresholdsLoaded) return;
             _thresholdsLoaded = true;
             await LoadThresholdsAsync();
+        }
+
+        private async Task LoadAutomationAsync()
+        {
+            if (!_client.ShowsRetention || _pnlAutomation == null) return;
+            try
+            {
+                var st = await _client.AutomationStatusAsync();
+                if (IsDisposed || st == null) return;
+                _lblAutoStatus.Text = $"{(st.AutoRetentionEnabled ? "Active" : "Paused")} · Gmail {(st.GmailConnected ? "connected" : "not connected")} · {st.SentToday}/{st.DailyCap} sent today";
+                _dgvAutoRuns.Rows.Clear();
+                foreach (var r in st.RecentRuns ?? new List<AutomationRunView>())
+                    _dgvAutoRuns.Rows.Add(r.StartedAt.ToString("MMM d HH:mm"), r.TriggerKind, r.ActionsQueued, r.EmailsAutoSent, r.HoldoutsAssigned, r.Status, r.Summary ?? "");
+            }
+            catch (ApiException ex) { if (!IsDisposed) _lblAutoStatus.Text = ex.Message; }
+        }
+
+        private async Task RunAutomationNowAsync()
+        {
+            _btnRunAutoNow.Enabled = false;
+            UiTheme.ShowMessage(_lblAutoRunMsg, "Running retention sweep…", false);
+            try
+            {
+                var run = await _client.RunAutomationNowAsync();
+                if (IsDisposed) return;
+                UiTheme.ShowMessage(_lblAutoRunMsg, $"Run #{run.RunId} {run.Status}: {run.ActionsQueued} queued, {run.EmailsAutoSent} auto-sent, {run.HoldoutsAssigned} held out.", false);
+                await LoadAutomationAsync();
+                AppEvents.Raise(AppEvents.Interactions);
+            }
+            catch (ApiException ex) { if (!IsDisposed) UiTheme.ShowMessage(_lblAutoRunMsg, ex.Message, true); }
+            finally { if (!IsDisposed) _btnRunAutoNow.Enabled = true; }
         }
 
         private async Task LoadThresholdsAsync()
@@ -227,6 +373,13 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
             nudRatingWindow.Value = Clamp(nudRatingWindow, t.RatingWindow);
             nudLowRating.Value = Math.Max(nudLowRating.Minimum, Math.Min(nudLowRating.Maximum, t.LowRatingThreshold));
             nudNewDays.Value = Clamp(nudNewDays, t.NewCustomerDays);
+            if (_chkAutoEnabled != null)
+            {
+                _chkAutoEnabled.Checked = t.AutoRetentionEnabled;
+                _nudAutoHour.Value = Clamp(_nudAutoHour, t.AutoRetentionRunHour);
+                _nudConvWindow.Value = Clamp(_nudConvWindow, t.PromoConversionWindowDays > 0 ? t.PromoConversionWindowDays : 30);
+                _nudHoldoutPct.Value = Clamp(_nudHoldoutPct, t.PromoHoldoutPercent);
+            }
             if (!_rulesWired)
             {
                 _rulesWired = true;
@@ -268,9 +421,13 @@ namespace Aperture_CRM.Views.Configure_Store_Settings
                     RecencyMultiplier = nudRecency.Value, LostMultiplier = nudLost.Value,
                     MinPurchasesForPersonalCycle = (int)nudMinPurchases.Value, DefaultCycleDays = (int)nudDefaultCycle.Value,
                     MinCycleDays = (int)nudMinCycle.Value, EngagementWindowDays = (int)nudEngagement.Value,
-                    RatingWindow = (int)nudRatingWindow.Value, LowRatingThreshold = nudLowRating.Value, NewCustomerDays = (int)nudNewDays.Value
+                    RatingWindow = (int)nudRatingWindow.Value, LowRatingThreshold = nudLowRating.Value, NewCustomerDays = (int)nudNewDays.Value,
+                    AutoRetentionEnabled = _chkAutoEnabled?.Checked ?? false,
+                    AutoRetentionRunHour = (byte)(_nudAutoHour?.Value ?? 8),
+                    PromoConversionWindowDays = (int)(_nudConvWindow?.Value ?? 30),
+                    PromoHoldoutPercent = (byte)(_nudHoldoutPct?.Value ?? 0)
                 });
-                if (_client.ShowsRetention) await ShowRiskCountsAsync();
+                if (_client.ShowsRetention) { await ShowRiskCountsAsync(); await LoadAutomationAsync(); }
                 UiTheme.ShowMessage(lblThresholdsMessage, saved, isError: false);
                 AppEvents.Raise(AppEvents.StoreLists);
                 AppEvents.Raise(AppEvents.Interactions);   // Follow-ups and the sidebar counts

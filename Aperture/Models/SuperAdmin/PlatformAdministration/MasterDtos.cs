@@ -1,7 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
 
-namespace Aperture_CRM.Models
+namespace Aperture_CRM.Models.SuperAdmin.PlatformAdministration
 {
     // The Super Admin's /master API (FRONTEND-HANDOFF §4, Phases 5 and 6): plans, tenants, the master dashboard, onboarding.
 

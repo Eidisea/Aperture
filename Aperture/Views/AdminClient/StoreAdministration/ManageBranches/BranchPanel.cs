@@ -1,12 +1,19 @@
 using System;
 using System.Threading.Tasks;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers;
 
-namespace Aperture_CRM.Views.Manage_Users
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches
 {
     /// <summary>
     /// Add branch / Edit branch (UC-08; Premium, Admin Client): Branch name · Address (optional) · Open. Main Branch stays

@@ -11,13 +11,22 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
-using Aperture_CRM.Models.Rows;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.View_BI_Dashboard;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
 
 // Frontend pass F6 checks, text only, against a test API on 7199, read-only. Every request is logged.
 // Done when: each of the 7 dashboard tiles opens its list with the handoff's filters (customers segment=New,Active; repeatFrom/To;
@@ -157,8 +166,10 @@ static class Program
         else list = dash.OpenKpi(kpi);
         (string, string, int) hit = default;
         await WaitFor(() => { hit = Since(mark).LastOrDefault(l => l.Method == "GET" && l.Url.StartsWith(path)); return hit.Item2 != null; }, 60);
+        if (list != null) await WaitFor(() => !list.UseWaitCursor, 30);
         await Task.Delay(800);
         if (list != null) await WaitFor(() => !list.UseWaitCursor, 30);
+        hit = Since(mark).LastOrDefault(l => l.Method == "GET" && l.Url.StartsWith(path));
         return (list, hit.Item2 ?? "");
     }
 
@@ -230,7 +241,7 @@ static class Program
         // the Interactions list sits inside Follow-ups (its Interactions tab) since the U redesign: search the whole page
         IEnumerable<Control> under(Control c) => c.Controls.Cast<Control>().SelectMany(k => new[] { k }.Concat(under(k)));
         var log = under(_shell.Controls.Find("pnlContent", true).First())
-            .OfType<Aperture_CRM.Views.Log_Customer_Interaction.LogCustomerInteractionView>().FirstOrDefault(v => v.Visible);
+            .OfType<Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction.LogCustomerInteractionView>().FirstOrDefault(v => v.Visible);
         if (log != null)
         {
             await WaitFor(() => !log.UseWaitCursor, 30);

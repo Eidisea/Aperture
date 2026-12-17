@@ -121,3 +121,15 @@ All JSON property names below are serialized in standard ASP.NET Core `camelCase
 | **`P2-05`** | **Minor** | `tools\navbeh\Program.cs:196–198,203` | Sidebar redesign intentionally hid `flpShortcuts` (`Visible = false`, `MainShellForm.cs:409–413`) and `navInteractions`; harness still asserts non-empty `btnOverdue` badge. | Update `navbeh` assertions to match hidden Shortcuts + Follow-ups nav tab; re-run `Invoke-Harness.ps1 -Name navbeh -HarnessArgs <scratch>\nav` (expect 14/14 PASS). |
 | **`P10-01`** | **Minor** | `tools\f6beh\Program.cs` (line ~58 timing) | In P10 re-run, `f6beh` passed 142/143 with 1 timing flicker (`At-risk: segment=At risk -> tenant/risk?page=1&size=25&segment=Both`, while `total = the tile` still passed). | Wait for the chip-filter request to settle before asserting the recorded URL in `f6beh`; re-run `Invoke-Harness.ps1 -Name f6beh` (expect 143/143 PASS). |
 | **`P12-01`** | **Minor** | `Shared\BiChartKit.cs:18`, `Aperture\Models\Shared\MessageStaff\MessagingDtos.cs:12`, `EmailBuilderClient.cs:26`, `MessageStaffClient.cs:18` | Comment-only mentions of archived paths (`ui-check\`, `prompts\`) discovered during P12 archive scan (zero runtime effect). | Optionally update those 4 doc comments to point at `docs\ARCHITECTURE.md` / `docs\final\REPORT.md` when next editing those files. |
+
+
+---
+
+## 5. Completion Status (Commercial Stabilization Phases A–E)
+
+All backend P5–P7 APIs, Phase B–D capabilities, empty/low-sample UI states (§3), and client-lane findings (§4: `P2-06`, `P1-02`, `P1-01`, `P1-03`, `P2-03`, `P2-04`, `P2-05`, `P10-01`) are now **implemented in `Aperture\` (WinForms) and verified**:
+
+- **Auth & Legal Clickwrap:** `TermsAcceptanceDialog.cs` wired in `LoginForm.cs` + `SessionClient.cs`.
+- **BI Dashboard Evidence & Drill-Through:** `MetricEvidencePanel.cs` wired to all 7 KPI tiles (`ⓘ` / `⚠ ⓘ`) and 6 graph cards (`Evidence`) in `ViewBiDashboardView.cs` + `ViewBiDashboardClient.cs`.
+- **Store Settings Hub:** `ConfigureStoreSettingsView.cs` consolidates `Thresholds & automation` (with `AutoRetentionEnabled`, `AutoRetentionRunHour`, `PromoConversionWindowDays`, `PromoHoldoutPercent`, Run Now + run log), `Retention rules` (`RetentionRulesPanel.cs` + `RetentionRuleEditorPanel` + `RuleAuditsPanel`), `Email` (`EmailSettingsPanel.cs` + Promoted Categories checklist), and inline-editable `Catalogs` (`StoreListCard`).
+- **Retention & Promotions Pipeline:** `ManageRetentionActionsView.cs` adds Tab 3 `Promotions & lift` (`PromotionsLiftView.cs`), 4-Pillar `PromotionGroundsDrawer.cs`, pre-send dossier summary in `EmailOfferPanel.cs`, frozen evidence link in `ActionPanel.cs`, and matched-rule badges in `ManageRetentionActionsClient.cs`.

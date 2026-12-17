@@ -5,11 +5,12 @@
     <LangVersion>latest</LangVersion>
     <UseWindowsForms>true</UseWindowsForms>
     <PlatformTarget>AnyCPU</PlatformTarget>
+    <AppBin Condition="'$(AppBin)' == ''">..\clientbuild</AppBin>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Aperture CRM"><HintPath>..\clientbuild\Aperture CRM.exe</HintPath></Reference>
-    <Reference Include="Newtonsoft.Json"><HintPath>..\clientbuild\Newtonsoft.Json.dll</HintPath></Reference>
+    <Reference Include="Aperture CRM"><HintPath>$(AppBin)\Aperture CRM.exe</HintPath></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(AppBin)\Newtonsoft.Json.dll</HintPath></Reference>
     <Reference Include="System.Net.Http" />
-    <None Include="..\clientbuild\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(AppBin)\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

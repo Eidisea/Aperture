@@ -1,4 +1,5 @@
-﻿namespace Aperture_CRM.Views.Manage_Users
+﻿using Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches;
+namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers
 {
     partial class ManageUsersView
     {
@@ -9,9 +10,9 @@
             this.btnAdd = new System.Windows.Forms.Button();
             this.tabUsersBranches = new Aperture_CRM.Views.Shared.Components.TabStrip();
             this.tabUsers = new System.Windows.Forms.TabPage();
-            this.listUsers = new Aperture_CRM.Views.Manage_Users.UsersListView();
+            this.listUsers = new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.UsersListView();
             this.tabBranches = new System.Windows.Forms.TabPage();
-            this.listBranches = new Aperture_CRM.Views.Manage_Users.BranchesListView();
+            this.listBranches = new Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches.BranchesListView();
             this.tabUsersBranches.SuspendLayout();
             this.tabUsers.SuspendLayout();
             this.tabBranches.SuspendLayout();
@@ -91,8 +92,8 @@
         private System.Windows.Forms.Button btnAdd;
         private Aperture_CRM.Views.Shared.Components.TabStrip tabUsersBranches;
         private System.Windows.Forms.TabPage tabUsers;
-        private Aperture_CRM.Views.Manage_Users.UsersListView listUsers;
+        private Aperture_CRM.Views.AdminClient.StoreAdministration.ManageUsers.UsersListView listUsers;
         private System.Windows.Forms.TabPage tabBranches;
-        private Aperture_CRM.Views.Manage_Users.BranchesListView listBranches;
+        private Aperture_CRM.Views.AdminClient.StoreAdministration.ManageBranches.BranchesListView listBranches;
     }
 }

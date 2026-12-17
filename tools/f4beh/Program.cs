@@ -12,15 +12,22 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
-using Aperture_CRM.Views.Manage_Tenants;
 using Aperture_CRM.Views.Shared.Dialogs;
-using Aperture_CRM.Views.View_BI_Dashboard;
 using ScottPlot.WinForms;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.ReportsAndAnalytics.ViewBiDashboard;
+using Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions;
+using Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ViewMasterDashboard;
 
 // Frontend pass F4 checks, text only, against a test API on 7199. Every request the client sends is logged (method, path, status).
 // Done when: the Super Admin's Platform screen has two tabs (Overview, Tenants & Subscriptions) and Onboard tenant; the Overview's
@@ -157,12 +164,12 @@ static class Program
 
     static List<TenantListRowView> Rows(TenantsListView list) =>
         Grid(list).Rows.Cast<DataGridViewRow>().Select(r => r.DataBoundItem).Where(o => o != null)
-            .Select(o => new TenantListRowView((Aperture_CRM.Models.Rows.TenantListRow)o)).ToList();
+            .Select(o => new TenantListRowView((Aperture_CRM.Models.SuperAdmin.PlatformAdministration.TenantListRow)o)).ToList();
 
     sealed class TenantListRowView
     {
-        public TenantListRowView(Aperture_CRM.Models.Rows.TenantListRow r) { Row = r; }
-        public Aperture_CRM.Models.Rows.TenantListRow Row { get; }
+        public TenantListRowView(Aperture_CRM.Models.SuperAdmin.PlatformAdministration.TenantListRow r) { Row = r; }
+        public Aperture_CRM.Models.SuperAdmin.PlatformAdministration.TenantListRow Row { get; }
     }
 
     static async Task<string> WaitList(TenantsListView list, int mark)
@@ -236,7 +243,7 @@ static class Program
 
         screen.ShowTab("Overview");
         await Task.Delay(300);
-        var premiumRow = plans.Rows.Cast<DataGridViewRow>().First(r => ((Aperture_CRM.Models.Rows.PlanRow)r.DataBoundItem).PlanCode == "PREMIUM");
+        var premiumRow = plans.Rows.Cast<DataGridViewRow>().First(r => ((Aperture_CRM.Models.SuperAdmin.PlatformAdministration.PlanRow)r.DataBoundItem).PlanCode == "PREMIUM");
         plans.CurrentCell = premiumRow.Cells[0];
         mark = Mark();
         Call(screen.Overview, "dgvPlans_CellClick", plans, new DataGridViewCellEventArgs(0, premiumRow.Index));
@@ -298,7 +305,7 @@ static class Program
     {
         Console.WriteLine("\n== a store's panel");
         var c = Rows(list).First(r => r.Row.Code == "COMP003").Row.Tenant;
-        Grid(list).CurrentCell = Grid(list).Rows.Cast<DataGridViewRow>().First(r => ((Aperture_CRM.Models.Rows.TenantListRow)r.DataBoundItem).Code == "COMP003").Cells[0];
+        Grid(list).CurrentCell = Grid(list).Rows.Cast<DataGridViewRow>().First(r => ((Aperture_CRM.Models.SuperAdmin.PlatformAdministration.TenantListRow)r.DataBoundItem).Code == "COMP003").Cells[0];
         var mark = Mark();
         Call(list, "OpenSelected");
         await WaitFor(() => SidePanel() is TenantPanel p && Find<Label>(p, "lblTitle").Text == c.CompanyName, 60);   // the plans fill first; the store follows
@@ -396,7 +403,7 @@ static class Program
         await Task.Delay(400);
     }
 
-    static string ManageTenantsControllerStatus(TenantSummary t) => Aperture_CRM.Views.Manage_Tenants.ManageTenantsClient.StatusOf(t);
+    static string ManageTenantsControllerStatus(TenantSummary t) => Aperture_CRM.Views.SuperAdmin.PlatformAdministration.ManageTenantsAndSubscriptions.ManageTenantsClient.StatusOf(t);
 
     // ---------------- onboarding ----------------
     static async Task OnboardChecks(PlatformView screen)

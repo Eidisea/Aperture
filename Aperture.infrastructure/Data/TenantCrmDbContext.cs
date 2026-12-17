@@ -81,6 +81,7 @@ namespace Aperture.Infrastructure.Data
         public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule> RetentionRules => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRule>();
         public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition> RetentionRuleConditions => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleCondition>();
         public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit> RetentionRuleAudits => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionRuleAudit>();
+        public DbSet<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionAutomationRun> RetentionAutomationRuns => Set<Aperture.Domain.Entities.AdminClient.StoreAdministration.RetentionAutomationRun>();
         public DbSet<RetentionActionEvidence> RetentionActionEvidence => Set<RetentionActionEvidence>();
         public DbSet<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence> EmailSendEvidence => Set<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.EmailSendEvidence>();
         public DbSet<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.PromotionHoldout> PromotionHoldouts => Set<Aperture.Domain.Entities.Shared.ReportsAndAnalytics.PromotionHoldout>();
@@ -138,6 +139,7 @@ namespace Aperture.Infrastructure.Data
             builder.ApplyConfiguration(new RetentionRuleConfiguration());
             builder.ApplyConfiguration(new RetentionRuleConditionConfiguration());
             builder.ApplyConfiguration(new RetentionRuleAuditConfiguration());
+            builder.ApplyConfiguration(new RetentionAutomationRunConfiguration());
             builder.ApplyConfiguration(new RetentionActionEvidenceConfiguration());
             builder.ApplyConfiguration(new EmailSendEvidenceConfiguration());
             builder.ApplyConfiguration(new PromotionHoldoutConfiguration());

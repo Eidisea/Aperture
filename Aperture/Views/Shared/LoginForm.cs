@@ -1,9 +1,15 @@
 ﻿using System;
 using System.Windows.Forms;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Dialogs;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
 namespace Aperture_CRM.Views.Shared
 {
@@ -75,6 +81,17 @@ namespace Aperture_CRM.Views.Shared
                             _client.SignOut();
                             txtPassword.Clear();
                             UiTheme.ShowMessage(lblError, "Choose your own password to finish signing in.", isError: true);
+                            return;
+                        }
+                }
+                if (_client.MustAcceptTerms)
+                {
+                    using (var tos = new Aperture_CRM.Views.Shared.Auth.TermsAcceptanceDialog(_client))
+                        if (tos.ShowDialog(this) != DialogResult.OK)
+                        {
+                            _client.SignOut();
+                            txtPassword.Clear();
+                            UiTheme.ShowMessage(lblError, "You must accept the Terms of Service and Data Privacy Policy to sign in.", isError: true);
                             return;
                         }
                 }

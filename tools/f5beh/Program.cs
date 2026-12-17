@@ -12,14 +12,20 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Newtonsoft.Json.Linq;
-using Aperture_CRM.Views.Log_Customer_Interaction;
-using Aperture_CRM.Views.Record_Customer_Transaction;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
+using Aperture_CRM.Views.Shared.CustomerManagement.LogCustomerInteraction;
+using Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction;
 
 // Frontend pass F5 checks, text only, against a test API on 7199. Every request is logged (method, path, status, body).
 // Done when: Record sale shows a Serial no. box under a product line only (not a service line, not an empty line); refuses a
@@ -244,8 +250,8 @@ static class Program
         var ip = (InteractionPanel)await OpenPanel(new InteractionPanel(InteractionPanel.Inquiry, open.InquiryId));
         var next = Find<ComboBox>(ip, "cboNext");
         var pick = Find<ComboBox>(ip, "cboConvertedReceiptNo");
-        var converted = next.Items.Cast<Aperture_CRM.Models.Rows.NextStatus>().FirstOrDefault(n => n.Value == "Converted");
-        var closed = next.Items.Cast<Aperture_CRM.Models.Rows.NextStatus>().FirstOrDefault(n => n.Value == "Closed");
+        var converted = next.Items.Cast<Aperture_CRM.Models.Shared.CustomerManagement.NextStatus>().FirstOrDefault(n => n.Value == "Converted");
+        var closed = next.Items.Cast<Aperture_CRM.Models.Shared.CustomerManagement.NextStatus>().FirstOrDefault(n => n.Value == "Closed");
         next.SelectedItem = closed; Call(ip, "cboNext_SelectionChangeCommitted", next, EventArgs.Empty);
         await Task.Delay(500);
         Check("Close inquiry: no receipt picker", !pick.Visible);
@@ -257,7 +263,7 @@ static class Program
         Check("Mark converted: the picker lists No receipt, then their recorded receipts", pick.Visible && shown.Count == mine.Count + 1 && shown[0] == "No receipt"
             && shown.Skip(1).SequenceEqual(mine.Select(RecordCustomerTransactionClient.ReceiptText)), string.Join(" | ", shown));
         Check("the receipt list is asked with customerId and Recorded", Since(mark).Any(l => l.Url.StartsWith("tenant/sales?") && l.Url.Contains("customerId=" + open.CustomerId) && l.Url.Contains("status=Recorded")));
-        Check("the new receipt is in the list", shown.Any(s => s.StartsWith(Aperture_CRM.Models.Rules.FieldRules.ReceiptTitle(receipt) + " ·")), receipt);
+        Check("the new receipt is in the list", shown.Any(s => s.StartsWith(Aperture_CRM.Models.Shared.Rules.FieldRules.ReceiptTitle(receipt) + " ·")), receipt);
         Check("No receipt starts picked", (string)pick.SelectedItem == "No receipt");
         var save = Find<Button>(ip, "btnSave");
         Check("Mark converted fits on its button", save.Text == "Mark converted" && save.Width >= TextRenderer.MeasureText(save.Text, save.Font).Width + 16
@@ -271,7 +277,7 @@ static class Program
             putBody = r.Content.ReadAsStringAsync().Result;
             return Reply(400, new { title = "One or more validation errors occurred.", status = 400, errors = new { convertedReceiptNo = new[] { "OR X is not a recorded sale for this customer." } } });
         };
-        var idx = shown.FindIndex(s => s.StartsWith(Aperture_CRM.Models.Rules.FieldRules.ReceiptTitle(receipt) + " ·"));
+        var idx = shown.FindIndex(s => s.StartsWith(Aperture_CRM.Models.Shared.Rules.FieldRules.ReceiptTitle(receipt) + " ·"));
         pick.SelectedIndex = idx;
         await Save(ip);
         Check("the PUT carries the picked convertedReceiptNo", putBody != null && (string)JObject.Parse(putBody)["convertedReceiptNo"] == receipt && (string)JObject.Parse(putBody)["status"] == "Converted", putBody);
@@ -308,7 +314,7 @@ static class Program
             var labels = chips.Controls.OfType<RadioButton>().Select(r => r.Text).ToList();
             Check("five reason chips in the API's order", labels.SequenceEqual(RecordCustomerTransactionClient.VoidReasons), string.Join(", ", labels));
             Check("no reason is picked when the dialog opens", ChipGroup.SelectedChip(chips) == null, ChipGroup.SelectedChip(chips));
-            Check("the title names the receipt", Find<Label>(dialog, "lblTitle").Text == $"Void {Aperture_CRM.Models.Rules.FieldRules.ReceiptTitle(receipt)}?");
+            Check("the title names the receipt", Find<Label>(dialog, "lblTitle").Text == $"Void {Aperture_CRM.Models.Shared.Rules.FieldRules.ReceiptTitle(receipt)}?");
             mark = Mark();
             await Save(dialog);
             Check("no reason: under the chips, no request", Err(dialog, "errReason") == "Choose why this sale is voided." && !Wrote(mark) && !dialog.IsDisposed, Err(dialog, "errReason"));

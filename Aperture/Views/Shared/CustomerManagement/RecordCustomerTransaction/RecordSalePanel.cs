@@ -5,15 +5,24 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Aperture_CRM.Models.Rows;
-using Aperture_CRM.Models;
 using Aperture_CRM.Services.Offline;
 using Aperture_CRM.Services;
 using Aperture_CRM.Themes;
 using Aperture_CRM.Views.Shared.Base;
 using Aperture_CRM.Views.Shared.Components;
+using Aperture_CRM.Models.AdminClient.StoreAdministration;
+using Aperture_CRM.Models.Manager.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Auth;
+using Aperture_CRM.Models.Shared.Common;
+using Aperture_CRM.Models.Shared.CustomerManagement;
+using Aperture_CRM.Models.Shared.FollowUps;
+using Aperture_CRM.Models.Shared.Home;
+using Aperture_CRM.Models.Shared.MessageStaff;
+using Aperture_CRM.Models.Shared.ReportsAndAnalytics;
+using Aperture_CRM.Models.Shared.Sync;
+using Aperture_CRM.Models.SuperAdmin.PlatformAdministration;
 
-namespace Aperture_CRM.Views.Record_Customer_Transaction
+namespace Aperture_CRM.Views.Shared.CustomerManagement.RecordCustomerTransaction
 {
     /// <summary>
     /// Record sale (plan 5.5, UI Guide S3): one receipt with a line per item. Customer (picker with + Add contact,
@@ -71,13 +80,18 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
             if (_fix != null) Prefill();
             Relayout();
             await Task.WhenAll(ShowNextReceiptAsync(), LoadWaitingAsync());
-            (_fixedCustomer == null ? (Control)cboCustomer : _startItem != null ? (Control)_lines[0].Amount : _lines[0].Item).Focus();
+            if (IsDisposed || !IsHandleCreated) return;
+            var focusTarget = _fixedCustomer == null ? (Control)cboCustomer : _startItem != null ? (Control)_lines[0].Amount : _lines[0].Item;
+            if (!focusTarget.IsDisposed) focusTarget.Focus();
         }
 
         /// <summary>The placeholder names the number a blank receipt will get: "S-2026-0043 if left blank".</summary>
         private async Task ShowNextReceiptAsync()
         {
-            txtReceipt.AccessibleDescription = await _client.NextReceiptHintAsync(dtpDate.Value.Date);
+            var date = dtpDate.Value.Date;
+            var hint = await _client.NextReceiptHintAsync(date);
+            if (IsDisposed || !IsHandleCreated || txtReceipt.IsDisposed) return;
+            txtReceipt.AccessibleDescription = hint;
             UiTheme.Apply(txtReceipt);
         }
 
@@ -204,10 +218,12 @@ namespace Aperture_CRM.Views.Record_Customer_Transaction
 
         private async void NewContactCreated(PickItem contact)
         {
+            if (IsDisposed || cboCustomer.IsDisposed) return;
             SearchPicker.SetPicked(cboCustomer, contact);
             UiTheme.SetFieldError(cboCustomer, null);
             Relayout();
             await LoadWaitingAsync();
+            if (IsDisposed || !IsHandleCreated || _lines.Count == 0 || _lines[0].Item.IsDisposed) return;
             _lines[0].Item.Focus();
         }
 
