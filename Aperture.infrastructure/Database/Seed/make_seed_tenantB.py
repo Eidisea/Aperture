@@ -545,11 +545,11 @@ missing = {bianca["code"]} | {c["code"] for c in random.sample(buyers[3:] + cont
 for c in customers:
     created_ago = first_seen[c["code"]] + random.randint(2, 25)
     if c["existing"]:
-        cust_sql.append(f"UPDATE dbo.Customers SET CreatedAt = {DT(created_ago, 600)} WHERE CustomerCode = 'CUST001';")
+        cust_sql.append(f"UPDATE dbo.Customers SET CreatedAt = {DT(created_ago, 600)}, EmailOptIn = 1, EmailOptInAt = {DT(created_ago, 600)}, EmailOptInSource = N'Counter', EmailOptOutAt = NULL, UnsubscribeToken = ISNULL(UnsubscribeToken, NEWID()) WHERE CustomerCode = 'CUST001';")
     else:
         email = c["name"].lower().replace(" ", ".") + "@example.com"
-        cust_sql.append("INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, IsActive, CreatedAt, BranchId) "
-                        f"VALUES ('{c['code']}', {q(c['name'])}, '{phone()}', {q(email)}, 1, {DT(created_ago, 600)}, 1);")
+        cust_sql.append("INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, EmailOptIn, EmailOptInAt, EmailOptInSource, UnsubscribeToken, IsActive, CreatedAt, BranchId) "
+                        f"VALUES ('{c['code']}', {q(c['name'])}, '{phone()}', {q(email)}, 1, {DT(created_ago, 600)}, N'Counter', NEWID(), 1, {DT(created_ago, 600)}, 1);")
     if c["code"] not in missing:
         cust_sql.append("INSERT dbo.CustomerFieldValues (CustomerId, FieldId, Value) VALUES "
                         f"((SELECT CustomerId FROM dbo.Customers WHERE CustomerCode = '{c['code']}'), "

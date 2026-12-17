@@ -659,13 +659,14 @@ for c in customers:
     if c["existing"]:
         cust_sql.append(
             f"UPDATE dbo.Customers SET CustomerName = {q(c['name'])}, ContactNumber = '{c['phone']}', "
-            f"EmailAddress = {q(email)}, IsActive = 1, CreatedAt = {DT(created_ago, 600)}, "
+            f"EmailAddress = {q(email)}, EmailOptIn = 1, EmailOptInAt = {DT(created_ago, 600)}, EmailOptInSource = N'Counter', "
+            f"EmailOptOutAt = NULL, UnsubscribeToken = ISNULL(UnsubscribeToken, NEWID()), IsActive = 1, CreatedAt = {DT(created_ago, 600)}, "
             f"BranchId = {c['home_branch']} WHERE CustomerCode = 'CUST001';"
         )
     else:
         cust_sql.append(
-            "INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, IsActive, CreatedAt, BranchId) "
-            f"VALUES ('{c['code']}', {q(c['name'])}, '{c['phone']}', {q(email)}, 1, {DT(created_ago, 600)}, {c['home_branch']});"
+            "INSERT dbo.Customers (CustomerCode, CustomerName, ContactNumber, EmailAddress, EmailOptIn, EmailOptInAt, EmailOptInSource, UnsubscribeToken, IsActive, CreatedAt, BranchId) "
+            f"VALUES ('{c['code']}', {q(c['name'])}, '{c['phone']}', {q(email)}, 1, {DT(created_ago, 600)}, N'Counter', NEWID(), 1, {DT(created_ago, 600)}, {c['home_branch']});"
         )
     if c["code"] not in missing_field:
         cust_sql.append(
