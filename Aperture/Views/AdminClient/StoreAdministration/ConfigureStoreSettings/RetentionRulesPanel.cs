@@ -66,6 +66,8 @@ namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSetti
             UiTheme.Apply(this);
             _btnNew.Visible = _client.CanEditRules;
             _bar.Visible = _client.CanEditRules;
+            if (!_client.CanEditRules)
+                _lblHint.Text = "Staff & Manager Offer Guide — each rule shows the database condition that flags a customer and the exact template/action to offer.";
             LayoutControls();
         }
 
@@ -81,12 +83,14 @@ namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSetti
             _grid.BackgroundColor = Tokens.Surface;
             _grid.BorderStyle = BorderStyle.FixedSingle;
             _grid.RowTemplate.Height = 36;
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPriority", HeaderText = "#", Width = 48 });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPriority", HeaderText = "#", Width = 42 });
             _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colName", HeaderText = "Rule & business reason", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colSegment", HeaderText = "Segment", Width = 88 });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colMode", HeaderText = "Execution", Width = 104 });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colMatched", HeaderText = "Matched", Width = 78 });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colStatus", HeaderText = "Status", Width = 78 });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colBasis", HeaderText = "Trigger condition (DB basis)", Width = 200 });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colOffer", HeaderText = "Recommended offer", Width = 175 });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colSegment", HeaderText = "Segment", Width = 78 });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colMode", HeaderText = "Mode", Width = 86 });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colMatched", HeaderText = "Matched", Width = 68 });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colStatus", HeaderText = "Status", Width = 68 });
         }
 
         private void LayoutControls()
@@ -142,13 +146,28 @@ namespace Aperture_CRM.Views.AdminClient.StoreAdministration.ConfigureStoreSetti
             catch (ApiException ex) { if (!IsDisposed) UiTheme.ShowMessage(_lblStatus, ex.Message, true); }
         }
 
+        private static string FormatConditions(List<RuleConditionView> conds)
+        {
+            if (conds == null || conds.Count == 0) return "—";
+            return string.Join(" · ", conds.Select(c =>
+            {
+                var op = c.Operator == "GT" ? ">" : c.Operator == "GTE" ? ">=" : c.Operator == "LT" ? "<" : c.Operator == "LTE" ? "<=" : c.Operator == "EQ" ? "=" : c.Operator;
+                var rhs = !string.IsNullOrWhiteSpace(c.CompareToSetting) ? c.CompareToSetting : (c.ThresholdValue?.ToString("0.##") ?? "0");
+                return $"{c.Metric} {op} {rhs}";
+            }));
+        }
+
         private void BindGrid(int? selectRuleId = null)
         {
             _grid.Rows.Clear();
             foreach (var r in _rules.OrderBy(x => x.Priority).ThenBy(x => x.RuleId))
             {
                 var summary = string.IsNullOrWhiteSpace(r.BusinessReason) ? r.Name : $"{r.Name} — {r.BusinessReason}";
-                var idx = _grid.Rows.Add(r.Priority, summary, r.TargetSegment, r.ExecutionMode ?? "Manual", r.MatchedCustomers, r.IsActive ? "Active" : "Paused");
+                var basis = FormatConditions(r.Conditions);
+                var offer = !string.IsNullOrWhiteSpace(r.DefaultTemplate) && !string.IsNullOrWhiteSpace(r.RecommendedActionType)
+                    ? $"{r.DefaultTemplate} ({r.RecommendedActionType})"
+                    : r.DefaultTemplate ?? r.RecommendedActionType ?? "Staff choice";
+                var idx = _grid.Rows.Add(r.Priority, summary, basis, offer, r.TargetSegment, r.ExecutionMode ?? "Manual", r.MatchedCustomers, r.IsActive ? "Active" : "Paused");
                 var row = _grid.Rows[idx];
                 row.Tag = r;
                 if (!r.IsActive) row.DefaultCellStyle.ForeColor = Tokens.Muted;

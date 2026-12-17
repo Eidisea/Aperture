@@ -29,6 +29,10 @@ namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
         private readonly List<RiskRow> _customers;
         private List<int> _sendable = new List<int>();
         private List<EmailPreview> _previews = new List<EmailPreview>();
+        private readonly System.Windows.Forms.Label _lblBasisTitle = new System.Windows.Forms.Label { Name = "lblOfferBasisTitle", Text = "Rule basis & recommended offer", Tag = "section-label", AutoSize = true };
+        private readonly System.Windows.Forms.TextBox _txtBasis = new System.Windows.Forms.TextBox { Name = "txtOfferBasis", Multiline = true, ReadOnly = true, ScrollBars = System.Windows.Forms.ScrollBars.Vertical };
+        private readonly System.Windows.Forms.Button _btnInspectGrounds = new System.Windows.Forms.Button { Name = "btnInspectGrounds", Text = "4-Pillar Grounds", Tag = "secondary", Width = 136, Height = 32, Enabled = false };
+        private bool _basisPlaced;
 
         public EmailOfferPanel() : this(new List<RiskRow>()) { }
 
@@ -37,6 +41,37 @@ namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
         {
             InitializeComponent();
             _customers = customers ?? new List<RiskRow>();
+            _btnInspectGrounds.Click += (s, e) => OpenPreviewDossier();
+            flpActions.Controls.Add(_btnInspectGrounds);
+            UiTheme.Apply(_btnInspectGrounds);
+        }
+
+        private void EnsureBasisBox()
+        {
+            if (_basisPlaced) return;
+            _basisPlaced = true;
+            var shift = UiTheme.Px(this, 126);
+            foreach (System.Windows.Forms.Control c in pnlBody.Controls)
+                if (c != lblTestMode && c != lblRecipients) c.Top += shift;
+
+            var y = lblRecipients.Bottom + UiTheme.Px(this, 8);
+            _lblBasisTitle.Location = new System.Drawing.Point(lblTemplate.Left, y);
+            _txtBasis.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            _txtBasis.Location = new System.Drawing.Point(lblTemplate.Left, _lblBasisTitle.Bottom + UiTheme.Px(this, 4));
+            _txtBasis.Size = new System.Drawing.Size(cboTemplate.Width, UiTheme.Px(this, 92));
+            _txtBasis.BackColor = Tokens.Sage;
+            _txtBasis.ForeColor = Tokens.Text;
+            _txtBasis.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            pnlBody.Controls.Add(_lblBasisTitle);
+            pnlBody.Controls.Add(_txtBasis);
+            UiTheme.Apply(_lblBasisTitle);
+            _txtBasis.Font = UiTheme.Font(Tokens.Caption, this);
+        }
+
+        private void OpenPreviewDossier()
+        {
+            if (cboPreview.SelectedItem is EmailPreview p && p.Dossier != null)
+                SwitchTo(new PromotionGroundsDrawer(p.CustomerName, p.Dossier));
         }
 
         protected override async Task OnLoadDataAsync()
@@ -68,7 +103,8 @@ namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
             lblRecipients.Text = $"{_sendable.Count} of {_customers.Count} can be emailed." + (refused.Count > 0 ? " Not emailed: " + string.Join(", ", refused) + "." : "");
 
             cboTemplate.BindItems(templates.Result, nameof(EmailTemplate.Name), nameof(EmailTemplate.TemplateId), "Pick a template");
-            if (templates.Result.Count == 1) cboTemplate.SelectedIndex = cboTemplate.Items.Count - 1;
+            EnsureBasisBox();
+            PopulateOfferBasis(templates.Result);
             var (_, people, me) = choices.Result;
             cboAssigned.BindItems(people, nameof(Assignee.Display), nameof(Assignee.UserId));
             cboAssigned.SelectedItem = me;
@@ -76,6 +112,48 @@ namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
             if (!s.CanSend) Fail(s.SetUp ? (s.Connection == "Expired" ? "Gmail needs reconnecting in Store settings › Email." : "Connect Gmail in Store settings › Email first.") : "Email isn't set up on the server yet.");
             btnSave.Enabled = s.CanSend && _sendable.Count > 0;
             await PreviewAsync();
+        }
+
+        /// <summary>Explains the exact database rule &amp; risk evidence for each picked customer and pre-selects the rule's recommended template.</summary>
+        private void PopulateOfferBasis(List<EmailTemplate> templates)
+        {
+            var byTplId = (templates ?? new List<EmailTemplate>()).ToDictionary(t => t.TemplateId);
+            var lines = new List<string>();
+            foreach (var c in _customers)
+            {
+                var rule = string.IsNullOrWhiteSpace(c.MatchedRule) ? "Store risk rule" : c.MatchedRule;
+                var recTpl = c.RecommendedTemplateId is int tid && byTplId.TryGetValue(tid, out var t) ? t.Name : null;
+                var recNote = recTpl != null ? $" → Recommended: {recTpl}" : "";
+                lines.Add($"• {c.CustomerName} ({c.Segment} · ₱{c.LifetimeValue:N0}) — [{rule}] {c.Reasons}{recNote}");
+            }
+            _txtBasis.Text = lines.Count == 0 ? "No customers selected." : string.Join("\r\n", lines);
+
+            // Auto-pick the most common rule-recommended template so staff are guided immediately (still changeable)
+            var topRecId = _customers.Where(c => c.RecommendedTemplateId != null)
+                .GroupBy(c => c.RecommendedTemplateId.Value)
+                .OrderByDescending(g => g.Count())
+                .Select(g => (int?)g.Key)
+                .FirstOrDefault();
+
+            if (topRecId != null)
+            {
+                var match = templates.FirstOrDefault(t => t.TemplateId == topRecId.Value);
+                if (match != null) cboTemplate.SelectedItem = match;
+            }
+            else if (templates.Count == 1)
+            {
+                cboTemplate.SelectedIndex = cboTemplate.Items.Count - 1;
+            }
+
+            // Suggest "At-risk customers" as the starting Based on source and draft a rule-grounded justification
+            if (cboSource.SelectedIndex < 0 && cboSource.Items.Contains("At-risk customers"))
+                cboSource.SelectedItem = "At-risk customers";
+            if (string.IsNullOrWhiteSpace(txtWhy.Text) && _customers.Count > 0)
+            {
+                var rules = _customers.Select(c => c.MatchedRule).Where(r => !string.IsNullOrWhiteSpace(r)).Distinct().ToList();
+                var ruleText = rules.Count > 0 ? string.Join(", ", rules) : "at-risk scoring rules";
+                txtWhy.Text = $"Targeted {_customers.Count} opted-in customer(s) flagged by {ruleText} with tailored retention offer.";
+            }
         }
 
         private EmailOfferRequest Request() => new EmailOfferRequest
@@ -128,7 +206,8 @@ namespace Aperture_CRM.Views.Manager.ReportsAndAnalytics.ManageRetentionActions
 
         private void ShowPreview()
         {
-            if (!(cboPreview.SelectedItem is EmailPreview p)) return;
+            if (!(cboPreview.SelectedItem is EmailPreview p)) { _btnInspectGrounds.Enabled = false; return; }
+            _btnInspectGrounds.Enabled = p.Dossier != null;
             var header = "";
             if (p.Dossier != null)
             {
